@@ -20,6 +20,9 @@ const STRIP := {
 	"e_path": {"slam": "skill", "spin_ring": "skill"},
 	"e_saint": {"bite": "melee", "smash": "melee", "pattern_ring": "spin"},
 	"e_saint_dark": {"bite": "melee", "lob": "lob"},
+	# 照原作改（docs/448 §21）：右手手炮、左手细剑、腰间提灯。fire 平端开炮、lob 举高曲射、slash 抡剑、lunge 踏步突刺、command 举剑号令火铳队、recoil 朝脚下开一炮借力后退
+	"e_udga": {"": "fire", "bite": "slash", "smash": "lunge", "lob": "lob", "saint_volley": "command"},
+	"e_udgb": {"": "fire", "bite": "slash", "smash": "lunge", "lob": "lob", "saint_volley": "command"},
 	"e_paranoia": {"": "gaze"},
 	"e_paranoia_phase2": {"": "howl"},
 	"e_ishar_t": {"song_ring": "sing"},
@@ -151,8 +154,61 @@ static func izu_hold(e: Dictionary, t: float) -> Dictionary:
 
 
 ## 这只 Boss 走不走：全局旋钮；「萨米的意志」、克雷松、木裂、藤蔓两只、雪祀两只、利刃两只每招都点名动作，一直走（docs/448 §11–§16）
+## 圣徒两位照原作改（docs/448 §21，旋钮 boss/saint_canon；关了 saint.gd 换回旧身体）
+static func saintc(e) -> bool:
+	return e is Dictionary and str(e.get("tex", "")).begins_with("e_udg")
+
+
+## 圣徒：打断后跪倒撑着剑、装填（一发一发往里塞，跟读条对齐）、过卡点竖剑行礼。招式照打，这里只管没在出招的时候
+static func saint_hold(e: Dictionary, t: float) -> Dictionary:
+	if not saintc(e) or e.get("dead", false):
+		return {}
+	var tb: String = str(e.tex)
+	if float(e.get("channel", 0.0)) > 0.0:
+		var el: float = float(e.count_max) - float(e.channel)
+		if float(e.channel) < 0.4:
+			return {"name": tb + "_reload_end", "frames": 5, "frame": clampi(int((0.4 - float(e.channel)) / 0.08), 0, 4)}
+		if el < 0.32:
+			return {"name": tb + "_reload_begin", "frames": 4, "frame": clampi(int(el / 0.08), 0, 3)}
+		var n: int = maxi(1, int(e.get("rl_n", 1)))   # 装几发就塞几下
+		var u: float = fposmod((el - 0.32) / maxf(0.1, float(e.count_max) - 0.72) * float(n), 1.0)
+		return {"name": tb + "_reload_loop", "frames": 8, "frame": clampi(int(u * 8.0), 0, 7)}
+	if e.get("gate_hold", false):
+		if not e.has("sl0"):
+			e["sl0"] = t
+		var u: float = t - float(e.sl0)
+		return {"name": tb + "_salute", "frames": 10, "frame": int(u / 0.09) if u < 0.45 else 5 + int(t * 2.4) % 2}
+	if e.has("sl0"):
+		if not e.has("sl1"):
+			e["sl1"] = t
+		var u: float = t - float(e.sl1)
+		if u < 0.3:
+			return {"name": tb + "_salute", "frames": 10, "frame": 7 + int(u / 0.1)}
+		e.erase("sl0")
+		e.erase("sl1")
+	return {}
+
+
+static func saint_daze(e: Dictionary, t: float) -> Dictionary:
+	if not saintc(e) or e.get("dead", false):
+		return {}
+	var daze: float = maxf(float(e.get("break_t", 0.0)), float(e.get("stun", 0.0)))
+	if daze <= 0.0:
+		e.erase("pb0")
+		return {}
+	if not e.has("pb0"):
+		e["pb0"] = t
+	var u: float = t - float(e.pb0)
+	var f: int = mini(2, int(u / 0.09))
+	if f == 2:
+		f = 2 + [0, 1, 2, 3, 2, 1][int((u - 0.18) * 3.0) % 6]   # 撑着剑喘
+	if daze < 0.24:
+		f = maxi(f if f < 2 else 6, 6 if daze > 0.12 else 7)
+	return {"name": str(e.tex) + "_daze", "frames": 8, "frame": clampi(f, 0, 7)}
+
+
 static func on_e(e: Dictionary) -> bool:
-	return on() or str(e.get("tex", "")).begins_with("e_donq") or str(e.get("tex", "")).begins_with("e_skad") or parac(e) or izuc(e) or str(e.get("type", "")) in ["will", "cresson", "lead", "vine", "vine2", "shaman", "shaman2", "blade", "wanderer"]
+	return on() or saintc(e) or str(e.get("tex", "")).begins_with("e_donq") or str(e.get("tex", "")).begins_with("e_skad") or parac(e) or izuc(e) or str(e.get("type", "")) in ["will", "cresson", "lead", "vine", "vine2", "shaman", "shaman2", "blade", "wanderer"]
 
 
 ## 时间表：f = [[帧条名, 帧数, 帧号, 起始秒], …]，at = 出手秒，keep = 出手帧占几秒，dur = 总长，w / h = wait / hold 段 [起, 止]（秒）；
@@ -373,7 +429,7 @@ static func now(g, e: Dictionary) -> Dictionary:
 			nx.t0 = minf(nx.t0, q[1])   # 手已经为后面那招举着：先打近的这一下，不放下重举
 	if nx.is_empty():
 		nx = _shot(g, e, tb)
-	elif str(nx.w.act) in ["dash", "stab", "knight_drive"]:
+	elif str(nx.w.act) in ["dash", "stab", "knight_drive"] or saintc(e) and str(nx.w.act) in ["shot", "bite", "smash", "pattern_fan"] and not nx.w.has("sc_sq"):   # 圣徒：枪口、剑尖朝着打的那边，队长跑到另一边也不甩头
 		nx["fx"] = cos(float(nx.w.ang))
 	var nrel: float = float(nx.get("rel", INF))
 	# 上一下
@@ -383,6 +439,8 @@ static func now(g, e: Dictionary) -> Dictionary:
 		cur = {"rel": la.rel, "t0": la.rel, "l": line_of(tb, la), "step": la.step}
 		if float(la.slide) > 0.0:
 			cur["hold"] = maxf(float(cur.l.keep) if not cur.l.is_empty() else 0.0, float(la.slide) - 0.15)   # 冲出去：低着头一直到快停下
+			cur["fx"] = cos(float(la.ang))
+		elif saintc(e) and str(la.act) in ["shot", "bite", "smash", "pattern_fan"] and str(la.strip) == "" and t - float(la.rel) < 0.5:
 			cur["fx"] = cos(float(la.ang))
 	# 脚本点名的动作（pose()）：和预警同一刻的听脚本的；点名还没到的那一下先等它，除非有锁身体的招先打出来
 	for sp in e.get("pose_q", []):

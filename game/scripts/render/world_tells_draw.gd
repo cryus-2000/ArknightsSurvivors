@@ -8,6 +8,7 @@ const D = preload("res://scripts/data.gd")
 const UI = preload("res://scripts/ui.gd")
 const A = preload("res://scripts/art.gd")
 const Bal = preload("res://scripts/core/balance.gd")
+const BossPose = preload("res://scripts/render/boss_pose.gd")
 const PxShape = preload("res://scripts/render/px_shape.gd")   # 硬边像素环（特效统一，docs/451 §1）
 
 
@@ -147,6 +148,8 @@ static func _boss_state(wv: W, e: Dictionary) -> void:
 				s += 16.0
 		return
 	if e.get("channel", 0.0) > 0.0 and e.has("ammo"):
+		if BossPose.saintc(e):   # 照原作改（docs/448 §21）：手上一发一发塞、头顶一发一发亮，不写字不画圈（saint_canon）
+			return
 		var gc := Color(1.6, 1.2, 0.5)
 		var k: float = clampf(1.0 - e.channel / 2.0, 0.0, 1.0)
 		if e.get("count_max", 0.0) > 0.0:
@@ -186,7 +189,9 @@ static func _boss_state(wv: W, e: Dictionary) -> void:
 				var a: float = g.t * 5.0 + q * TAU / 3.0
 				var sp: Vector2 = top + Vector2(cos(a) * 18.0, sin(a) * 5.0)
 				UI.diamond(g.wcv, sp, 4.0, Color(1.8, 1.6, 0.6), Color(0, 0, 0, 0.6))
-		if e.has("ammo") and brk > 0.0:
+		if BossPose.saintc(e):
+			pass   # 跪倒撑着剑喘、一地弹壳就是「装填被打断」
+		elif e.has("ammo") and brk > 0.0:
 			wv.wtext(top + Vector2(-120, -12), "装填被打断 · 破绽 %.1f" % brk, 13, Color(1.0, 0.85, 0.4), HORIZONTAL_ALIGNMENT_CENTER, 240, 3)
 		elif brk > 0.0 and e.type == "knight_boss":
 			# 骑士（用户 10-25）：只在撞冰柱眩晕时写「眩晕」读秒，别的破绽不写字

@@ -308,7 +308,7 @@ func warn_resolve(w: Dictionary) -> void:
 		for i in range(n0, g.fx.size()):
 			if not g.fx[i].has("bfx"):
 				g.fx[i]["bfx"] = bc
-		if w.shape == "circle" and int(w.get("style", 1)) != 0 and g.world != null and g.world.bulfx != null and not BossPose.skad(e) and not BossPose.parac(e) and not BossPose.izuc(e) and not _has_land_shape(w, n0, ns0):
+		if w.shape == "circle" and int(w.get("style", 1)) != 0 and g.world != null and g.world.bulfx != null and not BossPose.skad(e) and not BossPose.parac(e) and not BossPose.izuc(e) and not BossPose.saintc(e) and not _has_land_shape(w, n0, ns0):
 			g.world.bulfx.ground_burst(w.pos, float(w.r), bc)   # 落地一圈颗粒迸开（docs/206 §4，纯画面）
 
 
@@ -364,6 +364,8 @@ func _resolve(w: Dictionary) -> void:
 		return
 	if str(w.act).begins_with("pattern_"):
 		g.bai.patterns.resolve(w)
+		return
+	if BossPose.saintc(e) and _saint(w):
 		return
 	if e.get("boss", false):
 		g.vfx.boss_signature(w)
@@ -670,6 +672,30 @@ func _resolve(w: Dictionary) -> void:
 			Sfx.play("swing", -6.0, 0.9)
 			warn_damage(w)
 
+
+
+## 圣徒两位照原作改以后（docs/448 §21）：这里只出声、结算伤害，画面和震屏都在 saint_canon.gd
+func _saint(w: Dictionary) -> bool:
+	var big: bool = w.owner.type == "iberia"
+	match str(w.act):
+		"shot":
+			Sfx.play("boom", -3.0 if big else -5.0, 1.15 if big else 1.4, 0.04)
+			Sfx.play("hit", -4.0, 0.5, 0.0)
+		"lob":
+			Sfx.play("boom", -2.0 if float(w.r) > 60.0 else -7.0, 0.85 if float(w.r) > 60.0 else 1.3, 0.04)
+		"bite":
+			Sfx.play("carmen_sword", -4.0, 1.0, 0.04)
+			Sfx.play("swing_heavy" if big else "swing", -4.0, 0.9)
+		"smash":
+			Sfx.play("carmen_sword", -3.0, 1.2, 0.04)
+			Sfx.play("boom", -8.0, 1.2, 0.0)
+		"saint_volley":
+			Sfx.play("boom", -7.0, 1.3, 0.04)
+			return true
+		_:
+			return false
+	warn_damage(w)
+	return true
 
 
 ## Boss 激光（Kanpelle 帧条，docs/142b §8.5）：预警带 kp（帧条里的 Boss 段名）就画 kp_beam，返回 true = 调用方跳过原来的光束画法；kp_k = 粗细

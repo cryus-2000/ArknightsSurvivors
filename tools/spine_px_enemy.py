@@ -112,6 +112,9 @@ SKAD_LOOK = {"colors": 112, "outline": None, "own_outline": 0.42, "lift": 0.86, 
 IZU_LOOK = {"colors": 112, "outline": None, "own_outline": 0.42, "lift": 0.86, "keep": ["#7fd0c0", "#c08ed4", "#e08fe0", "#5a78d8", "#8ab8ec", "#f4f6fb", "#b4bdd2", "#cfe0dc", "#d8c890"],
             "detail": [{"r": "C_Head_03", "sat": 1.75, "val": 1.08}]}
 KID_LOOK = {"colors": 64, "outline": None, "own_outline": 0.42, "lift": 0.82, "keep": ["#7fd0c0", "#c08ed4", "#e08fe0", "#8ab8ec", "#f4f6fb", "#b4bdd2", "#cfe0dc"]}
+UDG_LOOK = {"colors": 88, "outline": None, "own_outline": 0.42, "lift": 0.8, "keep": ["#f2efe6", "#cfccc6", "#e8d2b8", "#9c3f7c", "#6f2c5c", "#8f9196", "#5c5e66", "#d9dce2", "#eef2f8", "#ffd27a", "#f08a2c", "#c8a24a"],
+            "detail": [{"r": "Weapon", "pick": ("lum", .55, 1.0), "grow": 2, "c": "#eef2f8"}, {"r": "Gun", "pick": ("lum", .58, 1.0), "grow": 1, "c": "#d9dce2"},
+                       {"r": "Hat_A", "pick": ("lum", .55, 1.0), "grow": 1, "c": "#eef2f8"}]}
 DONQ_LOOK = {"colors": 96, "outline": None, "own_outline": 0.42, "lift": 0.74, "keep": ["#eef3ff", "#b9c4dc", "#5a62d8", "#39429e"],
              "detail": [{"r": "F_Weapon", "lines": [[(3, 3), (102, 36)]], "w": 11, "c": "#d3dbee", "over": True}, {"r": "F_Weapon", "lines": [[(3, 3), (102, 36)]], "w": 7, "c": "#eef3ff", "over": True},   # 枪尖：贴图里这块转了半圈，尖在左上角
                         {"r": "F_Weapon", "pick": ("lum", .6, 1.0), "box": (60, 10, 230, 86), "grow": 2, "c": "#eef3ff"}, {"r": "F_Weapon", "pick": ("lum", .4, .6), "box": (60, 10, 230, 86), "grow": 1, "c": "#b9c4dc"}]}
@@ -206,6 +209,9 @@ ENEMIES = {
     # 伊祖米克，生态泉源（12-25，docs/448 §20）：珠光的伞盖（青绿 → 淡紫粉）、白花结、黑刺、蓝到粉的触须、银白根须
     "izu": {"src": "sea_izumik", "name": "伊祖米克，生态泉源", "tier": "boss", "scale": 0.262, "canvas": 448, **IZU_LOOK, "acts": {}, "out": ["izumik", "e_izu", "deep_sea"]},
     "izukid": {"name": "伊祖米克的子代", "src": "sea_offspring", "scale": 0.3, "canvas": 256, **KID_LOOK, "acts": {}, "out": ["offspring", "e_izukid", "deep_sea"]},
+    # 圣徒卡门 / 圣徒伊比利亚（12-25，docs/448 §21）：同一个人的两档，骨骼动作一样；伊比利亚多一根羽、一件紫斗篷、腰间一盏灯
+    "udg": {"src": "sea_carmen", "name": "圣徒卡门", "tier": "boss", "scale": 0.3537, "canvas": 512, **UDG_LOOK, "acts": {}, "out": ["saint", "e_udga", "deep_sea"]},
+    "udg2": {"src": "sea_iberia", "name": "圣徒伊比利亚", "tier": "boss", "scale": 0.3537, "canvas": 512, **UDG_LOOK, "acts": {}, "out": ["saint", "e_udgb", "deep_sea"]},
     "lead": {"src": "sami_lead", "name": "「木裂」埃克提尔尼尔", "tier": "boss", "scale": 0.269, "canvas": 384, "colors": 96, "outline": None, "own_outline": 0.42, **LEAD_LOOK,
         "acts": {"idle": A("Idle", 10, 3.3333), "move": A("Move_A", 10, 1.3333), "attack": A("Attack", 14, 2.5, False), "death": A("Die", 12, 1.0, False), "wound": A("Die", 1, 0, at=0.1)}},
     "cresson": {"src": "sami_cresson", "name": "无垠回荡克雷松", "tier": "boss", "scale": 0.245, "canvas": 384,

@@ -107,7 +107,9 @@ func _prefetch(theme: String, on: bool) -> void:
 			continue   # 同上，boss/ishar_canon
 		if tb == "e_izumik" and str(D.ENEMIES.izumik.tex) != tb:
 			continue   # 同上，boss/izumik_canon
-		if not BossPose.on() and not str(tb).begins_with("e_donq") and not str(tb).begins_with("e_skad") and tb != "e_izu":
+		if str(tb).begins_with("e_saint") and str(D.ENEMIES.carmen.tex) == "e_udga":
+			continue   # 同上，boss/saint_canon
+		if not BossPose.on() and not str(tb).begins_with("e_donq") and not str(tb).begins_with("e_skad") and tb != "e_izu" and not str(tb).begins_with("e_udg"):
 			continue   # 只查他一只：总开关关着，别的 Boss 不读
 		for v in BossPose.STRIP[tb].values():
 			var strip: String = tb + "_" + str(v[0] if v is Array else v)
@@ -117,7 +119,7 @@ func _prefetch(theme: String, on: bool) -> void:
 ## 表本身：写到的帧条都在，格号不越界
 func _static(theme: String) -> void:
 	for tb in BossPose.STRIP:
-		if (str(tb).begins_with("e_donq") or str(tb).begins_with("e_skad") or tb == "e_izu") and theme != "deep_sea":
+		if (str(tb).begins_with("e_donq") or str(tb).begins_with("e_skad") or str(tb).begins_with("e_udg") or tb == "e_izu") and theme != "deep_sea":
 			continue   # 骑士、伊莎玛拉的新帧条只登记在水月主题里
 		for k in BossPose.STRIP[tb]:
 			var v = BossPose.STRIP[tb][k]
@@ -147,7 +149,7 @@ func _states(theme: String, own: bool) -> void:
 			e[st[0]] = st[1]
 			_ck(at.call(e) == up, "%s %s 里招照打，手不放下（%s）" % [kind, st[0], at.call(e)])
 			w.act = "final_attack"
-			_ck((at.call(e) != "" and not str(at.call(e)).ends_with("_droop")) == (st[0] == "gate_hold"), "%s %s 里公共大招作废就不举（%s）" % [kind, st[0], at.call(e)])
+			_ck((at.call(e) != "" and not str(at.call(e)).ends_with("_droop") and not str(at.call(e)).ends_with("_daze")) == (st[0] == "gate_hold"), "%s %s 里公共大招作废就不举（%s）" % [kind, st[0], at.call(e)])
 			w.act = "shot"
 			e[st[0]] = was
 		e.stun = 0.1
@@ -205,7 +207,7 @@ func _states(theme: String, own: bool) -> void:
 		g.bai.boss(kind)._hop(s, Vector2.RIGHT, 740.0)
 		for i in 8:
 			s.mv_until = g.t + 0.2
-			_ck(at.call(s) == str(s.tex) + "_attack", "%s 退避第 %.1f 秒还端着炮（%s）" % [kind, i * 0.1, at.call(s)])
+			_ck(at.call(s) == str(s.tex) + ("_recoil" if BossPose.saintc(s) else "_attack"), "%s 退避第 %.1f 秒还端着炮（%s）" % [kind, i * 0.1, at.call(s)])
 			g.t += 0.1
 
 

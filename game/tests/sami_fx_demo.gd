@@ -348,7 +348,11 @@ const SEA := {
 		["过幕", 2, 2.4], ["分享·全场", 2, 6.4], ["迁徙潮", 2, 5.4], ["分享", 2, 3.0], ["回流弹", 2, 5.4], ["孢子潮", 2, 6.4], ["子代化生", 2, 4.0]],
 	"paranoia": [["凝视", 0, 3.4], ["千目注视", 0, 4.6], ["环流狙击", 0, 3.4], ["坠地", 0, 6.4], ["硬化", 0, 3.4], ["凝视", 1, 3.6], ["镜影齐射", 1, 4.0], ["幻象冲撞", 1, 4.0], ["叠影", 1, 4.6], ["偏执双旋", 1, 4.4],
 		["侵蚀帘幕", 2, 5.4], ["无声波环", 2, 4.6], ["泡影环", 2, 3.8], ["追猎泡", 2, 5.0], ["坠落", 2, 3.4], ["呼号", 3, 2.8], ["潮涌环", 3, 5.4], ["群愿回响", 3, 5.4], ["沉浮双层", 3, 4.6],
-		["泡影收束", 3, 4.6], ["溟泡迸裂", 3, 5.0], ["打散", 3, 6.0], ["结茧", 3, 11.0]]
+		["泡影收束", 3, 4.6], ["溟泡迸裂", 3, 5.0], ["打散", 3, 6.0], ["结茧", 3, 11.0]],
+	"carmen": [["登场", 0, 2.4], ["狙击", 0, 2.6], ["封锁线", 0, 7.0], ["炮身横扫", 0, 2.4], ["曳光弹列", 0, 4.0], ["押阵", 0, 3.4], ["退避", 0, 1.6], ["装填", 0, 4.0],
+		["过幕", 1, 2.6], ["横枪", 1, 3.0], ["炮身砸击", 1, 2.4], ["环射", 1, 4.6], ["交叉弹列", 1, 4.2], ["押阵", 1, 3.4], ["装填", 1, 4.0], ["打断", 1, 6.0]],
+	"iberia": [["登场", 0, 2.4], ["手炮", 0, 3.4], ["轰击", 0, 3.4], ["手炮·三连", 0, 4.0], ["余烬", 0, 5.0], ["押阵", 0, 3.4], ["装填", 0, 4.0],
+		["过幕", 1, 2.6], ["三连曲射", 1, 3.0], ["抡击", 1, 2.4], ["炮身砸击", 1, 2.4], ["散射", 1, 4.6], ["清膛", 1, 2.8], ["重炮弹", 1, 4.4], ["押阵", 1, 3.4], ["打断", 1, 6.0]]
 }
 const AI_ORDER := ["blade", "wanderer", "will", "lead", "cresson", "shaman", "shaman2", "vine", "vine2", "twin"]
 const AI_FINAL := ["will", "lead", "cresson", "twin", "knight", "izumik", "ishar", "paranoia"]   # 最终 Boss：正式局有冻结的圈。中期 Boss 没有（12-22 起演示也不冻结；冻结时没带 no_extend 的弹到寿命还会续飞，当量偏高）
@@ -514,6 +518,62 @@ func _izu_cast(sc, e: Dictionary, nm: String, act: int, t: float, d: Vector2, l:
 	return t if sc.force_move(e, nm, d, l) else -1.0
 
 
+## 圣徒两位（docs/448 §21）：只看点名的招——自己的出招组、押阵、灯油都停着；点到「装填 / 打断」才让他装
+func _saint_cast(sc, e: Dictionary, nm: String, act: int, t: float, d: Vector2, l: float) -> float:
+	e["gates_passed"] = act
+	e.invuln = false
+	e["card_ph"] = act
+	if float(e.get("break_t", 0.0)) > 0.0 or float(e.get("channel", 0.0)) > 0.0:
+		return -1.0
+	e["cq"] = []
+	e["cq_next"] = INF
+	e["guard_t"] = 99.0
+	e["ember_t"] = 99.0
+	e["reload_t"] = 99.0
+	e["ranged_t"] = -99.0
+	e.ammo = 3
+	e.ai = "ranged"
+	e["cds"] = {"hop": INF, "sweep": INF, "lunge": INF}
+	match nm:
+		"登场":
+			g.mech("saint").canon.known.erase(int(e.id))
+			e.age = 0.0
+		"过幕":
+			e["gates_passed"] = act - 1
+			e["cr_gp"] = act - 1
+			e["gates_passed"] = act
+			e["gate_hold"] = true
+			g.get_tree().create_timer(1.6).timeout.connect(func(): e["gate_hold"] = false)
+		"封锁线":
+			e.ammo = 3
+			for k in 3:
+				g.get_tree().create_timer(1.3 * float(k) + 0.01).timeout.connect(func(): sc._lane_shot(e, (g.ppos - e.pos).normalized(), k))
+		"横枪":
+			e.ammo = 3
+			sc._lane_shot(e, d, 2)
+		"押阵":
+			e["guard_t"] = 0.0
+		"退避":
+			sc._hop(e, d, 760.0)
+		"余烬":
+			e["ember_t"] = 0.0
+			g.get_tree().create_timer(1.8).timeout.connect(func(): e["ember_t"] = 99.0)
+		"手炮·三连":
+			sc._volley(e, d, 0.0)
+		"装填", "打断":
+			e.ammo = 0
+			e.ai = "melee"
+			e.wind = 0.0
+			e["reload_t"] = 0.0
+			e["app_t"] = 9.0
+			if nm == "打断":
+				g.get_tree().create_timer(1.3).timeout.connect(func(): sc.saint_interrupt(e))
+		_:
+			if not sc.force_move(e, nm, d, l):
+				return -1.0
+	return t
+
+
 func _sea_cast(sc, e: Dictionary, q: Array, d: Vector2, l: float) -> float:
 	var nm: String = str(q[0])
 	var act: int = int(q[1])
@@ -521,6 +581,8 @@ func _sea_cast(sc, e: Dictionary, q: Array, d: Vector2, l: float) -> float:
 		return _izu_cast(sc, e, nm, act, float(q[2]), d, l)
 	if e.type == "ishar":
 		return _ishar_cast(sc, e, nm, act, float(q[2]), d, l)
+	if e.type in ["carmen", "iberia"]:
+		return _saint_cast(sc, e, nm, act, float(q[2]), d, l)
 	e.erase("seal_t")
 	if act < 3:
 		e["gates_passed"] = act
@@ -1042,8 +1104,8 @@ func _free_set_act(bs: Array, key: String, ai: int) -> float:
 								_free_fall = {"who": b.type, "t": g.t + 4.0}
 					elif gp > 0:
 						g.bai.boss(b.type).on_gate(b)
-					if (ai >= 3 and key == "ishar" or ai >= 2 and key == "izumik") and "--fall" in OS.get_cmdline_user_args():   # 录倒下：站着打 4 秒再倒
-						_free_fall = {"who": b.type, "t": g.t + 4.0}
+					if (ai >= 3 and key == "ishar" or ai >= 2 and key == "izumik" or ai >= 1 and key in ["carmen", "iberia"]) and "--fall" in OS.get_cmdline_user_args():   # 录倒下：站着打 4 秒再倒
+						_free_fall = {"who": b.type, "t": g.t + (14.0 if key in ["carmen", "iberia"] else 4.0)}
 				else:
 					b["gates_passed"] = ai
 	return 4.0

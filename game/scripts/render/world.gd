@@ -415,7 +415,7 @@ func watch_bosses() -> void:
 			continue
 		if b.get("phase", 1) != s[1] and not b.dead:
 			s[1] = b.get("phase", 1)
-			if not TeleDraw.skad(b) and not TeleDraw.canon(b) and not TeleDraw.parac(b) and not TeleDraw.izuc(b):   # 伊莎玛拉变身、骑士重生、泡影坠落有自己的画面（主题 mech/*_canon.gd）
+			if not TeleDraw.skad(b) and not TeleDraw.canon(b) and not TeleDraw.parac(b) and not TeleDraw.izuc(b) and not BossPose.saintc(b):   # 伊莎玛拉变身、骑士重生、泡影坠落有自己的画面（主题 mech/*_canon.gd）
 				boss_phase_fx(b)
 		# 友方 → 敌对（伊莎玛拉转化完成）：这时才演登场（screens/boss_intro.gd；纯画面观察，不改逻辑）
 		var fr: bool = b.get("friendly", false)
@@ -2347,6 +2347,8 @@ func boss_pose_now(e: Dictionary) -> Dictionary:
 	if o.is_empty():
 		o = BossPose.now(g, e)
 	if o.is_empty():
+		o = BossPose.saint_daze(e, g.t)   # 被打断、挨晕：已经亮出来的招照打，打完才垂下去
+	if o.is_empty():
 		o = _saint_gate(e)
 	if o.is_empty():
 		o = _saint_reload(e)
@@ -2370,6 +2372,8 @@ func _boss_held(e: Dictionary) -> Dictionary:
 
 ## 圣徒过卡点阶段护盾（重画 *_skill，8 帧）：起势一次后停在后三帧循环
 func _saint_gate(e: Dictionary) -> Dictionary:
+	if BossPose.saintc(e):
+		return BossPose.saint_hold(e, g.t)
 	if e.type not in ["carmen", "iberia"] or not e.get("gate_hold", false) or _lazy_tex(e.tex + "_skill") == null:
 		return {}
 	var sn: int = A.enemy_frames(e.tex + "_skill", 8)
@@ -2378,6 +2382,8 @@ func _saint_gate(e: Dictionary) -> Dictionary:
 
 ## 圣徒装弹读条：循环
 func _saint_reload(e: Dictionary) -> Dictionary:
+	if BossPose.saintc(e):
+		return {}
 	if e.type in ["carmen", "iberia"] and e.get("channel", 0.0) > 0.0 and e.has("ammo"):
 		return {"name": e.tex + "_reload", "frames": 4, "frame": int(g.t * 6.0) % 4}
 	return {}
@@ -2410,6 +2416,8 @@ func boss_strip_animation(e: Dictionary) -> Dictionary:
 	var posing: bool = e.get("pose", 0.0) > 0.0 and e.get("pose_max", 0.0) > 0.0
 	match e.type:
 		"carmen", "iberia":
+			if BossPose.saintc(e):
+				return {}
 			# 圣徒两档共用一套挂点（V15：卡门 e_saint*、伊比利亚 e_saint_dark*，按 e.tex 取）：
 			# 炮身近战（sword_t）出招：蓄力 f0 → f1，挥击 f2、收回 f3；装弹读条（channel）循环；射击：蓄力 f0 → f1，开火 f2、复位 f3
 			if e.type == "iberia":
@@ -2713,6 +2721,8 @@ func is_mid_boss(e: Dictionary) -> bool:
 
 
 func mid_boss_k(e: Dictionary) -> float:
+	if str(e.get("tex", "")).begins_with("e_saint"):
+		return Bal.v("render/mid_boss_scale", 1.35)   # 圣徒的旧身体（boss/saint_canon 关掉时）：新身体已经按放大后的尺寸出图，旧的照旧放大
 	return maxf(1.0, _mid_k(str(e.type))) if is_mid_boss(e) else 1.0
 
 
@@ -2936,7 +2946,7 @@ func _dc_compute(e: Dictionary, moving: bool) -> Array:
 	else:
 		wname = ""
 	return [moving, e.stun > 0.0, e.coma, e.invuln, e.dormant, e.r, _dc_prep(e), _ol_sig(),
-		name, frames, fps, col, sc, anc, off, ol, name + "_white", ra, rw, wname, wra, wrw, prep, remap, A.enemy_step(name)]
+		name, frames, fps, col, sc, anc, off, ol, name + "_white", ra, rw, wname, wra, wrw, prep, remap, A.enemy_step(name), A.enemy_pixel_anchor(wname, anc) if wname != "" else anc]   # [25] 受击姿态那张自己的脚底
 
 
 ## 缓存签名第 [6] 项：举肢准备态（atk_anim 的敌人在 prepare_range 内、还没蓄力 / 出手时换攻击帧条前两帧，_draw_enemy_full 同条件）
@@ -2999,7 +3009,7 @@ func _dc_emit(e: Dictionary, c: Array) -> void:
 	var flip: bool = e.fx < 0.0
 	var bpos: Vector2 = e.pos + c[14]
 	var sc: float = c[12]
-	var anc: Vector2 = c[13]
+	var anc: Vector2 = c[25] if body == c[19] else c[13]
 	# 受击形变 / 托起（11-07 docs/313：原来这两种状态整只退出缓存、走 _draw_enemy_full；选图与颜色不受它们影响，这里逐帧补上）
 	var sq := Vector2.ONE
 	if e.squash > 0.0:
@@ -3547,7 +3557,7 @@ func _draw_enemy_full(e: Dictionary) -> void:
 		else:
 			g.wcv.draw_circle(e.pos, e.r + 6.0 + 10.0 * nk, Color(1.4, 0.5, 2.0, 0.2 + 0.3 * nk))
 		col = col.lerp(Color(2.0, 1.2, 2.4), nk * 0.6)
-	if e.get("gate_hold", false) and not TeleDraw.parac(e) and not TeleDraw.izuc(e):   # 泡影：骨笼合紧（paranoia_canon._ribs）
+	if e.get("gate_hold", false) and not TeleDraw.parac(e) and not TeleDraw.izuc(e) and not BossPose.saintc(e):   # 泡影：骨笼合紧（paranoia_canon._ribs）
 		# 阶段护盾（docs/38 §1.3）：Boss 停在刻度上，金色护盾环脉动；这一幕满最短时长后碎掉
 		var gp: float = 0.5 + 0.5 * sin(g.t * 8.0)
 		if fxu:   # 特效统一：硬边像素环，里面不铺平涂圆片
@@ -3706,7 +3716,7 @@ func _draw_enemy_full(e: Dictionary) -> void:
 		sc /= hr
 	anc = A.enemy_pixel_anchor(name, anc)
 	sc *= A.enemy_pixel_scale(name)
-	if e.has("ammo") and e.get("break_t", 0.0) > 0.0:
+	if e.has("ammo") and e.get("break_t", 0.0) > 0.0 and not BossPose.saintc(e):
 		sq *= Vector2(1.1, 0.78)   # 装填被打断：跪地（没有跪地帧条，压低代替）
 		col = col * Color(0.8, 0.8, 0.9)
 	if e.get("sword_t", 0.0) > 0.0:

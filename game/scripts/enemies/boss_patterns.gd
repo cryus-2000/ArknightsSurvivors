@@ -22,6 +22,7 @@ extends RefCounted
 ##   life      弹体寿命秒（缺省 2.8）；fx：结算时在出弹点放的特效帧条名（缺图不放）；fx_col：给 fx 乘色（卡门借伊比利亚的清膛环换金色）
 const D = preload("res://scripts/data.gd")
 const Game = preload("res://scripts/game.gd")
+const BossPose = preload("res://scripts/render/boss_pose.gd")
 const OWNER_CAP := 160   # 10-25 弹幕加密（×1.4 + 多一圈）后放宽：原 120 / 240，解读旋涡 3 圈 × 50 会被截
 const TOTAL_CAP := 320
 var g: Game
@@ -200,6 +201,7 @@ func resolve(w: Dictionary) -> void:
 			total += 1
 			if b.get("source_id", -1) == e.id:
 				own += 1
+	var mix: Array = move.get("speed_mix", [])   # 同一波里快慢错开（圣徒的铁弹：一把霰弹不是一道整齐的弹墙，docs/448 §21）
 	for i in count:
 		if own >= OWNER_CAP or total >= TOTAL_CAP:
 			break
@@ -211,7 +213,7 @@ func resolve(w: Dictionary) -> void:
 		else:
 			angle = w.ang + lerpf(-float(move.spread) * 0.5, float(move.spread) * 0.5, float(i) / maxf(count - 1, 1))
 		var blade: bool = move.get("blade", false)
-		g.ebullets.append({"pos": w.pos, "vel": Vector2.from_angle(angle) * float(move.speed),
+		g.ebullets.append({"pos": w.pos + Vector2.from_angle(angle) * float(move.get("start", 0.0)), "vel": Vector2.from_angle(angle) * float(move.speed) * (float(mix[i % mix.size()]) if not mix.is_empty() else 1.0),
 			"dmg": w.dmg, "r": 12.0 if blade else float(move.get("r", 7.0)), "life": float(move.get("life", 2.8)),   # move.r：数据可指定弹体半径（11-26 水月加强加，缺省 7 不变）
 			"slow": false, "frost": e.get("frost", 0.0), "corrode": 0.15, "nerve": 0.0, "true": w.get("true", false),
 			"kind": "boss_blade" if blade else str(move.get("bullet", "nova")), "home": false, "boss": true,
@@ -219,6 +221,9 @@ func resolve(w: Dictionary) -> void:
 			"source_id": e.id, "col": w.col, "src_type": e.type})
 		own += 1
 		total += 1
+	if BossPose.saintc(e):   # 枪口的火和烟在 saint_canon.gd
+		Sfx.play("boom", -6.0, 1.2 + 0.06 * float(w.wave), 0.03)
+		return
 	if move.has("fx"):
 		# 出招特效帧条（散射炮口火舌 fx_saint_scatter、清膛 / 环射出环 fx_saint_clear_ring、订正出环 fx_path_correct_ring）：缺图只走 boss_pattern 的程序画面
 		var col: Color = Color(move.fx_col[0], move.fx_col[1], move.fx_col[2]) if move.has("fx_col") else Color.WHITE

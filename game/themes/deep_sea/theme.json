@@ -54,6 +54,10 @@
       "script": "res://themes/deep_sea/mech/mech_izumik.gd"
     },
     {
+      "id": "saint",
+      "script": "res://themes/deep_sea/mech/mech_saint.gd"
+    },
+    {
       "id": "tide_zone",
       "script": "res://themes/deep_sea/mech/mech_tide_zone.gd"
     }

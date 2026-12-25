@@ -6,13 +6,13 @@ static func run(check: Callable) -> void:
 	var g = Run.new()
 	g.lazy_white = true
 	g._evict_on = true
-	for cfg in [["path", "e_path", "e_path_slam"], ["carmen", "e_saint", "e_carmen_spin"]]:
+	for cfg in [["path", "e_path", "e_path_slam"], ["carmen", "e_udga", "e_udga_lob"]]:
 		var kind: String = cfg[0]
 		var body: String = cfg[1]
 		var special: String = cfg[2]
 		check.call(not g._white_names(body).has(special), kind + " does not prewarm special whites")
 		if kind == "carmen":
-			check.call(not g._white_names(body).has("e_saint_dark_death"), "carmen leaves iberia death texture alone")
+			check.call(not g._white_names(body).has("e_udgb_death"), "carmen leaves iberia death texture alone")
 		g.ensure_white(body)
 		g._load_enemy_tex(body)
 		g.world._lazy_tex(special)
@@ -40,9 +40,9 @@ static func run(check: Callable) -> void:
 		check.call(g.tex_deferred.has(body) and not g.tex.has(body), kind + " retires body")
 		check.call(not g.tex.has(special) and not g.tex.has(special + "_white") and not g.world._ol_cache.has(special + "#4"), kind + " retires special and derivatives")
 		check.call(not g.tex.has(portrait) and image_ref.get_ref() == null and special_ref.get_ref() == null, kind + " retired objects freed")
-		g.tex_deferred["e_saint_dark"] = true
+		g.tex_deferred["e_udgb"] = true
 		g.ensure_enemy_tex(body)
-		check.call(g.tex_deferred.has("e_saint_dark"), "respawn leaves the other saint deferred")
+		check.call(g.tex_deferred.has("e_udgb"), "respawn leaves the other saint deferred")
 		g.ensure_white(body)
 		g.boss_intro.prewarm(kind)
 		check.call(g.tex.get(body) != null and g.world._lazy_tex(special) != null and g.tex.get(portrait) != null, kind + " reloads all three on next appearance")

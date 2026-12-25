@@ -40,8 +40,59 @@ const TINT2_IBERIA := Color(1.14, 0.9, 0.84)   # 第二幕常驻橙红（斗篷�
 const TINT2_CARMEN := Color(1.12, 1.04, 0.86)   # 第二幕常驻金色亮边（docs/95 §7.2）
 
 
+## 照原作改的画面（docs/448 §21）：开着的时候身体、招式画面交给 themes/deep_sea/mech/saint_canon.gd，这里不弹字、不放旧特效
+func canon(e: Dictionary) -> bool:
+	return BossPose.saintc(e)
+
+
+func say(e: Dictionary, p: Vector2, s: String, col: Color, size: int) -> void:
+	if not canon(e):
+		g.vfx.add_alert(p, s, col, size)
+
+
+func _body(e: Dictionary) -> void:
+	if not e.has("sc_body"):
+		e["sc_body"] = true
+		if Bal.v("boss/saint_canon", 1.0) <= 0.0:
+			e.tex = "e_saint_dark" if e.type == "iberia" else "e_saint"
+			g._load_enemy_tex(e.tex)
+			e["tex_death"] = g.tex.get(str(e.tex) + "_death") != null
+		elif canon(e):
+			e["pose_warm"] = BossPose.strips(str(e.tex))   # 动作帧条先一张张读好，不在出招那一帧卡
+	if e.has("pose_warm") and not e.pose_warm.is_empty():
+		g.world._lazy_tex(str(e.pose_warm.pop_back()))
+
+
+## 加难（docs/448 §21.5，旋钮 boss/saint_ramp）：打空了很快就装填、追人时踏步突刺、火线里崩出铁砂、审判庭的火铳手在两翼押阵
+func _ramp() -> bool:
+	return Bal.v("boss/saint_ramp", 1.0) > 0.0
+
+
+## 登记一个火铳手（只给画面用）：p 枪口、a 朝哪打、at 哪几刻开火；t0 从烟里走出来、out 打完退回去
+func _squad(e: Dictionary, p: Vector2, a: float, t0: float, at: Array, x := {}) -> void:
+	if not canon(e):
+		return
+	var q := {"p": p + Vector2(0, -16), "a": a, "t0": t0, "at": at, "out": float(at[-1]) + 0.45}
+	q.merge(x)
+	var L: Array = e.get("sc_squad", [])
+	L.append(q)
+	L.sort_custom(func(m, n): return m.p.y < n.p.y)
+	e["sc_squad"] = L if L.size() < 40 else L.slice(-40)
+
+
+## 给画面留个话：哪儿炸开了、哪儿崩出来了（saint_canon._watch 取走）
+func _tell(e: Dictionary, key: String, p: Vector2) -> void:
+	if canon(e):
+		var q: Array = e.get(key, [])
+		if q.size() > 30:
+			q.clear()   # 无头跑的时候没人取
+		q.append(p)
+		e[key] = q
+
+
 ## 每帧（boss_ai._boss_ai 公共段之后）：ready = 本帧可以出招；mate = 接潮搭档（没有则 null）
 func step(e: Dictionary, dt: float, dir: Vector2, dist: float, ready: bool, _mate) -> void:
+	_body(e)
 	# 圣徒（本项目设定：同一人物两档，原作依据 PRTS 圣徒卡门 / 圣徒伊比利亚；docs/38 §2.2）：弹药（enemies.json ammo：卡门 3、伊比利亚 1）打空后近战；
 	# 打空才装填，装填中被打断会跪地破绽。远程段最长 boss/saint_ranged_max 秒：到时弹药作废转近战追击。不然她剩一发子弹、站在射程外被签名招式拖着，
 	# 永远打不空也不近身（9/29 实测伊比利亚卡在 50% 190 秒）
@@ -55,7 +106,7 @@ func step(e: Dictionary, dt: float, dir: Vector2, dist: float, ready: bool, _mat
 		e.maxhp = float(e.maxhp) * hk
 		e.budget_rate = float(e.get("budget_rate", 0.0)) * hk
 	var p2: bool = int(e.get("gates_passed", 0)) >= 1
-	if p2:
+	if p2 and not canon(e):
 		_tint2(e, TINT2_IBERIA if e.type == "iberia" else TINT2_CARMEN)
 	if e.type != "iberia":
 		_fire_step(e, dt)
@@ -100,7 +151,9 @@ func step(e: Dictionary, dt: float, dir: Vector2, dist: float, ready: bool, _mat
 				if _first_tell(e, "smash", "炮身砸击") and _cd(e, "smash", 1.6):
 					_smash(e, dir)
 	elif ready and e.channel <= 0.0:
-		if e.type == "iberia":
+		if _ramp() and e.ai == "melee" and int(e.ammo) <= 0 and _chase(e, dir, dist):
+			pass
+		elif e.type == "iberia":
 			# 11-26 水月加强（docs/418，359 §2.6 中期爆发位移 ≥300 @ ≥600）：被贴近（< iberia_hop_near 150）就后跳 740 px/s（≈304 像素），冷却 iberia_hop_cd 8 秒
 			if dist < Bal.v("boss/iberia_hop_near", 150.0) and _cd(e, "hop", Bal.v("boss/iberia_hop_cd", 8.0)):
 				_hop(e, dir, Bal.v("boss/iberia_hop_spd", 740.0))
@@ -131,7 +184,7 @@ func step(e: Dictionary, dt: float, dir: Vector2, dist: float, ready: bool, _mat
 			e.ammo = int(D.ENEMIES[e.type].get("ammo", 3))   # 卡门 3 发、伊比利亚 1 发（数值 10-01）
 			e.ai = "ranged"
 			e.count_end = 0.0
-			g.vfx.add_alert(e.pos + Vector2(0, -44), "装填完毕", Color(1.0, 0.8, 0.5), 14)
+			say(e, e.pos + Vector2(0, -44), "装填完毕", Color(1.0, 0.8, 0.5), 14)
 			_card_cycle(e)
 			if e.type == "iberia" and p2:
 				e.reload_follow = true
@@ -139,6 +192,8 @@ func step(e: Dictionary, dt: float, dir: Vector2, dist: float, ready: bool, _mat
 				_volley(e, dir, 0.0)
 	else:
 		e.reload_t -= dt
+		if _ramp() and int(e.ammo) <= 0:   # 打空了追几步就装填，不再空走十几秒
+			e.reload_t = minf(e.reload_t, Bal.v("boss/saint_reload_wait_p2", 2.4) if p2 else Bal.v("boss/saint_reload_wait", 2.8))
 		# 弹药打空才装填（原来每 14 秒一次）；卡门第二幕先炮身近战
 		var can_reload: bool = e.ammo <= 0 and e.reload_t <= 0.0 and e.get("sword_t", 0.0) <= 0.0 and e.stun <= 0.0 and e.wind <= 0.0 and e.get("break_t", 0.0) <= 0.0
 		# 伊比利亚装填前先压上来（协调人 10-27：装填窗口要让近战够得到）：离主控 > iberia_reload_r 时先追 iberia_reload_walk 秒再原地装填
@@ -172,19 +227,25 @@ func step(e: Dictionary, dt: float, dir: Vector2, dist: float, ready: bool, _mat
 					if p2:
 						var away: Vector2 = (e.pos - g.ppos).normalized() if e.pos.distance_to(g.ppos) > 1.0 else Vector2.RIGHT
 						e.kb = away * Bal.v("boss/carmen_reload_hop", 760.0)   # 11-26 水月加强 720 → 760（288 → 约 321 像素）
-						g.vfx.sparks(e.pos, away, Color(0.9, 0.9, 0.8), 12, 180.0)
-						g.vfx.add_alert(e.pos + Vector2(0, -50), "退避", Color(0.95, 0.92, 0.85), 14)
+						if canon(e):
+							e["sc_hop"] = g.t
+							pose(e, 0.0, "recoil", {"hold": 0.5, "fx": -away.x})
+						else:
+							g.vfx.sparks(e.pos, away, Color(0.9, 0.9, 0.8), 12, 180.0)
+							g.vfx.add_alert(e.pos + Vector2(0, -50), "退避", Color(0.95, 0.92, 0.85), 14)
 				e.channel = rt
 				e.reload_dmg = 0.0
 				e.count_end = g.t + rt   # 读条环（界面与美术读 count_end / count_max）
 				e.count_max = rt
-				g.vfx.add_alert(e.pos + Vector2(0, -44), "装填中……", Color(1.0, 0.8, 0.5), 16)
+				e["rl_n"] = int(D.ENEMIES[e.type].get("ammo", 3))   # 装几发，手上就塞几下（只给画面用）
+				say(e, e.pos + Vector2(0, -44), "装填中……", Color(1.0, 0.8, 0.5), 16)
 
 
 ## 图鉴 / Boss 演练：直接进入第二幕（伊比利亚装填完毕放清膛、卡门炮身近战段）
 func setup_preview_phase2(e: Dictionary) -> void:
 	e.gates_passed = maxi(1, int(e.get("gates_passed", 0)))
-	_tint2(e, TINT2_IBERIA if e.type == "iberia" else TINT2_CARMEN)
+	if not canon(e):
+		_tint2(e, TINT2_IBERIA if e.type == "iberia" else TINT2_CARMEN)
 
 
 func demo_moves(e: Dictionary) -> Array:
@@ -257,7 +318,7 @@ func _empty(e: Dictionary) -> void:
 ## 耗 1 发（原作弹药 1）；出手后原地站 boss/saint_stand 秒不动、不出招（协调人 9/27：给低射程编队输出窗口）
 func _cannon(e: Dictionary, dir: Vector2) -> Dictionary:
 	var w := _warn(e, "line", 1.1, {"ang": dir.angle(), "len": 980.0, "wid": 16.0, "track": 0.55, "act": "shot", "name": "手炮", "col": Color(1.0, 0.75, 0.3), "dmg": e.dmg * Bal.v("boss/iberia_judge_mult", 2.6),
-		"kp": "iberia", "kp_k": 3.0, "saint_beam": true})   # 结算画 Kanpelle 橙色光束 3 倍粗（docs/142b §8.5）；蓄力 / 消散画在 render/saint_draw（docs/171 §7）
+		"kp": "" if canon(e) else "iberia", "kp_k": 3.0, "saint_beam": not canon(e)})   # 结算画 Kanpelle 橙色光束 3 倍粗（docs/142b §8.5）；蓄力 / 消散画在 render/saint_draw（docs/171 §7）
 	e.wind = maxf(e.wind, 1.1 + Bal.v("boss/saint_stand", 1.5))
 	_spend(e, 1)
 	return w
@@ -267,7 +328,8 @@ func _cannon(e: Dictionary, dir: Vector2) -> Dictionary:
 ## 炮弹是纯画面（g.fx lob_shell 从本体沿抛物线飞到圈心、地面画阴影，world.gd），落点留 1.5 秒火光（boss_ai lob）；耗 1 发（spend = false：连携里不耗弹的追加一发）
 func _lob(e: Dictionary, spend := true) -> Dictionary:
 	var w := _warn(e, "circle", 1.1, {"pos": g.ppos, "r": 80.0, "act": "lob", "name": "轰击", "col": g.vfx.boss_color(e.type), "dmg": e.dmg * 2.2})
-	g.fx.append({"kind": "lob_shell", "a": e.pos + Vector2(0, -30), "b": w.pos, "life": w.dur, "max": w.dur, "enemy": true})
+	if not canon(e):
+		g.fx.append({"kind": "lob_shell", "a": e.pos + Vector2(0, -30), "b": w.pos, "life": w.dur, "max": w.dur, "enemy": true})
 	if spend:
 		_spend(e, 1)
 	return w
@@ -282,8 +344,9 @@ func _tri_lob(e: Dictionary) -> Array:
 	for k in 3:
 		var at: Vector2 = g.combat.arena_clamp(e.pos + Vector2.from_angle(rot + TAU * k / 3.0) * Vector2(r, r * g.combat.GROUND_Y), 60.0)
 		var w := _warn(e, "circle", 1.1, {"pos": at, "r": Bal.v("boss/iberia_tri_cr", 38.0), "act": "lob", "name": "三连曲射" if k == 0 else "",
-			"col": g.vfx.boss_color(e.type), "dmg": e.dmg * Bal.v("boss/iberia_tri_mult", 1.2), "lock": false})
-		g.fx.append({"kind": "lob_shell", "a": e.pos + Vector2(0, -30), "b": w.pos, "life": w.dur, "max": w.dur, "enemy": true})
+			"col": g.vfx.boss_color(e.type), "dmg": e.dmg * Bal.v("boss/iberia_tri_mult", 1.2), "lock": false, "pose": not canon(e)})
+		if not canon(e):
+			g.fx.append({"kind": "lob_shell", "a": e.pos + Vector2(0, -30), "b": w.pos, "life": w.dur, "max": w.dur, "enemy": true})
 		out.append(w)
 	return out
 
@@ -302,9 +365,9 @@ func _volley(e: Dictionary, dir: Vector2, delay: float) -> void:
 	e.wind = maxf(float(e.get("wind", 0.0)), 0.9 + 1.2 + delay + 0.6)   # 三连打完收势 0.6 秒再出下一组（输出窗口，docs/171 §6）
 	for k in 3:
 		var vw := _warn(e, "line", 0.9 + 0.6 * k + delay, {"ang": dir.angle(), "len": 980.0, "wid": 14.0, "track": 0.3 + 0.6 * k + delay, "act": "shot",
-			"name": nm if k == 0 else "", "col": Color(1.0, 0.8, 0.4), "dmg": e.dmg * Bal.v("boss/saint_volley_mult", 1.2), "lock": k == 0, "saint_beam": true})
+			"name": nm if k == 0 else "", "col": Color(1.0, 0.8, 0.4), "dmg": e.dmg * Bal.v("boss/saint_volley_mult", 1.2), "lock": k == 0, "saint_beam": not canon(e)})
 		_watch(e, vw, "fade")
-		if e.type == "iberia":
+		if e.type == "iberia" and not canon(e):
 			vw.kp = "iberia"   # 三连也画 Kanpelle 光束（1 倍粗）
 			vw.kp_k = 2.0
 
@@ -347,7 +410,10 @@ func _lane_shot(e: Dictionary, dir: Vector2, k: int) -> Dictionary:
 	q.append(g.rng_enemy.randf_range(0.3, 0.7))
 	e.lane_gaps = q
 	var w := _warn(e, "line", dur, {"pos": pos, "ang": ang, "len": 1100.0, "wid": 10.0, "track": track, "lead": 0.0 if p2 and k == 2 else Bal.v("boss/carmen_snipe_lead", 0.3), "track_center": p2 and k == 2, "act": "shot", "name": "狙击",
-		"col": Color(1.0, 0.94, 0.82), "dmg": e.dmg * Bal.v("boss/carmen_lane_mult", 1.56), "kp": "carmen", "kp_k": 2.0, "lock": k == 0, "saint_beam": true})   # 原 2.0（10-25 加密 ×0.78）
+		"col": Color(1.0, 0.94, 0.82), "dmg": e.dmg * Bal.v("boss/carmen_lane_mult", 1.56), "kp": "" if canon(e) else "carmen", "kp_k": 2.0, "lock": k == 0, "saint_beam": not canon(e)})   # 原 2.0（10-25 加密 ×0.78）
+	if canon(e) and p2 and k == 2:   # 横着穿过来的这一枪离他很远：他举剑下令，火铳手开的（saint_canon）
+		w["strip"] = "command"
+		w["sc_sq"] = true
 	_spend(e, 1)
 	return w
 
@@ -394,10 +460,26 @@ func _hop(e: Dictionary, dir: Vector2, spd: float) -> void:
 	e.kb = -dir * spd
 	e.wind = maxf(e.wind, 0.35 + Bal.v("boss/saint_stand", 1.5))
 	BossPose.old(e, 0.35)
-	pose(e, 0.0, "", {"hold": spd / 900.0, "fx": dir.x})   # 开炮那一格撑着滑完（后坐），脸朝队长；专用条等圣徒定稿（docs/452d）
+	pose(e, 0.0, "recoil" if canon(e) else "", {"hold": spd / 900.0, "fx": dir.x})   # 朝脚前开一炮，借后坐力滑出去，脸朝队长
+	if canon(e):
+		e["sc_hop"] = g.t
+		Sfx.play("boom", -7.0, 1.25, 0.05)
+		return
 	g.vfx.sparks(e.pos, dir, Color(0.8, 0.8, 0.7), 10, 160.0)
 	g.vfx.add_alert(e.pos + Vector2(0, -50), "退避", Color(0.9, 0.9, 0.8), 14)
 	Sfx.play("dodge", -8.0)
+
+
+## 打空弹药、追着人走的那几步（两位、两幕都有）：够得着就抡一剑，差几步就踏步突刺上来
+func _chase(e: Dictionary, dir: Vector2, dist: float) -> bool:
+	if dist < Bal.v("boss/saint_sweep_r", 150.0) * 0.9:
+		if _cd(e, "sweep", 1.6):
+			_sweep(e, dir, "炮身横扫" if e.type == "carmen" else "抡击")
+			return true
+	elif dist < 340.0 and _cd(e, "lunge", Bal.v("boss/saint_lunge_cd", 1.9)):
+		_smash(e, dir)
+		return true
+	return false
 
 
 ## 卡门 B · 炮身横扫（保留，两幕都有）：扇形半角 0.9；11-26 水月加强（docs/418，359 §2.6 中期近战 r ≥150）r110 → 150、总 0.8 → 1.2 秒（追踪 0.2，锁定 1.0）；e.dmg × 1.4
@@ -409,7 +491,7 @@ func _sweep(e: Dictionary, dir: Vector2, nm := "炮身横扫", mult := 1.4) -> v
 ## 卡门 D · 炮身砸击（本作原创，取材 PRTS 近战模式；取代炮身突进）：主控位置 r70 落点圈，起手即锁定，0.9 秒（锁定 ≥ 0.88）；
 ## 起手同时冲到圈边（kb_self 位移，不判定线），结算 e.dmg × 1.3 物理、命中减速 0.5 秒（boss_ai smash）
 func _smash(e: Dictionary, dir: Vector2) -> void:
-	var w := _warn(e, "circle", 0.9, {"pos": g.ppos, "r": 70.0, "act": "smash", "name": "炮身砸击", "col": g.vfx.boss_color(e.type), "dmg": e.dmg * 1.3,
+	var w := _warn(e, "circle", 0.9, {"pos": g.ppos, "ang": dir.angle(), "r": 70.0, "act": "smash", "name": "炮身砸击", "col": g.vfx.boss_color(e.type), "dmg": e.dmg * 1.3,
 		"slow_t": 0.5, "slow_mult": 0.7, "slow_kind": "boss_move"})
 	var to: Vector2 = w.pos - e.pos
 	var go: float = to.length() - float(w.r)
@@ -442,8 +524,11 @@ func saint_interrupt(e: Dictionary) -> void:
 	e.cq = []
 	e.sw = []
 	_clear_screen(e)   # 打断 = 在飞的弹幕作废（主轴的奖励）
-	g.fx.append({"kind": "ring", "pos": e.pos, "r": e.r * 2.4, "life": 0.5, "max": 0.5, "col": Color(1.0, 0.85, 0.4), "enemy": true})
-	g.vfx.add_alert(e.pos + Vector2(0, -60), "装填被打断！", Color(1.0, 0.85, 0.4), 20)
+	for q in e.get("sc_squad", []):
+		q.out = minf(float(q.out), g.t)
+	if not canon(e):
+		g.fx.append({"kind": "ring", "pos": e.pos, "r": e.r * 2.4, "life": 0.5, "max": 0.5, "col": Color(1.0, 0.85, 0.4), "enemy": true})
+	say(e, e.pos + Vector2(0, -60), "装填被打断！", Color(1.0, 0.85, 0.4), 20)
 	Sfx.play("boom", -6.0, 1.2, 0.0)
 
 
@@ -474,6 +559,10 @@ func _calm(e: Dictionary) -> bool:
 
 func _pressure_step(e: Dictionary, dt: float, p2: bool) -> void:
 	var calm: bool = _calm(e)
+	if _ramp() and not calm and float(e.get("age", 0.0)) > 3.0 and _room(e, p2):
+		_guard(e, dt, p2)
+		if e.type == "carmen":
+			_spit(e, p2)
 	if e.type == "carmen":
 		if calm:
 			return
@@ -497,6 +586,11 @@ func _pressure_step(e: Dictionary, dt: float, p2: bool) -> void:
 			var arm: float = Bal.v("boss/iberia_ember_arm", 0.6)
 			em.append({"pos": at, "from": e.pos + Vector2(0, -20), "r": Bal.v("boss/iberia_ember_r", 44.0), "born": g.t, "arm": g.t + arm,
 				"until": g.t + arm + Bal.v("boss/iberia_ember_life", 2.6)})
+	if _ramp() and not calm:
+		for x in em:   # 灯油烧到一半炸开，往外崩一圈（加难，docs/448 §21.5）
+			if not x.has("popd") and g.t >= float(x.arm) + 1.1:
+				x["popd"] = true
+				_split(e, x.pos, 8 if p2 else 6, 105.0, float(x.arm) * 2.4, 0.0, 0.0, 2.2)
 	em = em.filter(func(x): return g.t < float(x.until))
 	e.embers = em
 	if g.invuln > 0.0 or g.t < float(e.get("ember_hit_at", 0.0)):
@@ -504,9 +598,65 @@ func _pressure_step(e: Dictionary, dt: float, p2: bool) -> void:
 	for x in em:
 		if g.t >= float(x.arm) and g.ppos.distance_to(x.pos) < float(x.r):
 			e.ember_hit_at = g.t + 0.5
-			g.combat.enemy_hit(e.dmg * Bal.v("boss/iberia_ember_mult", 0.14), {"boss": true, "src_type": e.type}, false, true, ["远程", "法术"], "boss_" + e.type)
+			g.combat.enemy_hit(e.dmg * Bal.v("boss/iberia_ember_mult", 0.14), {"boss": true, "src_type": e.type}, false, true, ["远程", "物理" if canon(e) else "法术"], "boss_" + e.type)
 			g.combat.slow_leader("iberia_ember", 0.6, 0.8)
 			break
+
+
+## 押阵和铁砂只补空档：场上他自己的弹已经够多（一幕 45、二幕 60 颗，连还没出膛的）就先不来
+func _room(e: Dictionary, p2: bool) -> bool:
+	var n: int = (e.get("sp", []) as Array).size()
+	for b in g.ebullets:
+		if b.life > 0.0 and b.get("source_id", -1) == e.id:
+			n += 1
+	return n < int(Bal.v("boss/saint_fill_p2", 60.0) if p2 else Bal.v("boss/saint_fill", 45.0))
+
+
+## 押阵（加难，docs/448 §21.5）：审判庭的火铳手从烟里走出来，在队长左右两侧各一个，瞄准线亮 0.8 秒后朝那条线连打；二幕打成三岔、来得更勤。
+## 瞄准线出现那一刻就定死，不跟着人转；两个人一左一右，走开或者从两条线中间过
+func _guard(e: Dictionary, dt: float, p2: bool) -> void:
+	e["guard_t"] = float(e.get("guard_t", 1.2)) - dt
+	if float(e.guard_t) > 0.0:
+		return
+	e["guard_t"] = Bal.v("boss/saint_guard_cd_p2", 2.1) if p2 else Bal.v("boss/saint_guard_cd", 2.7)
+	var ax: float = (g.ppos - e.pos).angle() + PI * 0.5 + g.rng_enemy.randf_range(-0.5, 0.5)
+	var arms: Array = [-0.24, 0.0, 0.24] if p2 else [-0.12, 0.12]
+	for s in [0.0, PI, PI * 0.5] if p2 and e.type == "carmen" else [0.0, PI]:   # 卡门二幕背后再多一个：三面围住
+		var o: Vector2 = g.combat.arena_clamp(g.ppos + Vector2.from_angle(ax + s) * Bal.v("boss/saint_guard_r", 330.0), 50.0)
+		if o.distance_to(g.ppos) < 180.0:
+			continue   # 贴着场边，站不下
+		var a: float = (g.ppos + g.pvel * 0.35 - o).angle()
+		var at := []
+		for j in 5 if e.type == "carmen" else 4:
+			for z in arms:
+				var un: Vector2 = _uneven(int(o.x) + j * 7 + int(float(z) * 100.0) * 3)
+				_queue(e, o, Vector2.from_angle(a + float(z)) * 250.0 * un.y, 0.8 + 0.15 * j + un.x, 5.0, 0.4, {"life": 2.8, "core_r": 2.0, "core_col": Color(2.0, 1.95, 1.8)}, j == 0)
+			at.append(g.t + 0.8 + 0.15 * j)
+		_squad(e, o, a, g.t, at, {"arms": arms})
+
+
+## 火线里崩出铁砂（加难，docs/448 §21.5）：地上烧着的那条线隔一会儿往收拢的方向崩出一排慢弹，间隔 116 像素、下一排错开半格；二幕两边都崩
+func _spit(e: Dictionary, p2: bool) -> void:
+	for fl in e.get("fire_lines", []):
+		if g.t < float(fl.get("spit_t", float(fl.born) + 0.9)) or float(fl.until) - g.t < 0.8:
+			continue
+		fl["spit_t"] = g.t + (Bal.v("boss/saint_spit_cd_p2", 0.65) if p2 else Bal.v("boss/saint_spit_cd", 1.0))
+		fl["spit_n"] = int(fl.get("spit_n", 0)) + 1
+		var ab: Vector2 = fl.b - fl.a
+		var L: float = ab.length()
+		var d: Vector2 = ab / maxf(1.0, L)
+		var side: Vector2 = fl.get("push", d.orthogonal())
+		if p2 and int(fl.spit_n) % 2 == 0:
+			side = -side
+		var s: float = 90.0 + 58.0 * float(int(fl.spit_n) % 2)
+		while s < L:
+			var p: Vector2 = fl.a + d * s
+			if absf(s - float(fl.gap_t) * L) > float(fl.gap_len) * 0.5 + 34.0 and p.distance_to(g.ppos) < 560.0 and g.combat.arena_clamp(p, 20.0).distance_to(p) < 1.0:
+				var h: int = absi(int(s) * 31 + int(fl.spit_n) * 57)
+				p += d * float(h % 23 - 11)
+				_bullet(e, p, side.rotated(float(h % 11 - 5) * 0.03) * (92.0 + float(h % 5) * 8.0), 5.0, 0.3, {"life": 2.3})
+				_tell(e, "sc_spit", p)
+			s += 116.0
 
 
 ## ---- 出招组（docs/171，10-27）：每幕 2 组、每组一串有限连携（≤4 段），打空弹药 → 装填 = 收招破绽，主轴（打断 / 封锁线）照旧
@@ -563,6 +713,7 @@ func _seg(e: Dictionary, seg: String, dir: Vector2, dist: float) -> float:
 	match seg:
 		"cannon":
 			var cw := _cannon(e, dir)
+			cw["sc_graze"] = true   # 炮线擦着地打过去，留下四处弹着
 			_watch(e, cw, "trail")
 			_watch(e, cw, "fade")
 		"lob":
@@ -626,8 +777,14 @@ func _stream(e: Dictionary, dir: Vector2, cross: bool) -> void:
 			if k == gap_k:
 				continue
 			var o: Vector2 = center + side * (k - (n - 1) * 0.5) * spc
+			if _ramp() and k % 2 == 1:
+				o -= fwd * 44.0   # 两排错开站，不叠成一摞
+			var at := []
 			for j in per:
-				_queue(e, o, fwd * spd, delay + j * 0.14, 5.0, 0.45, {"life": 2.8, "core_r": 2.0, "core_col": Color(2.0, 1.95, 1.8)}, j == 0)
+				var un: Vector2 = _uneven(int(o.x) + int(o.y) * 3 + j * 7) if canon(e) else Vector2(0, 1)
+				_queue(e, o, fwd * spd * un.y, delay + j * 0.14 + un.x, 5.0, 0.45, {"life": 2.8, "core_r": 2.0, "core_col": Color(2.0, 1.95, 1.8)}, j == 0)
+				at.append(g.t + delay + j * 0.14)
+			_squad(e, o, float(a), g.t + 0.02 * float((k * 5) % 7), at, {"me": not cross and k == (n - 1) / 2})   # 正中间那一列是他自己打的
 	e.wind = maxf(e.wind, delay + 0.6)
 	Sfx.play("skill", -8.0, 1.1)
 	_spend(e, 1)
@@ -639,11 +796,17 @@ func _muzzle_warn(e: Dictionary, dir: Vector2, dur: float, nm: String) -> void:
 
 
 ## 延迟出弹：delay 秒后在 pos 生成；glint = 出弹点先亮红闪（预警），连发的后几发不再重复闪
+## 一队人放枪不会齐得像尺子量的：每一发早晚差一点、快慢差一点（x = 早晚，y = 快慢），一排弹就不像一串珠子
+func _uneven(k: int) -> Vector2:
+	var h: int = absi(k * 7919 + 131) % 997
+	return Vector2(float(h % 9) * 0.011, 0.92 + 0.02 * float(h / 9 % 9))
+
+
 func _queue(e: Dictionary, pos: Vector2, vel: Vector2, delay: float, r: float, mult: float, extra := {}, glint := true) -> void:
 	var sp: Array = e.get("sp", [])
 	sp.append({"t": g.t + delay, "pos": pos, "vel": vel, "r": r, "mult": mult, "x": extra})
 	e.sp = sp
-	if glint:
+	if glint and not canon(e):
 		g.fx.append({"kind": "ring", "pos": pos, "r": r + 6.0, "life": delay, "max": delay, "col": GLINT, "enemy": true})
 
 
@@ -697,7 +860,9 @@ func _split(e: Dictionary, at: Vector2, n: int, spd: float, rot: float, gap: flo
 			continue
 		_bullet(e, at, Vector2.from_angle(a) * spd, 5.0, 0.3, {"life": life})
 	var bc: Color = g.vfx.boss_color(e.type)
-	g.fx.append({"kind": "ring", "pos": at, "r": 22.0, "life": 0.3, "max": 0.3, "col": bc, "enemy": true, "bfx": bc})
+	_tell(e, "sc_pop", at)
+	if not canon(e):
+		g.fx.append({"kind": "ring", "pos": at, "r": 22.0, "life": 0.3, "max": 0.3, "col": bc, "enemy": true, "bfx": bc})
 	Sfx.play("hit", -14.0, 1.3, 0.1)
 
 
@@ -730,6 +895,8 @@ func _on_resolved(e: Dictionary, w: Dictionary, kind: String) -> void:
 	var to_boss: float = (e.pos - w.pos).angle()
 	match kind:
 		"fade":
+			if canon(e):
+				return
 			# 光束消散（render/saint_draw.fades）：Kanpelle 短闪之后接上，FADE 秒内变细断成碎段
 			var fl: Array = e.get("beam_fades", []).filter(func(f): return g.t - float(f.born) < 0.5)
 			fl.append({"a": w.pos + Vector2(0, -16), "b": w.pos + Vector2(0, -16) + Vector2.from_angle(float(w.ang)) * float(w.len), "wid": float(w.wid), "born": g.t + 0.12})
