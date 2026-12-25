@@ -412,6 +412,11 @@ func _boss_sub(e: Dictionary) -> Array:
 
 ## Boss 血条（10-28 用户「boss的血条的UI是不是也可以更有设计感一点」，选定 B「刻纹槽」）：缺省由 hud_bossbar 画；--bbstyle=0（开发版）回下面的旧细条作对照，--bbdemo 画演示
 var _bb = null
+
+
+## 外文：Boss 刚倒下时「… 已击败」下面第一个空字行（基线）；没有这种行或是中文时 0（docs/276 §16.7）
+func out_low() -> float:
+	return _bb.out_low if _bb != null and UI.Loc.on() else 0.0
 var _bbs := -1
 var _bbd := false
 
@@ -456,8 +461,9 @@ func draw_boss_bars(vs: Vector2) -> void:
 			vrows.append(vv if vv.size() == 2 else vv[0])
 		var used: float = _bb.draw_views(vrows, bx2, y2, bw2) + (y2 - BB_Y)
 		if allrows.size() > BOSS_BARS_MAX:
-			UI.text(g.hud, g.font, Vector2(bx2, BB_Y + used + 10.0), "另有 %d 个 Boss" % (allrows.size() - BOSS_BARS_MAX), 12, Color(1, 0.82, 0.88), HORIZONTAL_ALIGNMENT_CENTER, bw2, 2)
-			used += 16.0
+			var oy: float = maxf(BB_Y + used + 10.0, out_low())
+			UI.text(g.hud, g.font, Vector2(bx2, oy), "另有 %d 个 Boss" % (allrows.size() - BOSS_BARS_MAX), 12, Color(1, 0.82, 0.88), HORIZONTAL_ALIGNMENT_CENTER, bw2, 2)
+			used += 16.0 + (oy - (BB_Y + used + 10.0))
 		boss_bottom = BB_Y + used + 4.0 if used > 0.0 else 0.0
 		return
 	var bars: Array = boss_bars()
@@ -527,7 +533,7 @@ func draw_final_limit(vs: Vector2) -> void:
 		return
 	var left: int = maxi(0, ceili(lim - (g.t - g.final_t0)))
 	var col: Color = UI.RED if left <= 30 else Color(1, 0.86, 0.9)
-	var y: float = maxf(boss_bottom, BB_Y) + 14.0
+	var y: float = maxf(maxf(boss_bottom, BB_Y) + 14.0, out_low())
 	UI.text(g.hud, g.font, Vector2(0.0, y), "限时击破 · 剩余 %d:%02d" % [left / 60, left % 60], 13, col, HORIZONTAL_ALIGNMENT_CENTER, vs.x, 2)
 	boss_bottom = y + 6.0
 

@@ -544,7 +544,10 @@ func _draw_ef(vs: Vector2, hov: int, out: float, pc := Vector2.INF, pk := 0.0, p
 		_dial_en(font, Vector2(lx, c.y - 25.0 * k), "FORMATION", k, e)
 		var v2: bool = ITEMS == ITEMS_V2   # v2 下半圈是部署 / 集火：标「指点」
 		_dial_name(font, Vector2(lx, c.y + 20.0 * k), "指点" if v2 else "索敌", k, e)
-		_dial_en(font, Vector2(lx, c.y + 33.0 * k), "ORDERS" if v2 else "TARGETING", k, e)
+		var oy: float = 33.0 * k
+		if UI.Loc.on():   # 手机上小字也有 14 号，按 33k 排会碰到上面的分组名：再往下让 3 左右（docs/276 §16.7）
+			oy = maxf(oy, 20.0 * k + 3.5 + 0.72 * UI._ks(g.hud, int(round(9.0 * k))))
+		_dial_en(font, Vector2(lx, c.y + oy), "ORDERS" if v2 else "TARGETING", k, e)
 	# 扇区
 	var gap: float = deg_to_rad(GAP)
 	var ch: float = 9.0 * k
@@ -629,15 +632,29 @@ func _draw_ef(vs: Vector2, hov: int, out: float, pc := Vector2.INF, pk := 0.0, p
 		hud.draw_arc(c, ri, q0, q0 + PI / 2.0 - 0.6, 10, _ca(C_ACC, 0.45 * e), 1.5)
 	if pvv > 0.0:
 		hud.draw_arc(c, ri, _ptr_a - 0.42, _ptr_a + 0.42, 12, _ca(C_ACC, e * pvv), 3.0 * k)
-	UI.text(hud, font, c + Vector2(-50.0 * k, -ri * 0.42), "指挥", int(round(12.0 * k)), _ca(C_DIAL, 0.7 * e), HORIZONTAL_ALIGNMENT_CENTER, 100.0 * k)
+	var fl: bool = UI.Loc.on()   # 外文：中间小圆里的字都按圆宽收；英文版「指挥」和 COMMAND 是同一个词，只写一次（docs/276 §16.7）
+	if not fl:
+		UI.text(hud, font, c + Vector2(-50.0 * k, -ri * 0.42), "指挥", int(round(12.0 * k)), _ca(C_DIAL, 0.7 * e), HORIZONTAL_ALIGNMENT_CENTER, 100.0 * k)
+	elif hov >= 0 or not UI.Loc.en():
+		UI.text_w(hud, font, c + Vector2(0, -ri * 0.42), "指挥", int(round(12.0 * k)), _ca(C_DIAL, 0.7 * e), ri * 1.7)
 	var nf: float = 1.0 if rm else _ease(clampf(st / 0.12, 0.0, 1.0))   # 换项时名字从下往上浮 6 px
 	if hov >= 0 and UI.Loc.on():   # 外文长：缩进中间的小圆里
 		UI.text_w(hud, font, c + Vector2(0, (7.0 + 6.0 * (1.0 - nf)) * k), str(ITEMS[hov].name), int(round(18.0 * k)), _ca(C_ACC, e * nf), ri * 1.75)
 	elif hov >= 0:
 		UI.text(hud, font, c + Vector2(-60.0 * k, (7.0 + 6.0 * (1.0 - nf)) * k), str(ITEMS[hov].name), int(round(18.0 * k)), _ca(C_ACC, e * nf), HORIZONTAL_ALIGNMENT_CENTER, 120.0 * k)
+	elif fl:   # 手机上没点之前一直写着这句：英文 Select Command 比圆宽，折两行
+		var fz: int = UI._ks(hud, int(round(14.0 * k)))
+		var f := UI.rows_px(font, "选择指令", fz, ri * 1.7, 2, fz, true)
+		if not f.fit or f.get("cut", false):   # 先换收窄的字体，不先缩字
+			f = UI.rows_px(font, "选择指令", fz, ri * 1.7, 2, 10, false, true)
+		UI.draw_rows(hud, f.get("font", font), c + Vector2(-60.0 * k, 6.0 * k - (f.lines.size() - 1) * float(f.lh) * 0.5), f, _ca(C_DIAL, 0.75 * e), HORIZONTAL_ALIGNMENT_CENTER, 120.0 * k)
 	else:
 		UI.text(hud, font, c + Vector2(-60.0 * k, 6.0 * k), "选择指令", int(round(14.0 * k)), _ca(C_DIAL, 0.75 * e), HORIZONTAL_ALIGNMENT_CENTER, 120.0 * k)
-	UI.ctext(hud, font, c + Vector2(-50.0 * k, ri * 0.66), "COMMAND", int(round(8.0 * k)), _ca(C_DIAL, 0.5 * e), HORIZONTAL_ALIGNMENT_CENTER, 100.0 * k)
+	var cz := int(round(8.0 * k))
+	if not fl or (not UI.Loc.en() and UI.cwidth(font, "COMMAND", cz) <= ri * 1.55):
+		UI.ctext(hud, font, c + Vector2(-50.0 * k, ri * 0.66), "COMMAND", cz, _ca(C_DIAL, 0.5 * e), HORIZONTAL_ALIGNMENT_CENTER, 100.0 * k)
+	elif not UI.Loc.en():
+		UI.text_w(hud, font, c + Vector2(0, ri * 0.66), "COMMAND", cz, _ca(C_DIAL, 0.5 * e), ri * 1.55)
 	if prev:
 		return
 	# 说明 + 操作提示：垫一块底板（盖住开局操作提示等底部 HUD 字），左端蓝条

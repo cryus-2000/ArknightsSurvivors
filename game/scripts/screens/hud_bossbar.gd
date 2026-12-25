@@ -31,6 +31,7 @@ const OUT_T := 0.8
 var _st := {}     # id -> 动效状态
 var _seen := {}   # 上一帧画过的 id -> 视图（消失时转击败动效）
 var _out: Array = []   # [视图, 开始时刻]
+var out_low := 0.0   # 外文：「… 已击败」几行下面第一个空字行的基线；没有这种行时 0（docs/276 §16.7）
 
 
 func _init(hud) -> void:
@@ -88,6 +89,7 @@ func draw_views(rows: Array, x: float, y: float, w: float) -> float:
 			_seen.erase(id)
 			_st.erase(id)
 	var keep: Array = []
+	out_low = 0.0
 	var low := yy + 14.0   # 外文：血条行下面第一个空着的字行（docs/276 §16.7）
 	for o in _out:
 		var k: float = (t - float(o[1])) / OUT_T
@@ -98,6 +100,7 @@ func draw_views(rows: Array, x: float, y: float, w: float) -> float:
 				low = ty + UI.fs(13) + 5.0
 			_draw_outro(o[0], Rect2(x, y + float(o[2]), w, ROW_H), k, ty)
 			keep.append(o)
+			out_low = low
 	_out = keep
 	return yy - y
 

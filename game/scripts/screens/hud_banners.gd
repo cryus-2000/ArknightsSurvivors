@@ -75,6 +75,10 @@ func _obstacles(vs: Vector2) -> Array:
 		for b in g.touch.btn_rects:   # 上一帧实际画出的按键矩形（touch.draw_hud 填；指示层先画、按键层后画，读到的是上一帧的）
 			if b[0] is Rect2:
 				out.append((b[0] as Rect2).grow(4.0))
+		if UI.Loc.on():   # 外文名字宽，圆会被推到瞄准键 / 终结技键上：这两个键不在 btn_rects 里，单独算（docs/276 §16.7）
+			for r in [g.touch.atk_rect, g.touch.ult_rect]:
+				if r.has_area():
+					out.append(r.grow(4.0))
 	return out
 
 
@@ -84,28 +88,191 @@ func _ptr_box(vs: Vector2, edge: Vector2, rad: float, ex := 0.0) -> Rect2:
 	return Rect2(edge.x - maxf(rad, 80.0), edge.y - rad - (30.0 + ex if up else 0.0), maxf(rad, 80.0) * 2.0, rad * 2.0 + 30.0 + ex)
 
 
-## 外文的 Boss 名字 + 距离在 160 宽里要几行、多占多高（docs/276 §16.7）；中文一行，恒为 0
+## 外文的 Boss 名字 + 距离：136 宽里至多三行，手机上才摆得进声呐和顶部计时之间，电脑上才不碰右上角的源石锭（docs/276 §16.7）
+func _ptr_rows(label: String) -> Dictionary:
+	return UI.fit_rows(g.font, label, 13, 136.0, 3)
+
+
+## 外文的 Boss 名字 + 距离折行后多占多高；中文一行，恒为 0
 func _ptr_ex(label: String) -> float:
 	if not UI.Loc.on():
 		return 0.0
-	var f: Dictionary = UI.fit_rows(g.font, label, 13, 160.0, 2)
-	return (f.lines.size() - 1) * float(f.lh)
+	return _ptr_lab(label).y
+
+
+## 外文的 Boss 名字 + 距离折好以后：x = 多宽（按 8 取整，距离换个数字时不左右跳），y = 折行多占的高
+func _ptr_lab(label: String) -> Vector2:
+	var f: Dictionary = _ptr_rows(label)
+	return Vector2(minf(ceilf(float(f.w) / 8.0) * 8.0 + 4.0, 160.0), (f.lines.size() - 1) * float(f.lh))
 
 
 ## 名字一行放哪：先按老规矩（圆在上半屏放下方、下半屏放上方），压到按键 / 小地图就换另一侧，再不行放在圆朝屏幕中间的那一侧。
 ## 返回 UI.text 的位置（宽 w、居中对齐）；ex 同 _ptr_box
-func _label_at(vs: Vector2, edge: Vector2, rad: float, w: float, ex := 0.0) -> Vector2:
-	var obs: Array = _obstacles(vs)
+func _label_at(vs: Vector2, edge: Vector2, rad: float, w: float, ex := 0.0, obs0: Array = [], soft0: Array = []) -> Vector2:
+	var obs: Array = obs0 if not obs0.is_empty() else _obstacles(vs) + _ptr_took
 	var below := Vector2(edge.x - w / 2.0, edge.y + rad + 34.0)
 	var above := Vector2(edge.x - w / 2.0, edge.y - rad - 18.0 - ex)
 	var side := Vector2((edge.x - rad - 12.0 - w) if edge.x > vs.x / 2.0 else (edge.x + rad + 12.0), edge.y + 6.0 - ex / 2.0)
 	var cands: Array = [above, below] if edge.y > vs.y / 2 else [below, above]
 	cands.append(side)
+	if UI.Loc.on():   # 外文：再试圆朝屏幕边的那一侧；几处都不压按键时，挑压 Boss 血条、右上读数最浅的（docs/276 §16.7）
+		cands.append(Vector2((edge.x + rad + 12.0) if edge.x > vs.x / 2.0 else (edge.x - rad - 12.0 - w), side.y))
+		if edge.x < 80.0 or edge.x > vs.x - 80.0:   # 贴着左右边：名字先放旁边，两只上下排才不互相压
+			cands.push_front(side)
+		cands.append_array([side + Vector2(0, 8), cands[-1] + Vector2(0, 8)])   # 上沿：低 8 就从源石锭的数字下面过
+		var soft: Array = soft0 if not obs0.is_empty() else _ptr_soft(vs)
+		var best: Vector2 = cands[0]
+		var least := INF
+		for p in cands:
+			var r2 := Rect2(p + Vector2(0, -16), Vector2(w, 22.0 + ex))
+			if not _ptr_room.encloses(r2) or _ptr_hit([r2], obs):
+				continue
+			var deep := _ptr_deep(r2, soft)
+			if deep < least:
+				least = deep
+				best = p
+			if deep <= 0.0:
+				break
+		return best
 	for p in cands:
 		var r := Rect2(p + Vector2(0, -16), Vector2(w, 22.0 + ex))
 		if Rect2(Vector2.ZERO, vs).encloses(r) and not obs.any(func(o): return o.intersects(r)):
 			return p
 	return cands[0]
+
+
+## 外文：Boss 在屏幕外时名字折两行，手机右侧又几乎全是按键，按固定步长常常一个空位都试不到；两只（接潮双体）时圆和名字还会叠在一起。
+## 这里把前两只一起摆：沿屏幕边每 16 试一处，圆和名字都不压按键、计时块，彼此也不压，挑挪得最少的一对；压到血条、右上读数的，压得越深越不选
+## （docs/276 §16.7）。原位都不压东西时不找，照原位画；要找时，原位没挪过 24 就半秒找一次，上一次的位置便宜 50，不来回换边。
+## es = 各自的原位，labs = 各自名字的宽和折行多占的高（_ptr_lab）；返回和 es 同序的位置，摆不下返回空
+var _ptr_took: Array = []   # 外文：这一帧画过的 Boss / 鸭爵指示占的圆和名字，后画的让开
+var _ptr_room := Rect2()    # 外文：名字只写在指挥台以上，ptr_begin 每帧算一次
+var _spread_t := -9.0
+var _spread_es: Array = []
+var _spread_out: Array = []
+
+func _ptr_spread(vs: Vector2, es: Array, labs: Array) -> Array:
+	if es.is_empty():
+		return []
+	var obs: Array = _obstacles(vs)
+	var soft: Array = _ptr_soft(vs)
+	var home: Array = es.map(func(p): return (p as Vector2).clamp(Vector2(72, 72), vs - Vector2(72, 72 + _ptr_lift(vs))))
+	var hr: Array = range(es.size()).map(func(i): return _ptr_rects(vs, home[i], labs[i], obs, soft))
+	if range(es.size()).all(func(i): return not _ptr_hit(hr[i], obs + soft) and range(i).all(func(j): return not _ptr_hit(hr[i], hr[j]))):
+		return home
+	if es.size() == _spread_es.size() and absf(g.t - _spread_t) < 0.5 and range(es.size()).all(func(i): return (es[i] as Vector2).distance_to(_spread_es[i]) < 24.0):
+		return _spread_out
+	var old: Array = _spread_out if _spread_out.size() == es.size() else []
+	_spread_t = g.t
+	_spread_es = es.duplicate()
+	_spread_out = []
+	var pick: Array = []
+	var bs: Array = _ptr_spots(vs, es[1], labs[1], obs, soft, 24, old[1] if not old.is_empty() else Vector2.INF) if es.size() > 1 else []
+	var best := INF
+	for a in _ptr_spots(vs, es[0], labs[0], obs, soft, 24, old[0] if not old.is_empty() else Vector2.INF, es.size() == 1):
+		if es.size() == 1 and a[2] < best:
+			best = a[2]
+			pick = [a]
+		for b in bs:
+			if a[2] + b[2] < best and not _ptr_hit(a[1], b[1]):
+				best = a[2] + b[2]
+				pick = [a, b]
+	if pick.is_empty():
+		return []
+	for i in range(2, es.size()):
+		var more: Array = _ptr_spots(vs, es[i], labs[i], obs + pick.reduce(func(acc, q): return acc + q[1], []), soft, 12, old[i] if not old.is_empty() else Vector2.INF)
+		if more.is_empty():
+			return []
+		pick.append(more.reduce(func(m, q): return q if q[2] < m[2] else m))
+	_spread_out = pick.map(func(q): return q[0])
+	return _spread_out
+
+
+func _ptr_hit(a: Array, b: Array) -> bool:
+	for r in a:
+		for o in b:
+			if (o as Rect2).intersects(r):
+				return true
+	return false
+
+
+## r 压进 obs 里多深（每块取宽、高里小的那个，相加）
+func _ptr_deep(r: Rect2, obs: Array) -> float:
+	var sum := 0.0
+	for o in obs:
+		var v: Vector2 = (o as Rect2).intersection(r).size
+		sum += minf(v.x, v.y)
+	return sum
+
+
+## 外文：能让就让的东西：Boss 血条（上一帧排到哪）、右上角那行读数、队长（三行的名字在圆上面会盖住脚）
+var _ptr_me := Vector2.INF   # 队长的脚在屏幕上哪里，draw_boss_pointers 每帧记
+
+func _ptr_soft(vs: Vector2) -> Array:
+	var out: Array = []
+	if _ptr_me.is_finite():
+		out.append(Rect2(_ptr_me - Vector2(20, 58), Vector2(40, 58)))
+	if h.bars.boss_bottom > 0.0:
+		var bw: float = minf(h.bars.BB_W_MAX, vs.x * 0.5) + 8.0
+		out.append(Rect2((vs.x - bw) / 2.0, h.bars.BB_Y - 4.0, bw, h.bars.boss_bottom - h.bars.BB_Y + 4.0))
+	if h.v2.rt_box.has_area():
+		out.append(h.v2.rt_box)
+	return out
+
+
+## 外文：屏幕边上圆和名字都不压 obs 的位置，离原位近的在前，最多 most 处。每处 [位置, [圆, 名字], 挪了多远 + 压到 soft 的深度 × 4]。
+## 上沿除了原来那一排，再高 18 也试（圆和旁边的名字正好在 Boss 血条上面）；挡路的东西左右两侧各试一处；和目标反方向的那半边不去。old = 上一次的位置；
+## one = 只要最便宜的一处，再远的不可能更便宜就停
+func _ptr_spots(vs: Vector2, e0: Vector2, lab: Vector2, obs: Array, soft: Array, most := 24, old := Vector2.INF, one := false) -> Array:
+	var lo := Vector2(72, 72)
+	var hi := vs - Vector2(72, 72 + _ptr_lift(vs))
+	var c := (lo + hi) / 2.0
+	var ps := PackedVector2Array([e0.clamp(lo, hi)])
+	for y in range(int(lo.y), int(hi.y) + 1, 16):
+		ps.append(Vector2(lo.x, y))
+		ps.append(Vector2(hi.x, y))
+	var xs := PackedFloat32Array(range(int(lo.x) + 16, int(hi.x), 16))
+	for o in obs:
+		xs.append(floorf(o.position.x) - 42.0)
+		xs.append(ceilf(o.end.x) + 42.0)
+	for x in xs:
+		if x > lo.x and x < hi.x:
+			ps.append(Vector2(x, lo.y - 18.0))
+			ps.append(Vector2(x, lo.y))
+			ps.append(Vector2(x, hi.y))
+	var at: Array = []   # Vector3(离原位多远, x, y)：直接排序，不走回调
+	for p in ps:
+		if (p - c).dot(e0 - c) > 0.0:
+			at.append(Vector3(p.distance_to(e0), p.x, p.y))
+	at.sort()
+	var out: Array = []
+	var least := INF
+	for q in at:
+		if one and q.x - 50.0 >= least:
+			break
+		var p := Vector2(q.y, q.z)
+		var ring := Rect2(p - Vector2(41, 41), Vector2(82, 82))
+		var busy := false
+		for o in obs:   # 圆已经压住了，名字不用算
+			if (o as Rect2).intersects(ring):
+				busy = true
+				break
+		if busy:
+			continue
+		var rs: Array = _ptr_rects(vs, p, lab, obs, soft)
+		if _ptr_hit(rs, obs):
+			continue
+		var cost: float = q.x - (50.0 if p.distance_to(old) < 40.0 else 0.0)
+		cost += 4.0 * (_ptr_deep(ring.grow(-7.0), soft) + _ptr_deep(rs[1], soft))   # 圆外面 7 宽的淡光晕不算压
+		out.append([p, rs, cost])
+		least = minf(least, cost)
+		if out.size() >= most:
+			break
+	return out
+
+
+func _ptr_rects(vs: Vector2, p: Vector2, lab: Vector2, obs: Array = [], soft: Array = []) -> Array:
+	return [Rect2(p - Vector2(41, 41), Vector2(82, 82)), Rect2(_label_at(vs, p, 28.0, lab.x, lab.y, obs, soft) + Vector2(0, -16), Vector2(lab.x, 22.0 + lab.y))]
 
 
 ## 压到按键 / 小地图时沿所在的屏幕边挪开（先往屏幕中段方向，最多挪 8 步）
@@ -139,7 +306,10 @@ var _bcn_at := {}                  # 灯标的世界坐标 → 这一帧它的�
 
 func ptr_begin(vs: Vector2) -> void:
 	_placed.clear()
+	_ptr_took.clear()
 	_tidy = Bal.vi("ui/hud_tidy", 0) in [1, 2] and not (g.opt_old & 72057594037927936)   # OPT_ART451
+	if UI.Loc.on():
+		_ptr_room = Rect2(0, 0, vs.x, vs.y - _ptr_lift(vs))
 	if not _tidy:
 		return
 	_tidy_at = _tidy_now
@@ -345,6 +515,10 @@ func draw_duck_pointer(vs: Vector2, ct: Transform2D) -> void:
 			edge = (edge + tn * 80.0).clamp(Vector2(72, 72), vs - Vector2(72, 72 + _ptr_lift(vs)))
 	var label: String = "%s  %dm" % [D.ENEMIES.get("duck", {}).get("name", "鸭爵"), int((e.pos as Vector2).distance_to(g.ppos) / 32.0)]
 	edge = _dodge(vs, edge, 40.0, 72.0, _ptr_ex(label))
+	if not _ptr_took.is_empty() and _ptr_hit(_ptr_rects(vs, edge, _ptr_lab(label)), _ptr_took):   # 外文：压到 Boss 指示的圆或名字，换最近的空位
+		var spots: Array = _ptr_spots(vs, edge, _ptr_lab(label), _obstacles(vs) + _ptr_took, _ptr_soft(vs), 1)
+		if not spots.is_empty():
+			edge = spots[0][0]
 	_big_pointer(vs, edge, (sp - edge).normalized(), str(e.get("tex", "e_duck")), label, DUCK_PTR_COL)
 
 
@@ -522,6 +696,11 @@ func draw_boss_pointers(vs: Vector2, ct: Transform2D) -> void:
 	if g.state != Game.S.PLAY:
 		return
 	var placed: Array = []   # 同一方向的两只 Boss（接潮双体）：后画的沿屏幕边挪开，不叠在一起
+	var far: Array = []      # 外文：先找空位再画，两只以上一起摆（_ptr_spread）
+	if UI.Loc.on():
+		_ptr_me = ct * g.ppos
+		var off: Array = h.bars.hostile_boss_bars().filter(func(q): return not Rect2(Vector2(40, 40), vs - Vector2(80, 80)).has_point(ct * q.pos))
+		far = _ptr_spread(vs, off.map(func(q): return _edge(vs, ct * q.pos, 72.0)), off.map(func(q): return _ptr_lab(_boss_label(q)))).duplicate()
 	for b in h.bars.hostile_boss_bars():
 		var sp: Vector2 = ct * b.pos
 		if Rect2(Vector2(40, 40), vs - Vector2(80, 80)).has_point(sp):
@@ -533,7 +712,7 @@ func draw_boss_pointers(vs: Vector2, ct: Transform2D) -> void:
 		# 11-12：原来先防重叠再 _dodge，三只 Boss 都在上沿时被避让挪到同一点叠成一团
 		var tn: Vector2 = Vector2(0, 1) if absf(e0.x - vs.x / 2.0) > absf(e0.y - vs.y / 2.0) * vs.x / vs.y else Vector2(1, 0)
 		var obs: Array = _obstacles(vs)
-		var label: String = "%s  %dm" % [D.ENEMIES.get(b.type, {}).get("name", "Boss"), int(b.pos.distance_to(g.ppos) / 32.0)]
+		var label: String = _boss_label(b)
 		var ex: float = _ptr_ex(label)
 		# 上 / 下沿并排时名字一行（宽 160）也不能叠，间距按 164；左 / 右沿上下排，圆 + 名字约 86
 		var gap: float = 164.0 if tn.x > 0.5 else 86.0 + ex
@@ -546,9 +725,15 @@ func draw_boss_pointers(vs: Vector2, ct: Transform2D) -> void:
 				break
 		if edge == Vector2.INF:
 			edge = _dodge(vs, e0, 40.0, 72.0, ex)
+		if not far.is_empty():
+			edge = far.pop_front()
 		d = (sp - edge).normalized()
 		placed.append(edge)
 		_big_pointer(vs, edge, d, b.tex, label, BOSS_PTR_COL)
+
+
+func _boss_label(b) -> String:
+	return "%s  %dm" % [D.ENEMIES.get(b.type, {}).get("name", "Boss"), int(b.pos.distance_to(g.ppos) / 32.0)]
 
 
 ## Boss / 鸭爵共用的屏外大指示：双圈脉动 + 常态帧头像（≤ 44）+ 外侧箭头 + 名字与距离
@@ -573,7 +758,11 @@ func _big_pointer(vs: Vector2, edge: Vector2, d: Vector2, tex_name: String, labe
 	var sd := d.orthogonal() * 12.0
 	g.hud.draw_colored_polygon(PackedVector2Array([tip, base + sd, base - sd]), col)
 	if UI.Loc.on():   # 外文名字长：缩字，再不行折两行
-		UI.draw_rows(g.hud, g.font, _label_at(vs, edge, 28.0, 160.0, ex), UI.fit_rows(g.font, label, 13, 160.0, 2), col, HORIZONTAL_ALIGNMENT_CENTER, 160.0, 3)
+		var lab: Vector2 = _ptr_lab(label)
+		var rs: Array = _ptr_rects(vs, edge, lab)
+		UI.draw_rows(g.hud, g.font, (rs[1] as Rect2).position + Vector2(0, 16), _ptr_rows(label), col, HORIZONTAL_ALIGNMENT_CENTER, lab.x, 3)
+		_ptr_took.append_array(rs)
+		_placed.append_array(rs)
 	else:
 		UI.text(g.hud, g.font, _label_at(vs, edge, 28.0, 160.0), label, 13, col, HORIZONTAL_ALIGNMENT_CENTER, 160, 3)
 
@@ -669,7 +858,7 @@ func draw_zone_warning(vs: Vector2) -> void:
 			UI.text(g.hud, g.font, Vector2(0, vs.y * 0.5 - 130), TT.t("zone.out", "身处黑潮！返回安全区"), 20, Color(1.0, 0.7, 1.0, 0.7 + 0.3 * pz), HORIZONTAL_ALIGNMENT_CENTER, vs.x, 5)
 		else:
 			# 顶栏楼层条下方；有 Boss 血条时再往下让出位置
-			var zy := maxf(116.0, h.bars.boss_bottom + 22.0)
+			var zy: float = maxf(maxf(116.0, h.bars.boss_bottom + 22.0), h.bars.out_low() + 6.0)
 			if g.zone_state == 1 and TT.t("zone.soon", "黑潮将至  %d") != "":   # 萨米：空串 = 不画（mech_cold 自己出「风雪将至」横幅，docs/412 B16）
 				UI.text(g.hud, g.font, Vector2(0, zy), TT.t("zone.soon", "黑潮将至  %d") % int(ceil(20.0 - g.zone_t)), 15, Color(0.9, 0.6, 1.0), HORIZONTAL_ALIGNMENT_CENTER, vs.x, 3)
 			elif g.zone_state == 2:
