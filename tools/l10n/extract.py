@@ -39,6 +39,7 @@ STYLE_TERMS = {
     "审判庭": "Inquisition", "源石技艺": "Originium Arts", "源石": "Originium", "侵蚀": "Corrosion", "停顿": "Halt",
     "失重": "Weightless", "击退": "knockback", "拉拽": "pull", "护盾": "Shield", "召唤物": "summon",
     "释放技能": "cast a skill", "自动释放": "auto-cast", "松手释放": "release to cast", "松开释放": "release to cast",   # 放技能是 cast，release 是松手（docs/276 §16）
+    "方舟幸存者": "Arknights Survivors", "护队长": "Protect Leader", "灯火寂灭": "Light Out", "遥乡": "Distant Home", "接潮": "Tidelinked",   # docs/276 §16.8
 }
 
 

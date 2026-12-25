@@ -193,5 +193,10 @@
  "精英「%s」与「%s」同时出现！击败它们有概率获得藏品": {"en": "Elite '%s' and '%s' appear simultaneously! Defeat them for a chance to obtain a Collectible", "note": "自译；藏品照官方 Collectible（docs/276 §3.5、§16）；校对：中文有感叹号，英文漏译了感叹号"},
  "精英「%s」出现！击败它有概率获得藏品": {"en": "Elite '%s' appears! Defeat it for a chance to obtain a Collectible", "note": "自译；藏品照官方 Collectible（docs/276 §3.5、§16）"},
  "持有藏品「%s」": {"en": "Holds Collectible '%s'", "note": "自译；藏品照官方 Collectible（docs/276 §3.5、§16）"},
- "Boss 演练 · %s · 不记录通关进度": {"en": "Boss Drill · %s · Clear progress not recorded", "note": "自译；和菜单、作战统计同一个叫法 Boss Drill（docs/276 §16.7）"}
+ "Boss 演练 · %s · 不记录通关进度": {"en": "Boss Drill · %s · Clear progress not recorded", "note": "自译；和菜单、作战统计同一个叫法 Boss Drill（docs/276 §16.7）"},
+ "寂灭": {"en": "Light Out", "note": "自译；只当死因用，写全，和 HUD 的「灯火寂灭」一致（docs/276 §16.8）"},
+ "寂灭（灯火归零）": {"en": "Light Out (0 Light)", "note": "自译；和 HUD 的「灯火寂灭」一致（docs/276 §16.8）"},
+ "移动速度 +%s%%": {"en": "Movement speed +%s%%", "note": "自译；标签，和同组别的一样首字母大写（docs/276 §16.8）"},
+ "移动速度 %d → %d": {"en": "Movement speed %d → %d", "note": "自译；标签，和同组别的一样首字母大写（docs/276 §16.8）"},
+ "\n形状：": {"en": "\nShape: ", "note": "自译；冒号后面直接接内容，补空格（docs/276 §16.8）"}
 }

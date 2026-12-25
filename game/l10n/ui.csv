@@ -18,7 +18,7 @@ ui.guide.pages.1.title,Command Terminal,指揮台,지휘대,指挥台,模型,,�
 ui.guide.pages.1.lines.0,"Position | Bottom of screen: Center is Leader with Ultimate ({ult}), left is HP, Light, Dash, right is allies and current command.",位置｜画面下部：中央はリーダーと必殺技（{ult}）、左側はHP、灯火、ダッシュ、右側は味方と現在の指令。,"위치｜화면 중앙 하단: 중앙은 리더와 필살기({ult}), 좌측은 HP, 등불, 대시, 우측은 아군과 현재 지령입니다.",位置｜屏幕正下方：中间是队长与终结技（{ult}），左边是生命、灯火、冲刺，右边是队友与当前指令。,校对,校对：修正不必要的大写，修正单复数（allies）,自译,自译
 ui.guide.pages.1.lines.1,"Light | The gold bar below HP, value on the right; marks at 30 and 70.",灯火｜HPの下にある金色のゲージ。右側に数値が表示され、30と70の位置に目盛りがある。,"등불｜HP 아래의 금색 막대, 우측에 수치 표시; 30, 70 위치에 각각 눈금이 있습니다.",灯火｜生命下面的金色长条，右边是数值；30、70 处各有一道刻度。,模型,,自译,自译
 ui.guide.pages.1.more.0,"Ultimate | The outer ring of the portrait is energy, turns cyan when full; percentage is below the portrait.",必殺技｜アイコンの外枠はエネルギーを示し、最大になると青緑色に変わる。アイコンの下はパーセンテージ。,"필살기｜초상화 바깥쪽 고리는 에너지로, 가득 차면 청록색으로 변함. 초상화 아래는 백분율.",终结技｜头像外圈是能量，满格转青；头像下是百分比。,模型,,自译,自译
-ui.guide.pages.1.more.1,"Dash Charges | Arrows left of 'Dash': cyan means available, refills from bottom to top when used. 'Multi-Dash' stores one extra charge, 'Swift' reduces cooldown.",ダッシュマス｜「ダッシュ」左側の矢印：青色は使用可能、消費後は下から上へ補充される。「連衝」はストック上限+1、「迅速」はクールタイム短縮。,"대시 칸｜'대시' 왼쪽의 화살표: 청록색은 사용 가능, 사용 후 아래에서 위로 다시 채워짐. '연속 돌진'은 1칸 더 저장, '신속'은 쿨타임 단축.",冲刺格｜「冲刺」左边的箭头：青色可用，用掉后从下往上回填。「连冲」多存一格，「迅捷」缩短冷却。,模型,,自译,自译
+ui.guide.pages.1.more.1,"Dash Charges | Arrows left of 'Dash': cyan means available, refills from bottom to top when used. 'Chain Dash' stores one extra charge, 'Swiftness' reduces cooldown.",ダッシュマス｜「ダッシュ」左側の矢印：青色は使用可能、消費後は下から上へ補充される。「連衝」はストック上限+1、「迅速」はクールタイム短縮。,"대시 칸｜'대시' 왼쪽의 화살표: 청록색은 사용 가능, 사용 후 아래에서 위로 다시 채워짐. '연속 돌진'은 1칸 더 저장, '신속'은 쿨타임 단축.",冲刺格｜「冲刺」左边的箭头：青色可用，用掉后从下往上回填。「连冲」多存一格，「迅捷」缩短冷却。,人改,自译；引的是「连冲」「迅捷」两张卡的名字（docs/276 §16.8）,自译,自译
 ui.guide.pages.1.more.2,"Ally | The thin line under the portrait is HP; turns gray when downed, revives after the countdown ends.",味方｜アイコンの下の細線はHP。ダウン時に灰色になり、カウントダウン終了後に復活する。,"아군｜초상화 아래의 얇은 선은 HP입니다. 쓰러짐 시 회색으로 변하며, 카운트다운 종료 후 부활합니다.",队友｜头像下的细线是生命；倒地时变灰，读秒结束后复活。,校对,校对：修正不必要的大写（downed）,自译,自译
 ui.guide.pages.1.more.3,"Command Card | Current command: Follow, Assault, Deploy, Focus Fire. Assault and Deploy count time limit along the border; Focus Fire ends when the target is defeated.",指令カード｜現在の指令：追従、突撃、配置、集中攻撃。突撃と配置は枠に沿って作戦制限時間をカウントする。集中攻撃は目標が死亡すると終了する。,"지령 카드｜현재 지령: 동행, 돌격, 배치, 집중 공격. 돌격, 배치는 테두리를 따라 작전 제한 시간이 계산되며, 집중 공격은 목표가 사망하면 종료됩니다.",指令牌｜当前指令：随行、突击、部署、集火。突击、部署沿边框计作战时限；集火目标倒下即结束。,校对,校对：修正不必要的大写,自译,自译
 ui.guide.pages.2.title,Merchant only stays for 60s,商人は60秒のみ滞在,상인은 60초만 머무름,商人只停留 60 秒,模型,,自译,自译
@@ -61,7 +61,7 @@ ui.guide.touch_controls.lines.1,Move | Press and hold left side of screen to dra
 ui.guide.touch_controls.lines.2,"Dash | Tap the 'Dash' button. Invincible during dash, cooldown approx {dash_cd}s.",ダッシュ｜「ダッシュ」ボタンをタップ。ダッシュ中は無敵、クールダウン約 {dash_cd} 秒。,"대시｜'대시' 버튼을 터치. 대시 중 무적, 쿨다운 약 {dash_cd}초.",冲刺｜点「冲刺」键。冲刺中无敌，冷却约 {dash_cd} 秒。,校对,"校对：不必要的大写（Dash Button, Dash）。",自译,自译
 ui.guide.touch_controls.lines.3,Command | 'Command' button opens the disk,指揮｜「指揮」ボタンでディスクを開く,지휘｜'지휘' 버튼으로 원반을 엶,指挥｜「指挥」键打开圆盘,校对,校对：“圆盘”应统一译为 disk（与 p0 保持一致）。,自译,自译
 ui.guide.touch_controls.more.0,"Ultimate | Hold the 'Ultimate' button when energy is full to see range, drag to select direction / target, release to cast; squad skills and Link are cast automatically",必殺技｜エネルギーが上限に達した後、「必殺技」ボタンを長押しして範囲を確認し、ドラッグで方向 / 落下地点を選択、指を離して発動する。全体のスキルと連携は自動で発動する。,"필살기｜에너지가 가득 차면 '필살기' 버튼을 길게 눌러 범위를 확인하고, 드래그하여 방향 / 낙하 지점 선택 후, 손을 떼면 발동; 아군 전체 스킬 및 연계가 자동 발동됨",终结技｜能量满后按住「终结技」键看范围，拖动选方向 / 落点，松手释放；全队技能与连携都自动释放,校对,校对：不必要的大写（Range），“全队技能”误译为 global Skill，应为 squad skills。,自译；放技能、放终结技照官方写 発動（roguelike_topic_table：スキル発動），本表的 解放 是「解锁」（docs/276 §16）,自译；放技能、放终结技照官方写 발동 / 사용（roguelike_topic_table：스킬 발동、스킬을 사용할 때마다），방출 是排放（docs/276 §16）
-ui.guide.touch_controls.more.1,Panel | 'Pause' and 'Stats' buttons; Upgrade / Chest / Merchant / Node Card: Tap card to select,パネル｜「一時停止」「ステータス」ボタン。レベルアップ / 宝箱 / 商人 / ノードカード：カードをタップして選択,"패널｜'일시 정지', '능력치' 버튼; 레벨 업 / 보물상자 / 상인 / 노드 카드: 카드를 터치하여 선택",面板｜「暂停」「属性」键；升级 / 宝箱 / 商人 / 节点卡：点击卡片选择,模型,,自译,自译
+ui.guide.touch_controls.more.1,Panel | 'Pause' and 'Stats' buttons; Upgrade / Chest / Merchant / Node Card: Tap card to select,パネル｜「ポーズ」「情報」ボタン。レベルアップ / 宝箱 / 商人 / ノードカード：カードをタップして選択,"패널｜'일시정지', '정보' 버튼; 레벨 업 / 보물상자 / 상인 / 노드 카드: 카드를 터치하여 선택",面板｜「暂停」「属性」键；升级 / 宝箱 / 商人 / 节点卡：点击卡片选择,模型,,自译；照触屏键牌上写的字（短版）（docs/276 §16.8）,自译；照触屏键牌上写的字（短版）（docs/276 §16.8）
 ui.guide.touch_controls.more.2,"Aim | Normal attacks fire automatically; press and drag the aim button to change direction, release to return to auto targeting. Can be hidden in 'Touch Button Layout' when not in use",照準｜通常攻撃は自動で発動。照準ボタンを長押ししてドラッグすると方向を変更でき、離すと自動索敵に戻る。使用しない場合は「タッチボタン配置」で非表示にできる,"조준｜일반 공격은 자동으로 발동; 조준 버튼을 길게 누르고 드래그하여 방향을 변경할 수 있으며, 손을 떼면 자동 색적으로 돌아감. 사용하지 않을 때는 '터치 버튼 배치'에서 숨길 수 있음",瞄准｜普攻自动出手；按住瞄准键拖动可改方向，松开即回到自动索敌。不用时可在「触屏按键布局」里隐藏,校对,"校对：不必要的大写（Normal Attacks, Aim Button, Dash Button, Auto Targeting）。",自译,自译
 ui.guide.more_hint,"The 'Guide' in the pause menu has full details. Good luck, Doctor.",一時停止メニューの「ガイド」に詳細説明があります。幸運を祈ります、ドクター。,"일시 정지 메뉴의 '가이드'에 상세 설명이 있습니다. 행운을 빕니다, 박사.",暂停菜单里的「指南」有完整说明。祝你好运，博士。,校对,"校对：不必要的大写（Pause Menu, Full Details）。",自译,自译
 ui.onboard.ask.title,Tutorial,チュートリアル,튜토리얼,新手引导,模型,,自译,自译
@@ -322,7 +322,7 @@ ui.boot_operator_order.68.1,Operator Block,オペレーターブロック,오퍼
 ui.doctor.name,Doctor,ドクター,박사,博士,模型,,自译,自译
 ui.gd.art.000,window.__syPhase='Setup · %s',window.__syPhase='セットアップ・%s',window.__syPhase='설정·%s',window.__syPhase='建局·%s',模型,,自译,自译
 ui.gd.art.001,White:,白:,화이트:,白:,模型,,自译,自译
-ui.gd.boss_ai.000,Tidal Twins Defeated Simultaneously,接潮双体 同時死亡,밀물 쌍둥이 동시 사망,接潮双体 同时倒下,模型,,自译,自译
+ui.gd.boss_ai.000,Tidelinked Pair Defeated Together,験潮の双体 同時撃破,파도의 한 쌍 동시 처치,接潮双体 同时倒下,人改,自译；「接潮」照官方名（Tidelinked / 験潮 / 파도의）；双体是两只，不是双胞胎（docs/276 §16.8）,自译；「接潮」照官方名（Tidelinked / 験潮 / 파도의）；双体是两只，不是双胞胎（docs/276 §16.8）,自译；「接潮」照官方名（Tidelinked / 験潮 / 파도의）；双体是两只，不是双胞胎（docs/276 §16.8）
 ui.gd.boss_ai.001,Revive (%d / %d),蘇生（%d / %d）,소생(%d / %d),复苏（%d / %d）,模型,,自译,自译
 ui.gd.boss_ai.002,Unified,統一,통일,统一,模型,,自译,自译
 ui.gd.cloud_save.000,Syncing,同期中,동기화 중,同步中,模型,,自译,自译
@@ -359,7 +359,7 @@ ui.gd.data.009,Elite spawn interval -25%,エリート出現間隔-25%,엘리트 
 ui.gd.data.010,Scarcity,窮乏,궁핍,拮据,模型,,自译,自译
 ui.gd.data.011,Originium Ingot drops -30%,源石錐ドロップ -30%,오리지늄각뿔 드롭 -30%,源石锭掉落 -30%,模型,,自译,自译
 ui.gd.data.012,Swift Shadow,疾影,빠른 그림자,疾影,模型,,自译,自译
-ui.gd.data.013,Boss attack warning time -25%,Boss攻撃予兆時間 -25%,보스 스킬 경고 시간 -25%,Boss 招式预警时间 -25%,模型,,自译,自译
+ui.gd.data.013,Boss attack warning time -25%,ボス攻撃予兆時間 -25%,보스 스킬 경고 시간 -25%,Boss 招式预警时间 -25%,模型,,自译；Boss 统一写 ボス / 보스（docs/276 §16.8）,自译
 ui.gd.data.014,Tidal Surge,湧潮,격랑,潮涌,人改,跨模块统一（review/canon.json）,自译,自译
 ui.gd.data.015,"We Many scale +40%, We Many attack as usual when Boss is present.",大群の規模+40%、ボスが存在する場合でも大群が通常通り襲来する,"위매니 규모 +40%, 보스 존재 시 위매니 평소대로 습격",大群规模 +40%，Boss 在场时大群照常来袭,校对,校对：中文原句为逗号连接，英文不应擅自拆分为两句,自译,自译
 ui.gd.data.016,Eternal Scar,永痕,영원한 흔적,永痕,模型,,自译,自译
@@ -418,7 +418,7 @@ ui.gd.data.068,Deep Tide,深潮,깊은 해일,深潮,模型,,自译,自译
 ui.gd.data.069,"Enemy HP +42%, damage dealt +28%; We Many +60%, attacks as usual when Boss is present; Leader initial Max HP -10%; enemy control effects start at 5:00; Light loss when hit +60%.",敵のHP+42%、与えるダメージ+28%。大群+60%、ボスが存在する場合も通常通り襲来。リーダーの初期最大HP-10%。通常の敵の牽制が5:00に前倒し。被撃時の灯火減少量+60%。,"적 HP +42%, 가하는 피해 +28%. 위매니 +60%, 보스 존재 시에도 평소처럼 습격. 리더 초기 최대 HP -10%. 일반 적의 제어 효과가 5:00으로 앞당겨짐. 피격 시 등불 손실 +60%.",敌人生命 +42%、造成的伤害 +28%；大群 +60%，Boss 在场时照常来袭；队长初始最大生命 -10%；普通敌人的控制提前到 5:00；受击时灯火损失 +60%。,校对,"校对：修正不必要的大写（Damage -> damage, Light Loss on Hit -> Light loss when hit）",自译,自译
 ui.gd.data.070,Enemy HP +%d%%,敵HP +%d%%,적 HP +%d%%,敌人生命 +%d%%,模型,,自译,自译
 ui.gd.data.071,Enemy damage dealt +%d%%,敵の与えるダメージ +%d%%,적이 가하는 피해 +%d%%,敌人造成的伤害 +%d%%,模型,,自译,自译
-ui.gd.data.072,Boss HP +%d%%,Boss HP +%d%%,보스 HP +%d%%,Boss 生命 +%d%%,模型,,自译,自译
+ui.gd.data.072,Boss HP +%d%%,ボスHP +%d%%,보스 HP +%d%%,Boss 生命 +%d%%,模型,,自译；Boss 统一写 ボス / 보스（docs/276 §16.8）,自译
 ui.gd.data.073,Damage dealt by Bosses further +%d%%,ボスの与えるダメージさらに+%d%%,보스가 가하는 피해 추가 +%d%%,Boss 造成的伤害再 +%d%%,校对,校对：漏译“再”（further）,自译,自译
 ui.gd.data.074,Final Boss HP further +%d%%,最終ボスのHPさらに+%d%%,최종 보스 HP 추가 +%d%%,最终 Boss 生命再 +%d%%,校对,校对：漏译“再”（further）,自译,自译
 ui.gd.data.075,Leader initial Max HP -%d%%,リーダーの初期最大HP-%d%%,리더 초기 최대 HP -%d%%,队长初始最大生命 -%d%%,模型,,自译,自译
@@ -565,10 +565,10 @@ ui.gd.gallery.017,"Elite. A crawler carrying an air sac. When HP drops to 2/3 an
 ui.gd.gallery.018,"Elite. Low-altitude Levitating ranged entity, shots inflict Corrosion; falls when crowd-controlled, switches to Melee.",エリート。低空を浮遊する遠距離個体。射撃に侵蝕を追加。牽制されると墜落し、近距離攻撃に切り替わる。,"엘리트. 저공에서 공중 부양하는 원거리 개체, 사격 시 침식 추가. 제어 시 낙하하여 근거리로 전환.",精英。低空悬浮的远程个体，射击附带侵蚀；被控制后坠落，改为近战。,模型,,自译,自译
 ui.gd.gallery.019,"Elite. Throws Baleful Broodlings at the Leader: the landing point shows a warning first, dealing damage and inflicting Corrosion upon landing. The Broodling hatches at the landing point immediately (max 6 on the field).",エリート。リーダーに向かって見放されたダミーを投擲する：着弾点に警告が表示され、着弾時にダメージを与え侵蝕を追加。その後ダミーが着弾点で孵化する（フィールド上に最大6体）。,"엘리트. 리더에게 필망의 의태를 투척한다: 낙하 지점에 먼저 경고가 표시되며, 착지 시 피해를 가하고 침식을 추가한다. 이후 낙하 지점에서 의태가 부화한다(필드에 최대 6마리).",精英。向队长投掷注亡拟嗣：落点先出预警，落地造成伤害并附加侵蚀，拟嗣随即在落点孵化（场上最多 6 只）。,模型,,自译,自译
 ui.gd.gallery.020,"Elite. Disguises as Supply Box, revealing itself when attacked. Screams for 2.5s after revealing: accumulates Nervous Impairment within 150 radius and consumes Light. Pursues normally but does not bite during this time. Defeating it before the scream ends yields Originium Ingot ×1.5. Bites twice, second bite damage ×0.6. Immune to Stun, Cold, and Silence. Drops Originium Ingot when defeated.",エリート。補給箱に擬態しており、攻撃を受けると姿を現す。出現後2.5秒間絶叫する：周囲150内に神経損傷を蓄積させ、灯火を捕食する。期間中は通常通り追撃するが、噛みつきは行わない。絶叫終了前に撃倒すると、源石錐×1.5。2連続で噛みつき、2回目のダメージは×0.6。スタン、寒冷、無効化を無効。撃破後、源石錐をドロップする。,"엘리트. 보급상자로 위장하며, 공격받은 후 모습을 드러냄. 모습을 드러낸 후 2.5초 동안 비명: 주변 150 내에 신경 손상을 누적시키고 등불을 포식하며, 지속 중 평소처럼 추격하지만 물어뜯지 않음; 비명이 끝나기 전 처치 시, 오리지늄각뿔 ×1.5. 2연속 물어뜯기, 두 번째 공격은 피해 ×0.6. 기절, 냉기, 봉인 면역; 처치 후 오리지늄각뿔 드롭.",精英。伪装成补给箱，受到攻击后现形。现形后尖叫 2.5 秒：周围 150 内累积神经损伤并吞噬灯火，期间照常追击、不啃咬；尖叫结束前击倒，源石锭 ×1.5。啃咬两连，第二口伤害 ×0.6。免疫眩晕、寒冷和封印；击败后掉落源石锭。,校对,"校对：修正不必要的大写（during, scream, damage, defeated），优化句子结构",自译,自译
-ui.gd.gallery.021,"Mid-Boss (3:30 / 7:00). Paves a path of life from its feet to the edge of the field, with a signpost at the end of each phase along the route. Leader running past a signpost severs the path, causing fractals on the path to stop and become priority attack targets. Stunned for 3s after all are severed. Act 1 signposts spit splitting fractal ammo to both sides, or release twice-forking branch ammo toward Leader. After HP drops to 50%, a ring of ammo closes in from the outside, with the gap on the path of life. Charge leaves a row of ammo pushed to both sides along the route. 'Charge' and 'Quake' are cast in sequence, revealing an opening after the moves.",中ボス（3:30 / 7:00）。足元からフィールドの端に向かって生路を敷き、ルート上の各区間の終端に道標を設置する。リーダーが道標を通り過ぎるとその道を切断し、道上のフラクタルは停止して優先攻撃目標となる。全て切断すると3秒間硬直する。第一幕の道標は両側に分裂するフラクタル弾を吐き出すか、リーダーに向かって分岐する木の枝弾を2回放つ。HPが50%以下になると、円状の弾が外側から自身へ引き寄せられ（生路の方向に隙間がある）、突進の軌道上に両側へ突き飛ばしを行う弾を並べる。「突進」と「震地」を連続で繰り出し、硬直後に隙が生じる。,"중간 보스(3:30 / 7:00). 발밑에서 전장 가장자리로 생명의 길을 깔며, 경로의 각 구간 끝에 이정표가 존재. 리더가 이정표를 지나가면 해당 길을 절단하며, 길 위의 프랙탈이 멈추고 우선 공격 목표가 됨. 전부 절단 시 3초 동안 경직. 1막 이정표는 양측으로 분열하는 프랙탈 탄을 뱉거나, 리더를 향해 갈라지는 나뭇가지 탄을 2회 발사. HP가 50% 이하로 감소하면, 탄환 고리가 외부에서 보스를 향해 끌어당기기 시작하며 생명의 길 위에 틈이 생김. 돌진 시 경로를 따라 양측으로 밀치기 효과가 있는 탄환을 한 줄로 남김. '돌진', '대지 분쇄'를 연속으로 시전하며, 자세 회복 후 빈틈이 드러남.",中期 Boss（3:30 / 7:00）。从脚下向场边铺生路，路线上每段末端有一个路标；队长跑过路标即截断这条路，路上的分形停下并成为优先攻击目标，全部截断后硬直 3 秒。一幕路标向两侧吐出会分裂的分形弹，或朝队长放出两次分叉的树枝弹；生命降到 50% 后，一圈弹从外向它收拢，缺口在生路上，冲撞沿线留下一排向两侧推开的弹。「冲撞」「震地」连续出招，收招后出现破绽。,校对,"校对：修正不必要的大写（phase, attack, all, ammo, opening）；「震地」本表译 Earthshatter，这里没对上",自译,自译
+ui.gd.gallery.021,"Mid-Boss (3:30 / 7:00). Paves a path of life from its feet to the edge of the field, with a signpost at the end of each segment. The Leader running past a signpost severs the path; fractals on the path stop and become priority targets. Stunned for 3s after all paths are severed. Act 1 signposts spit splitting fractal projectiles to both sides, or fire branching branch projectiles at the Leader twice. After HP drops to 50%, a ring of projectiles converges inward toward it with a gap on the path of life, and Ram leaves a row of projectiles along the path that push outward to both sides. Uses 'Ram' and 'Earthshatter' in succession, revealing a flaw after recovery.",中ボス（3:30 / 7:00）。足元からフィールドの端に向かって生路を敷き、ルート上の各区間の終端に道標を設置する。リーダーが道標を通り過ぎるとその道を切断し、道上のフラクタルは停止して優先攻撃目標となる。全て切断すると3秒間硬直する。第一幕の道標は両側に分裂するフラクタル弾を吐き出すか、リーダーに向かって分岐する木の枝弾を2回放つ。HPが50%以下になると、円状の弾が外側から自身へ引き寄せられ（生路の方向に隙間がある）、突進の軌道上に両側へ突き飛ばしを行う弾を並べる。「突進」と「震地」を連続で繰り出し、硬直後に隙が生じる。,"중간 보스(3:30 / 7:00). 발밑에서 전장 가장자리로 생명의 길을 깔며, 경로의 각 구간 끝에 이정표가 존재. 리더가 이정표를 지나가면 해당 길을 절단하며, 길 위의 프랙탈이 멈추고 우선 공격 목표가 됨. 전부 절단 시 3초 동안 경직. 1막 이정표는 양측으로 분열하는 프랙탈 탄을 뱉거나, 리더를 향해 갈라지는 나뭇가지 탄을 2회 발사. HP가 50% 이하로 감소하면, 탄환 고리가 외부에서 보스를 향해 끌어당기기 시작하며 생명의 길 위에 틈이 생김. 돌진 시 경로를 따라 양측으로 밀치기 효과가 있는 탄환을 한 줄로 남김. '돌진', '대지 분쇄'를 연속으로 시전하며, 자세 회복 후 빈틈이 드러남.",中期 Boss（3:30 / 7:00）。从脚下向场边铺生路，路线上每段末端有一个路标；队长跑过路标即截断这条路，路上的分形停下并成为优先攻击目标，全部截断后硬直 3 秒。一幕路标向两侧吐出会分裂的分形弹，或朝队长放出两次分叉的树枝弹；生命降到 50% 后，一圈弹从外向它收拢，缺口在生路上，冲撞沿线留下一排向两侧推开的弹。「冲撞」「震地」连续出招，收招后出现破绽。,人改,自译；「震地」照招式名（docs/276 §16.8）,自译,自译
 ui.gd.gallery.022,"Mid-Boss (7:00). Buffed state of Saint Carmen (same character, only one appears per run): higher HP and ATK, hand cannon only loads 1 shot. 'Hand Cannon' beam pierces fullscreen, 'Bombardment' arcs toward the Leader's position, both sharing ammo. Pursues in melee after emptying ammo, using 'Scatter' at close range to fire 2 waves of 18 pellets each. Reload takes 3s (2.6s in Act 2). Accumulating damage taken or being dashed through during the cast bar interrupts the action, forcing him to his knees and revealing an opening. Below 50% HP, after reload, first releases a 'Clear Chamber' notched loop, then follows with 'Hand Cannon · Triple Combo'.",中ボス（7:00）。聖徒カルメンの強化状態（同一人物、1回の探索につきどちらか1名のみ出現）：HPと攻撃力が高く、ハンドキャノンの装填数は1発のみ。「ハンドキャノン」はフルスクリーンを貫通する光線、「砲撃」はリーダーの位置へ曲射を行う。両者は弾薬を共有する。弾切れ後は近接追撃に移行し、近距離で「散射」を2波連続発射する（各波18発の弾丸）。装填時間は3秒（第2幕では2.6秒）。詠唱中に一定の被ダメージを受けるか、ダッシュで貫通されると中断され、膝をついて隙を見せる。HP50%以下で装填完了後、隙間のある「排莢」弾輪を放ち、続けて「ハンドキャノン・三連」を行う。,"중간 보스(7:00). 성도 카르멘의 강화 상태(동일 인물, 1회 탐험에 한 명만 등장): HP와 공격력이 더 높으며, 핸드 캐논은 1발만 장전한다. '핸드 캐논' 광선은 전체 화면을 관통하고, '포격'은 곡사로 리더가 있는 위치를 타격하며, 두 공격은 탄약을 공유한다. 탄약을 모두 소모하면 근접하여 추격하고, 근거리에서 '산탄'을 연속으로 2웨이브 발사하며, 각 웨이브당 18발의 탄환을 쏜다. 장전 시간은 3초(제2막 2.6초)이며, 캐스팅 중 누적된 받은 피해나 대시로 관통당하면 장전이 끊기고 무릎을 꿇어 빈틈을 노출한다. HP 50% 이하에서 장전 완료 시 먼저 틈이 있는 '약실 비우기' 고리를 방출한 후, '핸드 캐논·3연속'을 이어간다.",中期 Boss（7:00）。圣徒卡门的强化状态（同一人物，一次探索只会出现一位）：生命与攻击更高，手炮只装 1 发。「手炮」射线贯穿全屏，「轰击」曲射砸向队长所在位置，两者共用弹药；打空后近身追击，近距离用「散射」连喷 2 波、每波 18 发弹丸。装填 3 秒（第二幕 2.6 秒），读条中累计受到伤害或被冲刺穿身会被打断、跪地露出破绽。50% 后装填完毕先放「清膛」缺口环，再接「手炮·三连」。,校对,"校对：修正不必要的大写（shot, fullscreen, ammo, melee, damage taken, dashed, opening, reload, l",自译,自译
 ui.gd.gallery.023,"Mid-Boss (3:30 / 7:00). Elderly 'Saint' wielding a hand cannon (same person as Iberia, only one appears in a run): 3 ammo. Long-range 'Snipe', melee 'Cannon Sweep'. Turns and 'Ring Shot' when ammo is full at medium range, emptying 3 shots at once into an ammo ring with three gaps. Reloads for 3s, cast bar can be interrupted. After 50%, emptying ammo triggers 8s of cannon melee, using 'Cannon Smash' to rush to Leader and smash the ground.",中ボス（3:30 / 7:00）。ハンドキャノンを持つ年老いた聖徒（イベリアと同一人物であり、1回の探索で1名のみ出現）。弾薬3発。遠距離「狙撃」、近接「砲身なぎ払い」。弾薬が満タンで適度な距離にいる時、振り返って「環射」を行い、3つの隙間がある弾環で一度に3発撃ち尽くす。装填3秒、詠唱は中断可能。HP50%以下で弾薬を撃ち尽くすと、まず8秒間の砲身近距離攻撃に移行し、「砲身強打」でリーダーのそばにダッシュして叩きつけを行う。,"중간 보스(3:30 / 7:00). 핸드 캐논을 든 노년의 성도(이베리아와 동일 인물로, 1회 탐험에 한 명만 등장): 탄약 3발. 원거리 '스나이퍼', 근접 '포신 휩쓸기'. 탄약이 가득 차고 거리가 적당할 때 뒤돌아 '원형 사격'을 사용하며, 세 개의 틈이 있는 탄환 고리로 한 번에 3발을 모두 소진함. 장전 3초, 캐스팅 중단 가능. HP 50% 이하에서 탄약을 모두 소진하면 먼저 8초간 포신 근거리 전투에 돌입하며, '포신 내리치기'로 리더 곁으로 돌진해 지면 강타를 시전함.",中期 Boss（3:30 / 7:00）。持手炮的年迈圣徒（与伊比利亚是同一人物，一次探索只会出现一位）：3 发弹药。远距离「狙击」，近身「炮身横扫」；弹药满且距离适中时转身「环射」，三个缺口的弹环一次打空 3 发。装填 3 秒，读条可被打断。50% 后弹药打空先进入 8 秒炮身近战，用「炮身砸击」冲到队长身边砸地。,校对,"校对：修正不必要的大写（ammo, melee, shots）；「狙击」本表译 Sniper，这里没对上",自译,自译
-ui.gd.gallery.024,"Mid-Boss (7:00). Appears paired with The Despicable or The Repugnant. Enters reviving state and recovers HP when HP reaches zero; both must be reviving simultaneously for true defeat. When the HP difference between the two is too large, the one with lower HP takes reduced damage. Both release projectiles, with barrages symmetrical along the midline between them: one fires in a fan shape and the other mirrors it, or both simultaneously release oppositely curved projectile loops. When either's HP drops to 50%, they swap positions every 10s, deploying a projectile wall along their connecting line that pushes outward to both sides, while both simultaneously release oppositely rotating spirals. The Bishop's 'Tidal Pillar' and its companion's melee attacks are executed in continuous succession; after the attacks conclude, both simultaneously reveal an opening.",中ボス（7:00）。蔑死体または斥亡体とペアで出現。HPが0になると仮死状態になり回復する。両者が同時に仮死状態になった場合のみ死亡する。両者のHP差が大きすぎる場合、HPが少ない方の被ダメージが減少する。両者はそれぞれ弾を放ち、弾幕は2体間の中心線に対して対称となる：片方が扇状に発射した後、もう片方が鏡像を放つか、両者が同時に逆向きに曲がる弾輪を放つ。いずれかのHPが50%以下になると、10秒ごとに位置を入れ替え、結んだ線上に両側へ突き飛ばしを行う弾の壁を排出し、両者が同時に逆螺旋を放つ。主教の「潮汐柱」と仲間の近距離攻撃が連続で繰り出され、硬直後に両者が同時に隙を見せる。,"중간 보스(7:00). 멸사체 또는 척망체와 한 쌍으로 등장. HP가 0이 되면 가사 상태에 진입하여 회복하며, 둘이 동시에 가사 상태가 되어야 완전히 사망한다. 두 개체의 HP 차이가 너무 클 경우, HP가 적은 개체가 받은 피해가 감소한다. 두 개체가 각각 탄막을 발사하며, 탄막은 두 개체 사이의 중심선을 기준으로 대칭을 이룬다: 한 개체가 부채꼴로 발사하면 다른 개체는 거울상으로 발사하거나, 두 개체가 동시에 반대 방향으로 휘어지는 탄막 고리를 발사한다. 어느 한 개체의 HP가 50% 이하로 떨어지면 10초마다 위치 교환을 하며, 연결선 상에 양측으로 밀치기 효과가 있는 탄막 벽을 배출하고, 두 개체가 동시에 반대 방향의 나선형 탄막을 발사한다. 주교의 '조석 기둥'과 동료의 근거리 공격이 연속으로 시전되며, 자세 회복 후 두 개체 모두 동시에 빈틈을 노출한다.",中期 Boss（7:00）。与蔑死体或斥亡体成对出现；生命归零后进入假死并回复，两者同时假死才会真正倒下。两具血量差过大时，血少的一具受到的伤害降低。两具各自放弹，弹幕关于两体之间的中线对称：一具扇射后另一具放镜像，或两具同时放出反向弯曲的弹环。任一具生命降到 50% 后，每 10 秒互换位置，连线上排出向两侧推开的弹墙，两具同时放反向螺旋。主教「潮汐柱」与同伴近战连续出招，收招后两具同时出现破绽。,校对,"校对：修正不必要的大写（paired, reviving, defeat, loops, melee, opening），修正 damage taken 冗余",自译,自译
+ui.gd.gallery.024,"Mid-Boss (7:00). Appears paired with The Despicable or The Repugnant. Enters reviving state and recovers HP when HP reaches zero; both must be reviving simultaneously for true defeat. When the HP difference between the two is too large, the one with lower HP takes reduced damage. Both release projectiles, with barrages symmetrical along the midline between them: one fires in a fan shape and the other mirrors it, or both simultaneously release oppositely curved projectile loops. When either's HP drops to 50%, they swap positions every 10s, deploying a projectile wall along their connecting line that pushes outward to both sides, while both simultaneously release oppositely rotating spirals. The Bishop's 'Tidal Pillar' and its companion's melee attacks are executed in continuous succession; after the attacks conclude, both simultaneously reveal an opening.",中ボス（7:00）。蔑死者または斥死者とペアで出現。HPが0になると仮死状態になり回復する。両者が同時に仮死状態になった場合のみ死亡する。両者のHP差が大きすぎる場合、HPが少ない方の被ダメージが減少する。両者はそれぞれ弾を放ち、弾幕は2体間の中心線に対して対称となる：片方が扇状に発射した後、もう片方が鏡像を放つか、両者が同時に逆向きに曲がる弾輪を放つ。いずれかのHPが50%以下になると、10秒ごとに位置を入れ替え、結んだ線上に両側へ突き飛ばしを行う弾の壁を排出し、両者が同時に逆螺旋を放つ。司教の「潮汐柱」と仲間の近距離攻撃が連続で繰り出され、硬直後に両者が同時に隙を見せる。,"중간 보스(7:00). 멸사체 또는 척망체와 한 쌍으로 등장. HP가 0이 되면 가사 상태에 진입하여 회복하며, 둘이 동시에 가사 상태가 되어야 완전히 사망한다. 두 개체의 HP 차이가 너무 클 경우, HP가 적은 개체가 받은 피해가 감소한다. 두 개체가 각각 탄막을 발사하며, 탄막은 두 개체 사이의 중심선을 기준으로 대칭을 이룬다: 한 개체가 부채꼴로 발사하면 다른 개체는 거울상으로 발사하거나, 두 개체가 동시에 반대 방향으로 휘어지는 탄막 고리를 발사한다. 어느 한 개체의 HP가 50% 이하로 떨어지면 10초마다 위치 교환을 하며, 연결선 상에 양측으로 밀치기 효과가 있는 탄막 벽을 배출하고, 두 개체가 동시에 반대 방향의 나선형 탄막을 발사한다. 주교의 '조석 기둥'과 동료의 근거리 공격이 연속으로 시전되며, 자세 회복 후 두 개체 모두 동시에 빈틈을 노출한다.",中期 Boss（7:00）。与蔑死体或斥亡体成对出现；生命归零后进入假死并回复，两者同时假死才会真正倒下。两具血量差过大时，血少的一具受到的伤害降低。两具各自放弹，弹幕关于两体之间的中线对称：一具扇射后另一具放镜像，或两具同时放出反向弯曲的弹环。任一具生命降到 50% 后，每 10 秒互换位置，连线上排出向两侧推开的弹墙，两具同时放反向螺旋。主教「潮汐柱」与同伴近战连续出招，收招后两具同时出现破绽。,校对,"校对：修正不必要的大写（paired, reviving, defeat, loops, melee, opening），修正 damage taken 冗余",自译；官方名是 験潮の司教 / 験潮の蔑死者 / 験潮の斥死者（docs/276 §16.8）,自译
 ui.gd.gallery.025,"Tidelinked Bishop's companion. Sturdy melee Seaborn. Hits cause Corrosion. Also capable of reviving. 'Sweep' swings claws twice. 'Leap Strike' smashes Leader's position. 'Corrosive Tide Breath' hits increase Corrosion damage by +25% within 3s. When either HP drops to 50%, Leap Strike releases 'Shattertide' blade ring upon landing.",験潮の司教の同伴者。屈強な近距離シーボーン。命中時に侵蝕を追加し、同じく仮死状態になる。「なぎ払い」は連続で2回爪を振り下ろす。「跳撃」はリーダーのいる位置に叩きつける。「蝕潮の息吹」は命中後3秒間、侵蝕ダメージ+25%。いずれかのHPが50%以下になると、跳撃の着地時に「裂潮」の刃環を放つ。,"파도의 주교의 동반자. 건장한 근거리 시본으로, 명중 시 침식을 추가하며 동일하게 가사 상태에 빠진다. '휩쓸기'로 발톱을 연속 두 번 휘두르고, '도약 공격'으로 리더가 있는 위치를 내리찍으며, '침식의 해일 숨결' 명중 후 3초 동안 침식 피해 +25%. 둘 중 하나의 HP가 50%로 떨어지면 도약 공격 착지 시 '갈라지는 파도' 칼날 고리를 방출한다.",接潮主教的同伴。粗壮的近战海嗣，命中附带侵蚀，同样会假死。「横扫」连挥两爪，「跃击」砸向队长所在位置，「蚀潮吐息」命中后 3 秒内侵蚀伤害 +25%；任一具生命降到 50% 后，跃击落地时放出「裂潮」刃环。,校对,"校对：修正不必要的大写（melee, reviving, damage）",自译,自译
 ui.gd.gallery.026,"Tidelinked Bishop's companion. Swift melee Seaborn. Hits cause Corrosion. Also capable of reviving. 'Flurry' thrusts in 3 phases (4 phases after 50%), attacking in sequence with the Bishop's 'Tide Pillar'. Enrages and 'Bursts' when partner is reviving. Also 'Bursts' when reviving itself.",験潮の司教のバディ。迅速な近距離シーボーン。命中時に侵蝕を追加で与え、同様に仮死状態になる。「連斬」は連続で3回（HP50%以下で4回）突刺し、司教の「潮汐柱」と連続で攻撃を繰り出す。バディが仮死状態になると狂暴し「迸発」する。自身が蘇生する際にも迸発する。,"파도의 주교의 파트너. 신속한 근거리 시본으로, 명중 시 침식을 추가로 가하며, 동일하게 가사 상태에 빠짐. '연속 베기'로 3연속 찌르기(HP 50% 이하 시 4연속)를 시전하며, 주교의 '조석 기둥'과 연속으로 공격함. 파트너가 가사 상태일 때 광폭화하여 '분출'을 사용하며, 자신이 부활할 때도 분출을 사용함.",接潮主教的同伴。迅捷的近战海嗣，命中附带侵蚀，同样会假死。「连斩」连续突刺 3 段（50% 后 4 段），与主教「潮汐柱」连续出招；搭档假死时狂暴并「迸发」，自己复苏时也会迸发。,校对,"校对：修正不必要的大写（melee, reviving, phases），修正无中生有的 Al-Rafiq 为 partner",自译,自译
 ui.gd.gallery.027,"Final Boss of Ending 1 'Precious Days'. Seven active attacks: 'Gaze' aims beam sequentially; 'Overlapping Shadows' tracks Leader again each phase; 'Bubble Ring' ammo ring with gaps; 'Call' fan-shaped surge; 'Hunting Bubble' tracks briefly then travels straight; 'Phantom Encirclement' beam on both sides; 'Bubble Convergence' inward-closing bubble cluster, leaving an exit. Cognitive burden aura reduces all allies' ASPD. Falls when HP drops to half. Cocoons when HP first reaches zero, recovering to 50% Max HP when reviving.",エンディング1「平凡こそ幸せ」の最終ボス。7種のアクティブ攻撃を持つ。「凝視」順番に照準を合わせるビーム。「重影」各段でリーダーを再追跡する。「泡影環」隙間のある弾環。「呼びかける」扇状の噴出。「追猟泡」短時間追跡後に直進。「幻影包囲」両側からのビーム。「泡影収束」内側に閉じる泡の群れ（出口あり）。認知負荷オーラで全体攻撃速度を低下させる。HPが半分になると墜落し、初めて0になると結繭状態になり、復活時に最大HPの50%を回復する。,"엔딩 1 '소중한 일상'의 최종 보스. 7가지 액티브 공격: 순차적으로 조준하는 광선 '응시', 매 단락마다 리더를 다시 추적하는 '환영 중첩', 틈이 있는 탄환 고리 '물거품 고리', 부채꼴로 뿜어내는 '고함', 짧은 추적 후 직진하는 '추적 거품', 양측의 광선 '환영 포위', 출구를 남기고 안으로 모여드는 거품 무리 '물거품 수렴'. 인지 부담 오라는 아군 전체 공격 속도를 감소시킴. HP가 절반으로 떨어지면 낙하하며, 처음 0이 되면 고치화 상태가 되고, 부활 시 최대 HP의 50%를 회복함.",结局一「平凡即是喜乐」的最终 Boss。七种主动攻击：「凝视」依次瞄准的光束；「叠影」每段重新追踪队长；「泡影环」缺口弹环；「呼号」扇形喷涌；「追猎泡」短时追踪后直行；「幻影合围」两侧光束；「泡影收束」向内合拢的泡群，留有出口。认知负担光环降低全队攻速。生命降至一半时坠落，首次归零后结茧，复苏时恢复至最大生命的 50%。,校对,"校对：修正不必要的大写（beam, phase, ammo, reviving），修正 All Ally 语法",自译,自译
@@ -600,7 +600,7 @@ ui.gd.gallery.044,Ranged,遠距離,원거리,远程,模型,,自译,自译
 ui.gd.gallery.045,Fixed,固定,고정,固定,模型,,自译,自译
 ui.gd.gallery.046,HP,HP,HP,生命,模型,,自译,自译
 ui.gd.gallery.047,Damage,ダメージ,피해,伤害,模型,,自译,自译
-ui.gd.gallery.048,movement speed,移動速度,이동 속도,移速,校对,校对：统一固定术语 movement speed,自译,自译
+ui.gd.gallery.048,Movement Speed,移動速度,이동 속도,移速,人改,自译；标签，和同组别的一样首字母大写（docs/276 §16.8）,自译,自译
 ui.gd.gallery.049,Type,タイプ,유형,类型,模型,,自译,自译
 ui.gd.gallery.050,Range,射程,사거리,射程,模型,,自译,自译
 ui.gd.gallery.051,Size,サイズ,크기,体型,人改,自译；体型是大小，不是重量（docs/276 §16）,自译；体型是大小，不是重量（docs/276 §16）,自译；体型是大小，不是重量（docs/276 §16）
@@ -887,7 +887,7 @@ ui.gd.relic_fx.036,Purification,浄塵,정화,净尘,模型,,自译,自译
 ui.gd.relic_fx.037,Hoist,吊り上げ,매달기,吊起,模型,,自译,自译
 ui.gd.relic_fx.038,Rumble,振動,우르릉,轰隆隆,模型,,自译,自译
 ui.gd.relic_fx.039,Carrion,喰腐,식부,食腐,模型,,自译,自译
-ui.gd.relic_fx.040,Faraway Home,遥郷,머나먼 고향,遥乡,模型,,自译,自译
+ui.gd.relic_fx.040,Distant Home,遥かなる故郷,먼 고향,遥乡,人改,自译；区域名照藏品「遥乡之引」的官方名（docs/276 §16.8）,自译；区域名照藏品「遥乡之引」的官方名（docs/276 §16.8）,自译；区域名照藏品「遥乡之引」的官方名（docs/276 §16.8）
 ui.gd.relic_fx.041,Caster,術師,캐스터,术师,官方,character_table profession（data.gd CLASS_EN）,官方：character_table profession（日服職業名）,官方：character_table profession（韩服职业名）
 ui.gd.relic_fx.042,Ranged,遠距離,원거리,远程,模型,,自译,自译
 ui.gd.relic_fx.043,%s: %s advances 1 Growth node,%s：%sの成長ノードを1つ進める,%s: %s 성장 노드 1개 진행,%s：%s 推进一个成长节点,模型,,自译,自译
@@ -1089,9 +1089,9 @@ ui.gd.ui.018,Caster,術師,캐스터,术师,官方,character_table profession（
 ui.gd.ui.019,Medic,医療,메딕,医疗,官方,character_table profession（data.gd CLASS_EN）,官方：character_table profession（日服職業名）,官方：character_table profession（韩服职业名）
 ui.gd.ui.020,Supporter,補助,서포터,辅助,官方,character_table profession（data.gd CLASS_EN）,官方：character_table profession（日服職業名）,官方：character_table profession（韩服职业名）
 ui.gd.ui.021,Specialist,特殊,스페셜리스트,特种,官方,character_table profession（data.gd CLASS_EN）,官方：character_table profession（日服職業名）,官方：character_table profession（韩服职业名）
-ui.gd.web_focus.000,"Left the page, auto paused · Click 'Continue' to return to combat",画面から離れたため、自動で一時停止しました・「続ける」をクリックして作戦に戻る,"페이지 이탈, 자동 일시 정지됨 · '계속'을 클릭하여 작전 복귀",离开过页面，已自动暂停 · 点击「继续」回到作战,校对,校对：多余的句号，无需大写,自译,自译
-ui.gd.web_focus.001,"Left the page, auto paused · Click 'Continue' or press Esc to return to combat",画面から離れたため、自動で一時停止しました ・「続ける」をクリックするかEscキーを押して作戦に戻る,화면을 벗어나 자동 일시 정지됨 · '계속'을 클릭하거나 Esc를 눌러 작전으로 복귀,离开过页面，已自动暂停 · 点击「继续」或按 Esc 回到作战,校对,校对：统一翻译，无需大写,自译,自译
-ui.gd.web_fs.000,"In fullscreen, Esc exits fullscreen, press P to pause / continue",フルスクリーン時はEscでフルスクリーンを退出、Pで一時停止 / 続ける,"전체 화면 시 Esc로 전체 화면 나가기, P를 눌러 일시 정지 / 계속 가능",全屏时 Esc 会退出全屏，可按 P 暂停 / 继续,校对,校对：多余的句号，无需大写,自译,自译
+ui.gd.web_focus.000,"Left the page, auto paused · Click 'Continue' to return to combat",画面から離れたため、自動で一時停止しました・「再開」をクリックして作戦に戻る,"페이지 이탈, 자동 일시 정지됨 · '계속'을 클릭하여 작전 복귀",离开过页面，已自动暂停 · 点击「继续」回到作战,校对,校对：多余的句号，无需大写,自译；暂停页那个键写的是「再開」（docs/276 §16.8）,自译
+ui.gd.web_focus.001,"Left the page, auto paused · Click 'Continue' or press Esc to return to combat",画面から離れたため、自動で一時停止しました ・「再開」をクリックするかEscキーを押して作戦に戻る,화면을 벗어나 자동 일시 정지됨 · '계속'을 클릭하거나 Esc를 눌러 작전으로 복귀,离开过页面，已自动暂停 · 点击「继续」或按 Esc 回到作战,校对,校对：统一翻译，无需大写,自译；暂停页那个键写的是「再開」（docs/276 §16.8）,自译
+ui.gd.web_fs.000,"In fullscreen, Esc exits fullscreen, press P to pause / continue",フルスクリーン時はEscでフルスクリーンを退出、Pで一時停止 / 再開,"전체 화면 시 Esc로 전체 화면 나가기, P를 눌러 일시 정지 / 계속 가능",全屏时 Esc 会退出全屏，可按 P 暂停 / 继续,校对,校对：多余的句号，无需大写,自译；暂停页那个键写的是「再開」（docs/276 §16.8）,自译
 ui.gd.web_fs.001,Back to Fullscreen,フルスクリーンに戻る,전체 화면으로 돌아가기,返回全屏,模型,,自译,自译
 ui.gd.screens.boot_screen.000,Start Engine,エンジン起動,엔진 기동,启动引擎,模型,,自译,自译
 ui.gd.screens.boot_screen.001,Boot Screen,起動画面,기동 화면,开机画面,模型,,自译,自译
@@ -1138,7 +1138,7 @@ ui.gd.screens.boss_intro.001,Final Boss,最終ボス,최종 보스,最终 Boss,�
 ui.gd.screens.boss_intro.002,Mid-Boss,中ボス,중간 보스,中期 Boss,暂定,暂定（docs/276 §3.6）,暂定：暂定（docs/276 §13）,暂定：暂定（docs/276 §14）
 ui.gd.screens.boss_intro.003,%s · Defeated,%s・撃破,%s · 격파,%s · 击破,校对,校对：“击破”在 Boss 语境下通常翻译为 Defeated，Kills 容易产生歧义,自译,自译
 ui.gd.screens.boss_trial_menu.000,Boss Drill,ボス演習,보스 연습,Boss 演练,校对,校对：统一“演练”的翻译为 Drill（参考 p35）,自译,自译
-ui.gd.screens.boss_trial_menu.001,"Directly enter actual Boss battle; does not record clear, Difficulty, or Archive progress.",実際のボス戦に直接突入します。クリア、難易度、図鑑の進捗には記録されません。,"실제 Boss전에 바로 진입합니다. 클리어, 난이도 또는 도감 진행도에 기록되지 않습니다.",直接进入真实 Boss 战；不写入通关、难度或图鉴进度。,校对,校对：“真实 Boss 战”指实际的战斗，翻译为 True Boss 容易与肉鸽里的“真结局 Boss”混淆,自译,自译
+ui.gd.screens.boss_trial_menu.001,"Directly enter actual Boss battle; does not record clear, Difficulty, or Archive progress.",実際のボス戦に直接突入します。クリア、難易度、図鑑の進捗には記録されません。,"실제 보스전에 바로 진입합니다. 클리어, 난이도 또는 도감 진행도에 기록되지 않습니다.",直接进入真实 Boss 战；不写入通关、难度或图鉴进度。,校对,校对：“真实 Boss 战”指实际的战斗，翻译为 True Boss 容易与肉鸽里的“真结局 Boss”混淆,自译,自译；Boss 统一写 ボス / 보스（docs/276 §16.8）
 ui.gd.screens.boss_trial_menu.002,Opponent,敵,상대,对手,模型,,自译,自译
 ui.gd.screens.boss_trial_menu.003,Squad,分隊,분대,分队,模型,,自译,自译
 ui.gd.screens.boss_trial_menu.004,Select Leader · Growth supplemented to the average level when fighting this Boss,自選リーダー・成長はそのボス到達時の平均水準まで補填される,리더 선택 · 성장은 해당 보스 도달 시의 평균 수준으로 보충됨,自选队长 · 成长补到打到该 Boss 时的平均水平,模型,,自译,自译
@@ -1267,10 +1267,10 @@ ui.gd.screens.command_pick.009,Too Far,遠すぎる,거리 초과,太远了,模�
 ui.gd.screens.command_pick.010,Release to confirm · Drag back to disk to cancel,指を離して決定・ディスクに戻してキャンセル,손을 떼서 확인 · 디스크로 드래그하여 취소,松手确认 · 拖回圆盘处取消,校对,校对：统一大小写格式，将 Cancel 改为小写,自译,自译
 ui.gd.screens.command_pick.011,Left click to confirm · Right click / Esc to cancel,左クリックで確認・右クリック / Escでキャンセル,좌클릭 확인 · 우클릭 / Esc 취소,左键确认 · 右键 / Esc 取消,校对,校对：修正不必要的大写，并补充 to 使语法更自然,自译,自译
 ui.gd.screens.command_pick.012,  ·  Selecting point: time limit -3% per second,  ・  地点選択中、毎秒作戦制限時間-3%,  ·  포인트 선택 시 초당 작전 제한 시간 -3%,  ·  选点每秒 −3% 作战时限,校对,校对：修正句中不必要的大写,自译,自译
-ui.gd.screens.command_pick.013,Nearest Boss / Elite,最も近いBoss / エリート,가장 가까운 보스 / 엘리트,最近的 Boss / 精英,模型,,自译,自译
+ui.gd.screens.command_pick.013,Nearest Boss / Elite,最も近いボス / エリート,가장 가까운 보스 / 엘리트,最近的 Boss / 精英,模型,,自译；指挥盘的键和说明同一个写法（docs/276 §16.8）,自译
 ui.gd.screens.command_pick.014,Command · Focus Fire,指揮・集中攻撃,지휘 · 집중 공격,指挥 · 集火,模型,,自译,自译
 ui.gd.screens.command_pick.015,"Selected %s · Tap again to command, tap other targets to change",%sを選択済・もう一度タップで指示、他の目標をタップで選択変更,"%s 선택됨 · 한 번 더 터치해 명령, 다른 목표를 터치해 선택 변경 가능",已选中%s · 再点一次下令，点其他目标可改选,校对,校对：不应大写 other,自译,自译
-ui.gd.screens.command_pick.016,No Elite or Boss nearby,近くにエリートやボスがいない,근처에 엘리트 또는 Boss 없음,附近没有精英或 Boss,模型,,自译,自译
+ui.gd.screens.command_pick.016,No Elite or Boss nearby,近くにエリートやボスがいない,근처에 엘리트 또는 보스 없음,附近没有精英或 Boss,模型,,自译,自译；Boss 统一写 ボス / 보스（docs/276 §16.8）
 ui.gd.screens.command_pick.017,Click an Elite or Boss on the field to select target,フィールド上のエリートまたはボスをクリックしてターゲットを選択,필드의 엘리트 또는 보스를 클릭하여 목표 선택,点场上的精英或 Boss 选中目标,模型,,自译,自译
 ui.gd.screens.command_pick.018,"Out of Command range, please tap inside the dashed circle",指揮範囲外です。点線の円内をタップしてください,"지휘 범위를 벗어남, 점선 원 안을 터치해 주세요",超出指挥范围，请点虚线圈内,校对,校对：中文无句号，且 range 不应大写,自译,自译
 ui.gd.screens.command_pick.019,"Drop point selected · Tap marker again to command, tap elsewhere to change",配置位置選択済・もう一度タップで確定、他をタップで変更,"배치 위치 선택됨 · 마커를 다시 터치하여 명령, 다른 곳을 터치하여 변경",落点已选 · 再点一次标记下令，点别处可改,校对,校对：不应大写 selected,自译,自译
@@ -1286,7 +1286,7 @@ ui.gd.screens.command_pick.028,"① Tap the 'Command' button to bring up the com
 ui.gd.screens.command_pick.029,"② Tap Elite / Boss to select (frame turns gold), tap again to command; tap another target to change selection, tap empty space to cancel",② エリート / ボスをクリックして選択（枠が金色になる）、もう一度クリックで命令。別の目標をクリックで選択変更、空白をクリックでキャンセル,"② 엘리트 / 보스 클릭 시 선택(테두리가 금색으로 변경), 다시 클릭하여 명령. 다른 목표 클릭 시 변경, 빈 공간 클릭 시 취소",② 点精英 / Boss 选中（框变金色），再点一次下令；点别的目标改选，点空白取消,校对,校对：不应大写 cancel,自译,自译
 ui.gd.screens.command_pick.030,"② Click ground to select landing point (marker turns gold), click marker again to command; click elsewhere to reselect, click 'Cancel' to exit",②地面をタップして地点選択（マークが金色に変化）、もう一度マークをタップして指令。他をタップで再選択、「キャンセル」で退出,"② 지면을 클릭해 낙하 지점 선택(마커가 금색으로 변함), 마커를 한 번 더 클릭해 지령 하달; 다른 곳을 클릭해 재선택, '취소'를 클릭해 나가기",② 点地面选落点（标记变金色），再点一次标记下令；点别处改选，点「取消」退出,校对,"校对：不应大写 select, command, exit",自译,自译
 ui.gd.screens.command_pick.031,"② Without lifting finger, drag to target: crosshair is above finger; release to confirm, drag back to disc to cancel",② 指を離さず目標までドラッグ：照準は指の上に表示される。指を離して確定、円盤に戻してキャンセル,"② 손가락을 떼지 않고 목표로 드래그: 조준점이 손가락 위에 표시됨; 손을 떼면 확인, 원판으로 다시 드래그하면 취소",② 手指不抬起，拖到目标：准星在手指上方；松手确认，拖回圆盘处取消,校对,校对：不应大写 cancel,自译,自译
-ui.gd.screens.command_pick.032,"② Drag toward Elite / Boss (check edge tags for off-screen ones), or tap 'Nearest Boss / Elite' below; release to confirm",② エリート / ボスへドラッグ（画面外は端のタグを確認）、または下の「直近のボス / エリート」をクリック。指を離して確認,"② 엘리트 / 보스 방향으로 드래그(화면 밖은 가장자리 태그 확인), 또는 하단의 '가장 가까운 보스 / 엘리트' 클릭; 손을 떼서 확인",② 拖向精英 / Boss（屏外的看边缘标签），或点下方「最近的 Boss / 精英」；松手确认,模型,,自译,自译
+ui.gd.screens.command_pick.032,"② Drag toward Elite / Boss (check edge tags for off-screen ones), or tap 'Nearest Boss / Elite' below; release to confirm",② エリート / ボスへドラッグ（画面外は端のタグを確認）、または下の「最も近いボス / エリート」をクリック。指を離して確認,"② 엘리트 / 보스 방향으로 드래그(화면 밖은 가장자리 태그 확인), 또는 하단의 '가장 가까운 보스 / 엘리트' 클릭; 손을 떼서 확인",② 拖向精英 / Boss（屏外的看边缘标签），或点下方「最近的 Boss / 精英」；松手确认,模型,,自译；指挥盘的键和说明同一个写法（docs/276 §16.8）,自译
 ui.gd.screens.command_pick.033,② Crosshair follows mouse: click ground (outside dashed circle is too far) · Left click to confirm · Right click / Esc to cancel,② 照準がマウスに追従：地面をクリック（破線の円外は遠すぎる）・ 左クリックで確認 ・ 右クリック / Escでキャンセル,② 조준점이 마우스를 따라감: 지면 클릭(점선 원을 벗어나면 너무 먼 것으로 간주) · 좌클릭 확인 · 우클릭 / Esc 취소,② 准星跟着鼠标：点地面（超出虚线圈算太远）· 左键确认 · 右键 / Esc 取消,校对,"校对：不应大写 click, Left click, cancel",自译,自译
 ui.gd.screens.command_pick.034,"② Move crosshair to Elite / Boss (check edge tags for off-screen ones), Left click to confirm · Right click / Esc to cancel",② 照準をエリート / ボスに合わせ（画面外は端のタグを確認）、左クリックで確認 ・ 右クリック / Escでキャンセル,"② 조준점을 엘리트 / 보스로 이동(화면 밖은 가장자리 태그 확인), 좌클릭 확인 · 우클릭 / Esc 취소",② 把准星移到精英 / Boss 上（屏外的看边缘标签），左键确认 · 右键 / Esc 取消,校对,"校对：不应大写 Left click, Right click, cancel",自译,自译
 ui.gd.screens.command_pick.035,"③ Ally moves to marker and stations, auto attacks enemies within range; leaves only when given another command; combat time limit still decreases",③味方がマーク地点に移動して駐留し、射程内の敵を自動攻撃。別の指令を出すまで離れない。作戦制限時間は通常通り減少する,"③ 아군이 마커로 이동해 주둔하며, 사거리 내의 적을 자동 공격; 다른 지령을 내려야만 떠남; 작전 제한 시간은 계속 감소",③ 队友走到标记点驻扎，自动攻击射程内的敌人；下别的指令才离开；作战时限照扣,校对,"校对：不应大写 auto attacks enemies within range, command, combat time limit",自译,自译
@@ -1382,7 +1382,7 @@ ui.gd.screens.feedback_view.011,"Please leave a comment, and include this Feedba
 ui.gd.screens.feedback_view.012,"Feedback Code only contains version %s, no personal information.",フィードバックコードにはバージョン番号%sのみが含まれ、個人情報は一切含まれません。,"피드백 코드는 버전 번호 %s만 포함하며, 어떠한 개인 정보도 포함하지 않습니다.",反馈码只含版本号%s，不含任何个人信息。,模型,,自译,自译
 ui.gd.screens.feedback_view.013,"with the Operators, difficulty, result, and time taken of this run",今回のオペレーター、難易度、結果、所要時間とともに,"이번 게임의 오퍼레이터, 난이도, 결과 및 소요 시간과 함께",与本局的干员、难度、结果和用时,校对,"校对：大小写错误（difficulty, time taken）",自译,自译
 ui.gd.screens.feedback_view.014,Attach it to help locate the issue.,問題の特定に役立つため、添付してください。,문제 파악을 위해 코드를 첨부해 주십시오.,附上它方便定位问题。,模型,,自译,自译
-ui.gd.screens.feedback_view.015,Paste this when filling out the survey to help pinpoint the issue.,アンケート記入時にこれを貼り付けてください。問題のポジション特定に役立ちます。,설문조사 작성 시 이를 붙여넣어 주시면 문제 파악에 도움이 됩니다.,填写问卷时把它粘贴进去，方便定位问题。,模型,,自译,自译
+ui.gd.screens.feedback_view.015,Paste this when filling out the survey to help pinpoint the issue.,アンケート記入時にこれを貼り付けてください。問題の特定に役立ちます。,설문조사 작성 시 이를 붙여넣어 주시면 문제 파악에 도움이 됩니다.,填写问卷时把它粘贴进去，方便定位问题。,模型,,自译；「定位问题」是找出问题，不是位置（docs/276 §16.8）,自译
 ui.gd.screens.feedback_view.016,Off,オフ,끄기,关闭,模型,,自译,自译
 ui.gd.screens.feedback_view.017,Open Survey,アンケートを開く,설문조사 열기,打开问卷,模型,,自译,自译
 ui.gd.screens.feedback_view.018,Copy Again,もう一度コピー,다시 복사,再复制一次,模型,,自译,自译
@@ -1440,13 +1440,13 @@ ui.gd.screens.headhunt.050,Newly Joined,新規加入,신규 합류,新加入,模
 ui.gd.screens.headhunt.051,Added to Roster,名簿に追加済み,명부 추가 완료,已加入名册,模型,,自译,自译
 ui.gd.screens.headhunt.052,Continue,再開,계속,继续,模型,,人改,人改
 ui.gd.screens.headhunt.053,Headhunt Results,発掘結果,헤드헌팅 결과,寻访结果,模型,,自译,自译
-ui.gd.screens.headhunt.054,"%d Operators added to roster (covering %d classes), can be selected as Leader upon departure.",%d名のオペレーターが名簿に追加済み（%d個の職業を上書き）、出発時にリーダーとして選択可能。,"%d명의 오퍼레이터 명부 추가 완료(%d개 포지션 덮어쓰기), 출발 시 리더로 선택 가능.",%d 名干员已加入名册（覆盖 %d 个职业），出发时可选为队长。,校对,校对：“名”是量词误译为Name，“覆盖”此处意为涵盖（cover）而非覆盖（overwrite），语法和大小写修正,自译,自译
+ui.gd.screens.headhunt.054,"%d Operators added to roster (covering %d classes), can be selected as Leader upon departure.",%d名のオペレーターが名簿に追加済み（職業%d種）、出発時にリーダーとして選択可能。,"%d명의 오퍼레이터 명부 추가 완료(포지션 %d종), 출발 시 리더로 선택 가능.",%d 名干员已加入名册（覆盖 %d 个职业），出发时可选为队长。,校对,校对：“名”是量词误译为Name，“覆盖”此处意为涵盖（cover）而非覆盖（overwrite），语法和大小写修正,自译；「覆盖」指打得到的范围，不是改写（docs/276 §16.8）,自译；「覆盖」指打得到的范围，不是改写（docs/276 §16.8）
 ui.gd.screens.headhunt.055,Done,完了,완료,完成,模型,,自译,自译
 ui.gd.screens.headhunt.056,This Headhunt,今回の発掘,이번 헤드헌팅,本次寻访,模型,,自译,自译
 ui.gd.screens.headhunt.057,Personnel Headhunt Record,人材発掘記録,인원 헤드헌팅 기록,人员寻访记录,模型,,自译,自译
 ui.gd.screens.headhunt.058,Operators joined this time are as follows.,今回加入したオペレーターは以下の通り。,이번 합류 오퍼레이터는 다음과 같습니다.,本次加入干员如下。,校对,校对：句中不必要的大写,自译,自译
 ui.gd.screens.headhunt.059,Joined This Time,今回加入,이번 합류,本次加入,模型,,自译,自译
-ui.gd.screens.headhunt.060,Operators,名,명,名,校对,校对：“名”作为量词被误译为Name,自译,自译
+ui.gd.screens.headhunt.060,Operator,名,명,名,人改,自译；只有单次寻访的结果页用，数字总是 1（docs/276 §16.8）,自译,自译
 ui.gd.screens.headhunt.061,Added to roster. Can be selected as Leader upon departure.,名簿に追加済み。出発時にリーダーとして選択可能。,명부 추가 완료. 출발 시 리더로 선택 가능.,已加入名册。出发时可选为队长。,校对,校对：Depart作为动词不应用作名词，修正大小写和表达,自译,自译
 ui.gd.screens.headhunt.062,   Remaining Headhunting Permits × %d,   残りスカウト券 × %d,   남은 헤드헌팅 허가증 × %d,   剩余寻访凭证 × %d,校对,校对：复数形式错误,自译,自译
 ui.gd.screens.headhunt.063,Continue Headhunt,発掘を続ける,계속 헤드헌팅,继续寻访,模型,,自译,自译
@@ -1497,7 +1497,7 @@ ui.gd.screens.hud_banners.012,Safe Zone Shrinking,安全圏縮小中,안전 구�
 ui.gd.screens.hud_banners.013,Drag Left Half Screen to Move · Auto Attack · Drag Aim Button to change direction,画面左半分をドラッグして移動・自動攻撃・照準ボタンをドラッグして方向転換,화면 좌측 절반 드래그하여 이동 · 자동 공격 · 조준 버튼 드래그하여 방향 변경,按住左半屏拖动移动 · 攻击自动 · 拖动瞄准键改方向,模型,,自译,自译
 ui.gd.screens.hud_banners.014,%s Move · Auto Attack · Hold %s to Aim toward cursor,%s 移動・攻撃 自動・%s長押しでカーソル方向へ照準,%s 이동 · 자동 공격 · %s 유지 시 커서 방향으로 조준,%s 移动 · 攻击自动 · 按住%s朝光标瞄准,模型,,自译,自译
 ui.gd.screens.hud_banners.015,Left Stick Move · Auto Attack · Right Stick Aim,左スティック移動・攻撃自動・右スティック照準,좌측 스틱 이동 · 자동 공격 · 우측 스틱 조준,左摇杆移动 · 攻击自动 · 右摇杆瞄准,模型,,自译,自译
-ui.gd.screens.hud_banners.016,Tap 'Stats',「ステータス」をタップ,'능력치' 클릭,点「属性」,模型,,自译,自译
+ui.gd.screens.hud_banners.016,Tap 'Stats',「情報」をタップ,'정보' 클릭,点「属性」,模型,,自译；照触屏键牌上写的字（短版）（docs/276 §16.8）,自译；照触屏键牌上写的字（短版）（docs/276 §16.8）
 ui.gd.screens.hud_banners.017,View Stats of Leader and squad,リーダーと編成のステータスを確認,리더 및 편성의 능력치 보기,查看队长与编队的属性,模型,,自译,自译
 ui.gd.screens.hud_banners.018,Left Click,左クリック,좌클릭,左键,模型,,自译,自译
 ui.gd.screens.hud_banners.019,Right Stick,右スティック,우측 스틱,右摇杆,模型,,自译,自译
@@ -1541,7 +1541,7 @@ ui.gd.screens.hud_bars.022,In Melee,近距離中,근거리 중,近战中,模型,
 ui.gd.screens.hud_bars.023,Levitate Form (falls when HP drops to 1/3),浮遊形態（HPが1/3になると墜落）,공중 부양 형태(HP가 1/3이 되면 낙하),悬浮形态（打到 1/3 血坠落）,模型,,自译,自译
 ui.gd.screens.hud_bars.024,Levitate Form (Falls after cocooning),浮遊形態（結繭後に墜落）,공중 부양 형태(고치화 후 낙하),悬浮形态（结茧后坠落）,模型,,自译,自译
 ui.gd.screens.hud_bars.025,2nd Form,第二形態,제2형태,第二形态,模型,,自译,自译
-ui.gd.screens.hud_bars.026,%d other Bosses,他に%d体のボス,그 외 Boss %d명,另有 %d 个 Boss,模型,,自译,自译
+ui.gd.screens.hud_bars.026,%d other Bosses,他に%d体のボス,그 외 보스 %d명,另有 %d 个 Boss,模型,,自译,自译；Boss 统一写 ボス / 보스（docs/276 §16.8）
 ui.gd.screens.hud_bars.027,Shield ×%d,シールド値 ×%d,실드 ×%d,护盾 ×%d,模型,,自译,自译
 ui.gd.screens.hud_bars.028,Assault · Ally,突撃・味方,돌격 · 아군,突击 · 队友,模型,,自译,自译
 ui.gd.screens.hud_bars.029,DMG +%d%%,与ダメージ +%d%%,피해량 증가 +%d%%,增伤 +%d%%,模型,,自译,自译
@@ -1580,7 +1580,7 @@ ui.gd.screens.hud_relics.004,Gained Earlier,早期獲得,먼저 획득,较早获
 ui.gd.screens.hud_relics.005,Collectible inventory only shows the %d most recently obtained. %s,秘宝欄には最近獲得した%d個のみ表示されます。%s,소장품 목록은 최근 획득한 %d개만 표시합니다. %s,藏品栏只显示最近获得的 %d 件。%s,人改,自译；藏品照官方 Collectible（docs/276 §3.5、§16）,自译,自译
 ui.gd.screens.hud_relics.006,Press %s to View All.,%sで全て確認。,%s을(를) 눌러 전체 보기.,按 %s 查看全部。,模型,,自译,自译
 ui.gd.screens.hud_relics.007,Press SELECT to View All.,SELECTで全てを確認。,SELECT를 눌러 전체 보기.,按 SELECT 查看全部。,模型,,自译,自译
-ui.gd.screens.hud_relics.008,Tap 'Stats' to View All.,「ステータス」をタップして全てを確認。,'능력치' 클릭하여 전체 보기.,点「属性」查看全部。,模型,,自译,自译
+ui.gd.screens.hud_relics.008,Tap 'Stats' to View All.,「情報」をタップして全てを確認。,'정보' 클릭하여 전체 보기.,点「属性」查看全部。,模型,,自译；照触屏键牌上写的字（短版）（docs/276 §16.8）,自译；照触屏键牌上写的字（短版）（docs/276 §16.8）
 ui.gd.screens.hud_squad.000,Squad %d / %d,編成 %d / %d,편성 %d / %d,编队 %d / %d,模型,,自译,自译
 ui.gd.screens.hud_squad.001,  ·  Bonds %d,  ・  きずな %d,  ·  유대 %d,  ·  羁绊 %d,人改,自译：羁绊（docs/217）官方表里没有这个词；原写的 Trust 是「信赖」的官方译名,自译：羁绊（docs/217）官方表里没有这个词；原写的 信頼度 是「信赖」的官方译名。不写汉字「絆」：不在常用汉字表，ui_ja.otf 也没有这个字,自译：羁绊（docs/217）官方表里没有这个词；原写的 신뢰도 是「信赖」的官方译名
 ui.gd.screens.hud_squad.002,Originium Ingot,源石錐,오리지늄각뿔,源石锭,官方,roguelike_topic_table.rogue_2.items.rogue_2_gold,官方：roguelike_topic_table.rogue_2.items.rogue_2_gold.name,暂定：暂定（docs/276 §14）
@@ -1672,7 +1672,7 @@ ui.gd.screens.initial_stats.022,Pierce,貫通,관통,穿透,模型,,自译,自�
 ui.gd.screens.initial_stats.023,%d,%d名,%d명,%d 名,校对,校对：“名”在数字后是量词，指代目标数量，误译为了名字（Name）。,自译,自译
 ui.gd.screens.initial_stats.024,Block,ガード,막기,格挡,模型,,自译,自译
 ui.gd.screens.initial_stats.025,Total Damage Immunity,完全ダメージ無効,피해 완전 면역,完全免伤,模型,,自译,自译
-ui.gd.screens.initial_stats.026,to Elite,対エリート,엘리트 대상,对精英,模型,,自译,自译
+ui.gd.screens.initial_stats.026,Vs. Elites,対エリート,엘리트 대상,对精英,人改,自译；标签，和同组别的一样首字母大写（docs/276 §16.8）,自译,自译
 ui.gd.screens.initial_stats.027,Damage ×%s,ダメージ ×%s,피해 ×%s,伤害 ×%s,模型,,自译,自译
 ui.gd.screens.initial_stats.028,Heal Leader,リーダー回復,리더 치료,治疗队长,模型,,自译,自译
 ui.gd.screens.initial_stats.029,%s%% / %ss,%s%% / %s秒,%s%% / %s초,%s%% / %s 秒,模型,,自译,自译
@@ -1685,7 +1685,7 @@ ui.gd.screens.initial_stats.035,Physical Damage Reduction,物理被ダメ軽減,
 ui.gd.screens.initial_stats.036,RES,術耐性,마법 저항력,法术抗性,模型,,自译,自译
 ui.gd.screens.initial_stats.037,HP Recovery,HP回復,HP 회복,生命回复,模型,,自译,自译
 ui.gd.screens.initial_stats.038,%.1f / s,%.1f / 秒,%.1f / 초,%.1f / 秒,模型,,自译,自译
-ui.gd.screens.initial_stats.039,movement speed,移動速度,이동 속도,移动速度,模型,,自译,自译
+ui.gd.screens.initial_stats.039,Movement Speed,移動速度,이동 속도,移动速度,人改,自译；标签，和同组别的一样首字母大写（docs/276 §16.8）,自译,自译
 ui.gd.screens.initial_stats.040,; Leader Damage Taken %s%d%%,; リーダー被ダメージ %s%d%%,; 리더가 받은 피해 %s%d%%,；队长受到的伤害 %s%d%%,模型,,自译,自译
 ui.gd.screens.intro.000,Objective: Maintain combat until 10:00 and defeat them.,作戦目標：10:00まで作戦を継続し、敵を倒す,작전 목표: 10:00까지 작전 유지 및 적 처치,行动目标：维持作战至 10:00，击败它们,模型,,自译,自译
 ui.gd.screens.intro.001,Tap to Skip,タップしてスキップ,터치하여 스킵,点击跳过,模型,,自译,自译
@@ -1746,7 +1746,7 @@ ui.gd.screens.meta_tree_ui.006,1 of 4,4択,4택 1,四选一,校对,校对：数�
 ui.gd.screens.meta_tree_ui.007,Free Refresh,無料更新,무료 새로고침,免费刷新,模型,,自译,自译
 ui.gd.screens.meta_tree_ui.008,Starting Collectible,開始時秘宝,시작 소장품,开局藏品,人改,自译；藏品照官方 Collectible（docs/276 §3.5、§16）；校对：语法优化,自译,自译
 ui.gd.screens.meta_tree_ui.009,Second Wind,起死回生,기사회생,绝处逢生,模型,,自译,自译
-ui.gd.screens.meta_tree_ui.010,run,探索,탐험,探索,暂定,暂定（docs/276 §3.6）,暂定：暂定（docs/276 §13）,暂定：暂定（docs/276 §14）
+ui.gd.screens.meta_tree_ui.010,Explore,探索,탐험,探索,人改,自译；天赋页的分组名（探索 / 成长 / 战斗 / 生存），不是一局（docs/276 §16.8）,暂定：暂定（docs/276 §13）,暂定：暂定（docs/276 §14）
 ui.gd.screens.meta_tree_ui.011,Growth,成長,성장,成长,模型,,自译,自译
 ui.gd.screens.meta_tree_ui.012,Combat,戦闘,전투,战斗,模型,,自译,自译
 ui.gd.screens.meta_tree_ui.013,Survival,生存,생존,生存,模型,,自译,自译
@@ -1968,7 +1968,7 @@ ui.gd.screens.settlement_screen.022,Off,オフ,끄기,关闭,模型,,自译,自�
 ui.gd.screens.settlement_screen.023,Close  Esc,閉じる  Esc,닫기  Esc,关闭  Esc,校对,校对：“关闭”在界面操作中应译为 Close，Off 通常用于开关选项。,官方：界面「关闭」（开关的「关」另译）,官方：界面「关闭」（开关的「关」另译）
 ui.gd.screens.settlement_screen.024,Back to Settlement,リザルトへ戻る,결과로 돌아가기,返回结算,模型,,人改,人改
 ui.gd.screens.settlement_screen.025,Operation Settlement,作戦リザルト,작전 결과,作战结算,模型,,人改,人改
-ui.gd.screens.settlement_screen.026,Arknights Survivor,Arknights Survivors,Arknights Survivors,方舟幸存者,模型,,人改,人改
+ui.gd.screens.settlement_screen.026,Arknights Survivors,Arknights Survivors,Arknights Survivors,方舟幸存者,人改,人改：游戏名同 itch 页、导出包、标题图（docs/100）（docs/276 §16.8）,人改,人改
 ui.gd.screens.settlement_screen.027,Run Complete,探索完了,탐험 완료,探索完成,校对,校对：Run Done过于口语化，Complete更符合游戏结算界面风格,自译,自译
 ui.gd.screens.settlement_screen.028,Run Terminated,探索終了,탐험 종료,探索终止,模型,,自译,自译
 ui.gd.screens.settlement_screen.029,Run Time,探索所要時間,탐험 소요 시간,探索用时,人改,跨模块统一（review/canon.json）,自译,自译
@@ -1991,7 +1991,7 @@ ui.gd.screens.settlement_screen.045,Skill Uses,スキル回数,스킬 횟수,技
 ui.gd.screens.settlement_screen.046,Key Events,重要イベント,주요 이벤트,关键事件,模型,,自译,自译
 ui.gd.screens.settlement_screen.047,Run Started,探索開始,탐험 시작,探索开始,模型,,自译,自译
 ui.gd.screens.settlement_screen.048, Defeated, 撃破, 격파, 击破,人改,自译；说的是 Boss 被击败，不是击杀数（docs/276 §16.7）,自译,自译
-ui.gd.screens.share_card.000,Arknights Survivor,Arknights Survivors,Arknights Survivors,方舟幸存者,模型,,人改,人改
+ui.gd.screens.share_card.000,Arknights Survivors,Arknights Survivors,Arknights Survivors,方舟幸存者,人改,人改：游戏名同 itch 页、导出包、标题图（docs/100）（docs/276 §16.8）,人改,人改
 ui.gd.screens.share_card.001,Sublimation,昇華,승화,升华,官方,roguelike_topic_table.rogue_2.choiceScenes.scene_ro2_bossc3_enter.title,官方：roguelike_topic_table.rogue_2.choiceScenes.scene_ro2_bossc3_enter.title,官方：roguelike_topic_table.rogue_2.choiceScenes.scene_ro2_bossc3_enter.title
 ui.gd.screens.share_card.002,Rare,レア,희귀,稀有,模型,,自译,自译
 ui.gd.screens.share_card.003,Cursed Curio,呪われた骨董品,저주받은 유물,遭诅古物,人改,跨模块统一（review/canon.json）,自译,自译
@@ -2017,10 +2017,10 @@ ui.gd.screens.share_card.022,Scan to Dive into the Ocean Together,コードを�
 ui.gd.screens.share_card.023,Dive into the Ocean Together,共に深海へ潜ろう,함께 심해로 잠수,一起潜入深海,校对,校对：the Abyssal 作为名词指代深海存在语法问题，明日方舟中通常将海嗣所在的深海译为 the ocean,自译,自译
 ui.gd.screens.share_card.024,Arknights Fan Game,アークナイツ二次創作ゲーム,명일방주 2차 창작 게임,明日方舟同人作品,人改,页脚声明拆段后的片段,自译,自译
 ui.gd.screens.share_toy.000,Generating image...,画像生成中……,이미지 생성 중...,正在生成图片……,模型,,自译,自译
-ui.gd.screens.share_toy.001,Arknights Survivor,Arknights Survivors,Arknights Survivors,方舟幸存者,模型,,人改,人改
-ui.gd.screens.share_toy.002,Record_%s.png,戦績_%s.png,전적_%s.png,战绩_%s.png,模型,,自译,自译
+ui.gd.screens.share_toy.001,Arknights Survivors,Arknights Survivors,Arknights Survivors,方舟幸存者,人改,人改：游戏名同 itch 页、导出包、标题图（docs/100）（docs/276 §16.8）,人改,人改
+ui.gd.screens.share_toy.002,Record_%s.png,Record_%s.png,Record_%s.png,战绩_%s.png,模型,,自译；存图的文件名，三种外文同一个（docs/276 §16.8）,自译；存图的文件名，三种外文同一个（docs/276 §16.8）
 ui.gd.screens.share_toy.003,Save Failed,保存失敗,저장 실패,保存失败,模型,,自译,自译
-ui.gd.screens.share_toy.004,Saved to Pictures/Arknights Survivor,ピクチャ/アークナイツサバイバー に保存しました,사진/방주 생존자에 저장됨,已保存到 图片/方舟幸存者,模型,,自译,自译
+ui.gd.screens.share_toy.004,Saved to Pictures/Arknights Survivors,ピクチャ/Arknights Survivors に保存しました,사진/Arknights Survivors에 저장됨,已保存到 图片/方舟幸存者,人改,自译；文件夹名和 share_toy.gd 建的一致，三种外文同一个（docs/276 §16.8）,自译；文件夹名和 share_toy.gd 建的一致，三种外文同一个（docs/276 §16.8）,自译；文件夹名和 share_toy.gd 建的一致，三种外文同一个（docs/276 §16.8）
 ui.gd.screens.share_toy.005,Saved to Album,アルバムに保存完了,앨범에 저장되었습니다,已保存到相册,模型,,自译,自译
 ui.gd.screens.share_toy.006,Image download started,画像ダウンロード開始,이미지 다운로드 시작,已开始下载图片,模型,,自译,自译
 ui.gd.screens.shop_screen.000,Spend the Originium Ingots before the Light dims.,灯火が暗くなる前に、源石錐を使い切ろう。,등불이 어두워지기 전에 오리지늄각뿔을 사용하세요.,灯火暗下来之前，把源石锭花掉吧。,模型,,自译,自译
@@ -2066,7 +2066,7 @@ ui.gd.screens.stats_panel.007,Light,灯火,등불,灯火,暂定,暂定（docs/27
 ui.gd.screens.stats_panel.008,HP Recovery,HP回復,HP 회복,生命回复,模型,,自译,自译
 ui.gd.screens.stats_panel.009,Physical Damage Reduction / RES,物理被ダメ軽減 / 術耐性,물리 피해 감소 / 마법 저항,物理减伤 / 法抗,模型,,自译,自译
 ui.gd.screens.stats_panel.010,Dodge Physical / Arts,回避 物理 / 術,회피 물리 / 마법,闪避 物 / 法,模型,,自译,自译
-ui.gd.screens.stats_panel.011,movement speed,移動速度,이동 속도,移动速度,模型,,自译,自译
+ui.gd.screens.stats_panel.011,Movement Speed,移動速度,이동 속도,移动速度,人改,自译；标签，和同组别的一样首字母大写（docs/276 §16.8）,自译,自译
 ui.gd.screens.stats_panel.012,Pick Up Range,獲得範囲,획득 범위,拾取范围,模型,,自译,自译
 ui.gd.screens.stats_panel.013,Light Loss on Hit,被撃時灯火減少,피격 시 등불 감소,受击灯火损失,模型,,自译,自译
 ui.gd.screens.stats_panel.014,Light Radius,照明範囲,조명 범위,照亮范围,暂定,暂定（docs/276 §3.6）,暂定：暂定（docs/276 §13）,暂定：暂定（docs/276 §14）
@@ -2119,7 +2119,7 @@ ui.gd.screens.stats_panel.060,1,1,1,一,模型,,自译；只填进「昇進%s」
 ui.gd.screens.stats_panel.061,2,2,2,二,模型,,自译；只填进「昇進%s」「スキル%s」「交差点%s」这类句子，官方都写阿拉伯数字（docs/276 §16）,自译
 ui.gd.screens.stats_panel.062,%s / ESC Back,%s / ESC 戻る,%s / ESC 돌아가기,%s / ESC 返回,模型,,自译,自译
 ui.gd.screens.stats_panel.063,SELECT / Ⓑ Back,SELECT / Ⓑ 戻る,SELECT / Ⓑ 돌아가기,SELECT / Ⓑ 返回,模型,,自译,自译
-ui.gd.screens.stats_panel.064,%s  /  squad %d/%d  /  %s  /  %s,%s  /  編成 %d/%d  /  %s  /  %s,%s  /  편성 %d/%d  /  %s  /  %s,%s  /  编队 %d/%d  /  %s  /  %s,校对,校对：统一术语（编队 -> squad）,自译,自译
+ui.gd.screens.stats_panel.064,%s  /  Squad %d/%d  /  %s  /  %s,%s  /  編成 %d/%d  /  %s  /  %s,%s  /  편성 %d/%d  /  %s  /  %s,%s  /  编队 %d/%d  /  %s  /  %s,人改,自译；和同一行别的词一样首字母大写（docs/276 §16.8）,自译,自译
 ui.gd.screens.stats_panel.065,Trait  ,特性  ,특성  ,特性  ,模型,,自译,自译
 ui.gd.screens.stats_panel.066,Originium Ingot,源石錐,오리지늄각뿔,源石锭,官方,roguelike_topic_table.rogue_2.items.rogue_2_gold,官方：roguelike_topic_table.rogue_2.items.rogue_2_gold.name,暂定：暂定（docs/276 §14）
 ui.gd.screens.stats_panel.067,Kills,撃破,처치,击杀,人改,跨模块统一（review/canon.json）,自译,自译
@@ -2132,7 +2132,7 @@ ui.gd.screens.stats_panel.073,%s · Growth,%s・成長,%s · 성장,%s · 成长
 ui.gd.screens.stats_panel.074,Selected,選択済,선택됨,已选,模型,,自译,自译
 ui.gd.screens.stats_panel.075,Next,次へ,다음,下一步,模型,,自译,自译
 ui.gd.screens.stats_panel.076,  ·  Drag up or down to scroll,  ・  上下にドラッグしてスクロール,  ·  위아래로 드래그하여 확인,  ·  上下拖动翻看,模型,,自译,自译
-ui.gd.screens.stats_panel.077,%s  /  squad %d/%d,%s  /  編成 %d/%d,%s  /  편성 %d/%d,%s  /  编队 %d/%d,校对,校对：统一术语（编队 -> squad）,自译,自译
+ui.gd.screens.stats_panel.077,%s  /  Squad %d/%d,%s  /  編成 %d/%d,%s  /  편성 %d/%d,%s  /  编队 %d/%d,人改,自译；和同一行别的词一样首字母大写（docs/276 §16.8）,自译,自译
 ui.gd.screens.stats_panel.078,Difficulty / Ending,難易度 / エンディング,난이도 / 엔딩,难度 / 结局,模型,,自译,自译
 ui.gd.screens.stats_panel.079,Next %s,次へ %s,다음 %s,下一步 %s,模型,,自译,自译
 ui.gd.screens.support_view.000,Querying...,検索中……,조회 중...,正在查询……,模型,,自译,自译
@@ -2305,7 +2305,7 @@ ui.gd.screens.settle.settle_report.007,%s Per Second,毎秒 %s,초당 %s,每秒 
 ui.gd.screens.settle.settle_report.008,Enemies Defeated,敵撃破,처치한 적,击败敌人,模型,,自译,自译
 ui.gd.screens.settle.settle_report.009,Elite %d,エリート %d,엘리트 %d,精英 %d,模型,,自译,自译
 ui.gd.screens.settle.settle_report.010,Max Single Hit,最大単発,최대 단일 피해,最高单次,模型,,自译,自译
-ui.gd.screens.settle.settle_report.011,Bosses Defeated,Boss撃破,보스 격파,Boss 击破,人改,跨模块统一（review/canon.json）,自译,自译
+ui.gd.screens.settle.settle_report.011,Bosses Defeated,ボス撃破,보스 격파,Boss 击破,人改,跨模块统一（review/canon.json）,自译；Boss 统一写 ボス / 보스（docs/276 §16.8）,自译
 ui.gd.screens.settle.settle_report.012,Damage Taken,被ダメージ,받은 피해,受到伤害,模型,,自译,自译
 ui.gd.screens.settle.settle_report.013,HP Recovery,HP回復,HP 회복,生命回复,模型,,自译,自译
 ui.gd.screens.settle.settle_report.014,|  03 / Squad Output,|  03 / 編成火力,|  03 / 편성 화력,|  03 / 编队输出,模型,,自译,自译
@@ -2337,7 +2337,7 @@ ui.gd.core.cloud_pack.004,Missing chunk %s,チャンク不足 %s,조각 %s 부�
 ui.gd.core.cloud_pack.005,Validation Mismatch,検証不一致,검증 불일치,校验不符,模型,,自译,自译
 ui.gd.core.cloud_pack.006,Incorrect body structure,本文の構造が不正,본문 구조 오류,正文结构不对,校对,校对：修正大小写,自译,自译
 ui.gd.core.crash_box.000,Ultimate %s #%d,必殺技 %s 第%d回,필살기 %s %d회,终结技 %s 第 %d 次,校对,校对：误译（第 %d 次表示序数词，而非 %d Times）,自译,自译
-ui.gd.core.crash_box.001,Boss Appears ,ボス登場 ,Boss 등장 ,Boss 登场 ,模型,,自译,自译
+ui.gd.core.crash_box.001,Boss Appears ,ボス登場 ,보스 등장 ,Boss 登场 ,模型,,自译,自译；Boss 统一写 ボス / 보스（docs/276 §16.8）
 ui.gd.core.crash_box.002,Boss Appears,ボス登場,보스 등장,Boss 登场,模型,,自译；Boss 写 ボス（docs/276 §16.7）,自译
 ui.gd.core.crash_box.003,Critical Memory Snapshot · Includes periodic and peak sampling; peak is the highest among these. BGM is included in audio.,クリティカルメモリのスナップショット・定期的およびピーク時のサンプリングを含み、ピーク値はこれらのサンプリングの最大値となる。BGMはオーディオに計上される,"주요 메모리 스냅샷 · 주기 및 최대 샘플링 포함, 최고치는 이 샘플링 중 가장 높은 값; BGM은 오디오에 포함",关键内存快照 · 既有周期及尖峰采样，峰值取这些采样中的最高值；配乐计入音频,校对,校对：修正大小写,自译,自译
 ui.gd.core.crash_box.004,Wave %d Boss appears%s,第%dウェーブ ボス登場%s,제%d웨이브 보스 등장%s,第 %d 波 Boss 登场%s,模型,,自译；Boss 写 ボス（docs/276 §16.7）,自译
@@ -2412,28 +2412,28 @@ ui.gd.core.god_suite.014,(No Performance Report for this run: run too short or r
 ui.gd.core.god_suite.015,Defeated,撃破,격파,击破,人改,自译；说的是 Boss 被击败，不是击杀数（docs/276 §16.7）,自译,自译
 ui.gd.core.god_suite.016,Defeat,死亡,사망,倒下,模型,,自译,自译
 ui.gd.core.god_suite.017,Exit Midway,途中退出,중도 나가기,中途退出,模型,,自译,自译
-ui.gd.core.god_suite.018,No Settlement (Crash / Page Closed),未リザルト（クラッシュ / ページ閉鎖）,미결산(강제 종료 / 페이지 닫힘),未结算（闪退 / 页面被关）,模型,,自译,自译
+ui.gd.core.god_suite.018,No Settlement (Crash / Page Closed),結果なし（クラッシュ / ページが閉じられた）,미결산(강제 종료 / 페이지 닫힘),未结算（闪退 / 页面被关）,模型,,自译；这一局没走到结算（docs/276 §16.8）,自译
 ui.gd.core.god_suite.019,"Timed out, not defeated",タイムアウト未撃破,시간 초과 미격파,超时未击破,人改,自译；说的是 Boss 被击败，不是击杀数（docs/276 §16.7）,自译,自译
 ui.gd.core.god_suite.020,Settlement,リザルト,결과,结算,模型,,人改,人改
 ui.gd.core.god_suite.021, · Frametime P50 %.1f / P95 %.1f ms · Worst 1s %s FPS · Peak memory %d MB%s, ・ フレームタイム P50 %.1f / P95 %.1f ms ・ ワースト1秒 %s FPS ・ ピークメモリ %d MB%s, · 프레임 타임 P50 %.1f / P95 %.1fms · 최하 1초 %s프레임 · 메모리 최고치 %d MB%s, · 帧时 P50 %.1f / P95 %.1f 毫秒 · 最差 1 秒 %s 帧 · 内存峰值 %d MB%s,模型,,自译,自译
-ui.gd.core.god_suite.022, · Boss Battle , ・ Boss戦 , · 보스전 , · Boss 战 ,模型,,自译,自译
+ui.gd.core.god_suite.022, · Boss Battle , ・ ボス戦 , · 보스전 , · Boss 战 ,模型,,自译；Boss 统一写 ボス / 보스（docs/276 §16.8）,自译
 ui.gd.core.god_suite.023,%s from %s · P50 %.1f / P95 %.1f ms · Worst 1s %s FPS · Peak memory %d MB%s,%s から %s ・ P50 %.1f / P95 %.1f ミリ秒 ・ ワースト1秒 %s フレーム ・ メモリピーク %d MB%s,%s부터 %s · P50 %.1f / P95 %.1f ms · 최악 1초 %s 프레임 · 메모리 피크 %d MB%s,%s 起 %s · P50 %.1f / P95 %.1f 毫秒 · 最差 1 秒 %s 帧 · 内存峰值 %d MB%s,模型,,自译,自译
 ui.gd.core.god_suite.024,Total %s,計 %s,총 %s,共 %s,模型,,自译,自译
-ui.gd.core.god_suite.025,Arknights Survivor · Invincible Pack Four Final Boss continuous test (Start %s)%s,アークナイツサバイバー・無敵パック4体の最終ボス連続テスト（%s開始）%s,방주 생존자 · 무적 팩 4명의 최종 보스 연속 테스트 (%s 시작)%s,方舟幸存者 · 无敌包四个最终 Boss 连测（%s 开始）%s,模型,,自译,自译
+ui.gd.core.god_suite.025,Arknights Survivors · Invincible Pack Four Final Boss continuous test (Start %s)%s,Arknights Survivors・無敵パック4体の最終ボス連続テスト（%s開始）%s,Arknights Survivors · 무적 팩 4명의 최종 보스 연속 테스트 (%s 시작)%s,方舟幸存者 · 无敌包四个最终 Boss 连测（%s 开始）%s,人改,人改：游戏名同 itch 页、导出包、标题图（docs/100）（docs/276 §16.8）,人改：游戏名同 itch 页、导出包、标题图（docs/100）（docs/276 §16.8）,人改：游戏名同 itch 页、导出包、标题图（docs/100）（docs/276 §16.8）
 ui.gd.core.god_suite.026, · Done, ・ 完了, · 완료, · 已完成,模型,,自译,自译
 ui.gd.core.god_suite.027, · In Progress (Run %d / %d), ・ 進行中（第%d / %d局）, · 진행 중(%d / %d번째 게임), · 进行中（第 %d / %d 局）,模型,,自译,自译
 ui.gd.core.god_suite.028,Device ,デバイス ,장치 ,设备 ,模型,,自译,自译
 ui.gd.core.god_suite.029,[Summary],【集計】,[요약],【汇总】,模型,,自译,自译
-ui.gd.core.god_suite.030,(Run pending Settlement),（未リザルトの探索）,(아직 결산되지 않은 탐험),（还没有结算的局）,模型,,自译,自译
+ui.gd.core.god_suite.030,(No settled runs yet),（結果の出た探索はまだない）,(아직 결산된 탐험이 없음),（还没有结算的局）,人改,自译；一局结算过的都还没有时显示（docs/276 §16.8）,自译；一局结算过的都还没有时显示（docs/276 §16.8）,自译；一局结算过的都还没有时显示（docs/276 §16.8）
 ui.gd.core.god_suite.031,———— Run %d · %s · Start Squad %s ————,———— 第%d回 ・ %s ・ 開始編成 %s ————,———— 제%d국 · %s · 시작 편성 %s ————,———— 第 %d 局 · %s · 开局编队 %s ————,模型,,自译,自译
-ui.gd.core.god_suite.032,Boss Phase ,ボスフェーズ ,Boss 페이즈 ,Boss 战段 ,模型,,自译,自译
+ui.gd.core.god_suite.032,Boss Phase ,ボスフェーズ ,보스 페이즈 ,Boss 战段 ,模型,,自译,自译；Boss 统一写 ボス / 보스（docs/276 §16.8）
 ui.gd.core.perf_context.000,Seed %s,シード %s,시드 %s,种子 %s,模型,,自译,自译
 ui.gd.core.perf_context.001,Difficulty %s · ,難易度 %s・ ,난이도 %s · ,难度 %s · ,模型,,自译,自译
 ui.gd.core.perf_context.002,Tide Level %d,潮位 %d,조위 %d,潮位 %d,模型,,自译,自译
 ui.gd.core.perf_context.003,Difficulty Level %d,難易度レベル %d,난이도 레벨 %d,难度等级 %d,模型,,自译,自译
 ui.gd.core.perf_context.004,Cognitive Shaping %d Vital Cells,認知形成 %d 有機細胞,인지 형성 %d 생체 세포,认知塑造 %d 生机细胞,模型,,自译,自译
 ui.gd.core.perf_context.005,squad ,編成 ,편성 ,编队 ,校对,校对：统一固定术语：编队 -> squad,自译,自译
-ui.gd.core.perf_context.006,Featured Boss ,登場ボス ,등장 Boss ,登场 Boss ,模型,,自译,自译
+ui.gd.core.perf_context.006,Featured Boss ,登場ボス ,등장 보스 ,登场 Boss ,模型,,自译,自译；Boss 统一写 ボス / 보스（docs/276 §16.8）
 ui.gd.core.perf_context.007,Not Deployed,未登場,미등장,尚未登场,模型,,自译,自译
 ui.gd.core.perf_hud.000,Version %s (%s) %s,バージョン %s（%s）%s,버전 %s (%s) %s,版本 %s（%s）%s,模型,,自译,自译
 ui.gd.core.perf_hud.001,Last abnormal Exit (click overlay to View last log),前回の異常退出（オーバーレイをクリックして前回のログを確認）,이전 비정상 종료(오버레이를 클릭하여 이전 로그 보기),上次异常退出（点浮层查看上次日志）,模型,,自译,自译
@@ -2458,11 +2458,11 @@ ui.gd.core.perf_hud.019,  Memory guard %d,  メモリ保護 %d,  메모리 보�
 ui.gd.core.perf_hud.020,Enemy %d  Ammo %d  Enemy Ammo %d  VFX %d,敵 %d  弾 %d  敵弾 %d  エフェクト %d,적 %d  탄 %d  적탄 %d  이펙트 %d,怪 %d  弹 %d  敌弹 %d  特效 %d,模型,,自译,自译
 ui.gd.core.perf_hud.021,In-Run %d:%02d  squad %s,ゲーム内 %d:%02d  編成 %s,게임 내 %d:%02d  편성 %s,局内 %d:%02d  编队 %s,校对,校对：术语统一：“编队”应为 squad,自译,自译
 ui.gd.core.perf_hud.022,Click to View / copy log,クリックしてログを確認 / コピー,클릭하여 로그 보기 / 복사,点此查看 / 复制日志,模型,,自译,自译
-ui.gd.core.perf_hud.023,"[Arknights Survivor Performance Self-Test Log]
-","【アークナイツサバイバー パフォーマンスセルフテストログ】
-","[방주 생존자 성능 자체 검사 로그]
+ui.gd.core.perf_hud.023,"[Arknights Survivors Performance Self-Test Log]
+","【Arknights Survivors パフォーマンスセルフテストログ】
+","[Arknights Survivors 성능 자체 검사 로그]
 ","【方舟幸存者 性能自检日志】
-",模型,,自译,自译
+",人改,人改：游戏名同 itch 页、导出包、标题图（docs/100）（docs/276 §16.8）,人改：游戏名同 itch 页、导出包、标题图（docs/100）（docs/276 §16.8）,人改：游戏名同 itch 页、导出包、标题图（docs/100）（docs/276 §16.8）
 ui.gd.core.perf_hud.024,"
 
 [Log from last time (abnormal Exit)]
@@ -2521,7 +2521,7 @@ ui.gd.core.stat_defs.006,Physical Dodge (Extra),物理回避（追加）,물리 
 ui.gd.core.stat_defs.007,Arts Dodge (Extra),術回避（追加）,마법 회피(추가),法术闪避（额外）,模型,,自译,自译
 ui.gd.core.stat_defs.008,Max HP percentage Recovery Per Second,最大HPの割合を毎秒回復,최대 HP 백분율 초당 회복,每秒回复最大生命百分比,模型,,自译,自译
 ui.gd.core.stat_defs.009,RES,術耐性,마법 저항력,法术抗性,模型,,自译,自译
-ui.gd.core.stat_defs.010,movement speed,移動速度,이동 속도,移动速度,模型,,自译,自译
+ui.gd.core.stat_defs.010,Movement Speed,移動速度,이동 속도,移动速度,人改,自译；标签，和同组别的一样首字母大写（docs/276 §16.8）,自译,自译
 ui.gd.core.stat_defs.011,Pick Up Range,獲得範囲,획득 범위,拾取范围,模型,,自译,自译
 ui.gd.core.stat_defs.012,Recovery Effect Multiplier,回復効果倍率,회복 효과 배율,回复效果倍率,模型,,自译,自译
 ui.gd.core.stat_defs.013,"Dash cooldown multiplier (× balance.json dash/cd; Mobility card, docs/83)",ダッシュ冷却倍率（× balance.json dash/cd；機動カード、docs/83）,"대시 쿨타임 배율(× balance.json dash/cd. 기동 카드, docs/83)",冲刺冷却倍率（× balance.json dash/cd；机动卡，docs/83）,模型,,自译,自译
@@ -2570,11 +2570,11 @@ ui.gd.core.stat_defs.055,Tentacle Follow-Up Targets,触手追撃対象数,촉수
 ui.gd.core.stat_defs.056,Umbrella Swings to Awaken,呼び声に必要な傘の素振り回数,일깨움 필요 우산 휘두르기 횟수,唤醒所需挥伞次数,模型,,自译,自译
 ui.gd.core.stat_defs.057,Enemy HP Multiplier,敵HP倍率,적 HP 배율,敌人生命倍率,模型,,自译,自译
 ui.gd.core.stat_defs.058,Enemy Damage Multiplier,敵ダメージ倍率,적 피해 배율,敌人伤害倍率,模型,,自译,自译
-ui.gd.core.stat_defs.059,Enemy movement speed Multiplier,敵移動速度倍率,적 이동 속도 배율,敌人移速倍率,校对,校对：固定术语：移动速度（移速） -> movement speed,自译,自译
+ui.gd.core.stat_defs.059,Enemy Movement Speed Multiplier,敵移動速度倍率,적 이동 속도 배율,敌人移速倍率,人改,自译；标签，和同组别的一样首字母大写（docs/276 §16.8）,自译,自译
 ui.gd.core.stat_defs.060,Enemy ASPD Multiplier,敵攻撃速度倍率,적 공격 속도 배율,敌人攻速倍率,模型,,自译,自译
 ui.gd.core.stat_defs.061,Enemy Damage Taken Multiplier,敵被ダメージ倍率,적 받은 피해 배율,敌人受到伤害倍率,模型,,自译,自译
 ui.gd.core.stat_defs.062,Low HP (<50%) Enemy Damage Taken Multiplier,低HP（<50%）の敵被ダメージ倍率,HP가 낮은(<50%) 적 받은 피해 배율,低血（<50%）敌人受到伤害倍率,模型,,自译,自译
-ui.gd.core.stat_defs.063,knockback multiplier taken by non-Boss Enemies (docs/57 P2),ボス以外の敵の被突き飛ばし倍率（docs/57 P2）,Boss 제외 적이 받는 밀어내기 배율 (docs/57 P2),非 Boss 敌人受到的击退倍率（docs/57 P2）,模型,,自译,自译
+ui.gd.core.stat_defs.063,Knockback Multiplier Taken by Non-Boss Enemies (docs/57 P2),ボス以外の敵の被突き飛ばし倍率（docs/57 P2）,보스 제외 적이 받는 밀어내기 배율 (docs/57 P2),非 Boss 敌人受到的击退倍率（docs/57 P2）,人改,自译；标签，和同组别的一样首字母大写（docs/276 §16.8）,自译,自译；Boss 统一写 ボス / 보스（docs/276 §16.8）
 ui.gd.core.stat_defs.064,"Ranged mob firing Interval multiplier (docs/57 P5, Bosses excepted)",遠距離雑魚の発砲間隔倍率（docs/57 P5、ボスは影響を受けない）,"원거리 잡몹 사격 간격 배율 (docs/57 P5, 보스 영향 없음)",远程杂兵开火间隔倍率（docs/57 P5，Boss 不受影响）,模型,,自译,自译
 ui.gd.core.toy_support.000,Follow,フォロー,팔로우,关注,模型,,自译,自译
 ui.gd.core.toy_support.001,Triple Combo,三連,3연속,三连,模型,,自译,自译
@@ -2749,6 +2749,7 @@ ui.gd.screens.tour.024,"Drag the joystick to move; tap Dash button to dash, invi
 ui.gd.screens.settle.settle_base.024,Roster Fully Unlocked,名簿全開放,명부 전체 해금,名册已全开,人改,自译；同「寻访（名册已全开）」,自译；同「寻访（名册已全开）」,自译；同「寻访（名册已全开）」
 ui.gd.core.roster.000,Roster Fully Unlocked,名簿全開放,명부 전체 해금,名册已全开,人改,自译；同「寻访（名册已全开）」,自译；同「寻访（名册已全开）」,自译；同「寻访（名册已全开）」
 ui.gd.core.roster.002,No Headhunting Permits available,使用可能なスカウト券なし,사용 가능한 헤드헌팅 허가증 없음,无可用凭证,人改,自译；寻访凭证按本表 Headhunting Permit / スカウト券 / 헤드헌팅 허가증,自译；寻访凭证按本表 Headhunting Permit / スカウト券 / 헤드헌팅 허가증,自译；寻访凭证按本表 Headhunting Permit / スカウト券 / 헤드헌팅 허가증
+headhunt.next,Continue,次へ,계속,继续,人改,自译；寻访揭示页「看下一名」的键，暂停页的「继续」是「再開」，分开译（docs/276 §16.8）,自译；寻访揭示页「看下一名」的键，暂停页的「继续」是「再開」，分开译（docs/276 §16.8）,自译；寻访揭示页「看下一名」的键，暂停页的「继续」是「再開」，分开译（docs/276 §16.8）
 生命与灯火,HP and Light,HPと灯火,HP와 등불,,原文键,校对,自译,自译
 灯火｜受击时损失，拾取灯油补充。< 30 暗淡：受到伤害更多；0 寂灭：每秒失去 3 点生命。,"Light | Lost on hit, replenished by picking up Lamp Oil. < 30 Dim: take more damage; 0 Out: lose 3 HP per second.",灯火｜被撃時に喪失、灯油を獲得して補充。< 30 幽幽：被ダメージ増加。0 寂滅：毎秒HPを3失う。,"등불｜피격 시 상실, 등유를 획득하여 보충. < 30 희미함: 받은 피해 증가; 0 꺼짐: 초당 3의 HP 상실.",,原文键,校对,自译,自译
 溟痕｜地面的紫黑色溟痕会减速并持续伤害，点燃引航灯标才能净化。,"Nethersea Brand | Purple-black Nethersea Brand on the ground Slows and deals continuous damage, requires igniting a Guiding Beacon to cleanse.",溟痕｜地面の紫黒色の溟痕は減速と継続ダメージを与える。導きの灯標をイグニッションすることで浄化できる。,"명흔｜지면의 자흑색 명흔은 감속 및 지속 피해를 입히며, 길잡이 등표 이그니션으로만 정화할 수 있다.",,原文键,校对,自译,自译
@@ -2767,7 +2768,7 @@ ui.gd.core.roster.002,No Headhunting Permits available,使用可能なスカウ�
 位置｜屏幕正下方：中间是队长与终结技（{ult}），左边是生命、灯火、冲刺，右边是队友与当前指令。,"Position | Bottom of screen: Center is Leader with Ultimate ({ult}), left is HP, Light, Dash, right is allies and current command.",位置｜画面下部：中央はリーダーと必殺技（{ult}）、左側はHP、灯火、ダッシュ、右側は味方と現在の指令。,"위치｜화면 중앙 하단: 중앙은 리더와 필살기({ult}), 좌측은 HP, 등불, 대시, 우측은 아군과 현재 지령입니다.",,原文键,校对,自译,自译
 灯火｜生命下面的金色长条，右边是数值；30、70 处各有一道刻度。,"Light | The gold bar below HP, value on the right; marks at 30 and 70.",灯火｜HPの下にある金色のゲージ。右側に数値が表示され、30と70の位置に目盛りがある。,"등불｜HP 아래의 금색 막대, 우측에 수치 표시; 30, 70 위치에 각각 눈금이 있습니다.",,原文键,模型,自译,自译
 终结技｜头像外圈是能量，满格转青；头像下是百分比。,"Ultimate | The outer ring of the portrait is energy, turns cyan when full; percentage is below the portrait.",必殺技｜アイコンの外枠はエネルギーを示し、最大になると青緑色に変わる。アイコンの下はパーセンテージ。,"필살기｜초상화 바깥쪽 고리는 에너지로, 가득 차면 청록색으로 변함. 초상화 아래는 백분율.",,原文键,模型,自译,自译
-冲刺格｜「冲刺」左边的箭头：青色可用，用掉后从下往上回填。「连冲」多存一格，「迅捷」缩短冷却。,"Dash Charges | Arrows left of 'Dash': cyan means available, refills from bottom to top when used. 'Multi-Dash' stores one extra charge, 'Swift' reduces cooldown.",ダッシュマス｜「ダッシュ」左側の矢印：青色は使用可能、消費後は下から上へ補充される。「連衝」はストック上限+1、「迅速」はクールタイム短縮。,"대시 칸｜'대시' 왼쪽의 화살표: 청록색은 사용 가능, 사용 후 아래에서 위로 다시 채워짐. '연속 돌진'은 1칸 더 저장, '신속'은 쿨타임 단축.",,原文键,模型,自译,自译
+冲刺格｜「冲刺」左边的箭头：青色可用，用掉后从下往上回填。「连冲」多存一格，「迅捷」缩短冷却。,"Dash Charges | Arrows left of 'Dash': cyan means available, refills from bottom to top when used. 'Chain Dash' stores one extra charge, 'Swiftness' reduces cooldown.",ダッシュマス｜「ダッシュ」左側の矢印：青色は使用可能、消費後は下から上へ補充される。「連衝」はストック上限+1、「迅速」はクールタイム短縮。,"대시 칸｜'대시' 왼쪽의 화살표: 청록색은 사용 가능, 사용 후 아래에서 위로 다시 채워짐. '연속 돌진'은 1칸 더 저장, '신속'은 쿨타임 단축.",,原文键,人改,自译,自译
 队友｜头像下的细线是生命；倒地时变灰，读秒结束后复活。,"Ally | The thin line under the portrait is HP; turns gray when downed, revives after the countdown ends.",味方｜アイコンの下の細線はHP。ダウン時に灰色になり、カウントダウン終了後に復活する。,"아군｜초상화 아래의 얇은 선은 HP입니다. 쓰러짐 시 회색으로 변하며, 카운트다운 종료 후 부활합니다.",,原文键,校对,自译,自译
 指令牌｜当前指令：随行、突击、部署、集火。突击、部署沿边框计作战时限；集火目标倒下即结束。,"Command Card | Current command: Follow, Assault, Deploy, Focus Fire. Assault and Deploy count time limit along the border; Focus Fire ends when the target is defeated.",指令カード｜現在の指令：追従、突撃、配置、集中攻撃。突撃と配置は枠に沿って作戦制限時間をカウントする。集中攻撃は目標が死亡すると終了する。,"지령 카드｜현재 지령: 동행, 돌격, 배치, 집중 공격. 돌격, 배치는 테두리를 따라 작전 제한 시간이 계산되며, 집중 공격은 목표가 사망하면 종료됩니다.",,原文键,校对,自译,自译
 商人只停留 60 秒,Merchant only stays for 60s,商人は60秒のみ滞在,상인은 60초만 머무름,,原文键,模型,自译,自译
@@ -2809,7 +2810,7 @@ Boss｜中 Boss 在场时暂停缩圈，普通海嗣照常刷新；看清地面�
 冲刺｜点「冲刺」键。冲刺中无敌，冷却约 {dash_cd} 秒。,"Dash | Tap the 'Dash' button. Invincible during dash, cooldown approx {dash_cd}s.",ダッシュ｜「ダッシュ」ボタンをタップ。ダッシュ中は無敵、クールダウン約 {dash_cd} 秒。,"대시｜'대시' 버튼을 터치. 대시 중 무적, 쿨다운 약 {dash_cd}초.",,原文键,校对,自译,自译
 指挥｜「指挥」键打开圆盘,Command | 'Command' button opens the disk,指揮｜「指揮」ボタンでディスクを開く,지휘｜'지휘' 버튼으로 원반을 엶,,原文键,校对,自译,自译
 终结技｜能量满后按住「终结技」键看范围，拖动选方向 / 落点，松手释放；全队技能与连携都自动释放,"Ultimate | Hold the 'Ultimate' button when energy is full to see range, drag to select direction / target, release to cast; squad skills and Link are cast automatically",必殺技｜エネルギーが上限に達した後、「必殺技」ボタンを長押しして範囲を確認し、ドラッグで方向 / 落下地点を選択、指を離して発動する。全体のスキルと連携は自動で発動する。,"필살기｜에너지가 가득 차면 '필살기' 버튼을 길게 눌러 범위를 확인하고, 드래그하여 방향 / 낙하 지점 선택 후, 손을 떼면 발동; 아군 전체 스킬 및 연계가 자동 발동됨",,原文键,校对,自译；放技能、放终结技照官方写 発動（roguelike_topic_table：スキル発動），本表的 解放 是「解锁」（docs/276 §16）,自译；放技能、放终结技照官方写 발동 / 사용（roguelike_topic_table：스킬 발동、스킬을 사용할 때마다），방출 是排放（docs/276 §16）
-面板｜「暂停」「属性」键；升级 / 宝箱 / 商人 / 节点卡：点击卡片选择,Panel | 'Pause' and 'Stats' buttons; Upgrade / Chest / Merchant / Node Card: Tap card to select,パネル｜「一時停止」「ステータス」ボタン。レベルアップ / 宝箱 / 商人 / ノードカード：カードをタップして選択,"패널｜'일시 정지', '능력치' 버튼; 레벨 업 / 보물상자 / 상인 / 노드 카드: 카드를 터치하여 선택",,原文键,模型,自译,自译
+面板｜「暂停」「属性」键；升级 / 宝箱 / 商人 / 节点卡：点击卡片选择,Panel | 'Pause' and 'Stats' buttons; Upgrade / Chest / Merchant / Node Card: Tap card to select,パネル｜「ポーズ」「情報」ボタン。レベルアップ / 宝箱 / 商人 / ノードカード：カードをタップして選択,"패널｜'일시정지', '정보' 버튼; 레벨 업 / 보물상자 / 상인 / 노드 카드: 카드를 터치하여 선택",,原文键,模型,自译；照触屏键牌上写的字（短版）（docs/276 §16.8）,自译；照触屏键牌上写的字（短版）（docs/276 §16.8）
 瞄准｜普攻自动出手；按住瞄准键拖动可改方向，松开即回到自动索敌。不用时可在「触屏按键布局」里隐藏,"Aim | Normal attacks fire automatically; press and drag the aim button to change direction, release to return to auto targeting. Can be hidden in 'Touch Button Layout' when not in use",照準｜通常攻撃は自動で発動。照準ボタンを長押ししてドラッグすると方向を変更でき、離すと自動索敵に戻る。使用しない場合は「タッチボタン配置」で非表示にできる,"조준｜일반 공격은 자동으로 발동; 조준 버튼을 길게 누르고 드래그하여 방향을 변경할 수 있으며, 손을 떼면 자동 색적으로 돌아감. 사용하지 않을 때는 '터치 버튼 배치'에서 숨길 수 있음",,原文键,校对,自译,自译
 暂停菜单里的「指南」有完整说明。祝你好运，博士。,"The 'Guide' in the pause menu has full details. Good luck, Doctor.",一時停止メニューの「ガイド」に詳細説明があります。幸運を祈ります、ドクター。,"일시 정지 메뉴의 '가이드'에 상세 설명이 있습니다. 행운을 빕니다, 박사.",,原文键,校对,自译,自译
 新手引导,Tutorial,チュートリアル,튜토리얼,,原文键,模型,自译,自译
@@ -2935,7 +2936,7 @@ pixelfx（Hugo Duprez，MIT）；CodeManu「Free Pixel Effects Pack」（CC-BY 4
 博士,Doctor,ドクター,박사,,原文键,模型,自译,自译
 window.__syPhase='建局·%s',window.__syPhase='Setup · %s',window.__syPhase='セットアップ・%s',window.__syPhase='설정·%s',,原文键,模型,自译,自译
 白:,White:,白:,화이트:,,原文键,模型,自译,自译
-接潮双体 同时倒下,Tidal Twins Defeated Simultaneously,接潮双体 同時死亡,밀물 쌍둥이 동시 사망,,原文键,模型,自译,自译
+接潮双体 同时倒下,Tidelinked Pair Defeated Together,験潮の双体 同時撃破,파도의 한 쌍 동시 처치,,原文键,人改,自译；「接潮」照官方名（Tidelinked / 験潮 / 파도의）；双体是两只，不是双胞胎（docs/276 §16.8）,自译；「接潮」照官方名（Tidelinked / 験潮 / 파도의）；双体是两只，不是双胞胎（docs/276 §16.8）
 复苏（%d / %d）,Revive (%d / %d),蘇生（%d / %d）,소생(%d / %d),,原文键,模型,自译,自译
 同步中,Syncing,同期中,동기화 중,,原文键,模型,自译,自译
 未登录（仅本地保存）,Not logged in (Local save only),未ログイン（ローカルセーブのみ）,미로그인(로컬 저장만),,原文键,模型,自译,自译
@@ -2971,7 +2972,7 @@ window.__syPhase='建局·%s',window.__syPhase='Setup · %s',window.__syPhase='�
 拮据,Scarcity,窮乏,궁핍,,原文键,模型,自译,自译
 源石锭掉落 -30%,Originium Ingot drops -30%,源石錐ドロップ -30%,오리지늄각뿔 드롭 -30%,,原文键,模型,自译,自译
 疾影,Swift Shadow,疾影,빠른 그림자,,原文键,模型,自译,自译
-Boss 招式预警时间 -25%,Boss attack warning time -25%,Boss攻撃予兆時間 -25%,보스 스킬 경고 시간 -25%,,原文键,模型,自译,自译
+Boss 招式预警时间 -25%,Boss attack warning time -25%,ボス攻撃予兆時間 -25%,보스 스킬 경고 시간 -25%,,原文键,模型,自译；Boss 统一写 ボス / 보스（docs/276 §16.8）,自译
 潮涌,Tidal Surge,湧潮,격랑,,原文键,人改,自译,自译
 大群规模 +40%，Boss 在场时大群照常来袭,"We Many scale +40%, We Many attack as usual when Boss is present.",大群の規模+40%、ボスが存在する場合でも大群が通常通り襲来する,"위매니 규모 +40%, 보스 존재 시 위매니 평소대로 습격",,原文键,校对,自译,自译
 永痕,Eternal Scar,永痕,영원한 흔적,,原文键,模型,自译,自译
@@ -3022,7 +3023,7 @@ Boss 生命加重到 +35%，预警缩短加重到 20%；Boss 造成的伤害再 
 敌人生命 +42%、造成的伤害 +28%；大群 +60%，Boss 在场时照常来袭；队长初始最大生命 -10%；普通敌人的控制提前到 5:00；受击时灯火损失 +60%。,"Enemy HP +42%, damage dealt +28%; We Many +60%, attacks as usual when Boss is present; Leader initial Max HP -10%; enemy control effects start at 5:00; Light loss when hit +60%.",敵のHP+42%、与えるダメージ+28%。大群+60%、ボスが存在する場合も通常通り襲来。リーダーの初期最大HP-10%。通常の敵の牽制が5:00に前倒し。被撃時の灯火減少量+60%。,"적 HP +42%, 가하는 피해 +28%. 위매니 +60%, 보스 존재 시에도 평소처럼 습격. 리더 초기 최대 HP -10%. 일반 적의 제어 효과가 5:00으로 앞당겨짐. 피격 시 등불 손실 +60%.",,原文键,校对,自译,自译
 敌人生命 +%d%%,Enemy HP +%d%%,敵HP +%d%%,적 HP +%d%%,,原文键,模型,自译,自译
 敌人造成的伤害 +%d%%,Enemy damage dealt +%d%%,敵の与えるダメージ +%d%%,적이 가하는 피해 +%d%%,,原文键,模型,自译,自译
-Boss 生命 +%d%%,Boss HP +%d%%,Boss HP +%d%%,보스 HP +%d%%,,原文键,模型,自译,自译
+Boss 生命 +%d%%,Boss HP +%d%%,ボスHP +%d%%,보스 HP +%d%%,,原文键,模型,自译；Boss 统一写 ボス / 보스（docs/276 §16.8）,自译
 Boss 造成的伤害再 +%d%%,Damage dealt by Bosses further +%d%%,ボスの与えるダメージさらに+%d%%,보스가 가하는 피해 추가 +%d%%,,原文键,校对,自译,自译
 最终 Boss 生命再 +%d%%,Final Boss HP further +%d%%,最終ボスのHPさらに+%d%%,최종 보스 HP 추가 +%d%%,,原文键,校对,自译,自译
 队长初始最大生命 -%d%%,Leader initial Max HP -%d%%,リーダーの初期最大HP-%d%%,리더 초기 최대 HP -%d%%,,原文键,模型,自译,自译
@@ -3171,7 +3172,7 @@ Unlock with Headhunting Permit after run settlement.","未招集。
 固定,Fixed,固定,고정,,原文键,模型,自译,自译
 生命,HP,HP,HP,,原文键,模型,自译,自译
 伤害,Damage,ダメージ,피해,,原文键,模型,自译,自译
-移速,movement speed,移動速度,이동 속도,,原文键,校对,自译,自译
+移速,Movement Speed,移動速度,이동 속도,,原文键,人改,自译,自译
 类型,Type,タイプ,유형,,原文键,模型,自译,自译
 射程,Range,射程,사거리,,原文键,模型,自译,自译
 体型,Size,サイズ,크기,,原文键,人改,自译；体型是大小，不是重量（docs/276 §16）,自译；体型是大小，不是重量（docs/276 §16）
@@ -3405,7 +3406,7 @@ FPS %.0f   上限 %d%s   画质 %s   %d:%02d,FPS %.0f   Cap %d%s   Graphics %s  
 轰隆隆先生出发,Mr. Rumble Departs,振動先生出発,Mr. 우르릉 출발,,原文键,模型,自译,自译
 技能充满,Skill Charged,スキル充填,스킬 충전 완료,,原文键,模型,自译,自译
 吊起,Hoist,吊り上げ,매달기,,原文键,模型,自译,自译
-遥乡,Faraway Home,遥郷,머나먼 고향,,原文键,模型,自译,自译
+遥乡,Distant Home,遥かなる故郷,먼 고향,,原文键,人改,自译；区域名照藏品「遥乡之引」的官方名（docs/276 §16.8）,自译；区域名照藏品「遥乡之引」的官方名（docs/276 §16.8）
 %s：%s 推进一个成长节点,%s: %s advances 1 Growth node,%s：%sの成長ノードを1つ進める,%s: %s 성장 노드 1개 진행,,原文键,模型,自译,自译
 %s：全场真实伤害,%s: Global True damage,%s：全体確定ダメージ,%s: 전체 트루 대미지,,原文键,模型,自译,自译
 荣耀套餐 · 周围眩晕,Glory Package · Surrounding Stun,栄光セット・周囲スタン,영광의 세트 · 주위 기절,,原文键,模型,自译,自译
@@ -3612,9 +3613,9 @@ Q（按住看范围，松开释放）,"Q (Hold to see range, release to cast)",Q
 职业,Class,職業,포지션,,原文键,模型,自译,自译
 通用,General,汎用,공용,,原文键,模型,自译,自译
 经济,Economy,経済,경제,,原文键,模型,自译,自译
-离开过页面，已自动暂停 · 点击「继续」回到作战,"Left the page, auto paused · Click 'Continue' to return to combat",画面から離れたため、自動で一時停止しました・「続ける」をクリックして作戦に戻る,"페이지 이탈, 자동 일시 정지됨 · '계속'을 클릭하여 작전 복귀",,原文键,校对,自译,自译
-离开过页面，已自动暂停 · 点击「继续」或按 Esc 回到作战,"Left the page, auto paused · Click 'Continue' or press Esc to return to combat",画面から離れたため、自動で一時停止しました ・「続ける」をクリックするかEscキーを押して作戦に戻る,화면을 벗어나 자동 일시 정지됨 · '계속'을 클릭하거나 Esc를 눌러 작전으로 복귀,,原文键,校对,自译,自译
-全屏时 Esc 会退出全屏，可按 P 暂停 / 继续,"In fullscreen, Esc exits fullscreen, press P to pause / continue",フルスクリーン時はEscでフルスクリーンを退出、Pで一時停止 / 続ける,"전체 화면 시 Esc로 전체 화면 나가기, P를 눌러 일시 정지 / 계속 가능",,原文键,校对,自译,自译
+离开过页面，已自动暂停 · 点击「继续」回到作战,"Left the page, auto paused · Click 'Continue' to return to combat",画面から離れたため、自動で一時停止しました・「再開」をクリックして作戦に戻る,"페이지 이탈, 자동 일시 정지됨 · '계속'을 클릭하여 작전 복귀",,原文键,校对,自译；暂停页那个键写的是「再開」（docs/276 §16.8）,自译
+离开过页面，已自动暂停 · 点击「继续」或按 Esc 回到作战,"Left the page, auto paused · Click 'Continue' or press Esc to return to combat",画面から離れたため、自動で一時停止しました ・「再開」をクリックするかEscキーを押して作戦に戻る,화면을 벗어나 자동 일시 정지됨 · '계속'을 클릭하거나 Esc를 눌러 작전으로 복귀,,原文键,校对,自译；暂停页那个键写的是「再開」（docs/276 §16.8）,自译
+全屏时 Esc 会退出全屏，可按 P 暂停 / 继续,"In fullscreen, Esc exits fullscreen, press P to pause / continue",フルスクリーン時はEscでフルスクリーンを退出、Pで一時停止 / 再開,"전체 화면 시 Esc로 전체 화면 나가기, P를 눌러 일시 정지 / 계속 가능",,原文键,校对,自译；暂停页那个键写的是「再開」（docs/276 §16.8）,自译
 返回全屏,Back to Fullscreen,フルスクリーンに戻る,전체 화면으로 돌아가기,,原文键,模型,自译,自译
 启动引擎,Start Engine,エンジン起動,엔진 기동,,原文键,模型,自译,自译
 开机画面,Boot Screen,起動画面,기동 화면,,原文键,模型,自译,自译
@@ -3656,7 +3657,7 @@ boot:标题页建好,boot: Title Page built,boot:タイトル画面構築完了,
 中期 Boss,Mid-Boss,中ボス,중간 보스,,原文键,暂定,暂定：暂定（docs/276 §13）,暂定：暂定（docs/276 §14）
 %s · 击破,%s · Defeated,%s・撃破,%s · 격파,,原文键,校对,自译,自译
 Boss 演练,Boss Drill,ボス演習,보스 연습,,原文键,校对,自译,自译
-直接进入真实 Boss 战；不写入通关、难度或图鉴进度。,"Directly enter actual Boss battle; does not record clear, Difficulty, or Archive progress.",実際のボス戦に直接突入します。クリア、難易度、図鑑の進捗には記録されません。,"실제 Boss전에 바로 진입합니다. 클리어, 난이도 또는 도감 진행도에 기록되지 않습니다.",,原文键,校对,自译,自译
+直接进入真实 Boss 战；不写入通关、难度或图鉴进度。,"Directly enter actual Boss battle; does not record clear, Difficulty, or Archive progress.",実際のボス戦に直接突入します。クリア、難易度、図鑑の進捗には記録されません。,"실제 보스전에 바로 진입합니다. 클리어, 난이도 또는 도감 진행도에 기록되지 않습니다.",,原文键,校对,自译,自译；Boss 统一写 ボス / 보스（docs/276 §16.8）
 对手,Opponent,敵,상대,,原文键,模型,自译,自译
 分队,Squad,分隊,분대,,原文键,模型,自译,自译
 自选队长 · 成长补到打到该 Boss 时的平均水平,Select Leader · Growth supplemented to the average level when fighting this Boss,自選リーダー・成長はそのボス到達時の平均水準まで補填される,리더 선택 · 성장은 해당 보스 도달 시의 평균 수준으로 보충됨,,原文键,模型,自译,自译
@@ -3764,10 +3765,10 @@ Synergy:","
 松手确认 · 拖回圆盘处取消,Release to confirm · Drag back to disk to cancel,指を離して決定・ディスクに戻してキャンセル,손을 떼서 확인 · 디스크로 드래그하여 취소,,原文键,校对,自译,自译
 左键确认 · 右键 / Esc 取消,Left click to confirm · Right click / Esc to cancel,左クリックで確認・右クリック / Escでキャンセル,좌클릭 확인 · 우클릭 / Esc 취소,,原文键,校对,自译,自译
   ·  选点每秒 −3% 作战时限,  ·  Selecting point: time limit -3% per second,  ・  地点選択中、毎秒作戦制限時間-3%,  ·  포인트 선택 시 초당 작전 제한 시간 -3%,,原文键,校对,自译,自译
-最近的 Boss / 精英,Nearest Boss / Elite,最も近いBoss / エリート,가장 가까운 보스 / 엘리트,,原文键,模型,自译,自译
+最近的 Boss / 精英,Nearest Boss / Elite,最も近いボス / エリート,가장 가까운 보스 / 엘리트,,原文键,模型,自译；指挥盘的键和说明同一个写法（docs/276 §16.8）,自译
 指挥 · 集火,Command · Focus Fire,指揮・集中攻撃,지휘 · 집중 공격,,原文键,模型,自译,自译
 已选中%s · 再点一次下令，点其他目标可改选,"Selected %s · Tap again to command, tap other targets to change",%sを選択済・もう一度タップで指示、他の目標をタップで選択変更,"%s 선택됨 · 한 번 더 터치해 명령, 다른 목표를 터치해 선택 변경 가능",,原文键,校对,自译,自译
-附近没有精英或 Boss,No Elite or Boss nearby,近くにエリートやボスがいない,근처에 엘리트 또는 Boss 없음,,原文键,模型,自译,自译
+附近没有精英或 Boss,No Elite or Boss nearby,近くにエリートやボスがいない,근처에 엘리트 또는 보스 없음,,原文键,模型,自译,自译；Boss 统一写 ボス / 보스（docs/276 §16.8）
 点场上的精英或 Boss 选中目标,Click an Elite or Boss on the field to select target,フィールド上のエリートまたはボスをクリックしてターゲットを選択,필드의 엘리트 또는 보스를 클릭하여 목표 선택,,原文键,模型,自译,自译
 超出指挥范围，请点虚线圈内,"Out of Command range, please tap inside the dashed circle",指揮範囲外です。点線の円内をタップしてください,"지휘 범위를 벗어남, 점선 원 안을 터치해 주세요",,原文键,校对,自译,自译
 落点已选 · 再点一次标记下令，点别处可改,"Drop point selected · Tap marker again to command, tap elsewhere to change",配置位置選択済・もう一度タップで確定、他をタップで変更,"배치 위치 선택됨 · 마커를 다시 터치하여 명령, 다른 곳을 터치하여 변경",,原文键,校对,自译,自译
@@ -3783,7 +3784,7 @@ Synergy:","
 ② 点精英 / Boss 选中（框变金色），再点一次下令；点别的目标改选，点空白取消,"② Tap Elite / Boss to select (frame turns gold), tap again to command; tap another target to change selection, tap empty space to cancel",② エリート / ボスをクリックして選択（枠が金色になる）、もう一度クリックで命令。別の目標をクリックで選択変更、空白をクリックでキャンセル,"② 엘리트 / 보스 클릭 시 선택(테두리가 금색으로 변경), 다시 클릭하여 명령. 다른 목표 클릭 시 변경, 빈 공간 클릭 시 취소",,原文键,校对,自译,自译
 ② 点地面选落点（标记变金色），再点一次标记下令；点别处改选，点「取消」退出,"② Click ground to select landing point (marker turns gold), click marker again to command; click elsewhere to reselect, click 'Cancel' to exit",②地面をタップして地点選択（マークが金色に変化）、もう一度マークをタップして指令。他をタップで再選択、「キャンセル」で退出,"② 지면을 클릭해 낙하 지점 선택(마커가 금색으로 변함), 마커를 한 번 더 클릭해 지령 하달; 다른 곳을 클릭해 재선택, '취소'를 클릭해 나가기",,原文键,校对,自译,自译
 ② 手指不抬起，拖到目标：准星在手指上方；松手确认，拖回圆盘处取消,"② Without lifting finger, drag to target: crosshair is above finger; release to confirm, drag back to disc to cancel",② 指を離さず目標までドラッグ：照準は指の上に表示される。指を離して確定、円盤に戻してキャンセル,"② 손가락을 떼지 않고 목표로 드래그: 조준점이 손가락 위에 표시됨; 손을 떼면 확인, 원판으로 다시 드래그하면 취소",,原文键,校对,自译,自译
-② 拖向精英 / Boss（屏外的看边缘标签），或点下方「最近的 Boss / 精英」；松手确认,"② Drag toward Elite / Boss (check edge tags for off-screen ones), or tap 'Nearest Boss / Elite' below; release to confirm",② エリート / ボスへドラッグ（画面外は端のタグを確認）、または下の「直近のボス / エリート」をクリック。指を離して確認,"② 엘리트 / 보스 방향으로 드래그(화면 밖은 가장자리 태그 확인), 또는 하단의 '가장 가까운 보스 / 엘리트' 클릭; 손을 떼서 확인",,原文键,模型,自译,自译
+② 拖向精英 / Boss（屏外的看边缘标签），或点下方「最近的 Boss / 精英」；松手确认,"② Drag toward Elite / Boss (check edge tags for off-screen ones), or tap 'Nearest Boss / Elite' below; release to confirm",② エリート / ボスへドラッグ（画面外は端のタグを確認）、または下の「最も近いボス / エリート」をクリック。指を離して確認,"② 엘리트 / 보스 방향으로 드래그(화면 밖은 가장자리 태그 확인), 또는 하단의 '가장 가까운 보스 / 엘리트' 클릭; 손을 떼서 확인",,原文键,模型,自译；指挥盘的键和说明同一个写法（docs/276 §16.8）,自译
 ② 准星跟着鼠标：点地面（超出虚线圈算太远）· 左键确认 · 右键 / Esc 取消,② Crosshair follows mouse: click ground (outside dashed circle is too far) · Left click to confirm · Right click / Esc to cancel,② 照準がマウスに追従：地面をクリック（破線の円外は遠すぎる）・ 左クリックで確認 ・ 右クリック / Escでキャンセル,② 조준점이 마우스를 따라감: 지면 클릭(점선 원을 벗어나면 너무 먼 것으로 간주) · 좌클릭 확인 · 우클릭 / Esc 취소,,原文键,校对,自译,自译
 ② 把准星移到精英 / Boss 上（屏外的看边缘标签），左键确认 · 右键 / Esc 取消,"② Move crosshair to Elite / Boss (check edge tags for off-screen ones), Left click to confirm · Right click / Esc to cancel",② 照準をエリート / ボスに合わせ（画面外は端のタグを確認）、左クリックで確認 ・ 右クリック / Escでキャンセル,"② 조준점을 엘리트 / 보스로 이동(화면 밖은 가장자리 태그 확인), 좌클릭 확인 · 우클릭 / Esc 취소",,原文键,校对,自译,自译
 ③ 队友走到标记点驻扎，自动攻击射程内的敌人；下别的指令才离开；作战时限照扣,"③ Ally moves to marker and stations, auto attacks enemies within range; leaves only when given another command; combat time limit still decreases",③味方がマーク地点に移動して駐留し、射程内の敵を自動攻撃。別の指令を出すまで離れない。作戦制限時間は通常通り減少する,"③ 아군이 마커로 이동해 주둔하며, 사거리 내의 적을 자동 공격; 다른 지령을 내려야만 떠남; 작전 제한 시간은 계속 감소",,原文键,校对,自译,自译
@@ -3870,7 +3871,7 @@ Boss 在场时大群照常来袭。,We Many attacks as usual when a Boss is pres
 反馈码只含版本号%s，不含任何个人信息。,"Feedback Code only contains version %s, no personal information.",フィードバックコードにはバージョン番号%sのみが含まれ、個人情報は一切含まれません。,"피드백 코드는 버전 번호 %s만 포함하며, 어떠한 개인 정보도 포함하지 않습니다.",,原文键,模型,自译,自译
 与本局的干员、难度、结果和用时,"with the Operators, difficulty, result, and time taken of this run",今回のオペレーター、難易度、結果、所要時間とともに,"이번 게임의 오퍼레이터, 난이도, 결과 및 소요 시간과 함께",,原文键,校对,自译,自译
 附上它方便定位问题。,Attach it to help locate the issue.,問題の特定に役立つため、添付してください。,문제 파악을 위해 코드를 첨부해 주십시오.,,原文键,模型,自译,自译
-填写问卷时把它粘贴进去，方便定位问题。,Paste this when filling out the survey to help pinpoint the issue.,アンケート記入時にこれを貼り付けてください。問題のポジション特定に役立ちます。,설문조사 작성 시 이를 붙여넣어 주시면 문제 파악에 도움이 됩니다.,,原文键,模型,自译,自译
+填写问卷时把它粘贴进去，方便定位问题。,Paste this when filling out the survey to help pinpoint the issue.,アンケート記入時にこれを貼り付けてください。問題の特定に役立ちます。,설문조사 작성 시 이를 붙여넣어 주시면 문제 파악에 도움이 됩니다.,,原文键,模型,自译；「定位问题」是找出问题，不是位置（docs/276 §16.8）,自译
 打开问卷,Open Survey,アンケートを開く,설문조사 열기,,原文键,模型,自译,自译
 再复制一次,Copy Again,もう一度コピー,다시 복사,,原文键,模型,自译,自译
 寻访,Headhunt,人材発掘,헤드헌팅,,原文键,模型,自译,自译
@@ -3917,13 +3918,13 @@ Boss 在场时大群照常来袭。,We Many attacks as usual when a Boss is pres
 已加入名册,Added to Roster,名簿に追加済み,명부 추가 완료,,原文键,模型,自译,自译
 继续,Continue,再開,계속,,原文键,模型,人改,人改
 寻访结果,Headhunt Results,発掘結果,헤드헌팅 결과,,原文键,模型,自译,自译
-%d 名干员已加入名册（覆盖 %d 个职业），出发时可选为队长。,"%d Operators added to roster (covering %d classes), can be selected as Leader upon departure.",%d名のオペレーターが名簿に追加済み（%d個の職業を上書き）、出発時にリーダーとして選択可能。,"%d명의 오퍼레이터 명부 추가 완료(%d개 포지션 덮어쓰기), 출발 시 리더로 선택 가능.",,原文键,校对,自译,自译
+%d 名干员已加入名册（覆盖 %d 个职业），出发时可选为队长。,"%d Operators added to roster (covering %d classes), can be selected as Leader upon departure.",%d名のオペレーターが名簿に追加済み（職業%d種）、出発時にリーダーとして選択可能。,"%d명의 오퍼레이터 명부 추가 완료(포지션 %d종), 출발 시 리더로 선택 가능.",,原文键,校对,自译；「覆盖」指打得到的范围，不是改写（docs/276 §16.8）,自译；「覆盖」指打得到的范围，不是改写（docs/276 §16.8）
 完成,Done,完了,완료,,原文键,模型,自译,自译
 本次寻访,This Headhunt,今回の発掘,이번 헤드헌팅,,原文键,模型,自译,自译
 人员寻访记录,Personnel Headhunt Record,人材発掘記録,인원 헤드헌팅 기록,,原文键,模型,自译,自译
 本次加入干员如下。,Operators joined this time are as follows.,今回加入したオペレーターは以下の通り。,이번 합류 오퍼레이터는 다음과 같습니다.,,原文键,校对,自译,自译
 本次加入,Joined This Time,今回加入,이번 합류,,原文键,模型,自译,自译
-名,Operators,名,명,,原文键,校对,自译,自译
+名,Operator,名,명,,原文键,人改,自译,自译
 已加入名册。出发时可选为队长。,Added to roster. Can be selected as Leader upon departure.,名簿に追加済み。出発時にリーダーとして選択可能。,명부 추가 완료. 출발 시 리더로 선택 가능.,,原文键,校对,自译,自译
    剩余寻访凭证 × %d,   Remaining Headhunting Permits × %d,   残りスカウト券 × %d,   남은 헤드헌팅 허가증 × %d,,原文键,校对,自译,自译
 继续寻访,Continue Headhunt,発掘を続ける,계속 헤드헌팅,,原文键,模型,自译,自译
@@ -3968,7 +3969,7 @@ Boss 在场时大群照常来袭。,We Many attacks as usual when a Boss is pres
 按住左半屏拖动移动 · 攻击自动 · 拖动瞄准键改方向,Drag Left Half Screen to Move · Auto Attack · Drag Aim Button to change direction,画面左半分をドラッグして移動・自動攻撃・照準ボタンをドラッグして方向転換,화면 좌측 절반 드래그하여 이동 · 자동 공격 · 조준 버튼 드래그하여 방향 변경,,原文键,模型,自译,自译
 %s 移动 · 攻击自动 · 按住%s朝光标瞄准,%s Move · Auto Attack · Hold %s to Aim toward cursor,%s 移動・攻撃 自動・%s長押しでカーソル方向へ照準,%s 이동 · 자동 공격 · %s 유지 시 커서 방향으로 조준,,原文键,模型,自译,自译
 左摇杆移动 · 攻击自动 · 右摇杆瞄准,Left Stick Move · Auto Attack · Right Stick Aim,左スティック移動・攻撃自動・右スティック照準,좌측 스틱 이동 · 자동 공격 · 우측 스틱 조준,,原文键,模型,自译,自译
-点「属性」,Tap 'Stats',「ステータス」をタップ,'능력치' 클릭,,原文键,模型,自译,自译
+点「属性」,Tap 'Stats',「情報」をタップ,'정보' 클릭,,原文键,模型,自译；照触屏键牌上写的字（短版）（docs/276 §16.8）,自译；照触屏键牌上写的字（短版）（docs/276 §16.8）
 查看队长与编队的属性,View Stats of Leader and squad,リーダーと編成のステータスを確認,리더 및 편성의 능력치 보기,,原文键,模型,自译,自译
 左键,Left Click,左クリック,좌클릭,,原文键,模型,自译,自译
 瞄准键,Aim Button,照準ボタン,조준 버튼,,原文键,模型,自译,自译
@@ -4006,7 +4007,7 @@ Boss 在场时大群照常来袭。,We Many attacks as usual when a Boss is pres
 悬浮形态（打到 1/3 血坠落）,Levitate Form (falls when HP drops to 1/3),浮遊形態（HPが1/3になると墜落）,공중 부양 형태(HP가 1/3이 되면 낙하),,原文键,模型,自译,自译
 悬浮形态（结茧后坠落）,Levitate Form (Falls after cocooning),浮遊形態（結繭後に墜落）,공중 부양 형태(고치화 후 낙하),,原文键,模型,自译,自译
 第二形态,2nd Form,第二形態,제2형태,,原文键,模型,自译,自译
-另有 %d 个 Boss,%d other Bosses,他に%d体のボス,그 외 Boss %d명,,原文键,模型,自译,自译
+另有 %d 个 Boss,%d other Bosses,他に%d体のボス,그 외 보스 %d명,,原文键,模型,自译,自译；Boss 统一写 ボス / 보스（docs/276 §16.8）
 护盾 ×%d,Shield ×%d,シールド値 ×%d,실드 ×%d,,原文键,模型,自译,自译
 突击 · 队友,Assault · Ally,突撃・味方,돌격 · 아군,,原文键,模型,自译,自译
 增伤 +%d%%,DMG +%d%%,与ダメージ +%d%%,피해량 증가 +%d%%,,原文键,模型,自译,自译
@@ -4041,7 +4042,7 @@ Boss 在场时大群照常来袭。,We Many attacks as usual when a Boss is pres
 藏品栏只显示最近获得的 %d 件。%s,Collectible inventory only shows the %d most recently obtained. %s,秘宝欄には最近獲得した%d個のみ表示されます。%s,소장품 목록은 최근 획득한 %d개만 표시합니다. %s,,原文键,人改,自译,自译
 按 %s 查看全部。,Press %s to View All.,%sで全て確認。,%s을(를) 눌러 전체 보기.,,原文键,模型,自译,自译
 按 SELECT 查看全部。,Press SELECT to View All.,SELECTで全てを確認。,SELECT를 눌러 전체 보기.,,原文键,模型,自译,自译
-点「属性」查看全部。,Tap 'Stats' to View All.,「ステータス」をタップして全てを確認。,'능력치' 클릭하여 전체 보기.,,原文键,模型,自译,自译
+点「属性」查看全部。,Tap 'Stats' to View All.,「情報」をタップして全てを確認。,'정보' 클릭하여 전체 보기.,,原文键,模型,自译；照触屏键牌上写的字（短版）（docs/276 §16.8）,自译；照触屏键牌上写的字（短版）（docs/276 §16.8）
 编队 %d / %d,Squad %d / %d,編成 %d / %d,편성 %d / %d,,原文键,模型,自译,自译
   ·  羁绊 %d,  ·  Bonds %d,  ・  きずな %d,  ·  유대 %d,,原文键,人改,自译：羁绊（docs/217）官方表里没有这个词；原写的 信頼度 是「信赖」的官方译名。不写汉字「絆」：不在常用汉字表，ui_ja.otf 也没有这个字,自译：羁绊（docs/217）官方表里没有这个词；原写的 신뢰도 是「信赖」的官方译名
 点技能键释放「%s」,Tap Skill button to cast '%s',スキルボタンをタップして「%s」を発動,스킬 버튼을 클릭하여 '%s' 사용,,原文键,模型,自译；放技能、放终结技照官方写 発動（roguelike_topic_table：スキル発動），本表的 解放 是「解锁」（docs/276 §16）,自译；放技能、放终结技照官方写 발동 / 사용（roguelike_topic_table：스킬 발동、스킬을 사용할 때마다），방출 是排放（docs/276 §16）
@@ -4086,7 +4087,7 @@ Mon3tr 攻击,Mon3tr Attack,Mon3tr 攻撃,Mon3tr 공격,,原文键,模型,自译
 攻击 +%s%%,ATK +%s%%,攻撃 +%s%%,공격 +%s%%,,原文键,模型,自译,自译
 %d 名,%d,%d名,%d명,,原文键,校对,自译,自译
 完全免伤,Total Damage Immunity,完全ダメージ無効,피해 완전 면역,,原文键,模型,自译,自译
-对精英,to Elite,対エリート,엘리트 대상,,原文键,模型,自译,自译
+对精英,Vs. Elites,対エリート,엘리트 대상,,原文键,人改,自译,自译
 伤害 ×%s,Damage ×%s,ダメージ ×%s,피해 ×%s,,原文键,模型,自译,自译
 治疗队长,Heal Leader,リーダー回復,리더 치료,,原文键,模型,自译,自译
 %s%% / %s 秒,%s%% / %ss,%s%% / %s秒,%s%% / %s초,,原文键,模型,自译,自译
@@ -4098,7 +4099,7 @@ Mon3tr 攻击,Mon3tr Attack,Mon3tr 攻撃,Mon3tr 공격,,原文键,模型,自译
 法术抗性,RES,術耐性,마법 저항력,,原文键,模型,自译,自译
 生命回复,HP Recovery,HP回復,HP 회복,,原文键,模型,自译,自译
 %.1f / 秒,%.1f / s,%.1f / 秒,%.1f / 초,,原文键,模型,自译,自译
-移动速度,movement speed,移動速度,이동 속도,,原文键,模型,自译,自译
+移动速度,Movement Speed,移動速度,이동 속도,,原文键,人改,自译,自译
 ；队长受到的伤害 %s%d%%,; Leader Damage Taken %s%d%%,; リーダー被ダメージ %s%d%%,; 리더가 받은 피해 %s%d%%,,原文键,模型,自译,自译
 行动目标：维持作战至 10:00，击败它们,Objective: Maintain combat until 10:00 and defeat them.,作戦目標：10:00まで作戦を継続し、敵を倒す,작전 목표: 10:00까지 작전 유지 및 적 처치,,原文键,模型,自译,自译
 任意键跳过,Press Any Key to Skip,任意のキーでスキップ,아무 키나 눌러 스킵,,原文键,模型,自译,自译
@@ -4140,7 +4141,7 @@ Mon3tr 攻击,Mon3tr Attack,Mon3tr 攻撃,Mon3tr 공격,,原文键,模型,自译
 免费刷新,Free Refresh,無料更新,무료 새로고침,,原文键,模型,自译,自译
 开局藏品,Starting Collectible,開始時秘宝,시작 소장품,,原文键,人改,自译,自译
 绝处逢生,Second Wind,起死回生,기사회생,,原文键,模型,自译,自译
-探索,run,探索,탐험,,原文键,暂定,暂定：暂定（docs/276 §13）,暂定：暂定（docs/276 §14）
+探索,Explore,探索,탐험,,原文键,人改,暂定：暂定（docs/276 §13）,暂定：暂定（docs/276 §14）
 生机细胞,Vital Cells,有機細胞,생체 세포,,原文键,暂定,暂定：暂定（docs/276 §13）,暂定：暂定（docs/276 §14）
 累计获得 %d,Total Gain %d,累計獲得 %d,누적 획득 %d,,原文键,模型,自译,自译
 已塑造,Shaped,形成済,형성 완료,,原文键,模型,自译,自译
@@ -4293,7 +4294,7 @@ LB / RB 切换分类    ↑ ↓ 选择    ← → 调整    Ⓑ 返回,LB / RB S
 相框：%s  F,Frame: %s  F,フレーム：%s  F,프레임: %s  F,,原文键,模型,自译,自译
 关闭  Esc,Close  Esc,閉じる  Esc,닫기  Esc,,原文键,校对,官方：界面「关闭」（开关的「关」另译）,官方：界面「关闭」（开关的「关」另译）
 作战结算,Operation Settlement,作戦リザルト,작전 결과,,原文键,模型,人改,人改
-方舟幸存者,Arknights Survivor,Arknights Survivors,Arknights Survivors,,原文键,模型,人改,人改
+方舟幸存者,Arknights Survivors,Arknights Survivors,Arknights Survivors,,原文键,人改,人改,人改
 探索用时,Run Time,探索所要時間,탐험 소요 시간,,原文键,人改,自译,自译
 难度档,Difficulty Level,難易度,난이도,,原文键,模型,自译,自译
 本局获得,Gained This Run,今回獲得,이번 탐험 획득,,原文键,模型,自译,自译
@@ -4325,9 +4326,10 @@ LB / RB 切换分类    ↑ ↓ 选择    ← → 调整    Ⓑ 返回,LB / RB S
 一起潜入深海,Dive into the Ocean Together,共に深海へ潜ろう,함께 심해로 잠수,,原文键,校对,自译,自译
 明日方舟同人作品,Arknights Fan Game,アークナイツ二次創作ゲーム,명일방주 2차 창작 게임,,原文键,人改,自译,自译
 正在生成图片……,Generating image...,画像生成中……,이미지 생성 중...,,原文键,模型,自译,自译
-战绩_%s.png,Record_%s.png,戦績_%s.png,전적_%s.png,,原文键,模型,自译,自译
+战绩_%s.png,Record_%s.png,Record_%s.png,Record_%s.png,,原文键,模型,自译；存图的文件名，三种外文同一个（docs/276 §16.8）,自译；存图的文件名，三种外文同一个（docs/276 §16.8）
+方舟幸存者_战绩.png,Arknights_Survivors_Record.png,Arknights_Survivors_Record.png,Arknights_Survivors_Record.png,,原文键,人改,自译；网页版浏览器下载时的文件名，三种外文同一个（docs/276 §16.8）,自译；网页版浏览器下载时的文件名，三种外文同一个（docs/276 §16.8）
 保存失败,Save Failed,保存失敗,저장 실패,,原文键,模型,自译,自译
-已保存到 图片/方舟幸存者,Saved to Pictures/Arknights Survivor,ピクチャ/アークナイツサバイバー に保存しました,사진/방주 생존자에 저장됨,,原文键,模型,自译,自译
+已保存到 图片/方舟幸存者,Saved to Pictures/Arknights Survivors,ピクチャ/Arknights Survivors に保存しました,사진/Arknights Survivors에 저장됨,,原文键,人改,自译；文件夹名和 share_toy.gd 建的一致，三种外文同一个（docs/276 §16.8）,自译；文件夹名和 share_toy.gd 建的一致，三种外文同一个（docs/276 §16.8）
 已保存到相册,Saved to Album,アルバムに保存完了,앨범에 저장되었습니다,,原文键,模型,自译,自译
 已开始下载图片,Image download started,画像ダウンロード開始,이미지 다운로드 시작,,原文键,模型,自译,自译
 灯火暗下来之前，把源石锭花掉吧。,Spend the Originium Ingots before the Light dims.,灯火が暗くなる前に、源石錐を使い切ろう。,등불이 어두워지기 전에 오리지늄각뿔을 사용하세요.,,原文键,模型,自译,自译
@@ -4397,7 +4399,7 @@ F 刷新  ·  ESC 离开,F Refresh  ·  ESC Leave,F 更新  ・  ESC 離れる,F
 %s（精英%s）,%s (Elite %s),%s（昇進%s）,%s (정예화 %s),,原文键,模型,自译；精英化阶段照官方写 昇進，エリート 是精英敌人（docs/276 §16）,自译；精英化阶段照官方写 정예화，엘리트 是精英敌人（docs/276 §16）
 %s / ESC 返回,%s / ESC Back,%s / ESC 戻る,%s / ESC 돌아가기,,原文键,模型,自译,自译
 SELECT / Ⓑ 返回,SELECT / Ⓑ Back,SELECT / Ⓑ 戻る,SELECT / Ⓑ 돌아가기,,原文键,模型,自译,自译
-%s  /  编队 %d/%d  /  %s  /  %s,%s  /  squad %d/%d  /  %s  /  %s,%s  /  編成 %d/%d  /  %s  /  %s,%s  /  편성 %d/%d  /  %s  /  %s,,原文键,校对,自译,自译
+%s  /  编队 %d/%d  /  %s  /  %s,%s  /  Squad %d/%d  /  %s  /  %s,%s  /  編成 %d/%d  /  %s  /  %s,%s  /  편성 %d/%d  /  %s  /  %s,,原文键,人改,自译,自译
 特性  ,Trait  ,特性  ,특성  ,,原文键,模型,自译,自译
 时间,Time,時間,시간,,原文键,模型,自译,自译
 本局伤害构成,Damage Composition,今回のダメージ構成,이번 게임 피해 구성,,原文键,模型,自译,自译
@@ -4408,7 +4410,7 @@ SELECT / Ⓑ 返回,SELECT / Ⓑ Back,SELECT / Ⓑ 戻る,SELECT / Ⓑ 돌아가
 已选,Selected,選択済,선택됨,,原文键,模型,自译,自译
 下一步,Next,次へ,다음,,原文键,模型,自译,自译
   ·  上下拖动翻看,  ·  Drag up or down to scroll,  ・  上下にドラッグしてスクロール,  ·  위아래로 드래그하여 확인,,原文键,模型,自译,自译
-%s  /  编队 %d/%d,%s  /  squad %d/%d,%s  /  編成 %d/%d,%s  /  편성 %d/%d,,原文键,校对,自译,自译
+%s  /  编队 %d/%d,%s  /  Squad %d/%d,%s  /  編成 %d/%d,%s  /  편성 %d/%d,,原文键,人改,自译,自译
 难度 / 结局,Difficulty / Ending,難易度 / エンディング,난이도 / 엔딩,,原文键,模型,自译,自译
 下一步 %s,Next %s,次へ %s,다음 %s,,原文键,模型,自译,自译
 正在查询……,Querying...,検索中……,조회 중...,,原文键,模型,自译,自译
@@ -4503,7 +4505,7 @@ Boss 在场时暂停缩圈；看清地面的预警圈，冲刺躲开，冲刺中
 |  02 / 作战数据,|  02 / Combat Stats,|  02 / 作戦データ,|  02 / 작전 데이터,,原文键,模型,自译,自译
 每秒 %s,%s Per Second,毎秒 %s,초당 %s,,原文键,模型,自译,自译
 精英 %d,Elite %d,エリート %d,엘리트 %d,,原文键,模型,自译,自译
-Boss 击破,Bosses Defeated,Boss撃破,보스 격파,,原文键,人改,自译,自译
+Boss 击破,Bosses Defeated,ボス撃破,보스 격파,,原文键,人改,自译；Boss 统一写 ボス / 보스（docs/276 §16.8）,自译
 受到伤害,Damage Taken,被ダメージ,받은 피해,,原文键,模型,自译,自译
 |  03 / 编队输出,|  03 / Squad Output,|  03 / 編成火力,|  03 / 편성 화력,,原文键,模型,自译,自译
 可用生机细胞 %d · 兑换 1 张凭证消耗 %d 个，与认知塑造共用,"Available Vital Cells %d · 1 Permit costs %d, shared with Cognitive Shaping",利用可能な有機細胞 %d・スカウト券1枚の交換に %d 消費（認知形成と共有）,"사용 가능한 생체 세포 %d · 허가증 1장 교환에 %d개 소모, 인지 형성과 공유",,原文键,模型,自译,自译
@@ -4517,7 +4519,7 @@ Boss 击破,Bosses Defeated,Boss撃破,보스 격파,,原文键,人改,自译,�
 校验不符,Validation Mismatch,検証不一致,검증 불일치,,原文键,模型,自译,自译
 正文结构不对,Incorrect body structure,本文の構造が不正,본문 구조 오류,,原文键,校对,自译,自译
 终结技 %s 第 %d 次,Ultimate %s #%d,必殺技 %s 第%d回,필살기 %s %d회,,原文键,校对,自译,自译
-Boss 登场 ,Boss Appears ,ボス登場 ,Boss 등장 ,,原文键,模型,自译,自译
+Boss 登场 ,Boss Appears ,ボス登場 ,보스 등장 ,,原文键,模型,自译,自译；Boss 统一写 ボス / 보스（docs/276 §16.8）
 Boss 登场,Boss Appears,ボス登場,보스 등장,,原文键,模型,自译；Boss 写 ボス（docs/276 §16.7）,自译
 关键内存快照 · 既有周期及尖峰采样，峰值取这些采样中的最高值；配乐计入音频,Critical Memory Snapshot · Includes periodic and peak sampling; peak is the highest among these. BGM is included in audio.,クリティカルメモリのスナップショット・定期的およびピーク時のサンプリングを含み、ピーク値はこれらのサンプリングの最大値となる。BGMはオーディオに計上される,"주요 메모리 스냅샷 · 주기 및 최대 샘플링 포함, 최고치는 이 샘플링 중 가장 높은 값; BGM은 오디오에 포함",,原文键,校对,自译,自译
 第 %d 波 Boss 登场%s,Wave %d Boss appears%s,第%dウェーブ ボス登場%s,제%d웨이브 보스 등장%s,,原文键,模型,自译；Boss 写 ボス（docs/276 §16.7）,自译
@@ -4572,28 +4574,28 @@ Art 缓存,Art Cache,Artキャッシュ,Art 캐시,,原文键,模型,自译,自�
 伊祖米克,Izumik,イズミック,이주미크,,原文键,模型,自译,自译
 （没有找到这一局的崩溃快照）,(No crash snapshot found for this run),（この探索のクラッシュスナップショットなし）,(이번 게임의 크래시 스냅샷을 찾을 수 없음),,原文键,模型,自译,自译
 （这一局没有性能报告：对局太短或报告未开启）,(No Performance Report for this run: run too short or report not On),（今回のパフォーマンスレポートなし：プレイ時間が短すぎるか、レポートがオフです）,(이번 게임은 성능 보고서 없음: 게임이 너무 짧거나 보고서가 켜지지 않음),,原文键,模型,自译,自译
-未结算（闪退 / 页面被关）,No Settlement (Crash / Page Closed),未リザルト（クラッシュ / ページ閉鎖）,미결산(강제 종료 / 페이지 닫힘),,原文键,模型,自译,自译
+未结算（闪退 / 页面被关）,No Settlement (Crash / Page Closed),結果なし（クラッシュ / ページが閉じられた）,미결산(강제 종료 / 페이지 닫힘),,原文键,模型,自译；这一局没走到结算（docs/276 §16.8）,自译
 超时未击破,"Timed out, not defeated",タイムアウト未撃破,시간 초과 미격파,,原文键,人改,自译,自译
 结算,Settlement,リザルト,결과,,原文键,模型,人改,人改
  · 帧时 P50 %.1f / P95 %.1f 毫秒 · 最差 1 秒 %s 帧 · 内存峰值 %d MB%s, · Frametime P50 %.1f / P95 %.1f ms · Worst 1s %s FPS · Peak memory %d MB%s, ・ フレームタイム P50 %.1f / P95 %.1f ms ・ ワースト1秒 %s FPS ・ ピークメモリ %d MB%s, · 프레임 타임 P50 %.1f / P95 %.1fms · 최하 1초 %s프레임 · 메모리 최고치 %d MB%s,,原文键,模型,自译,自译
- · Boss 战 , · Boss Battle , ・ Boss戦 , · 보스전 ,,原文键,模型,自译,自译
+ · Boss 战 , · Boss Battle , ・ ボス戦 , · 보스전 ,,原文键,模型,自译；Boss 统一写 ボス / 보스（docs/276 §16.8）,自译
 %s 起 %s · P50 %.1f / P95 %.1f 毫秒 · 最差 1 秒 %s 帧 · 内存峰值 %d MB%s,%s from %s · P50 %.1f / P95 %.1f ms · Worst 1s %s FPS · Peak memory %d MB%s,%s から %s ・ P50 %.1f / P95 %.1f ミリ秒 ・ ワースト1秒 %s フレーム ・ メモリピーク %d MB%s,%s부터 %s · P50 %.1f / P95 %.1f ms · 최악 1초 %s 프레임 · 메모리 피크 %d MB%s,,原文键,模型,自译,自译
 共 %s,Total %s,計 %s,총 %s,,原文键,模型,自译,自译
-方舟幸存者 · 无敌包四个最终 Boss 连测（%s 开始）%s,Arknights Survivor · Invincible Pack Four Final Boss continuous test (Start %s)%s,アークナイツサバイバー・無敵パック4体の最終ボス連続テスト（%s開始）%s,방주 생존자 · 무적 팩 4명의 최종 보스 연속 테스트 (%s 시작)%s,,原文键,模型,自译,自译
+方舟幸存者 · 无敌包四个最终 Boss 连测（%s 开始）%s,Arknights Survivors · Invincible Pack Four Final Boss continuous test (Start %s)%s,Arknights Survivors・無敵パック4体の最終ボス連続テスト（%s開始）%s,Arknights Survivors · 무적 팩 4명의 최종 보스 연속 테스트 (%s 시작)%s,,原文键,人改,人改：游戏名同 itch 页、导出包、标题图（docs/100）（docs/276 §16.8）,人改：游戏名同 itch 页、导出包、标题图（docs/100）（docs/276 §16.8）
  · 已完成, · Done, ・ 完了, · 완료,,原文键,模型,自译,自译
  · 进行中（第 %d / %d 局）, · In Progress (Run %d / %d), ・ 進行中（第%d / %d局）, · 진행 중(%d / %d번째 게임),,原文键,模型,自译,自译
 设备 ,Device ,デバイス ,장치 ,,原文键,模型,自译,自译
 【汇总】,[Summary],【集計】,[요약],,原文键,模型,自译,自译
-（还没有结算的局）,(Run pending Settlement),（未リザルトの探索）,(아직 결산되지 않은 탐험),,原文键,模型,自译,自译
+（还没有结算的局）,(No settled runs yet),（結果の出た探索はまだない）,(아직 결산된 탐험이 없음),,原文键,人改,自译；一局结算过的都还没有时显示（docs/276 §16.8）,自译；一局结算过的都还没有时显示（docs/276 §16.8）
 ———— 第 %d 局 · %s · 开局编队 %s ————,———— Run %d · %s · Start Squad %s ————,———— 第%d回 ・ %s ・ 開始編成 %s ————,———— 제%d국 · %s · 시작 편성 %s ————,,原文键,模型,自译,自译
-Boss 战段 ,Boss Phase ,ボスフェーズ ,Boss 페이즈 ,,原文键,模型,自译,自译
+Boss 战段 ,Boss Phase ,ボスフェーズ ,보스 페이즈 ,,原文键,模型,自译,自译；Boss 统一写 ボス / 보스（docs/276 §16.8）
 种子 %s,Seed %s,シード %s,시드 %s,,原文键,模型,自译,自译
 难度 %s · ,Difficulty %s · ,難易度 %s・ ,난이도 %s · ,,原文键,模型,自译,自译
 潮位 %d,Tide Level %d,潮位 %d,조위 %d,,原文键,模型,自译,自译
 难度等级 %d,Difficulty Level %d,難易度レベル %d,난이도 레벨 %d,,原文键,模型,自译,自译
 认知塑造 %d 生机细胞,Cognitive Shaping %d Vital Cells,認知形成 %d 有機細胞,인지 형성 %d 생체 세포,,原文键,模型,自译,自译
 编队 ,squad ,編成 ,편성 ,,原文键,校对,自译,自译
-登场 Boss ,Featured Boss ,登場ボス ,등장 Boss ,,原文键,模型,自译,自译
+登场 Boss ,Featured Boss ,登場ボス ,등장 보스 ,,原文键,模型,自译,自译；Boss 统一写 ボス / 보스（docs/276 §16.8）
 尚未登场,Not Deployed,未登場,미등장,,原文键,模型,自译,自译
 版本 %s（%s）%s,Version %s (%s) %s,バージョン %s（%s）%s,버전 %s (%s) %s,,原文键,模型,自译,自译
 上次异常退出（点浮层查看上次日志）,Last abnormal Exit (click overlay to View last log),前回の異常退出（オーバーレイをクリックして前回のログを確認）,이전 비정상 종료(오버레이를 클릭하여 이전 로그 보기),,原文键,模型,自译,自译
@@ -4617,10 +4619,10 @@ FPS %.0f  最低 %.0f  帧时 P50 %.1f / P95 %.1f ms,FPS %.0f  Min %.0f  Frameti
 局内 %d:%02d  编队 %s,In-Run %d:%02d  squad %s,ゲーム内 %d:%02d  編成 %s,게임 내 %d:%02d  편성 %s,,原文键,校对,自译,自译
 点此查看 / 复制日志,Click to View / copy log,クリックしてログを確認 / コピー,클릭하여 로그 보기 / 복사,,原文键,模型,自译,自译
 "【方舟幸存者 性能自检日志】
-","[Arknights Survivor Performance Self-Test Log]
-","【アークナイツサバイバー パフォーマンスセルフテストログ】
-","[방주 생존자 성능 자체 검사 로그]
-",,原文键,模型,自译,自译
+","[Arknights Survivors Performance Self-Test Log]
+","【Arknights Survivors パフォーマンスセルフテストログ】
+","[Arknights Survivors 성능 자체 검사 로그]
+",,原文键,人改,人改：游戏名同 itch 页、导出包、标题图（docs/100）（docs/276 §16.8）,人改：游戏名同 itch 页、导出包、标题图（docs/100）（docs/276 §16.8）
 "
 
 【上次（异常退出那次）的日志】
@@ -4706,11 +4708,11 @@ FPS %.0f  最低 %.0f  帧时 P50 %.1f / P95 %.1f ms,FPS %.0f  Min %.0f  Frameti
 干员攻速倍率（旧键，全队）,"Operator ASPD Multiplier (Old Key, All)",オペレーター攻撃速度倍率（旧キー、全体）,"오퍼레이터 공격 속도 배율 (이전 키, 아군 전체)",,原文键,模型,自译,自译
 敌人生命倍率,Enemy HP Multiplier,敵HP倍率,적 HP 배율,,原文键,模型,自译,自译
 敌人伤害倍率,Enemy Damage Multiplier,敵ダメージ倍率,적 피해 배율,,原文键,模型,自译,自译
-敌人移速倍率,Enemy movement speed Multiplier,敵移動速度倍率,적 이동 속도 배율,,原文键,校对,自译,自译
+敌人移速倍率,Enemy Movement Speed Multiplier,敵移動速度倍率,적 이동 속도 배율,,原文键,人改,自译,自译
 敌人攻速倍率,Enemy ASPD Multiplier,敵攻撃速度倍率,적 공격 속도 배율,,原文键,模型,自译,自译
 敌人受到伤害倍率,Enemy Damage Taken Multiplier,敵被ダメージ倍率,적 받은 피해 배율,,原文键,模型,自译,自译
 低血（<50%）敌人受到伤害倍率,Low HP (<50%) Enemy Damage Taken Multiplier,低HP（<50%）の敵被ダメージ倍率,HP가 낮은(<50%) 적 받은 피해 배율,,原文键,模型,自译,自译
-非 Boss 敌人受到的击退倍率（docs/57 P2）,knockback multiplier taken by non-Boss Enemies (docs/57 P2),ボス以外の敵の被突き飛ばし倍率（docs/57 P2）,Boss 제외 적이 받는 밀어내기 배율 (docs/57 P2),,原文键,模型,自译,自译
+非 Boss 敌人受到的击退倍率（docs/57 P2）,Knockback Multiplier Taken by Non-Boss Enemies (docs/57 P2),ボス以外の敵の被突き飛ばし倍率（docs/57 P2）,보스 제외 적이 받는 밀어내기 배율 (docs/57 P2),,原文键,人改,自译,自译；Boss 统一写 ボス / 보스（docs/276 §16.8）
 远程杂兵开火间隔倍率（docs/57 P5，Boss 不受影响）,"Ranged mob firing Interval multiplier (docs/57 P5, Bosses excepted)",遠距離雑魚の発砲間隔倍率（docs/57 P5、ボスは影響を受けない）,"원거리 잡몹 사격 간격 배율 (docs/57 P5, 보스 영향 없음)",,原文键,模型,自译,自译
 关注,Follow,フォロー,팔로우,,原文键,模型,自译,自译
 三连,Triple Combo,三連,3연속,,原文键,模型,自译,自译
@@ -4888,7 +4890,7 @@ Esc 取消,Esc Cancel,Esc キャンセル,Esc 취소,,原文键,人改,自译,�
 %s是队友的生命。突击中队友会受伤，生命归零即倒地，%d 秒后原地复活；队长站到倒地的队友身边，复活快 %d 倍。,"%s: this is the ally's HP. In Assault, allies will take damage. Reaching zero HP means they are downed, reviving on the spot after %ds; if the Leader stands next to a downed ally, revival is %d times faster.",%sは味方のHPです。突撃中、味方はダメージを受け、HPがゼロになるとダウンし、%d秒後にその場で復活します。リーダーがダウンした味方のそばに立つと、復活速度が%d倍になります。,"%s: 아군의 HP입니다. 돌격 중 아군이 피해를 입을 수 있으며, HP가 0이 되면 쓰러짐 상태가 되고 %d초 후 제자리에서 부활합니다. 리더가 쓰러진 아군 곁에 있으면 부활 속도가 %d배 빨라집니다.",,原文键,人改,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）
 %s（已永久生效）,%s (Permanent Effect),%s（永続有効）,%s (영구 적용),,原文键,人改,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）
 %s（所需技力 %d · %d%%）,%s (SP cost %d · %d%%),%s（必要SP %d・%d%%）,%s (필요 SP %d · %d%%),,原文键,人改,技能名日文和中文同字时（裂潮、狼魂、化被草木），括号里的不会再查；整句补,技能名日文和中文同字时（裂潮、狼魂、化被草木），括号里的不会再查；整句补
-熔铸 · 全队伤害 +%s%%,Smelt · squad damage +%s%%,鋳造・全体ダメージ +%s%%,제련 · 아군 전체 피해 +%s%%,,原文键,人改,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）
+熔铸 · 全队伤害 +%s%%,Smelt · Squad Damage +%s%%,鋳造・全体ダメージ +%s%%,제련 · 아군 전체 피해 +%s%%,,原文键,人改,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）
 读取,Loading,読み込み,불러오기,,原文键,人改,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）
 编译,Compiling,コンパイル,컴파일,,原文键,人改,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）
 迷雾散去,Fog Cleared,霧散,안개 걷힘,,原文键,人改,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）,自译；代码把几段拼成一句才查表，原来只有分段的译文、用不上（docs/276 §16）

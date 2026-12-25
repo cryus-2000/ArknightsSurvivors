@@ -193,11 +193,11 @@ meta.cards.fillers.2.desc,All Operators' ATK +4% (stacks),全体オペレータ�
 meta.medals.set_name,Beneath the Deep Blue,紺碧の下,딥블루 아래,深蓝之下,模型,,自译,自译
 meta.medals.medals.0.name,Beneath the Deep Blue,紺碧の下,딥블루 아래,深蓝之下,模型,,自译,自译
 meta.medals.medals.0.desc,Obtain the other 8 medals in the 'Beneath the Deep Blue' medal set.,「紺碧の下」シリーズの残り8枚の勲章を獲得する。,'딥블루 아래' 세트의 나머지 훈장 8개 획득.,获得「深蓝之下」套组中的其余 8 枚蚀刻章。,模型,,自译,自译
-meta.medals.medals.1.name,Faded Illusions,泡影散尽,흩어진 물거품,泡影散尽,模型,,自译,自译
+meta.medals.medals.1.name,Faded Illusions,消えゆく泡影,흩어진 물거품,泡影散尽,模型,,自译；本作自己的蚀刻章，原来照抄中文，按意思写成日文（docs/276 §16.8）,自译
 meta.medals.medals.1.desc,Reach the ending 'Precious Days'.,エンディング「平凡こそ幸せ」に到達する。,엔딩 '소중한 일상' 달성.,达成结局「平凡即是喜乐」。,模型,,自译,自译
-meta.medals.medals.2.name,Knight's Return to the Tide,騎士帰潮,파도로 돌아간 기사,骑士归潮,模型,,自译,自译
+meta.medals.medals.2.name,Knight's Return to the Tide,潮に帰る騎士,파도로 돌아간 기사,骑士归潮,模型,,自译；本作自己的蚀刻章，原来照抄中文，按意思写成日文（docs/276 §16.8）,自译
 meta.medals.medals.2.desc,Reach the ending 'Age of the Silence'.,エンディング「静謐なる時代」に到達。,엔딩 '침묵의 시대' 달성.,达成结局「静谧时代」。,人改,说明里点名的名字改用它自己的官方译名（结局「静谧时代」 roguelike_topic_table.rogue_2.archiveComp.endbook），其余照旧,自译,自译
-meta.medals.medals.3.name,Silence of the Tides,潮声止息,멎은 파도 소리,潮声止息,模型,,自译,自译
+meta.medals.medals.3.name,Silence of the Tides,静まる潮の音,멎은 파도 소리,潮声止息,模型,,自译；本作自己的蚀刻章，原来照抄中文，按意思写成日文（docs/276 §16.8）,自译
 meta.medals.medals.3.desc,Reach the ending 'Price of Peace'.,エンディング「凪の代償」に到達する。,엔딩 '평화의 대가' 달성.,达成结局「息潮的代价」。,模型,,自译,自译
 meta.medals.medals.4.name,Caerula Arbor,紺碧の樹,카이룰라 아버,深蓝之树,官方,roguelike_topic_table.rogue_2.items.rogue_2_relic_curse_10,官方：roguelike_topic_table.rogue_2.items.rogue_2_relic_curse_10.name,官方：roguelike_topic_table.rogue_2.items.rogue_2_relic_curse_10.name
 meta.medals.medals.4.desc,Reach the ending 'Stella Caerula'.,エンディング「星空を湛えた群青」に到達する。,엔딩 '스텔라 카이룰라' 달성.,达成结局「如星空般深蓝」。,模型,,自译,自译
@@ -207,7 +207,7 @@ meta.medals.medals.6.name,Gleanings from the Sea,海中拾遺,바닷속 습유,�
 meta.medals.medals.6.desc,Obtain 50 different Collectibles in total.,累計50種類の異なる秘宝を獲得する。,서로 다른 소장품 누적 50종 획득.,累计获得 50 种不同的藏品。,模型,,自译,自译
 meta.medals.medals.7.name,Deepened Cognition,認知深化,인지 심화,认知深化,模型,,自译,自译
 meta.medals.medals.7.desc,Unlock all available nodes in Cognitive Shaping.,認知形成の解放済みノードをすべて点灯する。,인지 형성의 개방된 모든 노드 활성화.,点亮认知塑造中所有已开放节点。,模型,,自译,自译
-meta.medals.medals.8.name,First Glimpse of the Deep Blue,初識深藍,심해 첫 만남,初识深蓝,模型,,自译,自译
+meta.medals.medals.8.name,First Glimpse of the Deep Blue,紺碧との出会い,심해 첫 만남,初识深蓝,模型,,自译；本作自己的蚀刻章，原来照抄中文，按意思写成日文（docs/276 §16.8）,自译
 meta.medals.medals.8.desc,Unlock a Cognitive Shaping node for the first time.,初めて認知形成ノードを解放。,최초로 인지 형성 노드 활성화.,首次点亮认知塑造节点。,模型,,自译,自译
 meta.synergy.pairs.0.name,Rapport,連携,호흡,默契,模型,,自译,自译
 meta.synergy.pairs.0.dirs.0.kind_dmg,Physical,物理,물리,物理,模型,,自译,自译
@@ -425,11 +425,11 @@ meta.practice_squads.squads.kaltsit_m18.slots.3.fp.mods.pickup.0,2|1.24|Level|,2
 全队干员攻击 +4%（可叠加）,All Operators' ATK +4% (stacks),全体オペレーターの攻撃+4%(重複可能),아군 전체 오퍼레이터 공격력 +4%(중첩 가능),,原文键,人改,自译,自译
 深蓝之下,Beneath the Deep Blue,紺碧の下,딥블루 아래,,原文键,模型,自译,自译
 获得「深蓝之下」套组中的其余 8 枚蚀刻章。,Obtain the other 8 medals in the 'Beneath the Deep Blue' medal set.,「紺碧の下」シリーズの残り8枚の勲章を獲得する。,'딥블루 아래' 세트의 나머지 훈장 8개 획득.,,原文键,模型,自译,自译
-泡影散尽,Faded Illusions,泡影散尽,흩어진 물거품,,原文键,模型,自译,自译
+泡影散尽,Faded Illusions,消えゆく泡影,흩어진 물거품,,原文键,模型,自译；本作自己的蚀刻章，原来照抄中文，按意思写成日文（docs/276 §16.8）,自译
 达成结局「平凡即是喜乐」。,Reach the ending 'Precious Days'.,エンディング「平凡こそ幸せ」に到達する。,엔딩 '소중한 일상' 달성.,,原文键,模型,自译,自译
-骑士归潮,Knight's Return to the Tide,騎士帰潮,파도로 돌아간 기사,,原文键,模型,自译,自译
+骑士归潮,Knight's Return to the Tide,潮に帰る騎士,파도로 돌아간 기사,,原文键,模型,自译；本作自己的蚀刻章，原来照抄中文，按意思写成日文（docs/276 §16.8）,自译
 达成结局「静谧时代」。,Reach the ending 'Age of the Silence'.,エンディング「静謐なる時代」に到達。,엔딩 '침묵의 시대' 달성.,,原文键,人改,自译,自译
-潮声止息,Silence of the Tides,潮声止息,멎은 파도 소리,,原文键,模型,自译,自译
+潮声止息,Silence of the Tides,静まる潮の音,멎은 파도 소리,,原文键,模型,自译；本作自己的蚀刻章，原来照抄中文，按意思写成日文（docs/276 §16.8）,自译
 达成结局「息潮的代价」。,Reach the ending 'Price of Peace'.,エンディング「凪の代償」に到達する。,엔딩 '평화의 대가' 달성.,,原文键,模型,自译,自译
 深蓝之树,Caerula Arbor,紺碧の樹,카이룰라 아버,,原文键,官方,官方：roguelike_topic_table.rogue_2.items.rogue_2_relic_curse_10.name,官方：roguelike_topic_table.rogue_2.items.rogue_2_relic_curse_10.name
 达成结局「如星空般深蓝」。,Reach the ending 'Stella Caerula'.,エンディング「星空を湛えた群青」に到達する。,엔딩 '스텔라 카이룰라' 달성.,,原文键,模型,自译,自译
@@ -439,7 +439,7 @@ meta.practice_squads.squads.kaltsit_m18.slots.3.fp.mods.pickup.0,2|1.24|Level|,2
 累计获得 50 种不同的藏品。,Obtain 50 different Collectibles in total.,累計50種類の異なる秘宝を獲得する。,서로 다른 소장품 누적 50종 획득.,,原文键,模型,自译,自译
 认知深化,Deepened Cognition,認知深化,인지 심화,,原文键,模型,自译,自译
 点亮认知塑造中所有已开放节点。,Unlock all available nodes in Cognitive Shaping.,認知形成の解放済みノードをすべて点灯する。,인지 형성의 개방된 모든 노드 활성화.,,原文键,模型,自译,自译
-初识深蓝,First Glimpse of the Deep Blue,初識深藍,심해 첫 만남,,原文键,模型,自译,自译
+初识深蓝,First Glimpse of the Deep Blue,紺碧との出会い,심해 첫 만남,,原文键,模型,自译；本作自己的蚀刻章，原来照抄中文，按意思写成日文（docs/276 §16.8）,自译
 首次点亮认知塑造节点。,Unlock a Cognitive Shaping node for the first time.,初めて認知形成ノードを解放。,최초로 인지 형성 노드 활성화.,,原文键,模型,自译,自译
 默契,Rapport,連携,호흡,,原文键,模型,自译,自译
 恩怨,Grudge,因縁,원한,,原文键,模型,自译,自译

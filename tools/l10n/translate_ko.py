@@ -62,6 +62,8 @@ STYLE_KO = {
     # 放技能照官方「스킬 발동」「스킬을 사용」；방출 是把东西放出去（docs/276 §16）
     "释放技能": "스킬 사용", "施放技能": "스킬 사용", "自动释放": "자동 발동", "手动释放": "수동 발동",
     "松手释放": "떼서 발동", "松开释放": "떼서 발동", "解锁": "잠금 해제",
+    # docs/276 §16.8：游戏名三种外文都写英文；护队长 是保护队长，不是卫队长（호위대장）
+    "方舟幸存者": "Arknights Survivors", "护队长": "리더 호위", "灯火寂灭": "등불 꺼짐", "遥乡": "먼 고향", "接潮": "파도의", "Boss": "보스",
 }
 
 STYLE = """You are translating a Chinese fan game (an Arknights squad survivor roguelike set in the Integrated Strategies #2 'Mizuki & Caerula Arbor' setting) into Korean.
@@ -73,9 +75,10 @@ Rules:
 - Lore / operator files: 한다체 (plain written style), factual. Enemy files: present-tense observation, short sentences.
 - Word spacing (띄어쓰기) MUST follow standard Korean orthography: the game breaks lines only at spaces, so never glue several words together and never put a space inside a word.
 - Punctuation: half-width , . : ! ? ( ) ; Chinese quotes 「」 or “” around names become single quotes '이름'; 【】 become [ ]. Middle dot · between names stays ·. No full-width punctuation （，。：）. Keep "×1.5", "+25%", "10:00", "ATK", "DPS", "Lv." as is.
-- Never output Chinese characters (Hanja) or Japanese kana. Every output must be natural Korean in Hangul (Latin letters only for names like Mon3tr, PRTS, Boss abbreviations already Latin).
+- Never output Chinese characters (Hanja) or Japanese kana. Every output must be natural Korean in Hangul (Latin letters only for names like Mon3tr, PRTS; Boss is always 보스).
 - Pronouns: avoid 그녀/그 unless needed; prefer the name or omit the subject.
 - 释放 / 施放 a skill or ultimate (필살기) = 사용 with a subject or object (스킬을 사용할 때마다), 발동 on its own (자동 발동, 떼서 발동), never 방출. Shockwaves, pulses, barrages are 방출.
+- 覆盖 an area / range (攻击覆盖自身周围全范围) = 자신 주위의 모든 범위를 공격, 覆盖 N 个职业 = 포지션 N종, never 덮어쓰기: that is only for overwriting a save.
 - Placeholders MUST be copied exactly, same count and same spelling: {$...} (code fills numbers in; never translate or edit inside the braces), %d, %s, %.1f, %%, {name}-style names, and line breaks (\\n). Put the unit right after a placeholder like the Chinese does ("{$dur} 秒" -> "{$dur}초"). Keep the line count when the Chinese has line breaks in a short label.
 - If the Chinese uses the separator "｜" (label｜text), keep "｜" in the same place.
 - Names already translated (MUST reuse exactly when the Chinese name appears, e.g. inside 「」): {known}

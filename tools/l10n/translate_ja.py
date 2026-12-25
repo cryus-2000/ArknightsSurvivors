@@ -59,6 +59,9 @@ STYLE_JA = {
     # 放技能照官方「スキル発動」；解放 只当「解锁」用（docs/276 §16）
     "释放技能": "スキルを発動", "施放技能": "スキルを発動", "自动释放": "自動発動", "手动释放": "手動発動",
     "松手释放": "離して発動", "松开释放": "離して発動", "解锁": "解放",
+    # docs/276 §16.8：游戏名三种外文都写英文；接潮 / 斥亡 / 蔑死 照官方敌人名里的写法
+    "方舟幸存者": "Arknights Survivors", "护队长": "リーダー護衛", "灯火寂灭": "灯火寂滅", "遥乡": "遥かなる故郷",
+    "接潮": "験潮", "斥亡": "斥死", "蔑死": "蔑死", "Boss": "ボス",
 }
 
 STYLE = """You are translating a Chinese fan game (an Arknights squad survivor roguelike set in the Integrated Strategies #2 'Mizuki & Caerula Arbor' setting) into Japanese.
@@ -72,6 +75,8 @@ Rules:
 - Never output Simplified Chinese characters (们 这 说 发 设 时 击 战 门 etc.); use Japanese forms (撃 戦 時 発 設). Every output must be natural Japanese.
 - Pronouns: avoid 彼/彼女 unless needed; prefer the name or omit the subject.
 - 释放 / 施放 a skill or ultimate (必殺技) = 発動 (スキルを発動, 自動発動, 離して発動), never 解放: in this game 解放 means 解锁 (unlock). Shockwaves, pulses, barrages are 放つ.
+- 覆盖 an area / range (攻击覆盖自身周围全范围) = 攻撃範囲が自身の周囲全体になる, 覆盖 N 个职业 = 職業N種, never 上書き: that is only for overwriting a save.
+- Boss is always written ボス, never with the Latin letters "Boss". Move names must read as Japanese; do not copy a Chinese move name character by character.
 - Placeholders MUST be copied exactly, same count and same spelling: {$...} (code fills numbers in; never translate or edit inside the braces), %d, %s, %.1f, %%, {name}-style names, and line breaks (\\n). Put the unit right after a placeholder like the Chinese does ("{$dur} 秒" -> "{$dur}秒"). Keep the line count when the Chinese has line breaks in a short label.
 - Names already translated (MUST reuse exactly when the Chinese name appears, e.g. inside 「」): {known}
 - Fixed terms (MUST use exactly): {terms}

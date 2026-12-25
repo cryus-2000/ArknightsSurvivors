@@ -44,7 +44,8 @@
   "note": "标签用短词"
  },
  "护队长": {
-  "en": "Guard Leader"
+  "en": "Protect Leader",
+  "note": "自译；护着队长的意思（docs/276 §16.8）"
  },
  "单体": {
   "en": "Single"
@@ -349,5 +350,13 @@
  "高举大剑下劈：前方 220° 半径 {$s2_r} 内 {$s2_mult} 倍伤害并击退": {
   "en": "Raises her greatsword and slashes down, dealing ×{$s2_mult} damage with knockback (220° forward, radius {$s2_r})",
   "note": "自译；手机选人页放不下，照一技能的写法写短（docs/276 §16.7）"
+ },
+ "每 {$cd} 秒以队长为中心放出一圈声浪（半径 {$aura}），打圈内最近的 {$wave_n} 个敌人（Boss / 精英优先）造成法术伤害；歌域内干员攻击 +{$song_atk*100}%；队长在歌域内时每 {$heal_cd} 秒回复 {$heal_pct*100}% 最大生命。她自己当队长时另有一圈「领唱」打圈内全部敌人（{$lead_mult*100}% 伤害）": {
+  "en": "Every {$cd}s, releases a sound wave centered on the Leader (radius {$aura}), dealing Arts damage to the nearest {$wave_n} enemies within the ring (prioritizes Bosses / Elite enemies); Operators within the song domain gain +{$song_atk*100}% ATK; when the Leader is within the domain, restores {$heal_pct*100}% Max HP every {$heal_cd}s. When she is the Leader, an additional 'Lead Singer' ring hits all enemies within range ({$lead_mult*100}% damage).",
+  "note": "自译；「领唱」和属性页同一个写法（docs/276 §16.8）"
+ },
+ "击退": {
+  "en": "Knockback",
+  "note": "自译；标签，和同组别的一样首字母大写（docs/276 §16.8）"
  }
 }

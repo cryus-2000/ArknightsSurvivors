@@ -99,5 +99,7 @@
  "升级与藏品的三选一各多一个选项（与四叶草化石叠加）": {"en": "Level-up and Collectible pick-3 screens each have 1 additional option (stacks with Four-Leaf Clover Fossil)", "note": "自译；藏品照官方 Collectible（docs/276 §3.5、§16）"},
  "稀有 / 核心藏品出现率 +30%，队长拾取范围 -20%": {"en": "Rare / Core Collectible appearance rate +30%, Leader pickup range -20%", "note": "自译；藏品照官方 Collectible（docs/276 §3.5、§16）"},
  "每名重装或辅助：重装与辅助伤害 +10%": {"en": "Per Defender or Supporter: damage of both classes +10%", "note": "自译；手机商店卡放不下，写短（docs/276 §16.7）"},
- "每名医疗或狙击：医疗与狙击伤害 +10%": {"en": "Per Medic or Sniper: damage of both classes +10%", "note": "自译；手机商店卡放不下，写短（docs/276 §16.7）"}
+ "每名医疗或狙击：医疗与狙击伤害 +10%": {"en": "Per Medic or Sniper: damage of both classes +10%", "note": "自译；手机商店卡放不下，写短（docs/276 §16.7）"},
+ "地图上随机出现一片「遥乡」区域，站在里面每秒回复 3% 最大生命，技力回复加快": {"en": "A 'Distant Home' zone appears randomly on the map; standing inside recovers 3% Max HP per second and increases SP Recovery", "note": "自译；区域名照藏品「遥乡之引」的官方名（docs/276 §16.8）"},
+ "地图上出现一片「遥乡」：队长站在里面每秒回复 3% 最大生命、技力回复 +30%；每 60 秒换一次位置": {"en": "A 'Distant Home' zone appears on the map: when the Leader stands inside, recovers 3% Max HP per second, SP Recovery +30%; changes position every 60s", "note": "自译；区域名照藏品「遥乡之引」的官方名（docs/276 §16.8）"}
 }

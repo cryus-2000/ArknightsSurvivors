@@ -43,7 +43,7 @@ run.gd.run.autotest.006,Hit,被撃,피격,受击,人改,跨模块统一（review
 run.gd.run.autotest.007,Operator Skill,オペレータースキル,오퍼레이터 스킬,干员技能,模型,,自译,自译
 run.gd.run.autotest.008,Operator Normal Attack,オペレーター通常攻撃,오퍼레이터 일반 공격,干员普攻,模型,,自译,自译
 run.gd.run.autotest.009,Enemy,敵,적,敌人,模型,,自译,自译
-run.gd.run.autotest.010,Boss & Cutscenes,Bossと演出,Boss 및 연출,Boss 与演出,模型,,自译,自译
+run.gd.run.autotest.010,Boss & Cutscenes,ボスと演出,보스 및 연출,Boss 与演出,模型,,自译；Boss 统一写 ボス / 보스（docs/276 §16.8）,自译；Boss 统一写 ボス / 보스（docs/276 §16.8）
 run.gd.run.beacon.000,Guiding Beacon extinguished,導きの灯標が消灯した,길잡이 등표 소등,引航灯标熄灭了,模型,,自译,自译
 run.gd.run.beacon.001,Distant Guiding Beacon extinguished,遠くの導きの灯標が消灯した,멀리 있는 길잡이 등표가 꺼짐,远处的引航灯标熄灭了,模型,,自译,自译
 run.gd.run.beacon.002,"Guiding Beacon has appeared — stand in the Beacon Ring to light it, dispel Nethersea Brand",導きの灯標が出現した —— 光輪に入って灯し、溟痕を解除する,"길잡이 등표가 나타났습니다 —— 빛무리에 들어가 이그니션, 명흔 정화",引航灯标出现了 —— 站进光圈点燃它，驱散溟痕,校对,校对：“点燃它”直译为 light it 即可，“trigger Ignition”属于过度包装的词汇且不必要大写；“驱散”小写即可,自译,自译
@@ -144,7 +144,7 @@ run.gd.run.enemies.002,Tentacle,触手,촉수,触手,模型,,自译,自译
 run.gd.run.enemies.003,Arts,術,마법,法术,模型,,自译,自译
 run.gd.run.enemies.004,Fortified · Arts Weakness,構え・術弱点,거치 · 마법 약점,架起 · 法术弱点,模型,,自译,自译
 run.gd.run.enemies.005,Melee,近距離,근거리,近战,模型,,自译,自译
-run.gd.run.enemies.006,Charge Drains Light,突進灯油吸収,돌진 등유 흡수,冲撞吸灯,模型,,自译,自译
+run.gd.run.enemies.006,Charge Drains Light,突進灯火吸収,돌진 등불 흡수,冲撞吸灯,模型,,自译；「灯」指灯火（docs/276 §16.8）,自译；「灯」指灯火（docs/276 §16.8）
 run.gd.run.enemies.007,Light -8,灯火 -8,등불 -8,灯火 -8,模型,,自译,自译
 run.gd.run.enemies.008,Physical,物理,물리,物理,模型,,自译,自译
 run.gd.run.enemies.009,Devour,捕食,포식,吞噬,模型,,自译,自译
@@ -170,7 +170,7 @@ run.gd.run.link_bond.001,Damage to Elite +%s%%,対エリートダメージ +%s%%
 run.gd.run.link_bond.002,Team SP Recovery +%s%%,全体SP回復 +%s%%,아군 전체 SP 회복 +%s%%,全队技力回复 +%s%%,模型,,自译,自译
 run.gd.run.link_bond.003,CC duration +%s%%,牽制継続時間 +%s%%,제어 지속 시간 +%s%%,控制持续时间 +%s%%,模型,,自译,自译
 run.gd.run.link_bond.004,Enemy movement speed -%s%%,敵移動速度 -%s%%,적 이동 속도 -%s%%,敌人移动速度 -%s%%,模型,,自译,自译
-run.gd.run.link_bond.005,movement speed +%s%%,移動速度+%s%%,이동 속도 +%s%%,移动速度 +%s%%,模型,,自译,自译
+run.gd.run.link_bond.005,Movement speed +%s%%,移動速度+%s%%,이동 속도 +%s%%,移动速度 +%s%%,人改,自译；标签，和同组别的一样首字母大写（docs/276 §16.8）,自译,自译
 run.gd.run.link_bond.006,Damage to Bosses +%s%%,ボスへのダメージ+%s%%,보스에게 주는 피해 +%s%%,对 Boss 伤害 +%s%%,模型,,自译,自译
 run.gd.run.link_bond.007,Team damage taken -%s%%,全体被ダメージ -%s%%,아군 전체 받은 피해 -%s%%,全队受到伤害 -%s%%,模型,,自译,自译
 run.gd.run.link_bond.008,%s%s · Combo '%s',%s%s・合体技「%s」,%s%s · 합동 공격 '%s',%s%s · 合击「%s」,模型,,自译；「合击」日文全用 合体技（docs/276 §16）,自译
@@ -274,7 +274,7 @@ run.gd.run.progression.033,HR Bronze Seal: '%s' joins the squad,人事部の銅�
 run.gd.run.progression.034,'%s' joins the squad,「%s」が編成加入,'%s' 편성 합류,「%s」加入编队,模型,,自译,自译
 run.gd.run.progression.035,Doctor Silver Seal: Entire squad advances 1 Growth node each,ドクターの銀印：編成全体がそれぞれ成長ノードを1つ進める,박사의 은인장: 아군 전체 성장 노드 1개씩 진행,博士银印：全队各推进一个成长节点,校对,校对：“全队”应统一为 squad，且“各”表示 each。,自译,自译
 run.gd.run.progression.036,"Doctor Silver Seal: Decline '%s' — entire squad advances 1 Growth node each, and gain 1 pick-1-out-of-3 Growth",ドクターの銀印：「%s」を辞退する ―― 味方全体が成長ノードを1つ進め、さらに成長の3択を1回獲得する,"박사의 은인장: '%s' 거절 —— 아군 전체가 각각 성장 노드 1개 진행, 추가로 성장 3택 1 획득",博士银印：婉拒「%s」—— 全队各推进一个成长节点，另获一次成长三选一,校对,校对：“全队”应统一为 squad，且“各”表示 each。,自译,自译
-run.gd.run.progression.037,%s Decline '%s' — Change to 1 of 3 Growth choices,%sが「%s」を辞退 ―― 成長（3択）1回に変更,%s '%s' 거절 —— 성장 3택 1 1회로 변경,%s婉拒「%s」—— 改为一次成长三选一,模型,,自译,自译
+run.gd.run.progression.037,%s Decline '%s' — Change to 1 of 3 Growth choices,%s「%s」を辞退 ―― 成長（3択）1回に変更,%s '%s' 거절 —— 성장 3택 1 1회로 변경,%s婉拒「%s」—— 改为一次成长三选一,模型,,自译；前面的 %s 是「人事部铜印：」或空，不是主语（docs/276 §16.8）,自译
 run.gd.run.progression.038,HR Bronze Seal:,人事部の銅印：,인사부 동인장:,人事部铜印：,模型,,自译,自译
 run.gd.run.progression.039,Joins as Elite 1,昇進1で加入,정예화 1로 합류,以精英一加入,模型,,自译,自译
 run.gd.run.progression.040,"Joins as Elite 0
@@ -296,7 +296,7 @@ run.gd.run.progression.051,(Elite 1),（昇進1）,(정예화 1),（精英一）
 run.gd.run.progression.052,(Elite 2),（昇進2）,(정예화 2),（精英二）,模型,,自译,自译
 run.gd.run.progression.053,'%s' replaces '%s' to join the squad%s,「%s」が「%s」と交代して編成加入%s,"'%s', '%s' 대체하여 편성 합류%s",「%s」接替「%s」加入编队%s,模型,,自译,自译
 run.gd.run.progression.054,'%s' joins Support,「%s」支援加入,'%s' 지원 합류,「%s」加入支援,模型,,自译,自译
-run.gd.run.progression.055,'%s' upgraded to Lv.%d,「%s」Lv上昇.%d,'%s' Lv.%d 달성,「%s」升至 Lv.%d,模型,,自译,自译
+run.gd.run.progression.055,'%s' upgraded to Lv.%d,「%s」がLv.%dに上昇,'%s' Lv.%d 달성,「%s」升至 Lv.%d,模型,,自译；原来的数字接在「上昇.」后面（docs/276 §16.8）,自译
 run.gd.run.progression.056,Collectibles %d,秘宝 %d,소장품 %d,藏品 %d,人改,自译；藏品照官方 Collectible（docs/276 §3.5、§16）,自译,自译
 run.gd.run.progression.057,Collectibles %d/%d · Reserved %d slots for ending,秘宝 %d/%d・エンディング用に %d 枠を保留,소장품 %d/%d · 엔딩을 위해 %d칸 보존,藏品 %d/%d · 为结局保留 %d 格,人改,自译；藏品照官方 Collectible（docs/276 §3.5、§16）,自译,自译
 run.gd.run.run_stats.000,Normal Attack,通常攻撃,일반 공격,普攻,模型,,自译,自译
@@ -313,10 +313,10 @@ run.gd.run.run_stats.010,Nethersea Brand,溟痕,명흔,溟痕,模型,,自译,自
 run.gd.run.run_stats.011,Collectible Cost,秘宝代償,소장품 대가,藏品代价,人改,自译；藏品照官方 Collectible（docs/276 §3.5、§16）,自译,自译
 run.gd.run.run_stats.012,Impact Ring,衝撃リング,충격 고리,冲击环,模型,,自译,自译
 run.gd.run.run_stats.013,Corrosion Wound,侵蝕創傷,침식 상처,侵蚀创口,模型,,自译,自译
-run.gd.run.run_stats.014,Out (Light reaches zero),寂滅（灯火ゼロ）,꺼짐(등불 0),寂灭（灯火归零）,模型,,自译,自译
+run.gd.run.run_stats.014,Light Out (0 Light),寂滅（灯火ゼロ）,꺼짐(등불 0),寂灭（灯火归零）,人改,自译；和 HUD 的「灯火寂灭」一致（docs/276 §16.8）,自译,自译
 run.gd.run.run_stats.015, Joined, 加入, 합류, 入队,模型,,自译,自译
 run.gd.run.run_stats.016, Left, 離脱, 이탈, 离队,模型,,自译,自译
-run.gd.run.run_stats.017,Out,寂滅,꺼짐,寂灭,暂定,暂定（docs/276 §3.6）,暂定：暂定（docs/276 §13）,暂定：暂定（docs/276 §14）
+run.gd.run.run_stats.017,Light Out,灯火寂滅,등불 꺼짐,寂灭,人改,自译；只当死因用，写全，和 HUD 的「灯火寂灭」一致（docs/276 §16.8）,自译；只当死因用，写全，和 HUD 的「灯火寂灭」一致（docs/276 §16.8）,自译；只当死因用，写全，和 HUD 的「灯火寂灭」一致（docs/276 §16.8）
 run.gd.run.run_stats.018,Outside Safe Zone,安全圏外,안전 구역 밖,安全区外,模型,,自译,自译
 run.gd.run.run_stats.019,Standing on Nethersea Brand,溟痕の上,명흔 위에 위치,站在溟痕里,模型,,自译；原写「配置」是部署；这里指倒下时站在溟痕里,自译
 run.gd.run.run_stats.020,Continuous damage after Light is Out,灯火寂滅後の継続ダメージ,등불 꺼짐 후의 지속 피해,灯火寂灭后的持续伤害,模型,,自译,自译
@@ -326,7 +326,7 @@ run.gd.run.run_stats.023,Other,その他,기타,其他,模型,,自译,自译
 run.gd.run.run_stats.024,Run Time,探索所要時間,탐험 소요 시간,探索用时,人改,跨模块统一（review/canon.json）,自译,自译
 run.gd.run.run_stats.025,Kills,撃破,처치,击杀,人改,跨模块统一（review/canon.json）,自译,自译
 run.gd.run.run_stats.026,Elite Kills,エリート撃破,엘리트 처치,精英击杀,模型,,自译,自译
-run.gd.run.run_stats.027,Bosses Defeated,Boss撃破,보스 격파,Boss 击破,人改,跨模块统一（review/canon.json）,自译,自译
+run.gd.run.run_stats.027,Bosses Defeated,ボス撃破,보스 격파,Boss 击破,人改,跨模块统一（review/canon.json）,自译；Boss 统一写 ボス / 보스（docs/276 §16.8）,自译
 run.gd.run.run_stats.028,Damage Dealt,与ダメージ,가한 피해,造成伤害,模型,,自译,自译
 run.gd.run.run_stats.029,%d per second,毎秒 %d,초당 %d,每秒 %d,模型,,自译,自译
 run.gd.run.run_stats.030,Max Single-Hit Damage,最大単発ダメージ,최대 단일 피해,最高单次伤害,模型,,自译,自译
@@ -595,10 +595,10 @@ run.gd.characters.blocks.late_shape.002,Fires 1 extra projectile every %s Normal
 run.gd.characters.blocks.late_shape.003,Follow-Up and summon damage +%d%%,追撃と召喚ユニットのダメージ+%d%%,추격 및 소환물 피해 +%d%%,追击与召唤物伤害 +%d%%,模型,,自译,自译
 run.gd.characters.blocks.late_shape.004,CC duration +%d%%,牽制時間+%d%%,제어 시간 +%d%%,控制时长 +%d%%,模型,,自译,自译
 run.gd.characters.blocks.late_shape.005,"
-Shape:","
+Shape: ","
 形状：","
-형태:","
-形状：",模型,,自译,自译
+형태: ","
+形状：",人改,自译；冒号后面直接接内容，补空格（docs/276 §16.8）,自译,自译；冒号后面直接接内容，补空格（docs/276 §16.8）
 run.gd.characters.blocks.late_shape.006,Splash,拡散,확산,扩散,模型,,自译,自译
 run.gd.characters.blocks.late_shape.007,Chain,連鎖,연쇄,连锁,模型,,自译,自译
 run.gd.characters.blocks.late_shape.008,Melee,近距離,근거리,近战,模型,,自译,自译
@@ -1188,7 +1188,7 @@ run.gd.characters.doctor.019,Max HP %d → %d,最大HP %d → %d,최대 HP %d �
 run.gd.characters.doctor.020,HP Recovery %.1f → %.1f / s,HP回復 %.1f → %.1f / 秒,HP 회복 %.1f → %.1f / 초,生命回复 %.1f → %.1f / 秒,模型,,自译,自译
 run.gd.characters.doctor.021,Physical damage taken ×%.2f → ×%.2f,受ける物理ダメージ ×%.2f → ×%.2f,받는 물리 대미지 ×%.2f → ×%.2f,受到的物理伤害 ×%.2f → ×%.2f,模型,,自译,自译
 run.gd.characters.doctor.022,Dodge %d%% → %d%%,回避 %d%% → %d%%,회피 %d%% → %d%%,闪避 %d%% → %d%%,模型,,自译,自译
-run.gd.characters.doctor.023,movement speed %d → %d,移動速度 %d → %d,이동 속도 %d → %d,移动速度 %d → %d,模型,,自译,自译
+run.gd.characters.doctor.023,Movement speed %d → %d,移動速度 %d → %d,이동 속도 %d → %d,移动速度 %d → %d,人改,自译；标签，和同组别的一样首字母大写（docs/276 §16.8）,自译,自译
 run.gd.characters.doctor.024,Pickup Range %d → %d,獲得範囲 %d → %d,획득 범위 %d → %d,拾取范围 %d → %d,模型,,自译,自译
 run.gd.characters.doctor.025,Light loss when attacked ×%.2f → ×%.2f,被撃時灯火減少 ×%.2f → ×%.2f,피격 시 등불 감소 ×%.2f → ×%.2f,受击灯火损失 ×%.2f → ×%.2f,校对,校对：机翻痕迹，'Attacked Light loss' 表达生硬，应改为 'Light loss when attacked',自译,自译
 run.gd.characters.doctor.026,Dash cooldown %.2f → %.2f s,ダッシュCD %.2f → %.2f秒,대시 쿨타임 %.2f → %.2f초,冲刺冷却 %.2f → %.2f 秒,校对,校对：数字与单位之间应保留空格，与上下文格式保持一致,自译,自译
@@ -1326,7 +1326,7 @@ run.gd.characters.blocks.seg_ling.004,Thunderer · Merged,弦驚・合,시엔징
 干员技能,Operator Skill,オペレータースキル,오퍼레이터 스킬,,原文键,模型,自译,自译
 干员普攻,Operator Normal Attack,オペレーター通常攻撃,오퍼레이터 일반 공격,,原文键,模型,自译,自译
 敌人,Enemy,敵,적,,原文键,模型,自译,自译
-Boss 与演出,Boss & Cutscenes,Bossと演出,Boss 및 연출,,原文键,模型,自译,自译
+Boss 与演出,Boss & Cutscenes,ボスと演出,보스 및 연출,,原文键,模型,自译；Boss 统一写 ボス / 보스（docs/276 §16.8）,自译；Boss 统一写 ボス / 보스（docs/276 §16.8）
 引航灯标熄灭了,Guiding Beacon extinguished,導きの灯標が消灯した,길잡이 등표 소등,,原文键,模型,自译,自译
 远处的引航灯标熄灭了,Distant Guiding Beacon extinguished,遠くの導きの灯標が消灯した,멀리 있는 길잡이 등표가 꺼짐,,原文键,模型,自译,自译
 引航灯标出现了 —— 站进光圈点燃它，驱散溟痕,"Guiding Beacon has appeared — stand in the Beacon Ring to light it, dispel Nethersea Brand",導きの灯標が出現した —— 光輪に入って灯し、溟痕を解除する,"길잡이 등표가 나타났습니다 —— 빛무리에 들어가 이그니션, 명흔 정화",,原文键,校对,自译,自译
@@ -1396,7 +1396,7 @@ Boss 在场：黑潮停滞,Boss present: Black Tide halted,ボス存在時：黒
 架起结束,Stance Ended,構え終了,거치 종료,,原文键,模型,自译,自译
 援护,Support,援護,원호,,原文键,人改,自译,自译
 架起 · 法术弱点,Fortified · Arts Weakness,構え・術弱点,거치 · 마법 약점,,原文键,模型,自译,自译
-冲撞吸灯,Charge Drains Light,突進灯油吸収,돌진 등유 흡수,,原文键,模型,自译,自译
+冲撞吸灯,Charge Drains Light,突進灯火吸収,돌진 등불 흡수,,原文键,模型,自译；「灯」指灯火（docs/276 §16.8）,自译；「灯」指灯火（docs/276 §16.8）
 灯火 -8,Light -8,灯火 -8,등불 -8,,原文键,模型,自译,自译
 吞噬,Devour,捕食,포식,,原文键,模型,自译,自译
 蜕变,Evolution,進化,진화,,原文键,模型,自译,自译
@@ -1419,7 +1419,7 @@ Boss 在场：黑潮停滞,Boss present: Black Tide halted,ボス存在時：黒
 全队技力回复 +%s%%,Team SP Recovery +%s%%,全体SP回復 +%s%%,아군 전체 SP 회복 +%s%%,,原文键,模型,自译,自译
 控制持续时间 +%s%%,CC duration +%s%%,牽制継続時間 +%s%%,제어 지속 시간 +%s%%,,原文键,模型,自译,自译
 敌人移动速度 -%s%%,Enemy movement speed -%s%%,敵移動速度 -%s%%,적 이동 속도 -%s%%,,原文键,模型,自译,自译
-移动速度 +%s%%,movement speed +%s%%,移動速度+%s%%,이동 속도 +%s%%,,原文键,模型,自译,自译
+移动速度 +%s%%,Movement speed +%s%%,移動速度+%s%%,이동 속도 +%s%%,,原文键,人改,自译,自译
 对 Boss 伤害 +%s%%,Damage to Bosses +%s%%,ボスへのダメージ+%s%%,보스에게 주는 피해 +%s%%,,原文键,模型,自译,自译
 全队受到伤害 -%s%%,Team damage taken -%s%%,全体被ダメージ -%s%%,아군 전체 받은 피해 -%s%%,,原文键,模型,自译,自译
 %s%s · 合击「%s」,%s%s · Combo '%s',%s%s・合体技「%s」,%s%s · 합동 공격 '%s',,原文键,模型,自译；「合击」日文全用 合体技（docs/276 §16）,自译
@@ -1506,7 +1506,7 @@ This Upgrade is not consumed.","前のステップに戻り再選択する。
 「%s」加入编队,'%s' joins the squad,「%s」が編成加入,'%s' 편성 합류,,原文键,模型,自译,自译
 博士银印：全队各推进一个成长节点,Doctor Silver Seal: Entire squad advances 1 Growth node each,ドクターの銀印：編成全体がそれぞれ成長ノードを1つ進める,박사의 은인장: 아군 전체 성장 노드 1개씩 진행,,原文键,校对,自译,自译
 博士银印：婉拒「%s」—— 全队各推进一个成长节点，另获一次成长三选一,"Doctor Silver Seal: Decline '%s' — entire squad advances 1 Growth node each, and gain 1 pick-1-out-of-3 Growth",ドクターの銀印：「%s」を辞退する ―― 味方全体が成長ノードを1つ進め、さらに成長の3択を1回獲得する,"박사의 은인장: '%s' 거절 —— 아군 전체가 각각 성장 노드 1개 진행, 추가로 성장 3택 1 획득",,原文键,校对,自译,自译
-%s婉拒「%s」—— 改为一次成长三选一,%s Decline '%s' — Change to 1 of 3 Growth choices,%sが「%s」を辞退 ―― 成長（3択）1回に変更,%s '%s' 거절 —— 성장 3택 1 1회로 변경,,原文键,模型,自译,自译
+%s婉拒「%s」—— 改为一次成长三选一,%s Decline '%s' — Change to 1 of 3 Growth choices,%s「%s」を辞退 ―― 成長（3択）1回に変更,%s '%s' 거절 —— 성장 3택 1 1회로 변경,,原文键,模型,自译；前面的 %s 是「人事部铜印：」或空，不是主语（docs/276 §16.8）,自译
 人事部铜印：,HR Bronze Seal:,人事部の銅印：,인사부 동인장:,,原文键,模型,自译,自译
 以精英一加入,Joins as Elite 1,昇進1で加入,정예화 1로 합류,,原文键,模型,自译,自译
 "以精英零加入
@@ -1526,7 +1526,7 @@ Growth node 1/%d","昇進0で加入
 （精英二）,(Elite 2),（昇進2）,(정예화 2),,原文键,模型,自译,自译
 「%s」接替「%s」加入编队%s,'%s' replaces '%s' to join the squad%s,「%s」が「%s」と交代して編成加入%s,"'%s', '%s' 대체하여 편성 합류%s",,原文键,模型,自译,自译
 「%s」加入支援,'%s' joins Support,「%s」支援加入,'%s' 지원 합류,,原文键,模型,自译,自译
-「%s」升至 Lv.%d,'%s' upgraded to Lv.%d,「%s」Lv上昇.%d,'%s' Lv.%d 달성,,原文键,模型,自译,自译
+「%s」升至 Lv.%d,'%s' upgraded to Lv.%d,「%s」がLv.%dに上昇,'%s' Lv.%d 달성,,原文键,模型,自译；原来的数字接在「上昇.」后面（docs/276 §16.8）,自译
 藏品 %d,Collectibles %d,秘宝 %d,소장품 %d,,原文键,人改,自译,自译
 藏品 %d/%d · 为结局保留 %d 格,Collectibles %d/%d · Reserved %d slots for ending,秘宝 %d/%d・エンディング用に %d 枠を保留,소장품 %d/%d · 엔딩을 위해 %d칸 보존,,原文键,人改,自译,自译
 普攻,Normal Attack,通常攻撃,일반 공격,,原文键,模型,自译,自译
@@ -1538,10 +1538,10 @@ Growth node 1/%d","昇進0で加入
 藏品代价,Collectible Cost,秘宝代償,소장품 대가,,原文键,人改,自译,自译
 冲击环,Impact Ring,衝撃リング,충격 고리,,原文键,模型,自译,自译
 侵蚀创口,Corrosion Wound,侵蝕創傷,침식 상처,,原文键,模型,自译,自译
-寂灭（灯火归零）,Out (Light reaches zero),寂滅（灯火ゼロ）,꺼짐(등불 0),,原文键,模型,自译,自译
+寂灭（灯火归零）,Light Out (0 Light),寂滅（灯火ゼロ）,꺼짐(등불 0),,原文键,人改,自译,自译
  入队, Joined, 加入, 합류,,原文键,模型,自译,自译
  离队, Left, 離脱, 이탈,,原文键,模型,自译,自译
-寂灭,Out,寂滅,꺼짐,,原文键,暂定,暂定：暂定（docs/276 §13）,暂定：暂定（docs/276 §14）
+寂灭,Light Out,灯火寂滅,등불 꺼짐,,原文键,人改,自译；只当死因用，写全，和 HUD 的「灯火寂灭」一致（docs/276 §16.8）,自译；只当死因用，写全，和 HUD 的「灯火寂灭」一致（docs/276 §16.8）
 安全区外,Outside Safe Zone,安全圏外,안전 구역 밖,,原文键,模型,自译,自译
 站在溟痕里,Standing on Nethersea Brand,溟痕の上,명흔 위에 위치,,原文键,模型,自译；原写「配置」是部署；这里指倒下时站在溟痕里,自译
 灯火寂灭后的持续伤害,Continuous damage after Light is Out,灯火寂滅後の継続ダメージ,등불 꺼짐 후의 지속 피해,,原文键,模型,自译,自译
@@ -1549,7 +1549,7 @@ Growth node 1/%d","昇進0で加入
 藏品与支援,Collectibles and Support,秘宝と支援,소장품 및 지원,,原文键,人改,自译,自译
 探索用时,Run Time,探索所要時間,탐험 소요 시간,,原文键,人改,自译,自译
 精英击杀,Elite Kills,エリート撃破,엘리트 처치,,原文键,模型,自译,自译
-Boss 击破,Bosses Defeated,Boss撃破,보스 격파,,原文键,人改,自译,自译
+Boss 击破,Bosses Defeated,ボス撃破,보스 격파,,原文键,人改,自译；Boss 统一写 ボス / 보스（docs/276 §16.8）,自译
 造成伤害,Damage Dealt,与ダメージ,가한 피해,,原文键,模型,自译,自译
 每秒 %d,%d per second,毎秒 %d,초당 %d,,原文键,模型,自译,自译
 最高单次伤害,Max Single-Hit Damage,最大単発ダメージ,최대 단일 피해,,原文键,模型,自译,自译
@@ -1714,9 +1714,9 @@ Mon3tr 掩护,Mon3tr Cover,Mon3tr 援護,Mon3tr 엄호,,原文键,模型,自译,
 控制时长 +%d%%,CC duration +%d%%,牽制時間+%d%%,제어 시간 +%d%%,,原文键,模型,自译,自译
 "
 形状：","
-Shape:","
+Shape: ","
 形状：","
-형태:",,原文键,模型,自译,自译
+형태: ",,原文键,人改,自译,自译；冒号后面直接接内容，补空格（docs/276 §16.8）
 扩散,Splash,拡散,확산,,原文键,模型,自译,自译
 Mon3tr 倒地,Mon3tr downed,Mon3tr ダウン,Mon3tr 쓰러짐,,原文键,模型,自译,自译
 Mon3tr 复活,Mon3tr revived,Mon3tr 復活,Mon3tr 부활,,原文键,模型,自译,自译
@@ -2208,7 +2208,7 @@ Condition: %s (Met)","
 生命回复 %.1f → %.1f / 秒,HP Recovery %.1f → %.1f / s,HP回復 %.1f → %.1f / 秒,HP 회복 %.1f → %.1f / 초,,原文键,模型,自译,自译
 受到的物理伤害 ×%.2f → ×%.2f,Physical damage taken ×%.2f → ×%.2f,受ける物理ダメージ ×%.2f → ×%.2f,받는 물리 대미지 ×%.2f → ×%.2f,,原文键,模型,自译,自译
 闪避 %d%% → %d%%,Dodge %d%% → %d%%,回避 %d%% → %d%%,회피 %d%% → %d%%,,原文键,模型,自译,自译
-移动速度 %d → %d,movement speed %d → %d,移動速度 %d → %d,이동 속도 %d → %d,,原文键,模型,自译,自译
+移动速度 %d → %d,Movement speed %d → %d,移動速度 %d → %d,이동 속도 %d → %d,,原文键,人改,自译,自译
 拾取范围 %d → %d,Pickup Range %d → %d,獲得範囲 %d → %d,획득 범위 %d → %d,,原文键,模型,自译,自译
 受击灯火损失 ×%.2f → ×%.2f,Light loss when attacked ×%.2f → ×%.2f,被撃時灯火減少 ×%.2f → ×%.2f,피격 시 등불 감소 ×%.2f → ×%.2f,,原文键,校对,自译,自译
 冲刺冷却 %.2f → %.2f 秒,Dash cooldown %.2f → %.2f s,ダッシュCD %.2f → %.2f秒,대시 쿨타임 %.2f → %.2f초,,原文键,校对,自译,自译
