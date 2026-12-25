@@ -1963,8 +1963,9 @@ func _card_name(s: String, size: int, w: float) -> Dictionary:
 	if f.fit and not f.get("cut", false):
 		return f
 	var f3 := UI.rows_any(font, s, size, w, 3, 8)
-	if not f.fit and not f3.fit:
-		return UI.rows_any(font, s, 8, w, 4, 8)
+	if not f.fit and not f3.fit:   # 固定 8 号，写满名字条；连字号跟着前一个词放不下时，让它起头一行
+		var f4 := UI.rows_px(font, s, 8, w + 4.0, 4, 8, true, true)
+		return f4 if f4.fit else UI.rows_px(font, UI.Loc.s(s).replace(" - ", "\n- "), 8, w + 4.0, 4, 8, true, true)
 	return f if f.fit and (f3.get("cut", false) or not f3.fit) else f3   # 日文两行要拆词、三行不用：写三行
 
 

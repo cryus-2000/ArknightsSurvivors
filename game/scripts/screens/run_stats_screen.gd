@@ -422,6 +422,11 @@ func _p(pos: Vector2, s: String, k: float, col: Color, align := 0, track := 1) -
 	return TUI.ptext(_ci(), _c, pos, s, k * (0.7 if _ph else 1.0), col, track, align)
 
 
+## 像素数字的宽（和 _p 同一个倍数）
+func _pw(s: String, k: float) -> float:
+	return TUI.ptext_w(_c, s, k * (0.7 if _ph else 1.0))
+
+
 func _grid(r: Rect2) -> Dictionary:
 	return TUI.grid(_c, r, _ps)
 
@@ -462,9 +467,22 @@ const VK_PH := 2.6    # 手机（_p 里再 × 0.7 ≈ 1.8）
 ## 标签 + 右对齐数值的一行（数值一律像素字同一倍数：等宽、个位对齐）
 func _kv(x0: float, x1: float, y: float, rh: float, i: int, label: String, val: String, a := 1.0) -> void:
 	_row_bg(Rect2(x0, y, x1 - x0, rh), i, false, a)
-	if UI.Loc.on():   # 外文标签长：先画数值，标签缩在它左边剩下的地方
-		var vw := _p(Vector2(x1 - 10, y + rh * 0.5), val, VK if not _ph else VK_PH, _fa(HH.LIGHT, a), 2)
-		_t(Vector2(x0 + 10, y + rh * 0.5), label, 15 if not _ph else 17, _fa(HH.MUTE, a), 0, x1 - x0 - 30.0 - vw)
+	if UI.Loc.on():   # 外文标签长：标签写在数值左边剩下的地方，手机上最小 14 号；数目大写不下就折两行，再不行标签在上、数值在下（docs/276 §16.7）
+		var vk := VK if not _ph else VK_PH
+		var room: float = x1 - x0 - 30.0 - _pw(val, vk)
+		var lo := 10 if not _ph else 14
+		var mid := y + rh * 0.5
+		var two := {}
+		if float(UI.word_fit(g.font, UI.Loc.s(label), UI.fs(15 if not _ph else 17), room, lo)[2]) > room:
+			two = UI.rows_px(g.font, label, UI.fs(13), room, 2, lo)
+		if two.is_empty():
+			_t(Vector2(x0 + 10, mid), label, 15 if not _ph else 17, _fa(HH.MUTE, a), 0, room)
+		elif two.fit and not two.get("cut", false):   # cut：日文要拆词才折得下，也上下排
+			_t2(Vector2(x0 + 10, mid), label, 13, _fa(HH.MUTE, a), room, 2, lo)
+		else:
+			_t(Vector2(x0 + 10, y + rh * 0.27), label, 12, _fa(HH.MUTE, a), 0, x1 - x0 - 20.0)
+			mid = y + rh * 0.72
+		_p(Vector2(x1 - 10, mid), val, vk, _fa(HH.LIGHT, a), 2)
 		return
 	_t(Vector2(x0 + 10, y + rh * 0.5), label, 15 if not _ph else 17, _fa(HH.MUTE, a))   # 手机正文 ≥ 17（docs/37 最小字号）
 	_p(Vector2(x1 - 10, y + rh * 0.5), val, VK if not _ph else VK_PH, _fa(HH.LIGHT, a), 2)
@@ -778,7 +796,8 @@ func _draw_overview(vs: Vector2) -> void:
 		for i in _ntabs():
 			var trr := Rect2(M + i * 100.0, ty, 92.0, 36.0)
 			var rr := _tile(trr, 2, tab == i)
-			_t(rr.get_center(), UI.Loc.short(names[i]), 15, HH.LIGHT if tab == i else HH.MUTE, 1, trr.size.x - 6.0)   # 外文长：短名，仍放不下就缩字
+			var tl := 2.0 if UI.Loc.on() else 0.0   # 外文字满：往右让开左边的亮条
+			_t(rr.get_center() + Vector2(tl, 0.0), UI.Loc.short(names[i]), 15, HH.LIGHT if tab == i else HH.MUTE, 1, trr.size.x - 6.0 - tl * 3.0)   # 外文长：短名，仍放不下就缩字
 			cells.append([trr.grow_individual(0, 6, 0, 6), "tab", i])
 		var body := Rect2(M, ty + 46.0, vs.x - M * 2.0, bot - ty - 46.0)
 		match tab:
@@ -1286,7 +1305,10 @@ func _sources(r: Rect2, row: Dictionary, t: float) -> void:
 		var cy := y + rh * 0.4
 		var vk := VK if not _ph else VK_PH
 		_p(Vector2(x0 + 12, cy), "-" if other else "%02d" % (k + 1), vk, _acc if k == 0 else HH.MUTE, 0)
-		_t(Vector2(c_nm, cy), str(s.name), 17 if not _ph else 17, HH.MUTE if other else HH.LIGHT, 0, c_val - c_nm - 110.0)
+		var nroom := 110.0
+		if UI.Loc.on():   # 外文名字长，会写满：七位数时多让一点
+			nroom = maxf(nroom, _pw(fmt_n(float(s.v)), vk) + 14.0)
+		_t(Vector2(c_nm, cy), str(s.name), 17 if not _ph else 17, HH.MUTE if other else HH.LIGHT, 0, c_val - c_nm - nroom)
 		_p(Vector2(c_val, cy), fmt_n(float(s.v)), vk, HH.MUTE, 2)
 		_p(Vector2(c_pct, cy), "%d%%" % int(s.pct), vk, _acc if k == 0 else HH.LIGHT, 2)
 		var e := 1.0 if UM.rm() else UM.out_cubic((t - k * 0.1) / 0.55)   # 来源条依次长出，单条 0.55 秒；所有条同一基准（第一名 = 满）
@@ -1376,6 +1398,9 @@ func _taken_list(r: Rect2, t: float, title: bool) -> void:
 	var gap := 6.0
 	var rh: float = clampf((r.end.y - y - foot + gap) / rl.size(), 40.0, 72.0 if not _ph else 56.0)
 	var vmax: float = maxf(1.0, float(rl[0].v))
+	var num_w := 0.0   # 外文：数值列按最长的数值和占比往左让，不相压（中文手机上四位数会压住占比，docs/276 §16.7）
+	if UI.Loc.on():
+		num_w = 24.0 + rl.reduce(func(q, rw): return maxf(q, _pw(fmt_n(float(rw.v)), 2.6 if _ph else 1.5)), 0.0) + rl.reduce(func(q, rw): return maxf(q, _pw("%d%%" % int(rw.pct), 2.9 if _ph else 2.0)), 0.0)
 	for k in rl.size():
 		var row: Dictionary = rl[k]
 		var cr := Rect2(x0, y + k * rh, x1 - x0, rh - gap)
@@ -1391,7 +1416,7 @@ func _taken_list(r: Rect2, t: float, title: bool) -> void:
 		var ab := Rect2(cr.position.x + (40.0 if not _ph else 34.0), cr.position.y + 4.0, side, side)
 		_taken_icon(ab, row, a)
 		var nx := ab.end.x + 12.0
-		var vx := x1 - (150.0 if not _ph else 112.0)
+		var vx := x1 - maxf(150.0 if not _ph else 112.0, num_w)
 		var two: bool = cr.size.y >= 44.0
 		# 标签：击倒者 / Boss / 环境
 		var tags: Array = []
