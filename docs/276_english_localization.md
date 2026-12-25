@@ -295,7 +295,7 @@ term.<词>                 共用术语（灯火、技力、队长……），�
 |---|---|---|
 | 队长 | 玩家操控的干员（docs/76 §5） | **Leader** / Captain / Squad Lead（官方集成战略有「Leader Squad」，Leader 最贴） |
 | 灯油 | 掉落物，补灯火 | **Lamp Oil** / Oil |
-| 通明 / 摇曳 / 暗淡 / 寂灭 | 灯火四档 | **Bright / Flickering / Dim / Out** · Radiant / Wavering / Faint / Extinguished |
+| 通明 / 摇曳 / 暗淡 / 寂灭 | 灯火四档（只出现在整句里；当死因、当状态单独显示时写整词 Light Out / 灯火寂滅 / 등불 꺼짐，§16.8） | **Bright / Flickering / Dim / Out** · Radiant / Wavering / Faint / Extinguished |
 | 照亮范围 | 灯火照到的半径 | **Light Radius** / Illumination |
 | 照亮（状态） | 流明光弹 | **Illuminated** / Lit |
 | 引航灯标（灯标） | 地图上的点灯目标 | **Guiding Beacon (Beacon)** / Pilot Lamp / Waymark |
@@ -1038,3 +1038,57 @@ term.<词>                 共用术语（灯火、技力、队长……），�
 - 画面用时：旧代码和新代码各走一遍（局内英、日、韩各 1180 个画面，卡片和属性页、菜单只走英文，电脑和手机都有），记每个画面一帧的脚本用时。局内中位数 1.6–1.9 毫秒，新代码多 0.03–0.13 毫秒；卡片和菜单的中位数没有变慢。最慢的一类是认知塑造页，多 0.6（手机）和 1.5 毫秒（电脑）。收窄的字体按字号分档，每档第一次用到时多 7–9 毫秒，只有一次。
 - 快检：最后一个动代码的提交 `1f46c3b20` 跑了云端全量（`l10n-layout-1226`）：253 项，失败 0。本机的 `check.py --changed` 展开成分支全量（精简版）227 项，失败 0。`l10n`、`slim`、三种外文的界面冒烟、`card_desc` 另外单独跑过，失败 0；日、韩缺字 0 个。
 - 合并：和 main、11 条没合的 claude 分支各试合一次，都没有冲突。两边都改过的脚本有 3 个（`hud_banners.gd`、`hud_bars.gd`、`world_tells_draw.gd`），合完没有重名的函数、变量；加过参数的函数有 13 个（12 个只加带默认值的，另一个 `hud_bossbar.gd` 的 `_draw_outro` 只在本文件里用），那些分支没有新加的调用。和 unify-look、airy-trial、map-upgrade-a58774、op-fx-study-ae0825、sami-bosses-009279 合完的脚本整套载入过一遍，错误 0。
+
+### 16.8 核对后补改的译名和叫法（12-26，从 2a77ad631 起）
+
+核对 §16.7 那批时，又查出 11 组译错的、和界面上的名字对不上的译文，依据用户 12-25 同意的「接着改」一起改完。中文一个字没改，中文画面不变。译表改旧行 187（英 67 格、日 116 格、韩 66 格），新增 2 行。
+
+译表：
+
+| 组 | 原来 | 现在 | 键 |
+|---|---|---|---|
+| 存图提示（三语） | 提示写的文件夹不存在：Arknights Survivor、アークナイツサバイバー、방주 생존자，图其实存在「图片/方舟幸存者」 | 外文下文件夹叫 Arknights Survivors，文件名是 `Record_<时间>.png`，提示写同一个名字 | `share_toy.002` / `.004` |
+| 游戏名（三语） | Arknights Survivor 少一个 s；性能报告和测试汇总里写 アークナイツサバイバー、방주 생존자 | 都写 Arknights Survivors，和 itch 页（docs/100）、标题图、导出包名一致 | `settlement_screen.026`、`share_card.000`、`share_toy.001`、`core.god_suite.025`、`core.perf_hud.023`；网页启动页 `boot_shell.html` |
+| 覆盖（范围、职业）（日、韩） | 上書き、덮어쓰기，说的是覆盖存档 | 日「攻撃範囲が自身の周囲全体になり」「職業%d種」，韩「자신 주위의 모든 범위를 공격하며」「포지션 %d종」。云存档那几行不动 | `op.mizuki.skills.2.desc`、`op.mizuki.progression.5.desc`、`op.surtr.gallery.desc`、`headhunt.054` |
+| 问卷提示（日） | 問題のポジション特定 | 問題の特定 | `feedback_view.015` |
+| 没有结算（三语） | 日「未リザルト」不通；「还没有结算的局」三种外文都译成「等待结算的局」 | 日「結果なし」；(No settled runs yet)、（結果の出た探索はまだない）、(아직 결산된 탐험이 없음) | `core.god_suite.018` / `.030` |
+| 护队长（英、韩） | Guard Leader，短版 Guard 和近卫职业同一个词；호위대장 是「卫队长」 | Protect Leader，短版 Protect；리더 호위 | `op.kaltsit` / `lumen` / `saria` / `shu.gallery.tags.*`，`short:护队长` |
+| 寂灭当死因（三语） | Defeated By: Out、寂滅、꺼짐 | 和 HUD 用同一个整词：Light Out、灯火寂滅、등불 꺼짐 | `run_stats.017`；`.014` 英文改成 Light Out (0 Light) |
+| 藏品「遥乡之引」的区域（三语） | Faraway Home、Distant Homeland、遥郷、머나먼 고향 | 照藏品的官方名：Distant Home、遥かなる故郷、먼 고향 | `relic_fx.040`、`relics.items.115.adapt`、`relic_effects.relics.116.desc` 和它的短版 |
+| 句子里引的卡名、招式名（英、韩） | 'Multi-Dash'、'Swift'、'Lead Vocal'、'Ground Smash'；逻各斯的 '언' | 照那个东西自己的名字：Chain Dash、Swiftness、Lead Singer、Earthshatter；언령 | `guide.pages.1.more.1`、`op.skalter.attack.desc`、`enemy.path.gallery`；`op.logos.progression.0.desc` / `.2.attack.desc` / `.5.attack.desc` |
+| 句子里引的按键名（日、韩） | 日「続ける」「一時停止」「ステータス」，韩 '일시 정지'、'능력치' | 照键上写的：再開、ポーズ、情報；일시정지、정보 | `web_focus.000` / `.001`、`web_fs.000`、`guide.touch_controls.more.1`、`hud_banners.016`、`hud_relics.008` |
+| 接潮双体（三语） | Tidal Twins、接潮双体、밀물 쌍둥이；日文图鉴写 蔑死体、斥亡体 | 照官方敌人名：Tidelinked Pair、験潮の双体、파도의 한 쌍；蔑死者、斥死者 | `boss_ai.000`、`lore.bishop.lore`、`enemy.bishop.gallery`、`enemy.bishop.patterns.1.name` |
+| 冲撞吸灯（日、韩） | 灯油、등유 | 灯火、등불 | `run.enemies.006` |
+| 标签的大小写（英） | knockback、movement speed、squad、run | Knockback、Movement Speed、Squad、Explore（认知塑造的「探索」线）；「对精英」写 Vs. Elites | `op.hoshiguma.gallery.tags.3`、`initial_stats.026` / `.039`、`stats_panel.011` / `.064` / `.077`、`core.stat_defs.010` / `.059` / `.063`、`gallery.048`、`link_bond.005`、`doctor.023`、`meta_tree_ui.010` |
+| Boss（日、韩） | 句子里夹着拉丁字母 Boss | ボス、보스。官方原文「BOSS戦闘」（藏品 227）照抄 | 日 `data.013` / `.072`、`command_pick.013`、`core.god_suite.022`、`settle_report.011`、`run_stats.027`、`autotest.010`；韩 `relics.items.30.adapt`、`relic_effects.relics.31.desc`、`command_pick.016`、`hud_bars.026`、`boss_trial_menu.001`、`core.crash_box.001`、`core.god_suite.032`、`core.perf_context.006`、`core.stat_defs.063`、`autotest.010` |
+| 成长路线的预告（日） | 只截到半句，以助词开头 | 写成「路线名」：说明 | 安洁莉娜、艾雅法拉、流明、史尔特尔的 `progression.3.branch_desc` |
+| 语法（日） | 「人事部の銅印：が…」；「Lv上昇.%d」；「剣気を1道」 | 「人事部の銅印：「テキサス」を辞退」；「…がLv.%dに上昇」；「剣気を1つ」 | `run.progression.037` / `.055`、`relic_effects.relics.63.desc`、`op.lappland.progression.5.desc` |
+| 寻访（日、英） | 揭示页按键 再開；单抽结果写 1 Operators | 次へ；1 Operator | 新键 `headhunt.next`；`headhunt.060` |
+| 末段形状（英、韩） | 冒号后没有空格 | Shape: 、형태: | `late_shape.005` |
+| 敌人招式（日） | 照抄中文：酸沫扇吐、晶刺突起、箱舌突刺、育嗣酸雨、斥亡旋刃、接潮扇浪 | 酸沫噴射、結晶突き上げ、箱舌刺突、母体の酸雨、斥死旋刃、験潮扇浪。斥死、験潮 是官方写法，其余按意思写 | `enemy.spitter` / `founder` / `mimic` / `mother.extra.name`、`enemy.immortal.patterns.0.name`、`enemy.bishop.patterns.1.name`，引到它们的说明一起改 |
+| 蚀刻章（日） | 照抄中文：泡影散尽、騎士帰潮、潮声止息、初識深藍 | 消えゆく泡影、潮に帰る騎士、静まる潮の音、紺碧との出会い。日服蚀刻章表里没有这几枚，按意思写 | `medals.1` / `.2` / `.3` / `.8.name` |
+
+代码：
+
+- 存图（`share_toy.gd`）：文件夹名、文件名按语言取。网页版下载的文件名由游戏交给 `share.js`，外文玩家原来拿到的是中文文件名。旧图留在原来的「方舟幸存者」文件夹里，不搬。
+- 存图提示（`settlement_screen.gd`）原来限宽 200。外文放宽到页边 354，13 号字英 252、日 282、韩 210。
+- 单独的「Boss」标签（`loc.gd` 的 `s()`）：原文没有汉字，原来不查表。现在日、韩文写 ボス、보스，图鉴、作战统计、指挥盘的「锁定 Boss」跟着变。图鉴名字上方的「No.05 // Boss」整串没有汉字，在 `gallery.gd` 里先单独译。
+- 寻访揭示页的「继续」（`headhunt.gd`）用自己的键 `headhunt.next`。暂停页的「继续」仍是 再開。
+- 翻译工具的术语表补上游戏名、护队长、灯火寂灭、遥乡、接潮、斥亡、Boss，日、韩文的提示词加上「覆盖范围不写 上書き / 덮어쓰기」，以后补译照这套写。
+- `l10n_test.gd` 加一项：四种语言各查一遍存图提示里的文件夹名和实际的一致，外文的文件名里没有中文，「Boss」单独出现时译对。
+
+没改的：
+
+- 藏品 58 的日文已经写 1発，没有「1道」。
+- `ob_check.063`、`ob_summon.035` 里的 boss 是参数名，给开发看。
+- 日文「掠海貫射」「掠海飛刃」：掠海 是官方写法。「海中拾遺」「認知深化」「協同昇進」是日文里有的说法。
+- 招式「接潮扇浪」的英、韩文是自译名，没有别处引用，照旧。
+- 玩家看不到的几处名字对不上，没改：`relics.items.161.adapt`、`.219.adapt`，`core.stat_defs.004` / `.026`。`ui.gd.gallery.015`–`.031` 是没人查的旧行。
+
+检查：
+
+- 9035 句新旧各查一遍，变了 119 句：112 句出自改过的行，7 句是单独的「Boss」标签。没有别的句子变。
+- 三种外文、电脑和手机，改到的字所在的页都拍图看过：结算和分享、作战统计、横幅、成长卡、藏品卡、商店、指挥盘、引导、属性面板、图鉴、蚀刻章、认知塑造、选人、寻访。结算和分享另按界面 110% 看过。都放得下。
+- 成长路线的预告：20 名干员 × 3 种语言逐条取出来看，日文没有以助词开头的了。
+- 快检：`check.py --changed` 展开成分支全量（精简版）227 项，只有瘦身检查没过：日文字体里没有「騒」。那个词换成字体里有的写法后重跑，过了。日、韩缺字 0 个。最后的提交上又单独跑了 `l10n`、`slim`、三种外文的界面冒烟、`medals`、`web_focus`，失败 0。
+- 云端全量没有单独跑，和下一批代码修改一起跑。
