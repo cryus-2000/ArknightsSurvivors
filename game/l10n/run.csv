@@ -1296,6 +1296,7 @@ run.gd.allies.knight.005,Entered Tide,潮汐突入,밀물 진입,已入潮,模�
 run.gd.allies.knight.006,Retreat,撤退,퇴각,撤退,模型,,自译,自译
 run.gd.characters.blocks.seg_ling.001,Tipsiness ×%d,酔い ×%d,취기 ×%d,酒意 ×%d,人改,自译；同令的天赋说明,自译；同令的天赋说明,自译；同令的天赋说明
 run.gd.characters.blocks.seg_ling.004,Thunderer · Merged,弦驚・合,시엔징 · 합,弦惊 · 合,人改,自译；弦惊 官方 Thunderer / 弦驚 / 시엔징（character_table.token_10020_ling_soul3）,自译；弦惊 官方 Thunderer / 弦驚 / 시엔징（character_table.token_10020_ling_soul3）,自译；弦惊 官方 Thunderer / 弦驚 / 시엔징（character_table.token_10020_ling_soul3）
+squad.returned,Returned,復帰,복귀,归队,人改,自译；队友自己回到队伍时的提示；圆盘上的「归队」是命令，英文 Regroup，分开译（docs/276 §16.9）,自译；队友自己回到队伍时的提示；圆盘上的「归队」是命令，英文 Regroup，分开译（docs/276 §16.9）,自译；队友自己回到队伍时的提示；圆盘上的「归队」是命令，英文 Regroup，分开译（docs/276 §16.9）
 物伤,Phys. DMG,物理ダメ,물리 대미지,,原文键,模型,自译,自译
 法伤,Arts DMG,術ダメ,마법 대미지,,原文键,模型,自译,自译
 近战伤害,Melee Damage,近距離ダメージ,근거리 피해,,原文键,模型,自译,自译

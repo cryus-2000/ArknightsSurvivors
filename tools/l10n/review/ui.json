@@ -375,5 +375,9 @@
  "经验条满了就升级，三张卡里选一张。": {"en": "Level up when the EXP bar is full, select one of three cards.", "note": "自译；经验条满了是博士升级（level up），Upgrade 会看成要去升级东西（docs/276 §16.9）"},
  "环流狙击": {"en": "Circulating Snipe", "note": "自译；通读时整句改写（docs/276 §16.9）"},
  "假死 %d 秒 · 同时击倒另一体": {"en": "Feigned Death %ds · Defeat the other as well", "note": "自译；「假死」在横幅里叫 Feigned Death，同一状态这里写 Reviving，对不上（docs/276 §16.9）"},
- "确定婉拒 · 改为一次成长三选一": {"en": "Confirm decline · 1 Growth Choice instead", "note": "自译；通读时整句改写（docs/276 §16.9）"}
+ "确定婉拒 · 改为一次成长三选一": {"en": "Confirm decline · 1 Growth Choice instead", "note": "自译；通读时整句改写（docs/276 §16.9）"},
+ "挡住了。再打开圆盘选「随行」，队友回到队长身边护卫。「突击」则让队友分头出击，会受伤，耐力用完自动归队。": {"en": "Enemies blocked. Open the Command Disk again and select 'Follow', and allies will return to the Leader to guard them. 'Assault' lets allies split up and attack; they will take damage and automatically regroup when stamina is depleted.", "note": "自译；挡住的是敌人，只写 Blocked 读成自己被挡住（docs/276 §16.9）"},
+ "挡住了。再点「指挥」键选「随行」，队友回到队长身边护卫。「突击」则让队友分头出击，会受伤，耐力用完自动归队。": {"en": "Enemies blocked. Tap the 'Command' button again and select 'Follow', and allies will return to the Leader to guard them. 'Assault' lets allies split up and attack; they will take damage and automatically regroup when stamina is depleted.", "note": "自译；挡住的是敌人，只写 Blocked 读成自己被挡住（docs/276 §16.9）"},
+ "落点已选 · 再点一次标记下令，点别处可改": {"en": "Point selected · Tap marker again to command, tap elsewhere to change", "note": "自译；这里是派队友去站的位置，Drop point 是空投点、掉落点（docs/276 §16.9）"},
+ "② 点地面选落点（标记变金色），再点一次标记下令；点别处改选，点「取消」退出": {"en": "② Click ground to select deployment point (marker turns gold), click marker again to command; click elsewhere to reselect, click 'Cancel' to exit", "note": "自译；用词统一（landing point → deployment point），landing point 是炮弹落下的点（docs/276 §16.9）"}
 }

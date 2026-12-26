@@ -220,5 +220,6 @@
  "每购一件余货 +%d%%": {"en": "Each buy: other goods +%d%%", "note": "自译；原文是每买一件、其余货品涨价；英文成了每买一件「多余的货」加价（docs/276 §16.9）"},
  "诡意行商收起货摊离开了": {"en": "The Rogue Trader packed up the stall and left.", "note": "自译；「诡意行商」官方英文是 Rogue Trader，节点和商店标题都用它，这里按字面译了（docs/276 §16.9）"},
  "骑士倒下了 —— 罗辛南特退行，黑潮中出现了敌对的骑士": {"en": "The Knight has fallen — Rocinante regresses, and a hostile Knight appears in the Black Tide.", "note": "自译；「退行」是退化，藏品「退行的罗辛南特」官方英文是 Regressed Rocinante；写成 retreats 变成撤退（docs/276 §16.9）"},
- "保留当前编队，返回上一步重新选择。\n这次升级不消耗。": {"en": "Keep the current squad and return to the previous step to reselect.\nThis level-up is not consumed.", "note": "自译；用词统一（This Upgrade is not consumed → This level-up is not consumed）（docs/276 §16.9）"}
+ "保留当前编队，返回上一步重新选择。\n这次升级不消耗。": {"en": "Keep the current squad and return to the previous step to reselect.\nThis level-up is not consumed.", "note": "自译；用词统一（This Upgrade is not consumed → This level-up is not consumed）（docs/276 §16.9）"},
+ "squad.returned": {"en": "Returned", "zh": "归队", "note": "自译；队友自己回到队伍时的提示；圆盘上的「归队」是命令，英文 Regroup，分开译（docs/276 §16.9）"}
 }
