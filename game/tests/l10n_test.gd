@@ -163,7 +163,7 @@ func _contract_check(tag: String) -> void:
 
 
 ## 存战绩图：玩家照着提示去找文件夹，提示里写的要就是建的那个；外文界面下名字里不带汉字
-## 另查两个单列的词：寻访页的「继续」（headhunt.next）、标签「Boss」
+## 另查三个单列的词：寻访页的「继续」（headhunt.next）、队友回来时的「归队」（squad.returned）、标签「Boss」
 func _share_check(tag: String) -> void:
 	var dir: String = ShareToy.folder()
 	var tip := Loc.s("已保存到 图片/方舟幸存者")
@@ -172,6 +172,8 @@ func _share_check(tag: String) -> void:
 		var f := Loc.s(z)
 		ok(f.replace("%s", "1").is_valid_filename() and f.ends_with(".png") and f.count("%s") == z.count("%s") and _has_cjk(f) != Loc.on(), "%s存图文件名 %s → %s" % [tag, z, f])
 	ok(_own(Loc.k("headhunt.next", "")) and Loc.k("headhunt.next", "") != "" if Loc.on() else Loc.k("headhunt.next", "继续") == "继续", "%s路径键 headhunt.next → %s" % [tag, Loc.k("headhunt.next", "")])
+	var back := Loc.k("squad.returned", "归队")   # 画的时候还要过一遍 Loc.s，译好的字不能再被换掉
+	ok((_own(back) and Loc.k("squad.returned", "") != "" if Loc.on() else back == "归队") and Loc.s(back) == back, "%s路径键 squad.returned → %s" % [tag, back])
 	var boss: String = {"ja": "ボス", "ko": "보스"}.get(Loc.lang, "Boss")   # 原文没有汉字，靠 Loc.s 里单列的一条
 	ok(Loc.s("Boss") == boss and Loc.s("锁定 Boss").contains(boss), "%s标签 Boss → %s，%s" % [tag, Loc.s("Boss"), Loc.s("锁定 Boss")])
 

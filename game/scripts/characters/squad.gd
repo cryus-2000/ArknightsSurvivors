@@ -844,7 +844,8 @@ func _tick_return(dt: float) -> void:
 	if _ret_names.is_empty():
 		return
 	_ret_n += 1
-	g.onboard.toast_tip("ret_%d" % _ret_n, "归队", "%s 回到队伍" % UI.Loc.list(_ret_names), true)
+	# 译表里「归队」是指挥圆盘的命令（英文 Regroup）；队友自己回来用单独的键（docs/276 §16.9）
+	g.onboard.toast_tip("ret_%d" % _ret_n, UI.Loc.k("squad.returned", "归队"), "%s 回到队伍" % UI.Loc.list(_ret_names), true)
 	if g.get("trace_every") != null and g.trace_every > 0.0 or not Cfg.dev_args().is_empty():
 		print("SQUAD return toast: %s" % "、".join(PackedStringArray(_ret_names)))
 	_ret_names.clear()
