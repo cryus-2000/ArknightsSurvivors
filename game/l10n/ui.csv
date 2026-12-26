@@ -1141,7 +1141,7 @@ ui.gd.screens.boss_trial_menu.000,Boss Drill,ボス演習,보스 연습,Boss 演
 ui.gd.screens.boss_trial_menu.001,"Directly enter actual Boss battle; does not record clear, Difficulty, or Archive progress.",実際のボス戦に直接突入します。クリア、難易度、図鑑の進捗には記録されません。,"실제 보스전에 바로 진입합니다. 클리어, 난이도 또는 도감 진행도에 기록되지 않습니다.",直接进入真实 Boss 战；不写入通关、难度或图鉴进度。,校对,校对：“真实 Boss 战”指实际的战斗，翻译为 True Boss 容易与肉鸽里的“真结局 Boss”混淆,自译,自译；Boss 统一写 ボス / 보스（docs/276 §16.8）
 ui.gd.screens.boss_trial_menu.002,Opponent,敵,상대,对手,模型,,自译,自译
 ui.gd.screens.boss_trial_menu.003,Squad,分隊,분대,分队,模型,,自译,自译
-ui.gd.screens.boss_trial_menu.004,Select Leader · Growth supplemented to the average level when fighting this Boss,自選リーダー・成長はそのボス到達時の平均水準まで補填される,리더 선택 · 성장은 해당 보스 도달 시의 평균 수준으로 보충됨,自选队长 · 成长补到打到该 Boss 时的平均水平,模型,,自译,自译
+ui.gd.screens.boss_trial_menu.004,Any Leader · Average growth for this Boss,自選リーダー・成長はそのボス到達時の平均水準まで補填される,리더 선택 · 성장은 해당 보스 도달 시의 평균 수준으로 보충됨,自选队长 · 成长补到打到该 Boss 时的平均水平,人改,自译；手机上选项框里只有 354 宽，原来那句缩到 10 号还要 369，末尾变成「…」，写短（docs/276 §16.9）,自译,自译
 ui.gd.screens.boss_trial_menu.005,Leader,リーダー,리더,队长,暂定,暂定（docs/276 §3.6）,暂定：暂定（docs/276 §13）,暂定：暂定（docs/276 §14）
 ui.gd.screens.boss_trial_menu.006,Growth Phase,成長フェーズ,성장 단계,成长阶段,模型,,自译,自译
 ui.gd.screens.boss_trial_menu.007,E0 · Initial,昇進0・初期,정예화 0 · 초기,精零 · 初始,校对,校对：根据术语表“精一”为 E1，此处“精零”应对应缩写 E0,自译,自译
@@ -1794,7 +1794,7 @@ ui.gd.screens.node_icons.003,Safe House,安全な片隅,안전한 곳,安全的�
 ui.gd.screens.node_icons.004,Emergency Ops,緊急作戦,긴급 작전,紧急作战,官方,roguelike_topic_table.rogue_2.nodeTypeData.BATTLE_ELITE,官方：roguelike_topic_table.rogue_2.nodeTypeData.BATTLE_ELITE,官方：roguelike_topic_table.rogue_2.nodeTypeData.BATTLE_ELITE
 ui.gd.screens.node_icons.005,Dense Fog,濃い霧,자욱한 안개,迷雾重重,官方,roguelike_topic_table.rogue_2.nodeTypeData.UNKNOWN,官方：roguelike_topic_table.rogue_2.nodeTypeData.UNKNOWN,官方：roguelike_topic_table.rogue_2.nodeTypeData.UNKNOWN
 ui.gd.screens.onboard.000,Start Operation,作戦開始,작전 시작,开始作战,模型,,自译,自译
-ui.gd.screens.onboard.001,Skip Demo,プレビュースキップ,미리보기 스킵,跳过演示,校对,校对：演示译为 Demo 更准确,自译,自译
+ui.gd.screens.onboard.001,Skip Preview,プレビュースキップ,미리보기 스킵,跳过演示,人改,自译；同一段演示别处都写 Preview（Preview Ended、1-minute preview run）（docs/276 §16.9）,自译,自译
 ui.gd.screens.onboard.002,Skip,スキップ,스킵,跳过,模型,,自译,自译
 ui.gd.screens.onboard.003,‹ Prev,‹ 前へ,‹ 이전,‹ 上一张,模型,,自译,自译
 ui.gd.screens.onboard.004,Next ›,次へ ›,다음 ›,下一张 ›,模型,,自译,自译
@@ -3665,7 +3665,7 @@ Boss 演练,Boss Drill,ボス演習,보스 연습,,原文键,校对,自译,自�
 直接进入真实 Boss 战；不写入通关、难度或图鉴进度。,"Directly enter actual Boss battle; does not record clear, Difficulty, or Archive progress.",実際のボス戦に直接突入します。クリア、難易度、図鑑の進捗には記録されません。,"실제 보스전에 바로 진입합니다. 클리어, 난이도 또는 도감 진행도에 기록되지 않습니다.",,原文键,校对,自译,自译；Boss 统一写 ボス / 보스（docs/276 §16.8）
 对手,Opponent,敵,상대,,原文键,模型,自译,自译
 分队,Squad,分隊,분대,,原文键,模型,自译,自译
-自选队长 · 成长补到打到该 Boss 时的平均水平,Select Leader · Growth supplemented to the average level when fighting this Boss,自選リーダー・成長はそのボス到達時の平均水準まで補填される,리더 선택 · 성장은 해당 보스 도달 시의 평균 수준으로 보충됨,,原文键,模型,自译,自译
+自选队长 · 成长补到打到该 Boss 时的平均水平,Any Leader · Average growth for this Boss,自選リーダー・成長はそのボス到達時の平均水準まで補填される,리더 선택 · 성장은 해당 보스 도달 시의 평균 수준으로 보충됨,,原文键,人改,自译,自译
 队长,Leader,リーダー,리더,,原文键,暂定,暂定：暂定（docs/276 §13）,暂定：暂定（docs/276 §14）
 成长阶段,Growth Phase,成長フェーズ,성장 단계,,原文键,模型,自译,自译
 精零 · 初始,E0 · Initial,昇進0・初期,정예화 0 · 초기,,原文键,校对,自译,自译
@@ -4181,7 +4181,7 @@ Mon3tr 攻击,Mon3tr Attack,Mon3tr 攻撃,Mon3tr 공격,,原文键,模型,自译
 迷雾散去 · ,Fog Cleared · ,霧散・ ,안개 걷힘 · ,,原文键,模型,自译,自译
 得偿所愿,Wish Fulfilled,海に願いを,소원성취,,原文键,官方,官方：roguelike_topic_table.rogue_2.nodeTypeData.WISH,官方：roguelike_topic_table.rogue_2.nodeTypeData.WISH
 迷雾重重,Dense Fog,濃い霧,자욱한 안개,,原文键,官方,官方：roguelike_topic_table.rogue_2.nodeTypeData.UNKNOWN,官方：roguelike_topic_table.rogue_2.nodeTypeData.UNKNOWN
-跳过演示,Skip Demo,プレビュースキップ,미리보기 스킵,,原文键,校对,自译,自译
+跳过演示,Skip Preview,プレビュースキップ,미리보기 스킵,,原文键,人改,自译,自译
 ‹ 上一张,‹ Prev,‹ 前へ,‹ 이전,,原文键,模型,自译,自译
 下一张 ›,Next ›,次へ ›,다음 ›,,原文键,模型,自译,自译
 ← → 翻页　Esc 关闭,← → Turn Page  Esc Close,← → ページ送り　Esc 閉じる,← → 페이지 넘기기　Esc 닫기,,原文键,校对,官方：界面「关闭」（开关的「关」另译）,官方：界面「关闭」（开关的「关」另译）

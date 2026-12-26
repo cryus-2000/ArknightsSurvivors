@@ -403,5 +403,7 @@
  "run_stats.time_limit": {"en": "Time Limit", "zh": "限时击破", "note": "自译；合约超时输掉时写在击倒者的位置，合约条目「限时击破」是条目名，分开译（docs/276 §16.9）"},
  "run_log.trial_win": {"en": "Victory", "zh": "击破", "note": "自译；对局记录里演练的结果，说的是我们赢了，「击破」那行说的是 Boss 被击败（docs/276 §16.9）"},
  "run_log.trial_quit": {"en": "Quit Midway", "zh": "退出", "note": "自译；对局记录里演练的结果，和「中途退出」同一个词，「退出」那行是标题菜单的退出键（docs/276 §16.9）"},
- "run_log.trial_dead": {"en": "Defeat", "zh": "倒下", "note": "自译；对局记录里演练的结果，说的是我们输了，「倒下」那行是图鉴里的倒地动作，写在 Boss 名后面像是 Boss 倒下（docs/276 §16.9）"}
+ "run_log.trial_dead": {"en": "Defeat", "zh": "倒下", "note": "自译；对局记录里演练的结果，说的是我们输了，「倒下」那行是图鉴里的倒地动作，写在 Boss 名后面像是 Boss 倒下（docs/276 §16.9）"},
+ "自选队长 · 成长补到打到该 Boss 时的平均水平": {"en": "Any Leader · Average growth for this Boss", "note": "自译；手机上选项框里只有 354 宽，原来那句缩到 10 号还要 369，末尾变成「…」，写短（docs/276 §16.9）"},
+ "跳过演示": {"en": "Skip Preview", "note": "自译；同一段演示别处都写 Preview（Preview Ended、1-minute preview run）（docs/276 §16.9）"}
 }
