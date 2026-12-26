@@ -596,16 +596,16 @@ def snow_atlas():
                 col = np.zeros((SN, SN, 3))
                 ins = f > 0
                 depth = np.clip(dist / 7.0, 0, 1)
-                t = .30 + .52 * (w - .5) + .62 * (k1 - .5) + .30 * (k2 - .5) + (z - .5) * .20 + .16 * depth
+                t = .32 + .50 * (w - .5) + .34 * (k1 - .5) + .26 * (k2 - .5) + (z - .5) * .30 + .12 * depth
                 col[:] = G1
                 col[t < .27] = G0
                 col[t > .52] = G2
-                a = np.where(ins, np.where(depth + (z - .5) * .6 > .5, .44, .28), 0)
-                a = np.where(ins & (t > .52), a + .08, a)
+                a = np.where(ins, np.where(depth + (z - .5) * .6 > .5, .29, .20), 0)     # 薄薄一层：地面的石头、裂缝都透得出来，亮的只有雪棱
+                a = np.where(ins & (t > .52), a + .09, np.where(ins & (t < .27), a - .09, a))      # 雪纹是厚薄，不是色块
                 rim = ins & (dist < np.where(k2 > .52, 2.1, np.where(k2 > .40, 1.1, 0)))      # 棱断断续续、粗细不匀，不是一圈描边
                 up = (gy > .004) | (gx > .010)                        # 雪在下 / 右 = 上缘、左缘
                 col[rim & up] = G3
-                a = np.where(rim & up, np.where(k2 > .58, .74, .54), a)
+                a = np.where(rim & up, np.where(k2 > .58, .78, .58), a)
                 dn = rim & ~up
                 col[dn] = G0
                 a = np.where(dn, .54, a)

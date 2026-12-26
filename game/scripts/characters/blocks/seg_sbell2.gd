@@ -543,7 +543,7 @@ static func _sb_hash(x: int, y: int, v: int) -> int:
 const SN_TX := "res://art/fx/pxp/pxp_sb_snow.png"
 const SN_N := 21     # 一块多少图上像素
 const SN_P := 3      # 相位
-const SN_MOD := [Color.WHITE, Color(1.0, 1.0, 1.0, 0.7), Color(1.04, 1.04, 1.04, 0.62)]   # 上面两片更透：五层也压不住她自己的招和敌人
+const SN_MOD := [Color.WHITE, Color(1.0, 1.0, 1.0, 0.6), Color(1.04, 1.04, 1.04, 0.5)]   # 上面两片更透：五层也压不住她自己的招和敌人
 
 
 static func _sb_snow_tex() -> Texture2D:
