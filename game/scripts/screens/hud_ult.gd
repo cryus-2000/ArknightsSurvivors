@@ -541,7 +541,14 @@ func _strip(ci: Dictionary, vs: Vector2, right: bool, y: float, w: float, hh: fl
 	var nm: String = str(ci.name)
 	var fs: int = 28 if hh >= 90.0 else (24 if hh >= 60.0 else 18)
 	if UI.Loc.on():
-		_strip_name(nm, fs, e + sg * (34.0 + prev + (push - prev) / 0.8 + 8.0), inner, sg, y + hh * 0.5, sx, a)
+		var d0: float = 34.0 + prev + (push - prev) / 0.8 + 8.0   # 立绘靠屏内的一边离屏边多远
+		var key := [nm, fs, w, hh, d0, UI.Loc.lang, UI.fk]
+		if ci.get("nk") != key:   # 一条带子上的名字只排一次
+			ci["nk"] = key
+			ci["nf"] = _strip_fit(_duo(nm), UI._ks(g.hud, fs), w, hh, d0)
+		var f: Dictionary = ci.nf
+		var nx: float = inner - sg * float(f.m) - (float(f.room) if sg > 0.0 else 0.0) + sx
+		UI.draw_rows(g.hud, f.font, Vector2(nx, y + hh * 0.5 + f.size * 0.38 - (f.lines.size() - 1) * float(f.lh) * 0.5), f, Color(1, 1, 1, a), HORIZONTAL_ALIGNMENT_LEFT if right else HORIZONTAL_ALIGNMENT_RIGHT, f.room, 5)
 		return
 	var tw := 260.0
 	var tx0: float = (inner + 40.0 - tw * 0.0) if not right else (inner + 46.0)
@@ -550,16 +557,38 @@ func _strip(ci: Dictionary, vs: Vector2, right: bool, y: float, w: float, hh: fl
 	UI.text(g.hud, g.font, Vector2(tx0 + sx, y + hh * 0.5 + fs * 0.38), nm, fs, Color(1, 1, 1, a), HORIZONTAL_ALIGNMENT_LEFT if right else HORIZONTAL_ALIGNMENT_RIGHT, tw, 5)
 
 
-## 外文用：条带上的名字写在立绘（x0 = 它靠屏内的一边）和斜边（inner = 斜边下端）之间。先照中文离斜边 46 排一行；放不下就少留一点、折两行，写全（docs/276 §16.7）
-func _strip_name(nm: String, fs: int, x0: float, inner: float, sg: float, cy: float, sx: float, a: float) -> void:
-	var hi: int = UI._ks(g.hud, fs)
-	var x1: float = inner - sg * 46.0
-	var f := UI.rows_any(g.font, nm, hi, absf(x1 - x0), 2, UI.fs(12))
-	if f.lines.size() > 1 or f.size < hi:
-		x1 = inner - sg * 22.0
-		f = UI.rows_any(g.font, nm, hi, absf(x1 - x0), 2, UI.fs(12))
-	var p := Vector2(minf(x0, x1) + sx, cy + f.size * 0.38 - (f.lines.size() - 1) * float(f.lh) * 0.5)
-	UI.draw_rows(g.hud, f.font, p, f, Color(1, 1, 1, a), HORIZONTAL_ALIGNMENT_LEFT if sg < 0.0 else HORIZONTAL_ALIGNMENT_RIGHT, absf(x1 - x0), 5)
+## 外文用：两人连携的名字「甲 × 乙」整串查不到译文，名字分开查
+func _duo(nm: String) -> String:
+	return " × ".join(Array(nm.split(" × ")).map(func(x: String) -> String: return UI.Loc.s(x)))
+
+
+## 外文用：条带上的名字怎么排（docs/276 §16.7）。w × hh = 条带，d0 = 立绘靠屏内的一边离屏边多远。先照中文离斜边 46 排一行；放不下离斜边 22、折两行。
+## Boss 在场的窄条上，立绘和斜边之间只剩二三十像素：85% 的字号还排不下，就往立绘靠里的一边压，压到刚好写全（字有描边，中文也压着画）。不拆词，不截断。
+## 返回 rows_px 的字段，另有 m（离斜边多远）、room（这段字占多宽）
+func _strip_fit(nm: String, hi: int, w: float, hh: float, d0: float) -> Dictionary:
+	var lo: int = ceili(hi * 0.85)
+	var f := {}
+	for m in [46.0, 22.0]:
+		var room: float = w - m - d0
+		if room < hi:
+			continue
+		f = UI.rows_any(g.font, nm, hi, room, 1 if m > 22.0 else 2, hi if m > 22.0 else lo)
+		if f.fit and not f.get("cut", false):
+			f.m = m
+			f.room = room
+			return f
+	var s: String = UI.Loc.s(nm)
+	var need: float = g.font.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, lo).x
+	var two: Dictionary = UI.rows_px(g.font, nm, lo, need * 0.9, 2, lo, true)   # 折两行时最宽的一行
+	if two.fit and not two.get("cut", false):
+		need = minf(need, two.w)
+	var room2: float = clampf(need + 1.0, maxf(1.0, w - 22.0 - d0), maxf(40.0, w - 32.0))
+	f = UI.rows_any(g.font, nm, hi, room2, 2, 10)
+	if f.lines.size() > 1 and f.size * 2.3 > hh:   # 两行不高出条带（连携的小号条）
+		f = UI.rows_any(g.font, nm, floori(hh / 2.3), room2, 2, 10)
+	f.m = 22.0
+	f.room = room2
+	return f
 
 
 ## 条带上的一张立绘（push = 已画立绘占去的宽度，第二张往屏内挪）；返回新的 push
@@ -624,9 +653,11 @@ func _draw_link_tag(vs: Vector2) -> void:
 	var c := Vector2(48.0 + sx + float(Cfg.hud_ins()[0]), h.banners.lane_y(vs) + 30.0)   # 左侧事件槽（docs/221 H3），在状态标签与横幅之下
 	var r := 26.0
 	var tw := 200.0
+	var nm: String = str(u.lf_name)
 	if UI.Loc.on():   # 外文连携名长：底板按字宽加长（docs/276 §16.7）
+		nm = _duo(nm)
 		var duo = u.get("lf_op2")
-		tw = clampf(UI.tw(g.font, str(u.lf_name), 22) + (r * 1.55 if duo != null and duo.pos != Vector2.INF else 0.0) + 28.0, 200.0, 460.0)
+		tw = clampf(UI.tw(g.font, nm, 22) + (r * 1.55 if duo != null and duo.pos != Vector2.INF else 0.0) + 28.0, 200.0, 460.0)
 	var tb := Tris.new()
 	tb.poly(PackedVector2Array([c + Vector2(-r - 8.0, -r - 4.0), c + Vector2(r + tw + 10.0, -r - 4.0), c + Vector2(r + tw - 10.0, r + 4.0), c + Vector2(-r - 8.0, r + 4.0)]),
 		Color(col.r * 0.3, col.g * 0.3, col.b * 0.3, 0.78 * a))
@@ -643,4 +674,4 @@ func _draw_link_tag(vs: Vector2) -> void:
 		_avatar(op2, c2, r, Color(1, 1, 1, a))
 		tx += r * 1.55
 	_avatar(u.lf_op, c, r, Color(1, 1, 1, a))
-	UI.text(g.hud, g.font, Vector2(tx, c.y + 8.0), str(u.lf_name), 22, Color(1, 1, 1, a), HORIZONTAL_ALIGNMENT_LEFT, 200.0 if not UI.Loc.on() else -1.0, 4)
+	UI.text(g.hud, g.font, Vector2(tx, c.y + 8.0), nm, 22, Color(1, 1, 1, a), HORIZONTAL_ALIGNMENT_LEFT, 200.0 if not UI.Loc.on() else -1.0, 4)
