@@ -1729,26 +1729,28 @@ func _mire_var(gx: int, gy: int) -> int:
 
 
 ## ---- 照原作的溟痕（docs/458，地图 json 的 "mire_calm"，旋钮 render/mire_calm，图由 tools/ds_mire_gen.py 生成）----
-## 一张镂空的网按世界坐标铺在地上（周期 128 美术像素），一滩溟痕 = 从网上取出判定用的那个椭圆，两像素一行。溟痕长大只是露出更多，
-## 几滩挨着时网自然接上。从外到里套几圈，各取细一档的网，所以枝越往外越细；最外一圈断续的边就是伤人的范围，不再另画判定圈。
+## 一张带洞的薄膜按世界坐标铺在地上（周期 128 美术像素），一滩溟痕 = 从膜上取出判定用的那个椭圆，两像素一行。溟痕长大只是露出更多，
+## 几滩挨着时膜自然接上。从外到里套几圈，各取暗一档的膜，越往外越暗；画出来的就是伤人的范围，不再另画判定圈。
 ## 不抽随机数、不改任何对局状态。一滩的顶点存在它自己身上，半径或位置动了一格才重算，
 ## 一帧最多重算一滩，别的先用上一格的；一帧提交两次：本体、发光
 const CALM_N := 128
-const CALM_BIG := [[4, 0.0], [2, 1.0], [1, 4.0], [0, 8.0]]     # [第几层, 往里收几格]
-const CALM_SMALL := [[4, 0.0], [3, 1.0]]
+const CALM_BIG := [[4, 0.0], [2, 1.6], [1, 4.0], [0, 8.0]]     # [第几层, 往里收几格]
+const CALM_SMALL := [[3, 0.0]]     # 小滩：缩小一半的同一张膜，不描边，怪物拖出来的一串才连成一片
 var calm: Dictionary = {}
-var _cm: Array = []        # 本体 / 发光，各 [顶点, UV, 顶点色]
+var _cm: Array = []        # 本体 / 发光 / 边，各 [顶点, UV, 顶点色]。边排在所有本体前面：挨着的几滩，边被膜盖住，融成一片
 var _cm_f := -1            # 哪一帧已经重算过一滩
 var _cm_rc: Dictionary = {}     # 正在被灯标清掉的几滩：位置 → 存着的顶点
 
 
 func _cm_clear() -> void:
-	_cm = [[PackedVector2Array(), PackedVector2Array(), PackedColorArray()], [PackedVector2Array(), PackedVector2Array(), PackedColorArray()]]
+	_cm = []
+	for i in 3:
+		_cm.append([PackedVector2Array(), PackedVector2Array(), PackedColorArray()])
 
 
-## 一滩的顶点：c 中心、rx 横半径（美术像素）→ [本体顶点, 本体 UV, 发光顶点, 发光 UV]
+## 一滩的顶点：c 中心、rx 横半径（美术像素）→ [本体顶点, 本体 UV, 发光顶点, 发光 UV, 边顶点, 边 UV]
 func _calm_spans(c: Vector2i, rx: int, sd: float) -> Array:
-	var out := [PackedVector2Array(), PackedVector2Array(), PackedVector2Array(), PackedVector2Array()]
+	var out := [PackedVector2Array(), PackedVector2Array(), PackedVector2Array(), PackedVector2Array(), PackedVector2Array(), PackedVector2Array()]
 	var tz: Vector2 = Vector2.ONE / tex["mire2_web"].get_size()
 	var te: Vector2 = Vector2.ONE / tex["mire2_web_emit"].get_size()
 	var ry: float = rx * 0.72
@@ -1786,8 +1788,9 @@ func _calm_row(out: Array, y: int, x0: int, x1: int, li: int, tz: Vector2, te: V
 		var w: int = mini(x1 - x0, CALM_N)
 		var dst := Rect2(Vector2(x0, y) * g.PX, Vector2(w, 2) * g.PX)
 		var src := Rect2(posmod(x0, CALM_N), li * CALM_N + posmod(y, CALM_N), w, 2)
-		_quad_pts(out[0], dst)
-		_quad_uv(out[1], src, tz)
+		var o: int = 4 if li == 4 else 0
+		_quad_pts(out[o], dst)
+		_quad_uv(out[o + 1], src, tz)
 		if li < 2:
 			_quad_pts(out[2], dst)
 			_quad_uv(out[3], src, te)
@@ -1809,13 +1812,13 @@ func _calm_geo(box: Dictionary, k, pos: Vector2, r: float, sd: float) -> Array:
 func _calm_add(m: Dictionary, a: float, ek: float) -> void:
 	var q: Array = _calm_geo(m, "_cq", m.pos, m.r, float(m.get("seed", 0.0)))
 	var br: float = 0.5 + 0.5 * sin(g.t * TAU / 6.0 + float(m.get("seed", 0.0)))      # 亮光六秒一个来回
-	for k in (2 if g.optical_on else 1):
+	for k in 3:
 		var pts: PackedVector2Array = q[1][k * 2]
-		if pts.is_empty():
+		if pts.is_empty() or (k == 1 and not g.optical_on):
 			continue
 		var cs := PackedColorArray()
 		cs.resize(pts.size())
-		cs.fill(Color(ek, ek, ek, a) if k == 0 else Color(1, 1, 1, a * (0.35 + 0.3 * br)))
+		cs.fill(Color(ek, ek, ek, a) if k != 1 else Color(1, 1, 1, a * (0.35 + 0.3 * br)))
 		_cm[k][0].append_array(pts)
 		_cm[k][1].append_array(q[1][k * 2 + 1])
 		_cm[k][2].append_array(cs)
@@ -1824,24 +1827,29 @@ func _calm_add(m: Dictionary, a: float, ek: float) -> void:
 func _calm_flush() -> void:
 	if calm.is_empty() or _cm.is_empty() or (_cm[0][0] as PackedVector2Array).is_empty():
 		return
-	RenderingServer.canvas_item_add_triangle_array(g.get_canvas_item(), PackedInt32Array(), _cm[0][0], _cm[0][2], _cm[0][1], PackedInt32Array(), PackedFloat32Array(), tex["mire2_web"].get_rid())
+	var b: Array = _cm[2]
+	for i in 3:
+		b[i].append_array(_cm[0][i])
+	RenderingServer.canvas_item_add_triangle_array(g.get_canvas_item(), PackedInt32Array(), b[0], b[2], b[1], PackedInt32Array(), PackedFloat32Array(), tex["mire2_web"].get_rid())
 	if not (_cm[1][0] as PackedVector2Array).is_empty():
 		g.glow_tex_next.append([tex["mire2_web_emit"], _cm[1][0], _cm[1][1], _cm[1][2], true])
 	_cm_clear()
 
 
-## 灯标清掉一滩（world_fx_draw 的 mire_recoil）：网从外往里收、同时变淡。lp = 0–1
+## 灯标清掉一滩（world_fx_draw 的 mire_recoil）：膜从外往里收、同时变淡。lp = 0–1
 func calm_recoil(pos: Vector2, r: float, lp: float) -> void:
 	if _cm_rc.size() > 12:
 		_cm_rc.clear()
 	var q: Array = _calm_geo(_cm_rc, pos, pos, r * (1.0 - lp * lp * 0.75), pos.x)[1]
 	if lp > 0.97:
 		_cm_rc.erase(pos)
-	if not (q[0] as PackedVector2Array).is_empty():
-		RenderingServer.canvas_item_add_triangle_array(g.wcv.get_canvas_item(), PackedInt32Array(), q[0], PackedColorArray([Color(1, 1, 1, 1.0 - lp)]), q[1], PackedInt32Array(), PackedFloat32Array(), tex["mire2_web"].get_rid())
+	for k in [4, 0]:
+		if (q[k] as PackedVector2Array).is_empty():
+			continue
+		RenderingServer.canvas_item_add_triangle_array(g.wcv.get_canvas_item(), PackedInt32Array(), q[k], PackedColorArray([Color(1, 1, 1, 1.0 - lp)]), q[k + 1], PackedInt32Array(), PackedFloat32Array(), tex["mire2_web"].get_rid())
 
 
-## 黑潮圈边那条长带：同一张网按世界格平铺，格子和围边算法照旧（mire_cells），不分帧、不发光
+## 黑潮圈边那条长带：同一张膜按世界格平铺，格子和围边算法照旧（mire_cells），不分帧、不发光
 func _calm_band(cells: Array, col: Color) -> void:
 	if cells.size() < 3:
 		var cw: float = MIRE_CELL * g.PX
