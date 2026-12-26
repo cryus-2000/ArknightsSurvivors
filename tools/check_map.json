@@ -143,6 +143,7 @@
     "touch_command",
     "event_touch_layout",
     "shop_touch_layout",
+    "detail_tap",
     "toy_support",
     "web_focus",
     "time_scale_combo",

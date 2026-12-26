@@ -323,7 +323,9 @@ func button(text: String, r: Rect2, cb: Callable, enabled: bool, icon := "", not
 			UI.keycap(b, g.font, Vector2(b.size.x - UI.cwidth(g.font, key, 11) - 28, b.size.y / 2.0 - 9), key, fg, 11))
 	b.mouse_entered.connect(b.queue_redraw)
 	b.mouse_exited.connect(b.queue_redraw)
-	b.pressed.connect(cb)
+	b.pressed.connect(func():
+		if not detail_close():
+			cb.call())
 	g.panel.add_child(b)
 
 
@@ -366,7 +368,9 @@ func build(parent: Node) -> void:
 	decline_btn.draw.connect(_draw_decline)
 	decline_btn.mouse_entered.connect(decline_btn.queue_redraw)
 	decline_btn.mouse_exited.connect(decline_btn.queue_redraw)
-	decline_btn.pressed.connect(func(): choose(int(decline_btn.get_meta("i", -1))))
+	decline_btn.pressed.connect(func():
+		if not detail_close():
+			choose(int(decline_btn.get_meta("i", -1))))
 	decline_btn.visible = false
 	g.panel_box = HBoxContainer.new()
 	g.panel_box.add_theme_constant_override("separation", 36)
@@ -402,6 +406,9 @@ func build(parent: Node) -> void:
 	g.panel_tip.z_index = 10
 	g.panel_tip.draw.connect(draw_panel_tip)
 	g.panel.add_child(g.panel_tip)
+	g.panel.gui_input.connect(func(e: InputEvent):   # 点在说明框里、两张卡中间的空处：也收起（卡和按钮自己会问 detail_close）
+		if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT and not e.pressed:
+			detail_close())
 	# 事件标题的衬线字；没导入（别的工作区的 .godot 缓存里还没有）就用 UI 字体
 	var sf: Font = load("res://fonts/serif.ttf") if ResourceLoader.exists("res://fonts/serif.ttf") else null
 	if sf != null:
@@ -952,7 +959,11 @@ func show_choices(title: String, opts: Array, kind: String, sub := "", quiet := 
 		card.mouse_exited.connect(card.queue_redraw)
 		if L.touch:
 			# 点「详情」看完整说明，点别处照常选；more 在下面排版后才定（手机招募卡缩到 15 还放不下才给详情），按下时再看
-			card.pressed.connect(func(): _phone_press(card, i) if card.get_meta("more", false) else choose(i))
+			card.pressed.connect(func():
+				if card.get_meta("more", false):
+					_phone_press(card, i)
+				elif not detail_close():
+					choose(i))
 		else:
 			card.pressed.connect(choose.bind(i))
 		# 说明文字：创建时按宽度排好版（放不下先缩字号）。选卡卡片三行还放不下就切紧凑布局——
@@ -1518,10 +1529,23 @@ func headline(o: Dictionary) -> String:
 
 ## 手机卡片点击：点在右上「详情」上 = 开 / 关这张卡的完整说明；点在别处 = 选这张（详情开着时也照常选）
 func _phone_press(card: Button, i: int) -> void:
-	if detail_tap(card, i):
+	if detail_close() or detail_tap(card, i):
 		return
 	detail_i = -1
 	choose(i)
+
+
+## 外文的说明框放宽、加高过，会盖住旁边的卡和底部的按钮，框自己又不接点击（docs/276 §16.7）：点在框里只收起说明，不选不买，返回 true。
+## 中文的框不出自己那张卡，照旧算点卡。选卡、商店的卡和按钮按下时都先问它；手柄按确认不算（手指上次点的位置还留在框里）
+var _detail_box := Rect2()   # 这一帧画着的外文说明框（panel_tip 坐标），没画为空
+func detail_close() -> bool:
+	if detail_i < 0 or Pad.using or not Loc.on() or not _detail_box.has_point(g.panel_tip.get_local_mouse_position()):
+		return false
+	detail_i = -1
+	_detail_box = Rect2()
+	Sfx.play("ui_move", -6.0)
+	g.panel_tip.queue_redraw()
+	return true
 
 
 ## 手机卡片（选卡 / 商店）：这次点击落在「详情」键上（触控区比画出来的大一圈）就开 / 关完整说明并返回 true
@@ -2261,6 +2285,7 @@ func load_op_tex(cid: String) -> void:
 
 ## 选卡 / 商店 / 事件：焦点卡片的说明被截断（或作用对象标签收成了「+N」）时，在面板最上层画完整说明（卡片下方，放不下放上方）
 func draw_panel_tip() -> void:
+	_detail_box = Rect2()
 	draw_ev_scroll_hint(g.panel_tip)
 	var box: BoxContainer = g.panel_col if (g.choice_kind == "event" and g.state == Game.S.CHOICE) else g.panel_box
 	var vs := g.panel_tip.size
@@ -2342,6 +2367,8 @@ func _draw_phone_detail(card: Button, title: String, desc: String) -> void:
 		r.size.y = minf(need, tip.size.y - 12.0)
 		r.position.y = clampf(r.position.y, 6.0, maxf(6.0, tip.size.y - 6.0 - r.size.y))
 		fd = UI.fit(g.font, desc, r.size.x - 2.0 * pad, r.size.y - 48.0 * sc - pad - th, sizes, 3.0)
+	if Loc.on():
+		_detail_box = r
 	tip.draw_rect(r, Color(0.035, 0.045, 0.06, 0.97))
 	tip.draw_rect(r, Color(UI.CYAN, 0.7), false, 1.0)
 	tip.draw_rect(Rect2(r.position, Vector2(3.0, r.size.y)), UI.CYAN)

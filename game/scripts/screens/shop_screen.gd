@@ -125,7 +125,7 @@ func build(restart := false) -> void:
 		card.mouse_exited.connect(card.queue_redraw)
 		if sc_on:
 			card.pressed.connect(func():
-				if not g.panel_ui.detail_tap(card, i):
+				if not g.panel_ui.detail_close() and not g.panel_ui.detail_tap(card, i):
 					g.panel_ui.detail_i = -1
 					g.panel_ui.choose(i))
 		else:
