@@ -7,12 +7,14 @@
   - 号令一锤 arc_s1_* / imp_s1_*：坑大一圈，外加一圈断开的金浪往外推（冲锋号令的标志，只这一圈）。
   - 碎颅击 arc_s3 / s3_up / s3_gd / s3_pit_gd：一道金白裂光往前劈开，长 90 美术像素 = 「破阵」的伤害长度；裂光只给这一招。
   - 破阵（普攻带的那条）fis_l90_gd：暗的细裂纹，不发亮；岩刺照旧。
+  - 跃空锤 slam_r55_* / rift_r70_* / trail_*：落地砸坑，坑口往外裂几道长短不一的暗缝（用户 11-05「S2 的裂地感不要去掉」），一整圈薄尘滚到伤害边；
+    裂地多一股往上喷的土。没有线圈、珠子和光锥。空中那一抡和普攻锤弧同一种画法。
   - 锤击冲击波 wave_*：一排被推起来的尘和碎石，越推越散。震地 / 狮吼 quake_*：一圈往外滚的薄尘，不画线圈。
 包体：同一套能共用的就共用（精零、精一共用 _e1），总量不超过原来（tools/fx_budget.py）。
 透明度按亮度分六档：越暗越透，地面和人看得见，只有亮边和裂光是实的。
 用料：tools/fx_src/siege_hammer_parts.png（碎坑、碎石、尘团，Gemini 出图后压成小件）；锤弧、裂光、亮光是算出来的。
 
-用法（仓库根目录）：python tools/pxplane_bake_siege.py [--only 键前缀]，之后 Godot --import 一次。
+用法（仓库根目录）：python tools/pxplane_bake_siege.py [--only 键前缀,键前缀]，之后 Godot --import 一次。
 注意：pxplane_bake.py --op siege 全量重烘会盖回旧样子，跑完要再跑本脚本。
 """
 import argparse, json, math, os
@@ -317,23 +319,24 @@ def imp_gd(kind, tier):
     return F
 
 
-def crack_path():
-    rs = np.random.RandomState(31)
+def crack_path(seed=31, lo=0.06, hi=0.13, turn=0.8):
+    rs = np.random.RandomState(seed)
     u, v, sg = [0.0], [0.0], 1.0
     while u[-1] < 1.0:
-        u.append(u[-1] + rs.uniform(0.06, 0.13))
+        u.append(u[-1] + rs.uniform(lo, hi))
         v.append(sg * rs.uniform(0.8, 3.2) * (0.55 + 0.6 * u[-1]))
-        sg = -sg if rs.rand() < 0.8 else sg
+        sg = -sg if rs.rand() < turn else sg
     br = [(0.16, 40, 13), (0.30, -34, 17), (0.46, 30, 15), (0.60, -42, 11), (0.74, 27, 12)]      # 岔口位置、岔开几度、多长
     return np.array(u), np.array(v), br
 
 
-CU, CV, CB = crack_path()
+CRACK = crack_path()
 
 
-def crack(f, d, i, heat, lim, x0=3.0, seed=5, keep=1.0, L=90.0, w=3.4):
+def crack(f, d, i, heat, lim, x0=3.0, seed=5, keep=1.0, L=90.0, w=3.4, path=None):
     """往前劈的一道裂口：根粗尖细、带几条短岔。贴地：先按方向转，再按地面压扁。heat 3 白金 → 0 冷下去"""
     H, W = f.a.shape
+    CU, CV, CB = path or CRACK
     Y, X = np.mgrid[0:H, 0:W]
     gx, gy = X - f.ox, (Y - f.oy) / SY
     c, s = math.cos(math.radians(d)), math.sin(math.radians(d))
@@ -462,6 +465,149 @@ def quake(R, roar):
     return F
 
 
+# ---------------------------------------------------------------- 跃空锤（二技能，docs/457 §14）
+
+def ring_dust(f, i, R, seed, front, n=12):
+    """落地那一下往外滚的一圈薄尘，推到伤害边（R）就停、散。front = True 只留人前面那半圈（画在人上面），False 只留人后面那半圈（画在地上）"""
+    rs = np.random.RandomState(seed)
+    m = int(R * 0.75)
+    k = 1 - (1 - min(1.0, (i + 1.6) / 7.0)) ** 1.9
+    B = []
+    for q in range(m):
+        a = 2 * math.pi * (q + rs.uniform(-0.4, 0.4)) / m
+        fat = 1.0 + 0.24 * math.sin(a * 2 + seed) + 0.18 * math.sin(a * 5 + 1.3 * seed)      # 有的地方厚、有的地方薄，不是一根匀粗的绳
+        z, b, h = 1.0 - rs.uniform(0.0, 0.10) * fat, rs.uniform(4.6, 7.0) * fat, rs.uniform(0.0, 6.0) * fat
+        gap = min(abs((a - g + math.pi) % (2 * math.pi) - math.pi) - w for g, w in ((-0.62, 0.34), (2.35, 0.42)))     # 一闪而过的圈不画整圈（docs/451）：右上、左下各空一段，两头慢慢收细
+        if gap < 0:
+            continue
+        b *= min(1.0, 0.45 + gap / 0.55)
+        rr = R * k * z
+        up = h * math.sin(math.pi * min(1.0, (i + 1) / 7.0))           # 浪头鼓起来再落平
+        B.append((rr * math.cos(a), rr * math.sin(a) * SY - 2 - up, b * (0.62 + 0.42 * k) * (1.0 if i < 6 else 0.92)))
+    t = max(0.0, (i - 3) / (n - 3.0))
+    if t >= 1.0:
+        return
+    dust(f, B, (1.0 - t) ** 1.2, 0.30 * t, seed + 3, [(0, -1), (9 if i < 2 else 8)] if i < 3 else None)      # 散：整圈一起变薄，不碎成一颗颗
+    y = np.arange(f.a.shape[0])[:, None] - f.oy
+    f.a[np.broadcast_to((y < 0) if front else (y >= 0), f.a.shape)] = 0
+
+
+def web():
+    """坑口往外裂的六道：方向挤一边、疏一边，长短差一倍多，每道只岔一两下"""
+    out = []
+    for a, l, w, sd, br in ((-171, 1.0, 3.0, 41, 2), (-126, 0.46, 1.9, 44, 0), (-38, 0.74, 2.4, 47, 1), (9, 0.95, 2.8, 52, 2), (58, 0.52, 2.0, 58, 0), (114, 0.86, 2.6, 61, 1)):
+        u, v, b = crack_path(sd, 0.14, 0.34, 0.55)            # 短裂口走长步子，不然像锯齿
+        out.append((a, l, w, (u, v * 1.6, [b[1], b[3]][:br] if sd % 2 else [b[2], b[0]][:br])))
+    return out
+
+
+WEB = web()
+
+
+def slam_gd(R, rift=False):
+    """砸坑 + 从坑口往外裂的几道，长短不一、方向不匀；裂口只红热一下就冷成暗缝，不发白光（白金裂光只给碎颅击）"""
+    F = []
+    n = 14 if rift else 12
+    L = R * (0.72 if rift else 0.58)
+    for i in range(n):
+        f = Fr(2 * R + 40, 2 * R + 20, R + 20, R + 10)
+        ring_dust(f, i, R, R + 4, False, n)
+        g = Fr(2 * R + 40, 2 * R + 20, R + 20, R + 10)
+        hot = 2 if i < (2 if rift else 1) else 1 if i < (4 if rift else 3) else 0
+        for a, l, w, path in WEB:
+            crack(g, a, i, hot, [0.45, 0.85][i] if i < 2 else 1.0, x0=6.0, keep=1.0 if i < n - 4 else (n - i) / 5.0, L=L * l, w=w * (1.15 if rift else 1.0), path=path)
+        crater(g, i, 34, n=n)
+        rs = np.random.RandomState(R)                                     # 坑口翘起来的几块
+        for q, a in enumerate((-150, -98, -25, 22, 118, 171)):
+            if i < 1:
+                break
+            rk = PARTS[("rock1", "rock3", "rock0", "rock1", "rock6", "rock3")[q]]
+            if i <= 3:
+                rk = rim(rk, 9)
+            if i >= n - 4:
+                rk = gate(rk, (n - i) / 5.0, q + i)
+            d = 19 + rs.uniform(-2, 5)
+            g.put(rk, d * math.cos(math.radians(a)), d * math.sin(math.radians(a)) * SY + 3 - (2 if i == 1 else 0), 1.1)
+        m = g.a > 0.03                                                    # 尘盖在裂缝外面，坑和裂缝压在尘上
+        k = g.a[m][:, None]
+        b = f.a[m][:, None]
+        o = k + b * (1 - k)
+        f.c[m] = (g.c[m] * k + f.c[m] * b * (1 - k)) / o
+        f.a[m] = o[:, 0]
+        F.append(f)
+    return F
+
+
+def slam_up(R, tier, rift=False):
+    F = []
+    n = 13 if rift else 12
+    peb = [(a, vx, vy * (1.55 if rift else 1.35), ox) for a, vx, vy, ox in rock_set(11 if rift else 7 + tier, 13 + tier + (5 if rift else 0), 3.1 if rift else 2.7)]
+    for i in range(n):
+        f = Fr(2 * R + 40, 2 * R + 60, R + 20, R + 45)
+        ring_dust(f, i, R, R + 4, True, n)
+        if rift and i < 9:                                                # 裂地：地底一股土往上喷，再塌下来
+            t = i / 8.0
+            top = 54 * math.sin(math.pi * min(1.0, 0.24 + t * 0.62))
+            rs = np.random.RandomState(77)
+            B = []
+            for q in range(20):
+                h = q / 19.0
+                B.append((rs.uniform(-1, 1) * (3 + 8 * h) * (0.7 + 0.8 * t), 2 - top * h, rs.uniform(5.4, 7.6) * (1.0 - 0.35 * h) * (0.85 + 0.35 * t)))
+            if t < 1.0:
+                dust(f, B, 1.25 * (1 - t) ** 0.7, 0.45 * t, 91, [(-1, 0), 9] if i < 3 else None)
+        elif not rift:
+            side_dust(f, i, 14, True, 46 + tier)
+        pebbles(f, i, peb, 64)
+        embers(f, i, tier, 33 + tier, 4 + 2 * tier)
+        if i < 3:
+            flash(f, 0, -2, (21 if rift else 19) * (1.0, 0.72, 0.4)[i], 4 + i, ((9, 10, 11), (9, 10, 11) if tier >= 2 else (8, 9, 10), (8, 8, 9))[i], (1.0, 0.9, 0.7)[i])
+        F.append(f)
+    return F
+
+
+def trail(d, D, tier):
+    """空中抡锤：起跳一道淡淡的上升痕，到顶后锤头从身后越过头顶抡到身前。和普攻的锤弧同一种画法，对着原作起跳动作的锤头走"""
+    dx, dy = math.cos(math.radians(d)), math.sin(math.radians(d))
+    rs = np.random.RandomState(311 + d + D)
+    n1 = rs.rand(64)
+    F = []
+    for i in range(8):
+        f = Fr(170, 150, 85, 100)
+        t1 = min(0.42, i / 15.0 + 0.045)
+        t0 = max(0.0, t1 - (0.16 if i < 7 else 0.10))
+        if i < 4:                                                         # 起跳：跟着身子往上走的一缕
+            u = np.linspace(t0, t1, 160) / 0.42
+            q = np.linspace(0, 1, 160)
+            for w in (-1, 0, 1):
+                x, z = D * u * dx, 4 * 24 * u * (1 - u) + 14
+                f.px(x, D * u * dy * SY - z + w, np.where(q > 0.6, 9, 8), np.clip(q * 0.75, 0, 1) * (1.0 if w == 0 else 0.45) * (0.6 + 0.1 * i))
+        if i >= 3:
+            v, q = np.meshgrid(np.linspace(0, 1, 40), np.linspace(0, 1, 420))
+            tt = np.maximum(t0, 0.20) + (t1 - np.maximum(t0, 0.20)) * q
+            uu = tt / 0.42
+            s = np.clip((tt - 0.20) / 0.22, 0, 1)
+            ph = np.radians(172 - 188 * s ** 1.35)                        # 172 度（身后）→ −16 度（身前、快到地）
+            rho = 27.0 * (1.06 - 0.44 * v * q ** 0.8)
+            X, Z = rho * np.cos(ph), rho * np.sin(ph) + 4 * 24 * uu * (1 - uu) + 17
+            lat = 0.42 * rho * np.sin(ph)
+            x = D * uu * dx + X * dx - lat * dy
+            y = (D * uu * dy + X * dy + lat * dx * 0.4) * SY - Z
+            lane = np.interp(v * 8 + q * 0.8, np.arange(12), n1[:12])
+            B = 0.95 * q ** 1.1 + 0.42 * (1 - v) ** 1.6 + 0.34 * (lane - 0.5) - 0.10 + (0.10 if tier >= 2 else 0.0)
+            lv = np.select([B > 1.18, B > 0.98, B > 0.58, B > 0.30], [11, 10, 9, 8], 7)
+            al = np.clip(0.06 + 0.86 * B, 0.0, 1.0)
+            al = np.where((lane < 0.34) & (q < 0.8), al * 0.4, al)
+            z = v < 0.10
+            lv = np.where(z & (q > 0.25), np.where(q > 0.5, 11, 10), lv)
+            al = np.where(z, np.clip(0.15 + 0.95 * q, 0, 1), al)
+            if i >= 6:
+                hs = rs.rand(64, 64)
+                al = np.where(hs[(y + 110).astype(int) % 64, (x + 110).astype(int) % 64] < (0.95 if i == 6 else 0.6) + 0.35 * (q - 0.5), al, 0) * (0.85 if i == 6 else 0.5)
+            f.px(x, y, lv, al)
+        F.append(f)
+    return F
+
+
 # ---------------------------------------------------------------- 出件
 
 def jobs():
@@ -488,6 +634,14 @@ def jobs():
         J["sg_s3_gd_d%d" % d] = lambda d=d: s3_gd(d)
     J["sg_s3_pit_gd"] = s3_pit              # 坑哪个方向都一样，单独一条
     J["sg_s3_up"] = lambda: imp_up("s3", 2)
+    J["sg_slam_r55_e1_gd"] = lambda: slam_gd(55)                 # 坑和裂缝两档共用，档位差在上层（铁水、亮光）
+    J["sg_rift_r70_e1_gd"] = lambda: slam_gd(70, True)
+    for t in (1, 2):                        # 跃空锤：落地（伤害半径 55）、路线「再跃·裂地」（70）、空中抡锤
+        J["sg_slam_r55_e%d_up" % t] = lambda t=t: slam_up(55, t)
+        J["sg_rift_r70_e%d_up" % t] = lambda t=t: slam_up(70, t, True)
+        for D in (24, 45):
+            for d in DIRS:
+                J["sg_trail_l%d_e%d_up_d%d" % (D, t, d)] = lambda D=D, t=t, d=d: trail(d, D, t)
     for R in (35, 45, 55):
         J["sg_quake_r%d_q_gd" % R] = lambda R=R: quake(R, False)
         J["sg_quake_r%d_roar_gd" % R] = lambda R=R: quake(R, True)
@@ -503,7 +657,7 @@ def pack(key, F):
     emit = []
     for i, f in enumerate(F):
         a = np.round(f.a[y0:y1, x0:x1] * 8) / 8
-        c = np.round(f.c[y0:y1, x0:x1])
+        c = np.minimum(255, np.round(f.c[y0:y1, x0:x1] / 6.0) * 6) if key.startswith(("sg_slam", "sg_rift")) else np.round(f.c[y0:y1, x0:x1])   # 尘叠出来的颜色太碎，收一收，包小
         strip[:, i * w:(i + 1) * w, :3] = c
         strip[:, i * w:(i + 1) * w, 3] = np.round(a * 255)
         py, px = np.nonzero((a > 0.8) & (c @ np.array([0.2126, 0.7152, 0.0722]) >= 226))
@@ -522,7 +676,7 @@ def main():
     reg = json.load(open(META, encoding="utf-8"))
     n = size = 0
     for key, fn in jobs().items():
-        if not key.startswith(a.only):
+        if not key.startswith(tuple(a.only.split(","))):
             continue
         strip, m = pack(key, fn())
         p = os.path.join(a.out or ART, "pxp_%s.png" % key.replace("_d-", "_dm").lower())

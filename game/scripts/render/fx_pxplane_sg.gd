@@ -1,9 +1,9 @@
 ## 推进之王（docs/264，照 docs/246 斯卡蒂 / docs/254 星熊的做法）
 ## 帧条 pxp_sg_*（tools/pixelfx_fx/melee/ak-siege-pp.js，tools/pxplane_bake.py --op siege）。主色本人金（熔金 8 阶），尘 / 碎石暖土，精二点缀白金熔芯。
-## 12-26（docs/457 §9，用户点头）：锤弧、落点、碎颅击地裂、破阵裂纹、冲击波、震地改由 tools/pxplane_bake_siege.py 出（透光的薄尘 + 小坑 + 碎石），金白裂光只给碎颅击。
+## 12-26（docs/457 §9，用户点头）：锤弧、落点、碎颅击地裂、破阵裂纹、冲击波、震地、跃空锤改由 tools/pxplane_bake_siege.py 出（透光的薄尘 + 小坑 + 碎石），金白裂光只给碎颅击。
 ## 普攻「锤击」= 下砸锤弧（挂在人身上，跟人走）+ 落点一团白金亮光 / 小坑 / 几颗碎石 / 两边薄尘（落地留在原地）；精一碎石 + 隆起尘墙 + 「粉碎」碎石迸开；精二裂缝熔芯 + 「破阵」地裂与岩刺；
 ## S1「冲锋号令·γ型」= 腰高号令声浪 + 脚下冲击环，下一锤换「号令一锤」（锤弧更粗、落点金色冲击环）；分支「万兽之王」号令波读玩法状态 o.hw.sg.waves；
-## S2「跃空锤」= 起跳一小圈 → 落地竖直冲柱 + 大裂网 + 冲击环 + 碎石 + 尘墙（精二熔芯 + 环外前向枝裂）；
+## S2「跃空锤」= 空中抡锤一道金弧 → 落地砸坑 + 坑口几道长短不一的暗缝 + 碎石蹦起 + 一整圈薄尘滚到伤害边（docs/457 §14；没有线圈、珠子、光锥）；
 ## S3「碎颅击」= 起手脚下一圈炭火边（亮 0.8 秒就淡掉），每锤往前劈开一道金白裂光（长 90 美术像素 =「破阵」的伤害长度，按 9 个方向取）；
 ## 后期剑气（钝器）= 锤击冲击波（贴地往前滚的土浪 + 身后裂痕），同一次出手几道合成一道；技能连携 v2「冲阵」= 尾锤大砸坑。
 ## docs/286 §4 第三批从 render/fx_pxplane.gd 原样拆出，行为不变：全部 static func，第一个参数 pv = fx_pxplane 实例（成员经 pv.、常量经 P.）；本节状态变量仍在 fx_pxplane 上。
@@ -168,15 +168,15 @@ static func _ev_sg(pv: P, o, kind: String, d: Dictionary, raw: bool, t: int, R, 
 			pv._burst_m(o, R, p, lc + Vector2(0, -10), lc.y + 2.0, d.get("es", []), 10, "rock", 170.0, 0.7)
 
 
-## S2 落地 = 环形尘浪（slam，不开裂）；路线「再跃·裂地」= 冲柱 + 裂网（rift）
+## S2 落地 = 砸坑 + 坑口几道暗缝 + 一整圈薄尘滚到伤害边（slam）；路线「再跃·裂地」= 裂得更远 + 一股往上喷的土（rift）。坑和裂缝不分档，档位差在上层
 static func _sg_slam(pv: P, o, R, p: Dictionary, at: Vector2, r: float, _es: Array, raw: bool, t: int, kind: String) -> void:
 	var g = pv.g
 	if raw:
 		pv._push({"k": "sg_raw_slam_e%d" % t, "t0": g.t, "gp": at, "ly": "raw", "rot": 0.0, "sc": g.PX * (r * 0.5) / 55.0, "oid": str(o.id)})
 		return
-	var sk: String = ("sg_rift_r70_e%d" % t) if kind == "rift" else ("sg_slam_r55_e%d" % t)
-	pv._push({"k": sk + "_up", "t0": g.t, "gp": pv._snap(at), "flip": false, "ly": "up", "oid": str(o.id)})
-	pv._push({"k": sk + "_gd", "t0": g.t, "gp": pv._snap(at), "flip": false, "ly": "gd", "oid": str(o.id)})
+	var sk: String = "sg_rift_r70_e" if kind == "rift" else "sg_slam_r55_e"
+	pv._push({"k": "%s%d_up" % [sk, t], "t0": g.t, "gp": pv._snap(at), "flip": false, "ly": "up", "oid": str(o.id)})
+	pv._push({"k": sk + "1_gd", "t0": g.t, "gp": pv._snap(at), "flip": false, "ly": "gd", "oid": str(o.id)})
 	if pv.mode() == 1:   # docs/429 第 5 项：跃空锤落地不再另撒碎石颗粒（尘浪帧条里已有碎石），只留照地光
 		R._light(o, at + Vector2(0, -10), 200.0, 0.85, 0.12, p.light)
 
