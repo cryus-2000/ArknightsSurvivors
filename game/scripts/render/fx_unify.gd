@@ -30,7 +30,7 @@ const BREAK := {
 	"ka_guard": 0.5, "ka_echo": 0.5, "ka_rebuild": 0.5, "ka_melt": 0.5,
 	"lp_bark": 0.5,
 	"mz_burst": 0.5, "mz_moon": 0.5, "mz_ripple": 0.5,
-	"sa_suit": 0.5, "sa_shat2": 0.5, "sa_s1": -1.0, "sa_s2": 0.5, "sa_lk_ring": 0.5,
+	"sa_suit": 0.5, "sa_shat2_r45_gd": 0.5, "sa_shat2_r54_gd": 0.5, "sa_s1": -1.0, "sa_s2": 0.5, "sa_lk_ring": 0.5,
 	"sg_cmd": 0.5,   # 震地 / 狮吼（sg_quake_*）、跃空锤（sg_slam_*、sg_rift_*）12-26 起是一圈自带缺口的薄尘，不用再切（docs/457 §9、§14）
 	"sg_link": 0.5,
 	"pulse_": 0.5, "swell_e": 0.5, "swell2_gd": 0.5, "combo_swell_gd": 0.5,
