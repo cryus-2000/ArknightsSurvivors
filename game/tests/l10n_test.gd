@@ -6,7 +6,8 @@ extends Node
 ##   ④ 危机合约（docs/276 §15）：条目、界面句子、强化个体、Boss 称号三语都有本语言的译文（漏了日 / 韩文会退成英文，也算没译），
 ##      数字不丢，条目名和说明框放得下；
 ##   ⑤ 存图（docs/276 §16.8）：提示里写的文件夹就是 share_toy.gd 建的那个，外文界面下文件夹名和文件名没有汉字；
-##      单独一个「Boss」当标签时，日韩文写 ボス / 보스。
+##      单独一个「Boss」当标签时，日韩文写 ボス / 보스；
+##   ⑥ 开局指南的触屏说法（docs/276 §16.9）：要换掉的键盘写法在译文里找得到。找不到就换不上，手机上照样写键盘按键。
 ## 全部通过打印 "L10N TEST failures=0"
 const Loc = preload("res://scripts/core/loc.gd")
 const D = preload("res://scripts/data.gd")
@@ -17,6 +18,7 @@ const CU = preload("res://scripts/screens/contract_ui.gd")
 const ContractScreen = preload("res://scripts/screens/contract_screen.gd")
 const Bossbar = preload("res://scripts/screens/hud_bossbar.gd")
 const ShareToy = preload("res://scripts/screens/share_toy.gd")
+const Intro = preload("res://scripts/screens/intro.gd")
 
 var n := 0
 var fails := 0
@@ -174,6 +176,25 @@ func _share_check(tag: String) -> void:
 	ok(Loc.s("Boss") == boss and Loc.s("锁定 Boss").contains(boss), "%s标签 Boss → %s，%s" % [tag, Loc.s("Boss"), Loc.s("锁定 Boss")])
 
 
+## 开局指南的触屏版：intro.gd 先查整句的译文，再把 touch_subs 里那段键盘写法的译文换成触屏写法。
+## 两处译文差一个词就换不上，所以每段的译文都要原样出现在用到它的那句译文里
+func _touch_check(tag: String) -> void:
+	var bad := []
+	for p in Intro._g().touch_subs:
+		var frag := Loc.s(p[0])
+		var used := 0
+		for pg in Intro.pages():
+			for ln in Intro.page_lines(pg, true, false):
+				if ln.contains(p[0]):
+					used += 1
+					var full: String = Loc.hit(ln) if Loc.on() else ln
+					if not full.contains(frag):
+						bad.append("「%s」里没有「%s」" % [full, frag])
+		if used == 0:
+			bad.append("没有哪句用到「%s」" % p[0])
+	ok(bad.is_empty(), "%s触屏说明有 %d 处换不上：%s" % [tag, bad.size(), "；".join(bad)])
+
+
 func _texts(node, field: String, out: Array) -> void:
 	if node is Dictionary:
 		for k in node:
@@ -201,6 +222,7 @@ func run() -> void:
 		zh_defs[cid] = Character.load_def(cid)
 	ok(Loc.s("骨海漂流体") == "骨海漂流体", "中文模式原样返回")
 	_share_check("中文")
+	_touch_check("中文")
 
 	# 语言锁（B站 Toy 版固定中文，docs/276 §12）：锁住时任何选项都解析成中文；不锁时手动选英文生效
 	ok(Loc.resolve("en", true) == "zh" and Loc.resolve("auto", true) == "zh", "语言锁：Toy 版切不到英文")
@@ -245,6 +267,7 @@ func run() -> void:
 
 	_contract_check("英文")
 	_share_check("英文")
+	_touch_check("英文")
 
 	# 日文（docs/276 §13）：官方名按日服、缺条退英文、说明换日文无残留占位、Toy 锁中文
 	ok(Loc.resolve("ja", true) == "zh", "语言锁：Toy 版切不到日文")
@@ -281,6 +304,7 @@ func run() -> void:
 	ok(jkana * 10 >= jtotal * 9, "干员长文本日文覆盖率 ≥ 90%%（含假名 %d / %d）" % [jkana, jtotal])
 	_contract_check("日文")
 	_share_check("日文")
+	_touch_check("日文")
 
 	# 韩文（docs/276 §14）：官方名按韩服、缺条退英文、说明换韩文无残留占位、Toy 锁中文、按词断行
 	ok(Loc.resolve("ko", true) == "zh", "语言锁：Toy 版切不到韩文")
@@ -317,6 +341,7 @@ func run() -> void:
 	ok(khan * 10 >= ktotal * 9, "干员长文本韩文覆盖率 ≥ 90%%（含韩文 %d / %d）" % [khan, ktotal])
 	_contract_check("韩文")
 	_share_check("韩文")
+	_touch_check("韩文")
 	# 按词断行：窄宽度折行后，每行首尾都落在空格处（原文按空格切出的词一个都不被拆开）
 	var kf: Font = load("res://fonts/ui.ttf")
 	var ks := Loc.s("水月") + " 공격력이 증가하고 적에게 지속적으로 피해를 입힌다"
