@@ -280,7 +280,11 @@ func _status(v: Dictionary, r: Rect2, a: float) -> void:
 	if tg.is_empty():
 		return
 	var c: Color = tg[1]
-	UI.text(g.hud, g.font, Vector2(r.end.x - 300.0, r.position.y + 13.0), str(tg[0]), 11, Color(c.r, c.g, c.b, c.a * a), HORIZONTAL_ALIGNMENT_RIGHT, 300, 2)
+	var col := Color(c.r, c.g, c.b, c.a * a)
+	if UI.Loc.on():   # 外文有的一句比 300 宽，引擎会丢掉末尾的字：缩字放进去（docs/276 §16.9）
+		UI.text_w(g.hud, g.font, Vector2(r.end.x, r.position.y + 13.0), str(tg[0]), 11, UI.small_ink(col, 11), 300.0, HORIZONTAL_ALIGNMENT_RIGHT, 2)
+		return
+	UI.text(g.hud, g.font, Vector2(r.end.x - 300.0, r.position.y + 13.0), str(tg[0]), 11, col, HORIZONTAL_ALIGNMENT_RIGHT, 300, 2)
 
 
 ## 两端主色角括号
