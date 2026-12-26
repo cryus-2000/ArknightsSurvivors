@@ -58,6 +58,14 @@ const EV_COL_TOP := 196.0
 const EV_HUD_TOP := 56.0   # 触屏设计框顶边至少让出顶栏这一条（界面坐标）
 const EV_DESC_TOUCH := [17, 16, 15]
 const EV_SUB_TOUCH := [17, 16, 15]
+## 中文电脑端界面放大到 100% 以上（网页缺省 110%）：面板比 1280×720 小，按 1280×720 排的事件 / 选卡 / 商店右边出屏、下面压着指挥台。
+## 这时整页等比缩进顶栏和指挥台之间（squeezed / stage_fit，做法同触屏的 ev_frame；docs/276 §16.7）
+const STAGE_TOP := 92.0    # 顶栏中间最低一行（难度档小字）字底约 90
+const STAGE_BOT := 109.0   # 从画面底边量：指挥台最高的是队长头上的等级牌，顶边离画面底 107.5（hud_v3._leader）
+const STAGE_SIDE := 12.0   # 左右至少留出
+const EV_STAGE := Rect2(12, 115, 1196, 505)   # 事件页要放进去的一块（设计坐标，中线 EV_CX）：插画 120–620，右边标题小字到第 4 条选项
+const EV_STAGE_COL := 178.0   # 这时选项列顶边上移 18，4 条选项和插画底边对齐
+const HEAD_STAGE := 84.0   # 选卡标题块到卡片顶边（原 92，header 里标题上移 3、说明行上移 6）；小标的字顶在标题块顶边下方 3
 
 
 ## 手机横屏（Cfg.phone_ui）三选一整排卡片的缩放：卡片按原排版画，整排（panel_box）等比缩到 CARD_SCALE_PHONE；
@@ -103,6 +111,21 @@ func lay() -> Dictionary:
 	return LAY[Cfg.ui_form()]
 
 
+## 中文电脑端、界面放大到 100% 以上：整页要缩（STAGE_*）。界面 100% 时 ui_k 是 1，恒为 false，画面不变；外文另有排法（Loc.on()），触屏走 ev_frame / shop_screen.frame
+func squeezed() -> bool:
+	return Cfg.ui_k > 1.0 and Cfg.ui_form() == 0 and not Loc.on()
+
+
+## 把 100% 排版里的一块 box（设计坐标，中线 cx）缩进顶栏和指挥台之间：设计坐标 d 画到面板上是 o + k * d，k ≤ 1。
+## 横向中线对齐；高度够就留在原处，不够才往上挪
+func stage_fit(box: Rect2, cx: float) -> Dictionary:
+	var vs: Vector2 = g.panel.size
+	var bot: float = vs.y - STAGE_BOT
+	var k: float = minf(1.0, minf((bot - STAGE_TOP) / box.size.y, (vs.x / 2.0 - STAGE_SIDE) / maxf(cx - box.position.x, box.end.x - cx)))
+	var top: float = maxf(STAGE_TOP, minf(box.position.y, bot - k * box.size.y))
+	return {"k": k, "o": Vector2(vs.x / 2.0 - k * cx, top - k * box.position.y)}
+
+
 ## 手机横屏卡片内边距（用户 10-13「卡片和字体之间可以留点空隙」，设计像素，整排再缩 0.8）：
 ## 左右 PAD_X_PHONE 26（卡宽 272 的 9.6%，缩放后约 21 UI 像素；原 20）；名字基线 162、说明从 186 起（原 160 / 176，名字与说明间多留 10）；
 ## 「影响 / 特性」标签行中线在卡底上方 66（原 53，原来下沿贴着选择条）；选择条左右内缩 20、底边离卡底 16。
@@ -139,14 +162,54 @@ const CARD_W_MIN := 220.0
 var card_w := CARD_W           # 本次卡宽（设计像素）
 var row_sep := ROW_SEP         # 本次卡间距（设计像素）
 var row_k := 1.0               # 本次整排额外缩放（≤ 1）
+var page_k := 1.0              # squeezed：标题 + 卡片 + 卡下几行整页的缩放，设计坐标 d 的高度画到 page_y + page_k * d；别的时候 1 / 0
+var page_y := 0.0
+var page_under := 0.0          # 卡片下面还要排多高（_under_h）
 
 
 func card_scale() -> float:
-	return float(lay().card_scale)
+	return float(lay().card_scale) * page_k
 
 
-## 按张数和可用宽度定 card_w / row_sep / row_k（n = 0：事件 / 商店，复位）
+## 按张数和可用宽度定 card_w / row_sep / row_k（n = 0：事件 / 商店，复位）；squeezed 时连整页的缩放一起定
 func fit_row(n: int) -> void:
+	page_k = 1.0
+	page_y = 0.0
+	page_under = 0.0
+	_fit_row(n)
+	if n <= 0 or not squeezed():
+		return
+	page_under = _under_h()
+	var y0: float = CARDS_TOP - HEAD_STAGE + 3.0
+	for q in 60:   # 页缩小了横向就宽裕，row_k 跟着变大，页又要再缩一点：来回算到不动为止（整排按宽度缩的时候要二三十次）
+		var F := stage_fit(Rect2(-1.0, y0, 2.0, CARDS_TOP - y0 + CARD_H * row_k + page_under), 0.0)
+		var still: bool = absf(F.k - page_k) < 0.0002
+		page_k = F.k
+		page_y = F.o.y
+		_fit_row(n)
+		if still:
+			break
+
+
+## 卡片下面还要排多高（设计像素）：全是招募卡的页有「婉拒」键（add_recruit_decline）；路线卡选中后写结局名，按最多的那张留
+const UNDER_GAP := 8.0   # 「婉拒」键离卡片
+func _under_h() -> float:
+	if g.choice_kind == "cross":
+		var rows := 0
+		for o in g.choices:
+			rows = maxi(rows, _known_ends(o).size())
+		return 22.0 * rows
+	if g.choice_kind == "level" and g.choices.all(func(o): return o.get("kind", "") == "recruit"):
+		return UNDER_GAP + 38.0
+	return 0.0
+
+
+## 这张路线卡能写出来的结局（只写已达成过的）
+func _known_ends(o: Dictionary) -> Array:
+	return (o.get("node", {}).get("ends", []) as Array).filter(func(e): return Cfg.endings_cleared.has(e))
+
+
+func _fit_row(n: int) -> void:
 	card_w = CARD_W
 	row_sep = ROW_SEP
 	row_k = 1.0
@@ -167,7 +230,7 @@ func cards_top() -> float:
 		# 标题块 + 缩小后的卡片整体上下居中，卡片顶边不早于原来的 80
 		var block: float = HEADER_H + (row_h if row_h > 0.0 else card_h()) * CARD_SCALE_PHONE * row_k
 		return maxf(CARDS_TOP_PHONE, round((g.panel.size.y - block) / 2.0) + HEADER_H)
-	return float(L.cards_top) + (_sub_up(g.panel.size, panel_sub_text) if L.touch and g.panel != null else 0.0)
+	return page_y + page_k * float(L.cards_top) + (_sub_up(g.panel.size, panel_sub_text) if L.touch and g.panel != null else 0.0)
 
 
 func card_h() -> float:
@@ -386,14 +449,7 @@ func build(parent: Node) -> void:
 	g.panel_scroll = ScrollContainer.new()
 	g.panel_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	g.panel_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER   # 不画滚动条，用边缘渐隐 + 箭头提示
-	g.panel_scroll.anchor_left = 0.5
-	g.panel_scroll.anchor_right = 0.5
-	g.panel_scroll.anchor_bottom = 1.0
-	g.panel_scroll.offset_left = 12
-	g.panel_scroll.offset_right = 608
-	var L: Dictionary = lay()
-	g.panel_scroll.offset_top = float(L.ev_col_top)   # 触屏的位置 / 缩放在 ev_place 里按 ev_frame 摆
-	g.panel_scroll.offset_bottom = -EV_HINT_ROOM   # 底下留一行给「点击选项…」提示
+	_ev_dock()
 	g.panel_col = VBoxContainer.new()
 	g.panel_col.add_theme_constant_override("separation", 14)
 	g.panel_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -505,10 +561,33 @@ func layout(kind: String) -> void:
 		ev_place()
 
 
+## 选项滚动区的桌面位置：中线右侧 12 起、宽 596，顶边到选项列顶边，底下留一行给「点击选项…」提示；触屏和 squeezed 在 ev_place 里按 ev_frame 摆
+func _ev_dock() -> void:
+	var s: ScrollContainer = g.panel_scroll
+	s.scale = Vector2.ONE
+	s.anchor_left = 0.5
+	s.anchor_right = 0.5
+	s.anchor_top = 0.0
+	s.anchor_bottom = 1.0
+	s.offset_left = 12
+	s.offset_right = 608
+	s.offset_top = float(lay().ev_col_top)
+	s.offset_bottom = -EV_HINT_ROOM
+
+
+## 事件页要不要缩（squeezed）。换了事件外观的主题（ev_skin，萨米，还没开放）照旧
+func ev_squeezed() -> bool:
+	return squeezed() and ev_skin() == null
+
+
 ## 事件设计框在面板里的位置：{k, o, cx}——设计坐标 d（桌面坐标，中线 cx）画到面板上是 o + k * d。
-## 桌面原样（k = 1、o = 0、cx = 视口中线）；触屏按安全区（灵动岛 / B站胶囊 / 底部横条）等比缩放后居中，k ≤ 1
+## 桌面原样（k = 1、o = 0、cx = 视口中线），中文界面放大时缩进顶栏和指挥台之间（EV_STAGE）；触屏按安全区（灵动岛 / B站胶囊 / 底部横条）等比缩放后居中，k ≤ 1
 func ev_frame() -> Dictionary:
 	var vs: Vector2 = g.panel.size
+	if ev_squeezed():
+		var S := stage_fit(EV_STAGE, EV_CX)
+		S["cx"] = EV_CX
+		return S
 	if not lay().touch:
 		return {"k": 1.0, "o": Vector2.ZERO, "cx": vs.x / 2.0}
 	var ins: Array = Cfg.safe_insets()
@@ -519,14 +598,23 @@ func ev_frame() -> Dictionary:
 	return {"k": k, "o": o, "cx": EV_CX}
 
 
-## 触屏：选项滚动区按设计框摆（设计尺寸 596 × 到框底留一行提示，整块 scale = k）；桌面用建面板时的锚点不动
+## 触屏：选项滚动区按设计框摆（设计尺寸 596 × 到框底留一行提示，整块 scale = k）；桌面用建面板时的锚点不动。
+## squeezed：同样整块缩，底边到指挥台上面（提示写在「选择一项」右边，不用留行）
+var _ev_moved := false
 func ev_place() -> void:
-	if not lay().touch or g.panel_scroll == null:
+	if g.panel_scroll == null:
 		return
+	var sq := ev_squeezed()
+	if not lay().touch and not sq:
+		if _ev_moved:   # 上一次开事件页时挪过，后来界面大小或语言改了：放回原位
+			_ev_moved = false
+			_ev_dock()
+		return
+	_ev_moved = true
 	var F := ev_frame()
 	var k: float = F.k
-	var pos: Vector2 = F.o + k * Vector2(F.cx + 12.0, EV_COL_TOP)
-	var sz := Vector2(596.0, EV_DY0 + EV_DH - EV_HINT_ROOM - EV_COL_TOP)
+	var pos: Vector2 = F.o + k * Vector2(F.cx + 12.0, EV_STAGE_COL if sq else EV_COL_TOP)
+	var sz := Vector2(596.0, (g.panel.size.y - STAGE_BOT - pos.y) / k if sq else EV_DY0 + EV_DH - EV_HINT_ROOM - EV_COL_TOP)
 	if g.panel_scroll.anchor_left != 0.0 or g.panel_scroll.anchor_bottom != 0.0:
 		g.panel_scroll.set_anchors_preset(Control.PRESET_TOP_LEFT)
 	if g.panel_scroll.position != pos or g.panel_scroll.size != sz or g.panel_scroll.scale.x != k:
@@ -552,7 +640,14 @@ func draw_bg() -> void:
 			var sub_s: String = panel_sub_text
 			if Loc.on() and g.choice_kind == "cross" and g.endg.flipped >= 0:   # 外文那句比翻开的卡宽，只剩两头露在外面：翻开后不画（docs/276 §16.7）
 				sub_s = ""
-			header(vs, en_label + "  ·  CHOOSE ONE", g.panel_title_text, sub_s, cards_top() - float(L.title_up) - (_sub_up(vs, panel_sub_text) if sub_s == "" else 0.0))
+			var sq: bool = squeezed()
+			var ko := Vector2(vs.x / 2.0 * (1.0 - page_k), page_y)   # squeezed：设计坐标 d 画到 ko + page_k * d
+			if sq:
+				g.panel_fg.draw_set_transform(ko, 0.0, Vector2(page_k, page_k))
+				header(vs, en_label + "  ·  CHOOSE ONE", g.panel_title_text, sub_s, CARDS_TOP - HEAD_STAGE)
+				g.panel_fg.draw_set_transform_matrix(Transform2D.IDENTITY)
+			else:
+				header(vs, en_label + "  ·  CHOOSE ONE", g.panel_title_text, sub_s, cards_top() - float(L.title_up) - (_sub_up(vs, panel_sub_text) if sub_s == "" else 0.0))
 			if not ph:   # 手机：卡片顶到底，没有提示行的位置（点卡片本身就是操作）
 				var hint := "←→ 选择 · Ⓐ 确认" if Pad.using else ("点击卡片选择" if Pad.touch else "点击卡片，或按 1–%d 选择" % g.choices.size())
 				if g.choice_kind == "cross":
@@ -562,8 +657,11 @@ func draw_bg() -> void:
 						hint = "←→ 选中 · Ⓐ 翻开" if Pad.using else ("点击卡片选中，再点一次翻开" if Pad.touch else "点击或按 1–%d 选中，再点一次或按 Enter 翻开" % g.choices.size())
 					else:
 						hint = "←→ 选中 · Ⓐ 确定" if Pad.using else ("点击卡片选中，再点一次确定" if Pad.touch else "点击或按 1–%d 选中，再点一次或按 Enter 确定" % g.choices.size())
-				if not _hint_aside(vs, [hint], CARDS_TOP + CARD_H * row_k + 26):
-					UI.text(g.panel_fg, g.font, Vector2(0, CARDS_TOP + CARD_H * row_k + 26), hint, 12, UI.SUB, HORIZONTAL_ALIGNMENT_CENTER, vs.x)
+				var hint_y: float = CARDS_TOP + CARD_H * row_k + 26
+				if sq:   # 排在「婉拒」键 / 结局名下面
+					hint_y = page_y + page_k * (hint_y + page_under)
+				if not _hint_aside(vs, [hint], hint_y):
+					UI.text(g.panel_fg, g.font, Vector2(0, hint_y), hint, 12, UI.SUB, HORIZONTAL_ALIGNMENT_CENTER, vs.x)
 			motion.draw_under(g.panel_fg)   # 藏品光柱（压暗带之上、卡片之下）
 			if g.choice_kind == "cross":
 				var inv: Transform2D = g.panel_fg.get_global_transform().affine_inverse()
@@ -577,10 +675,15 @@ func draw_bg() -> void:
 				for cd in g.panel_box.get_children():
 					if not (cd is Button) or bi >= rects.size() or bi >= g.choices.size():
 						continue
-					var nc: Dictionary = g.choices[bi].get("node", {})
-					var ne: Array = (nc.get("ends", []) as Array).filter(func(e): return Cfg.endings_cleared.has(e))
+					var ne: Array = _known_ends(g.choices[bi])
 					var on: bool = g.endg.flipped < 0 and not ne.is_empty() and (card_hot(cd as Button, bi) or card_on(cd as Button, bi))
 					var al: float = _ease_meta(cd, "names_a", 1.0 if on else 0.0, 0.16)
+					if sq:   # 紧贴卡底写，和卡片一起缩（_under_h 留了行）
+						g.panel_fg.draw_set_transform(ko, 0.0, Vector2(page_k, page_k))
+						NodeCardsUI.draw_route_names(g.panel_fg, Rect2((rects[bi].position - ko) / page_k, rects[bi].size / page_k), ne, al, g.font, 0.0, INF, 14, false, INF, 2.0)
+						g.panel_fg.draw_set_transform_matrix(Transform2D.IDENTITY)
+						bi += 1
+						continue
 					var y_min: float = (CARDS_TOP + CARD_H * row_k + 34.0) if not lay().touch else 0.0
 					NodeCardsUI.draw_route_names(g.panel_fg, rects[bi], ne, al, g.font, y_min, vs.y - 6.0, 16 if lay().touch else 14, _on_console(vs, vs.y - 10.0, true) if lay().touch else _on_console(vs, y_min + 22.0 * ne.size()), g.hud_view.v3.rect(vs).end.x + 14.0 if Loc.on() and not lay().touch else INF)
 					bi += 1
@@ -615,11 +718,12 @@ func header(vs: Vector2, micro: String, title: String, sub: String, y0 := 104.0)
 		y0 -= _sub_up(vs, sub)
 	var mw := UI.en_width(g.font, micro, 12, 4.0)
 	UI.en(g.panel_fg, g.font, Vector2(c - mw / 2.0, y0 + 12), micro, 12, UI.SUB, 4.0)
-	UI.heading(g.panel_fg, g.font, Vector2(c, y0 + (33.0 if Loc.on() and lay().touch else 36.0)), title, 30, UI.TEXT, 290.0)
+	var sq := squeezed()   # 界面放大时整页要缩：标题块收紧一点，省出来的给卡片（HEAD_STAGE）
+	UI.heading(g.panel_fg, g.font, Vector2(c, y0 + (33.0 if sq or (Loc.on() and lay().touch) else 36.0)), title, 30, UI.TEXT, 290.0)
 	if not sf.is_empty():   # 往标题靠一点：选中的卡抬起来时不盖住这一行（中文会盖住一截，见 docs/276 §16.7）
 		UI.draw_rows(g.panel_fg, sf.get("font", g.font), Vector2(0, y0 + 65.0), sf, Color(0.67, 0.7, 0.74), HORIZONTAL_ALIGNMENT_CENTER, vs.x)
 	elif sub != "":
-		UI.text(g.panel_fg, g.font, Vector2(0, y0 + 70), sub, 13, Color(0.67, 0.7, 0.74), HORIZONTAL_ALIGNMENT_CENTER, vs.x)
+		UI.text(g.panel_fg, g.font, Vector2(0, y0 + (64.0 if sq else 70.0)), sub, 13, Color(0.67, 0.7, 0.74), HORIZONTAL_ALIGNMENT_CENTER, vs.x)
 
 
 func event_art(key: String) -> Dictionary:
@@ -708,7 +812,7 @@ func draw_event_bg(vs: Vector2) -> void:
 		return
 	check_event_panel()
 	var F := ev_frame()
-	if lay().touch:
+	if lay().touch or ev_squeezed():
 		ev_place()   # 转屏 / 安全区变了跟着摆
 		g.panel_fg.draw_set_transform(F.o, 0.0, Vector2(F.k, F.k))
 	var art := event_art(g.panel_title_text)
@@ -783,7 +887,8 @@ func _event_caption(art: Dictionary, p0: Vector2, cx: float) -> void:
 		else:
 			g.panel_fg.draw_multiline_string(g.font, p0 + Vector2(92, 440), UI.soft(UI.Loc.s(panel_sub_text)), HORIZONTAL_ALIGNMENT_LEFT, 430, 13, 3, Color(0.81, 0.79, 0.76), UI.BRK)
 	# 右侧标题
-	var col_top: float = EV_COL_TOP if touch else g.panel_scroll.offset_top   # 设计坐标：选项列顶边 196，标题在它上方
+	var sq := ev_squeezed()
+	var col_top: float = EV_COL_TOP if touch else (EV_STAGE_COL if sq else g.panel_scroll.offset_top)   # 设计坐标：选项列顶边 196，标题在它上方
 	var L: Dictionary = lay()
 	var tt: float = float(L.ev_title_dy)   # 触屏标题再贴近选项列 12，不压到顶栏的威胁等级行
 	UI.en(g.panel_fg, g.font, Vector2(cx + 20, col_top - 54.0 + tt), "EVENT  ·  CHOOSE ONE", 12, Color(0.6, 0.59, 0.56), 4.0)
@@ -792,7 +897,7 @@ func _event_caption(art: Dictionary, p0: Vector2, cx: float) -> void:
 	if confirm_on():   # 选中再确定（choose）
 		hint = "←→ 选中 · Ⓐ 确定" if Pad.using else ("点击选项选中，再点一次确定" if Pad.touch else "点击或按 1–%d 选中，再点一次或按 Enter 确定" % g.choices.size())
 	var hy: float = col_top + minf(ev_bars_h, g.panel_scroll.size.y) + (20.0 if touch else 6.0)   # 触屏：基线落在选项列下方，不压最后一条
-	if Loc.on() and not touch:   # 外文提示长，放选项列下面会压到底栏的指挥读数：写在「选择一项」右边（docs/276 §16.7）
+	if (Loc.on() or sq) and not touch:   # 外文提示长，放选项列下面会压到底栏的指挥读数：写在「选择一项」右边（docs/276 §16.7）；中文界面放大时同
 		var hx: float = cx + 20.0 + serif.get_string_size(Loc.s("选择一项"), HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x + 24.0
 		var hw: float = cx + 12.0 + _ev_vis(596.0) - (0.0 if _ev_vis(596.0) >= 596.0 else 16.0) - hx   # 右端对齐选项列；列伸出屏幕时离屏幕边 16
 		var hf := UI.fit_rows(g.font, hint, int(L.ev_hint_fs), hw, 2)
@@ -1710,9 +1815,13 @@ func _on_console(vs: Vector2, y: float, touch := false) -> bool:
 	return Loc.on() and (touch or not lay().touch) and g.hud_view.v3.on() and y > g.hud_view.v3.rect(vs).position.y + 8.0
 
 
-## 卡片下面那行操作提示压到指挥台的血量、头像时，挪到指挥台右边的空地折行画；返回画没画
+## 卡片下面那行操作提示压到指挥台的血量、头像时，挪到指挥台右边的空地折行画；返回画没画。中文界面放大时（squeezed）同
 func _hint_aside(vs: Vector2, hints: Array, y: float) -> bool:
-	if not _on_console(vs, y + 4.0):
+	if squeezed():
+		if y + 4.0 <= vs.y - STAGE_BOT:
+			return false
+		y = maxf(y, g.hud_view.v3.rect(vs).position.y + 30.0)
+	elif not _on_console(vs, y + 4.0):
 		return false
 	var x: float = g.hud_view.v3.rect(vs).end.x + 20.0
 	var fr: Array = hints.map(func(s): return UI.rows_any(g.font, Loc.s(str(s)), 12, vs.x - 16.0 - x, 3))
@@ -1741,6 +1850,14 @@ func add_recruit_decline() -> void:
 			var dy: float = clampf(CARDS_TOP + CARD_H * row_k + 8.0 - (g.panel.size.y - 86.0), 0.0, 42.0)
 			decline_btn.offset_top += dy
 			decline_btn.offset_bottom += dy
+	var sq := squeezed()   # 界面放大：紧跟在卡片下面，和卡片一起缩（fit_row 留了位置）
+	decline_btn.anchor_top = 0.0 if sq else 1.0
+	decline_btn.anchor_bottom = 0.0 if sq else 1.0
+	if sq:
+		decline_btn.offset_top = page_y + page_k * (CARDS_TOP + CARD_H * row_k + UNDER_GAP)
+		decline_btn.offset_bottom = decline_btn.offset_top + 38.0
+	decline_btn.pivot_offset = Vector2(half, 0.0)
+	decline_btn.scale = Vector2(page_k, page_k)
 	decline_btn.offset_left = -half
 	decline_btn.offset_right = half
 	if decline_btn.get_parent() == null:
@@ -2173,7 +2290,7 @@ func draw_event_bar(card: Button, o: Dictionary, i: int) -> void:
 		card.draw_rect(cb, Color(0.18, 0.72, 1.0))
 		UI.text(card, g.font, cb.position + Vector2(0, 18), "确定", 14, Color(0.04, 0.07, 0.09), HORIZONTAL_ALIGNMENT_CENTER, cb.size.x)
 	elif not Pad.touch_ui():   # 序号 = 数字键，触屏不画（10-31 TA H7）
-		var nw := 40.0 if Loc.on() and i > 8 else 24.0   # 两位数宽 29，24 的格子只画得出第一位（中文也是，docs/276 §16.7）
+		var nw := 40.0 if (Loc.on() or ev_squeezed()) and i > 8 else 24.0   # 两位数宽 29，24 的格子只画得出第一位（中文界面 100% 时还是，docs/276 §16.7）
 		var nx: float = w - 34.0
 		if _ev_vis(w) < w:
 			nx = minf(nx, _ev_vis(w) - 6.0 - UI.cwidth(g.font, str(i + 1), 24) / 2.0)
@@ -2190,7 +2307,7 @@ func draw_node_card(card: Button, o: Dictionary, i: int) -> void:
 	var ends: Array = (c.get("ends", []) as Array).filter(func(e): return Cfg.endings_cleared.has(e))
 	var hot: bool = (card_hot(card, i) or card_on(card, i)) and g.endg.flipped < 0
 	var st := {
-		"i": i, "n": g.choices.size(), "hot": hot, "sel": confirm_on() and i == sel_i and g.endg.flipped < 0, "flipped": g.endg.flipped,
+		"i": i, "n": g.choices.size(), "low": squeezed(), "hot": hot, "sel": confirm_on() and i == sel_i and g.endg.flipped < 0, "flipped": g.endg.flipped,
 		"deal_t": motion.t0, "flip_t": g.endg.flip_t, "ends": ends, "ends_cols": ends.map(func(e): return g.endg.ending_col(e)),
 		"center_x": (card.get_global_transform().affine_inverse() * g.panel_box.get_global_rect().get_center()).x,
 		"hover_k": _ease_meta(card, "hover_k", 1.0 if hot else 0.0, 0.14),

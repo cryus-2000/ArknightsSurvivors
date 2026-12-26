@@ -819,6 +819,21 @@ func _v3_survival(x: float, top: float, w: float) -> void:
 		y += 30
 
 
+## 挨着的两条短数值并成一行（标签加数值写得进半栏的才算短）；长的自己占一行
+const PAIR_GAP := 24.0
+func _pair_rows(rows: Array, half: float) -> Array:
+	var out: Array = []
+	var open := false   # 最后一行还能再放一条
+	for r in rows:
+		var short: bool = _hv.v2.twidth(r[0], 14) + _hv.v2.twidth(r[1], 14) + 12.0 <= half
+		if short and open:
+			out.back().append(r)
+		else:
+			out.append([r])
+		open = short and not open
+	return out
+
+
 func _v3_offense(x: float, top: float, w: float, bottom: float) -> void:
 	_v3_head(x, top + 10, w, "攻击", "OFFENSE")
 	var y: float = top + 44
@@ -832,8 +847,19 @@ func _v3_offense(x: float, top: float, w: float, bottom: float) -> void:
 			need = maxf(need, 6.0 + g.result_screen.skill_row_full_h(Rect2(x - 14, y, w + 28, 100.0), rw, 11))
 		var left: float = bottom - (y + rows1.size() * step + 12.0 + (34.0 if not g.dmg_out.is_empty() else 26.0) + 20.0)
 		step = clampf(step - (need - left) / maxf(1.0, rows1.size()), 21.0, step)
-	for row in rows1:
-		_v3_row(x, y, w, row[0], row[1])
+	var lines: Array = rows1.map(func(r): return [r])   # 每行画哪几条
+	var half: float = (w - PAIR_GAP) / 2.0
+	if g.panel_ui.squeezed():   # 中文界面放大时这一栏矮了，数值行多的队长（水月）下面写不下两条技能：短的数值两条并一行，再不够才收行距（最少 21）；其余照旧滚轮（docs/276 §16.7）
+		var need2 := 6.0
+		for rw in skill_rows_data().slice(0, 2):
+			need2 += g.result_screen.skill_row_full_h(Rect2(x - 14, y, w + 28, 100.0), rw, 11)
+		var fit: float = bottom - need2 - (y + 12.0 + (34.0 if not g.dmg_out.is_empty() else 26.0) + 20.0)   # 数值行最多能占多高
+		if rows1.size() * step > fit:
+			lines = _pair_rows(rows1, half)
+			step = clampf(fit / lines.size(), 21.0, step)
+	for ln in lines:
+		for k in ln.size():
+			_v3_row(x + k * (half + PAIR_GAP), y, w if ln.size() == 1 else half, ln[k][0], ln[k][1])
 		y += step
 	# 本局伤害构成：一根分段细条 + 前三名图例
 	_hv.v2.txt(Vector2(x, y), "本局伤害构成", 14, V3_GREY)

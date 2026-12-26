@@ -35,15 +35,23 @@ const DTOP := 222.0           # 货架卡片顶边（同 choice_panel.layout("sh
 const HUD_TOP := 56.0         # 触屏顶栏（击杀 / 时间 / 源石锭 / 暂停）让出
 ## 11-08 用户 iPhone Toy 实测：界面大小 110% 后卡片、按钮、提示字压在底栏（灯火条 / 编队头像）上，底部让出 13%
 const HUD_RES_PHONE := 0.13
+## 中文电脑端界面放大时整页缩进顶栏和指挥台之间（choice_panel.squeezed / stage_fit，docs/276 §16.7）：标题小字（这时标题块下移 12、说明行往标题靠）到按钮行底
+const SBOX := Rect2(14, 107, 1180, 500)
+const HEAD_DY := 12.0
 
 
 func scaled() -> bool:
 	return Cfg.ui_form() > 0
 
 
-## 设计坐标 d 画到面板上是 o + k * d：桌面 k = 1、o = 0（原样）；触屏把 DBOX 等比缩进安全区（灵动岛 / B站胶囊 / 顶栏 / 底栏），k ≤ 1、居中
+## 设计坐标 d 画到面板上是 o + k * d：桌面 k = 1、o = 0（原样）；触屏把 DBOX 等比缩进安全区（灵动岛 / B站胶囊 / 顶栏 / 底栏），k ≤ 1、居中；
+## 中文电脑端界面放大时把 SBOX 缩进顶栏和指挥台之间
 func frame() -> Dictionary:
 	var vs: Vector2 = g.panel.size
+	if g.panel_ui.squeezed():
+		var S: Dictionary = g.panel_ui.stage_fit(SBOX, DVS.x / 2.0)
+		S["vs"] = DVS
+		return S
 	if not scaled():
 		return {"k": 1.0, "o": Vector2.ZERO, "vs": vs}
 	var ins: Array = Cfg.safe_insets()
@@ -202,21 +210,30 @@ func build(restart := false) -> void:
 			card.set_meta("phone", true)
 			card.set_meta("more", true)
 		g.panel_box.add_child(card)
-	if sc_on:
-		var k: float = F.k
-		for c in g.panel.get_children():
-			if c.has_meta("shopbtn") and not c.is_queued_for_deletion():
-				c.position = F.o + k * c.position
-				c.scale = Vector2(k, k)
-		g.panel_box.anchor_left = 0.0
-		g.panel_box.anchor_right = 0.0
-		g.panel_box.offset_left = F.o.x + k * (cx - 280.0)
-		g.panel_box.offset_right = g.panel_box.offset_left + 868.0
-		g.panel_box.offset_top = F.o.y + k * DTOP
-		g.panel_box.pivot_offset = Vector2.ZERO
-		g.panel_box.scale = Vector2(k, k)
+	if sc_on or g.panel_ui.squeezed():
+		_place(F)
 	g.panel.visible = true
 	g.panel_fg.queue_redraw()
+
+
+## 整页缩放时按 frame() 摆按键和货架：按键在 build 里按设计坐标建，原位记在 meta "at"（窗口变了还要从原位重算）
+var _at := {}
+func _place(F: Dictionary) -> void:
+	_at = F
+	var k: float = F.k
+	for c in g.panel.get_children():
+		if c.has_meta("shopbtn") and not c.is_queued_for_deletion():
+			if not c.has_meta("at"):
+				c.set_meta("at", c.position)
+			c.position = F.o + k * c.get_meta("at")
+			c.scale = Vector2(k, k)
+	g.panel_box.anchor_left = 0.0
+	g.panel_box.anchor_right = 0.0
+	g.panel_box.offset_left = F.o.x + k * (F.vs.x / 2.0 - 280.0)
+	g.panel_box.offset_right = g.panel_box.offset_left + 868.0
+	g.panel_box.offset_top = F.o.y + k * DTOP
+	g.panel_box.pivot_offset = Vector2.ZERO
+	g.panel_box.scale = Vector2(k, k)
 
 
 ## 货品卡（A4）：炭灰卡 + 节点标签条 + 序号 + 图标光环 + 名称 + 说明 + 作用对象标签（至多两行）+ 底部价格条
@@ -387,9 +404,12 @@ func name_rows(w: float, it: Dictionary) -> Dictionary:
 
 func draw_bg(vs: Vector2) -> void:
 	var F: Dictionary = frame()
-	if not scaled():
+	var sq: bool = g.panel_ui.squeezed()
+	if not scaled() and not sq:
 		_draw_bg(vs, g.panel_box.offset_top)
 		return
+	if sq and F != _at:
+		_place(F)   # 开着商店时窗口变了（网页进出全屏）：按键、货架跟着底图走
 	_xo = F.o
 	_xk = F.k
 	g.panel_fg.draw_set_transform(_xo, 0.0, Vector2(_xk, _xk))
@@ -409,7 +429,7 @@ func _draw_bg(vs: Vector2, top: float) -> void:
 	var note: String = "第 %d 次交易 · 当前价格 ×%.2f · %s" % [maxi(1, g.merchant_idx), g.shop_sys.price_mult(), g.shop_sys.step_note()]
 	if not g.shop_sys.relic_buy_unlimited():
 		note += " · 藏品还可买 %d 件（刷新不重置）" % g.shop_sys.relic_buys_left()
-	g.panel_ui.header(vs, "SHOP  ·  WANDERING TRADER", "流浪商人", note, top - 130.0)
+	g.panel_ui.header(vs, "SHOP  ·  WANDERING TRADER", "流浪商人", note, top - 130.0 + (HEAD_DY if g.panel_ui.squeezed() else 0.0))
 	# 藏品额度一行：原来在标题说明行下面 8 像素（top − 52），两行字压在一起（10-11）；挪到「货架 GOODS」同一行、GOODS 之后
 	var gw: float = UI.en_width(g.font, "GOODS  ·  %d" % g.shop_items.size(), 12, 3.0)
 	var hw: float = maxf(48.0, g.font.get_string_size(UI.Loc.s("货架"), HORIZONTAL_ALIGNMENT_LEFT, -1, UI.fs(20)).x + 8.0)   # 按译文量（11-17 体检：英文「Stock」压住 GOODS）   # 手机字号放大后「货架」变宽，GOODS 跟在它后面
@@ -469,7 +489,7 @@ func _draw_bg(vs: Vector2, top: float) -> void:
 	if g.panel_ui.confirm_on():   # 选中再确定（choice_panel.choose）
 		hints[0] = "←→ 选中 · Ⓐ 确定购买" if Pad.using else ("点击选中，再点一次购买" if Pad.touch else "按 1–%d 选中，Enter 购买" % g.shop_items.size())
 	var hfs := 12
-	if g.panel_ui._hint_aside(vs, hints, top + CARD_H + 47.0):   # 外文、界面 110%：两行提示落在队友头像上，挪到指挥台右边
+	if not g.panel_ui.squeezed() and g.panel_ui._hint_aside(vs, hints, top + CARD_H + 47.0):   # 外文、界面 110%：两行提示落在队友头像上，挪到指挥台右边（中文整页缩过，压不到）
 		return
 	UI.text(g.panel_fg, g.font, Vector2(cx + 116, top + CARD_H + 30.0), hints[0], hfs, UI.SUB)
 	UI.text(g.panel_fg, g.font, Vector2(cx + 116, top + CARD_H + 49.0 if hfs > 12 else top + CARD_H + 47.0), hints[1], hfs, UI.SUB)
