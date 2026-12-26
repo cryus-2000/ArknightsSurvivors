@@ -613,7 +613,7 @@ func _totem_state() -> Dictionary:
 	var tm = g.mech("totem") if g.has_method("mech") else null
 	if tm == null:
 		return {}
-	return {"t": g.t, "heal": _heal_sum(), "wins": var_to_str(_inf_out(tm.wins)), "drones": var_to_str(_inf_out(tm.drones)), "guards": var_to_str(_inf_out(tm.guards))}
+	return {"t": g.t, "heal": _heal_sum(), "ing": tm._ing_sum(), "wins": var_to_str(_inf_out(tm.wins)), "drones": var_to_str(_inf_out(tm.drones)), "guards": var_to_str(_inf_out(tm.guards))}
 
 
 ## 还原密文板。不论新旧快照：重生的精英都记成「已见过」（录制时场上的精英都已过了一遍；快照里的旧 id 在这一局会撞上别的敌人，不留），
@@ -665,6 +665,8 @@ func _restore_totem(idmap: Dictionary) -> void:
 				w.end = float(w.end) + shift
 			if w.has("heal0"):
 				w.heal0 = float(w.heal0) + heal_d
+			if w.has("ing0"):   # 憧憬的源石锭基数（12-26 起按累计拾取数记）；旧快照没存那时的累计，从还原这一刻算起
+				w.ing0 = tm._ing_sum() + (int(w.ing0) - int(tl.ing) if tl.has("ing") else 0)
 			if str(w.get("kind", "")) == "fight":
 				tm.fight_mods(w)
 			on_ids.append(int(w.id))

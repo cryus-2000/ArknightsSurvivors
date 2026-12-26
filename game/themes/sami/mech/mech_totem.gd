@@ -1,9 +1,10 @@
 extends "res://scripts/core/theme_mechanic.gd"
 ## 萨米主题机制 · 密文板（docs/394 §5 规则与数值、docs/411 本批范围；数据读 themes/sami/data/mechanics.json totem）。
-## 布局（何时生效）+ 本因（给什么）组成一次宣告：随时按 T / 手柄 Y / 触屏「密文」键 → 暂停面板 → 选布局 → 选本因 →（自选时机）→ 两块消耗，坍缩值 −1。
+## 布局（何时生效）+ 本因（给什么）组成一次宣告：随时按 T / 手柄 Y / 触屏「密文」键 → 暂停面板 → 选布局 → 选本因 →（自选时机）→ 两块消耗，坍缩值 −1（巡视 −2 / −3）。
 ## 同色或全色布局触发协语（本因按 synergy 结算）；无色空无 / 伤痕只能互配，宣告后下一个路口出结局二入口卡「木裂前兆」。
 ## 时机：fight（立刻 N 秒 / 精英 / Boss / 中期 Boss / 敌群来袭 / 本阶段剩余）与 cross（下一个 / 之后 / 接下来 n 个 / 剩下所有路口）。
-##   战斗类本因只在 fight 时机生效，路口类只在 cross 时机生效，「经过」类在每个时机结束时结算一次。
+##   战斗类本因只在 fight 时机生效，路口类只在 cross 时机生效，「经过」类在每个时机结束时结算一次；路口时机从发牌开到选完卡、面板都关了。
+##   落空的时机（配不上、没有路口 / 中期 Boss 了）不进 wins，全落空的组合不让宣告（void_why / why_now，docs/459）。
 ## 本批不进掉落池：带 needs 的 6 块（依赖萨米事件 / 招募卡 / 抗干扰）；协语友军「精英干员临时加入」下批（辩论协语只结算普通版）。
 ## 随机数走自己的 rng（种子 = 局种子 + "totem"），不动主 rng；机器人（g.bot）不开面板，直接按策略宣告。
 
@@ -29,8 +30,10 @@ var _seen_elites: Dictionary = {}
 var _prev_warn := 0.0
 var _prev_threat := -1
 var _deals := 0
-var _price_restore := 0.0        # 惊讶协语打折：下一帧还原
+var _price_restore := 0.0        # 惊讶协语打折：那个路口结束时还原
+var _own_ing := 0                # 密文板自己发出去的源石锭（憧憬 ×2 的基数里要扣掉）
 var _wid := 0
+var _did := 0                    # 第几次宣告：同一次宣告的几个时机依次占用精英 / 敌群，不同宣告各算各的
 var _bot_t := 0.0
 var _demo_done := false
 var _demo_t := -1.0              # --totemdemo=<秒>（调试，录像用）：到点打开宣告面板，之前机器人不自动宣告
@@ -192,26 +195,150 @@ func synergy(lid: String, eid: String) -> bool:
 	return str(L.color) == str(E.color) and str(L.color) != "NONE"
 
 
+## 现在能宣告的组合（同名板只算一次）：能配，而且至少有一个时机还来得及
 func pairs() -> Array:
 	var out: Array = []
+	var seen := {}
 	for l in layouts():
 		for e in effects():
-			if why_not(l, e) == "":
-				out.append([l, e])
+			if not seen.has(l + e):
+				seen[l + e] = true
+				if why_now(l, e) == "":
+					out.append([l, e])
 	return out
+
+
+## 后面最多还有几个路口（途中路口可能被路口一顶掉，所以是「最多」）；路口面板开着时不算当前这个
+func crosses_left() -> int:
+	var en = g.endg
+	if en == null or en.frozen:
+		return 0
+	if not en.enabled or en.cross_done >= 2:
+		return 0
+	var n: int = 2 - int(en.cross_done)
+	var win: Array = en.deck_cfg.get("mid", [])
+	var aft: Array = en.deck_cfg.get("mid_after", [0, 1])
+	for i in range(int(en.mid_done), win.size()):
+		var w0: float = float(win[i][0])
+		if int(aft[mini(i, aft.size() - 1)]) >= 1:
+			if float(en.c1_deal_t) >= w0 or (float(en.c1_deal_t) < 0.0 and g.t >= w0):
+				continue
+		elif int(en.cross_done) >= 1:
+			continue
+		n += 1
+	return n
+
+
+## 后面还有几个中期 Boss（在场的也算）
+func mids_left() -> int:
+	var n: int = maxi(0, D.BOSS_TIMES.size() - 1 - int(g.spawner.boss_idx))
+	for b in g.bosses:
+		if not b.dead and not _final_boss(b):
+			n += 1
+			break
+	return n
+
+
+const WHY_FIGHT := "路口没有战斗，这一处不生效"
+const WHY_CROSS := "这里没有卡可改，这一处不生效"
+
+
+## 这个时机对这块本因有没有用；"" = 有用，否则写原因（docs/394 §5.5 作废的那一份、docs/411 §3 没有路口了）
+func void_why(eid: String, w: Dictionary) -> String:
+	var t: String = str(w.t)
+	var cross: bool = t == "cross" or t == "cross_all"
+	var k: String = _kind(eid)
+	if k == "fight" and cross:
+		return WHY_FIGHT
+	if k == "cross" and not cross:
+		return WHY_CROSS
+	if cross and crosses_left() <= int(w.get("skip", 0)):
+		return "已经没有可指向的路口"
+	if t == "mid" and mids_left() <= 0:
+		return "后面没有中期 Boss 了"
+	return ""
+
+
+## 自选 / 随机里的一项（now45 / next_elite / next_boss / next_cross_card）对这块本因有没有用
+func opt_why(eid: String, opt: String) -> String:
+	for w in _one(opt):
+		var y := void_why(eid, w)
+		if y != "":
+			return y
+	return ""
+
+
+func _one(opt: String) -> Array:
+	var out: Array = []
+	_expand({"timing": opt}, out, [], [0], 0)
+	return out
+
+
+## 现在宣告这一对有没有用："" = 能宣告；配不上写配不上的原因，每个时机都落空写落空的原因
+func why_now(lid: String, eid: String, picks: Array = []) -> String:
+	var why := why_not(lid, eid)
+	if why != "":
+		return why
+	var chosen: bool = not picks.is_empty() and not picks.has("")
+	for q in preview(lid, eid, picks):
+		if chosen and int(q.slot) >= 0 and not bool(q.on):
+			continue   # 自选都选好了：没选的那几项不算
+		if str(q.why) == "":
+			return ""
+		why = str(q.why)
+	if why == WHY_FIGHT or why == WHY_CROSS:
+		why = "战斗类本因要配战斗时机" if why == WHY_FIGHT else "路口类本因要配路口时机"   # 布局颜色配得上、时机全配不上（乔木 + 路口类）
+	return why
+
+
+## 布局指到哪几处（不掷随机数，面板画时机图用）：[{w 时机, why 落空原因, slot 第几处自选 / -1, opt 自选项, rnd 随机处数}]
+## 自选没选时列出全部选项（on = false）；随机列出全部候选
+func preview(lid: String, eid: String, picks: Array = []) -> Array:
+	var out: Array = []
+	_preview(boards[lid].get("normal", {}), eid, picks, [0], out)
+	return out
+
+
+func _preview(t: Dictionary, eid: String, picks: Array, pi: Array, out: Array) -> void:
+	match str(t.get("timing", "")):
+		"multi":
+			for s in t.get("of", []):
+				_preview(s, eid, picks, pi, out)
+		"pick":
+			var slot: int = pi[0]
+			pi[0] += 1
+			for op in t.get("of", PICK_DEFAULT):
+				for w in _one(str(op)):
+					out.append({"w": w, "why": void_why(eid, w) if eid != "" else "", "slot": slot, "opt": str(op), "on": slot < picks.size() and str(picks[slot]) == str(op), "rnd": 0})
+		"random":
+			for op in PICK_DEFAULT:
+				for w in _one(str(op)):
+					out.append({"w": w, "why": void_why(eid, w) if eid != "" else "", "slot": -1, "opt": str(op), "on": false, "rnd": int(t.get("n", 1))})
+		_:
+			var ws: Array = []
+			_expand(t, ws, [], [0], 0)
+			for w in ws:
+				out.append({"w": w, "why": void_why(eid, w) if eid != "" else "", "slot": -1, "opt": "", "on": true, "rnd": 0})
+
+
+## 这一次宣告坍缩值变多少（巡视 −2 / 协语 −3，其余 −1）
+func collapse_cost(eid: String, syn: bool) -> int:
+	var E: Dictionary = boards.get(eid, {})
+	var ef = E.get("synergy" if syn else "normal", {})
+	return int(ef.get("declare_collapse", T.get("declare", {}).get("collapse", -1))) if ef is Dictionary else -1
 
 
 # ---------- 时机 ----------
 
-## 布局的时机展开成若干窗口说明；picks = 面板里「自选」的结果（按出现顺序）
-func expand(lid: String, picks: Array) -> Array:
+## 布局的时机展开成若干窗口说明；picks = 面板里「自选」的结果（按出现顺序）；给了 eid 时随机的那几处先从对这块本因有用的里抽（本作拟：不抽落空的）
+func expand(lid: String, picks: Array, eid := "") -> Array:
 	var out: Array = []
 	var pi := [0]
-	_expand(boards[lid].get("normal", {}), out, picks, pi, 0)
+	_expand(boards[lid].get("normal", {}), out, picks, pi, 0, eid)
 	return out
 
 
-func _expand(t: Dictionary, out: Array, picks: Array, pi: Array, skip: int) -> void:
+func _expand(t: Dictionary, out: Array, picks: Array, pi: Array, skip: int, eid := "") -> void:
 	match str(t.get("timing", "")):
 		"now":
 			out.append({"t": "now", "dur": float(t.get("dur", 45))})
@@ -244,7 +371,7 @@ func _expand(t: Dictionary, out: Array, picks: Array, pi: Array, skip: int) -> v
 		"all_crosses":
 			out.append({"t": "cross_all", "cards": str(t.get("cards", "all_noncombat"))})
 		"random":
-			var opts: Array = PICK_DEFAULT.duplicate()
+			var opts: Array = PICK_DEFAULT.filter(func(x): return eid == "" or opt_why(eid, str(x)) == "")
 			for k in mini(int(t.get("n", 1)), opts.size()):
 				var j: int = _rng().randi() % opts.size()
 				_expand({"timing": opts[j]}, out, picks, pi, skip)
@@ -256,7 +383,7 @@ func _expand(t: Dictionary, out: Array, picks: Array, pi: Array, skip: int) -> v
 			_expand({"timing": ch}, out, picks, pi, skip)
 		"multi":
 			for s in t.get("of", []):
-				_expand(s, out, picks, pi, skip)
+				_expand(s, out, picks, pi, skip, eid)
 
 
 ## 布局里要自选的次数与每次的选项
@@ -323,7 +450,7 @@ func effect_text(eid: String, syn: bool) -> String:
 			"maxhp_perm": s.append("最大生命 +%d%%（永久）" % int(round(float(v) * 100.0)))
 			"ingots_end": s.append("时机结束时源石锭 +%d" % int(v))
 			"relic": s.append("得到 1 件藏品")
-			"heal_per_target": s.append("每个时机立即回复 %d%%" % int(round(float(v) * 100.0)))
+			"heal_per_target": s.append("每个时机立即回复 %d%% 生命" % int(round(float(v) * 100.0)))
 			"ingots_per_target": s.append("每个时机立即源石锭 +%d" % int(v))
 			"ingot_mult": s.append("时机内拾取的源石锭 ×%d" % int(v))
 			"heal_mult": s.append("时机内回复 ×%d" % int(v))
@@ -337,9 +464,13 @@ func effect_text(eid: String, syn: bool) -> String:
 
 # ---------- 宣告 ----------
 
-func declare(lid: String, eid: String, picks: Array = []) -> void:
-	if not (hand.has(lid) and hand.has(eid)) or why_not(lid, eid) != "":
-		return
+## 返回宣告成没成；quiet = 面板自己放宣告演出，不再弹横幅
+func declare(lid: String, eid: String, picks: Array = [], quiet := false) -> bool:
+	if not (hand.has(lid) and hand.has(eid)) or why_now(lid, eid, picks) != "":
+		return false
+	var specs: Array = expand(lid, picks, eid).filter(func(w): return void_why(eid, w) == "")
+	if specs.is_empty():   # 自选全选在落空的地方：不消耗
+		return false
 	var syn: bool = synergy(lid, eid)
 	var E: Dictionary = boards[eid]
 	var ef: Dictionary = E.get("synergy", {}) if syn else E.get("normal", {})
@@ -347,7 +478,6 @@ func declare(lid: String, eid: String, picks: Array = []) -> void:
 		ef = E.get("normal", {})   # 精英干员临时加入下批做：协语只结算普通版（docs/411 §2.3）
 	hand.erase(lid)
 	hand.erase(eid)
-	var specs: Array = expand(lid, picks)
 	var cm = g.mech("collapse")
 	if cm != null:
 		cm.add(float(ef.get("declare_collapse", T.get("declare", {}).get("collapse", -1))), "totem")
@@ -355,19 +485,34 @@ func declare(lid: String, eid: String, picks: Array = []) -> void:
 	if ef.has("heal_per_target"):
 		g.combat.heal(g.max_hp * float(ef.heal_per_target) * specs.size(), "密文板")
 	if ef.has("ingots_per_target"):
-		g.rfx.gain_ingots(int(ef.ingots_per_target) * specs.size(), "密文板 · ")
+		_gain(int(ef.ingots_per_target) * specs.size())
+	_did += 1
 	for sp in specs:
 		_wid += 1
 		var w: Dictionary = sp.duplicate()
-		w.merge({"id": _wid, "ef": ef, "kind": _kind(eid), "st": "wait", "t0": g.t, "name": "%s · %s" % [boards[lid].name, E.name], "deals": _deals})
+		w.merge({"id": _wid, "did": _did, "ef": ef, "kind": _kind(eid), "st": "wait", "t0": g.t, "name": "%s · %s" % [boards[lid].name, E.name], "l": lid, "e": eid, "syn": syn, "deals": _deals})
 		wins.append(w)
 	log_decl.append([snappedf(g.t, 0.1), str(boards[lid].name), str(E.name), syn])
 	uses[str(boards[lid].name)] = int(uses.get(str(boards[lid].name), 0)) + 1
 	uses[str(E.name)] = int(uses.get(str(E.name), 0)) + 1
-	g.vfx.show_banner("宣告：%s · %s%s" % [boards[lid].name, E.name, "（柯瓦狄协语）" if syn else ""])
+	if not quiet:
+		g.vfx.show_banner("宣告：%s · %s%s" % [boards[lid].name, E.name, "（柯瓦狄协语）" if syn else ""])
 	Sfx.play("relic", -4.0, 0.8, 0.0)
 	g.fx.append({"kind": "ring", "pos": g.ppos, "r": 140.0, "life": 0.6, "max": 0.6, "col": COLS.get(str(boards[lid].color), Color.WHITE)})
 	_tick_windows(0.0)
+	return true
+
+
+## 密文板发源石锭：记下自己发了多少（憧憬不把这部分再翻倍）
+func _gain(n: int) -> void:
+	var t0: int = int(g.telemetry.ingots_got)
+	g.rfx.gain_ingots(n, "密文板 · ")
+	_own_ing += int(g.telemetry.ingots_got) - t0
+
+
+## 这一局到现在拾取的源石锭（花掉的不扣，熔铸进池的也算；不含密文板自己发的）
+func _ing_sum() -> int:
+	return int(g.telemetry.ingots_got) - _own_ing
 
 
 # ---------- 每帧 ----------
@@ -376,7 +521,7 @@ func on_world_tick(dt: float) -> void:
 	if not _started:
 		_started = true
 		_start_hand()
-	if _price_restore > 0.0:
+	if _price_restore > 0.0 and g.state == g.S.PLAY:
 		g.shop_price_mult /= _price_restore
 		_price_restore = 0.0
 	_tick_windows(dt)
@@ -444,7 +589,9 @@ func _tick_windows(dt: float) -> void:
 		if e.elite and not e.dead and not e.boss and not _seen_elites.has(int(e.id)):
 			_seen_elites[int(e.id)] = true
 			new_elites.append(int(e.id))
-	var claimed_horde := false
+	var el_n := {}        # 宣告号 → 这一帧占了几只新精英：同一次宣告的几处依次往后排，不同宣告可以落在同一只上
+	var horde_by := {}    # 宣告号 → 这次敌群已经占了
+	var playing: bool = g.state == g.S.PLAY
 	for w in wins:
 		if w.st == "done":
 			continue
@@ -454,8 +601,10 @@ func _tick_windows(dt: float) -> void:
 					_open(w, g.t + float(w.dur))
 			"elite":
 				if w.st == "wait":
-					if not new_elites.is_empty():
-						w.target = new_elites.pop_front()
+					var q: int = int(el_n.get(int(w.get("did", 0)), 0))
+					if q < new_elites.size():
+						el_n[int(w.get("did", 0))] = q + 1
+						w.target = new_elites[q]
 						_open(w, g.t + 40.0)
 				else:
 					var e = g.enemies_sys.by_id(int(w.target))
@@ -472,10 +621,21 @@ func _tick_windows(dt: float) -> void:
 					var b = g.enemies_sys.by_id(int(w.target))
 					if b == null or b.dead:
 						w.end = g.t
+				if w.st == "wait" and w.t == "mid" and mids_left() <= 0:
+					w.st = "done"   # 中期 Boss 都打完了，等不到了
 			"horde":
-				if w.st == "wait" and horde_start and not claimed_horde:
-					claimed_horde = true
+				if w.st == "wait" and horde_start and not horde_by.has(int(w.get("did", 0))):
+					horde_by[int(w.get("did", 0))] = true
 					_open(w, g.t + float(w.cap))
+			"cross", "cross_all":
+				if w.st == "on" and playing:   # 那个路口选完卡、面板都关了：结算（docs/394 §5.5）
+					if w.t == "cross":
+						w.end = g.t
+					else:
+						w.st = "wait"
+						_settle(w)
+				if w.st == "wait" and playing and crosses_left() <= 0:
+					w.st = "done"
 			"stage":
 				if w.st == "wait":
 					_open(w, INF)
@@ -496,7 +656,7 @@ func _open(w: Dictionary, end: float) -> void:
 	w.st = "on"
 	w.t_open = g.t
 	w.end = end
-	w.ing0 = g.ingots
+	w.ing0 = _ing_sum()
 	w.heal0 = _heal_sum()
 	if str(w.kind) == "fight":
 		var ef: Dictionary = w.ef
@@ -537,7 +697,7 @@ func _settle(w: Dictionary) -> void:
 	if ef.has("heal_end"):
 		g.combat.heal(g.max_hp * float(ef.heal_end), "密文板")
 	if ef.has("ingots_end"):
-		g.rfx.gain_ingots(int(ef.ingots_end), "密文板 · ")
+		_gain(int(ef.ingots_end))
 	if ef.has("shield"):
 		g.shield += int(ef.shield)
 	if ef.has("maxhp_perm"):
@@ -545,9 +705,9 @@ func _settle(w: Dictionary) -> void:
 	if ef.has("relic"):
 		g.endg._gain_lane_relic("", [])
 	if ef.has("ingot_mult") and w.has("ing0"):
-		var got: int = maxi(0, g.ingots - int(w.ing0))
+		var got: int = maxi(0, _ing_sum() - int(w.ing0))
 		if got > 0:
-			g.rfx.gain_ingots(int(got * (float(ef.ingot_mult) - 1.0)), "密文板 · ")
+			_gain(int(got * (float(ef.ingot_mult) - 1.0)))
 	if ef.has("heal_mult") and w.has("heal0"):
 		var hh: float = _heal_sum() - float(w.heal0)
 		if hh > 0.0:
@@ -563,8 +723,10 @@ func _heal_sum() -> float:
 
 # ---------- 路口 ----------
 
-## endings._show_deck 发牌前调：等着这个路口的时机改卡、结算
+## endings._show_deck 发牌前调：等着这个路口的时机改卡；结算等选完卡、面板都关了（_tick_windows）
 func on_deck(deck: Array) -> void:
+	if deck.is_empty():
+		return   # 这个路口不会弹面板（endings._show_deck），不算数
 	_deals += 1
 	for w in wins:
 		if w.st != "wait":
@@ -575,14 +737,12 @@ func on_deck(deck: Array) -> void:
 				continue
 		elif t != "cross_all":
 			continue
-		if str(w.kind) == "cross" or str(w.kind) == "any" or str(w.kind) == "pass":
-			_apply_cards(deck, w)
-		if t == "cross":
-			w.st = "done"
-			_settle(w)
-		else:
-			_settle(w)
-	wins = wins.filter(func(w): return w.st != "done")
+		_apply_cards(deck, w)
+		_open(w, INF)
+
+
+## 本因的 card → 路口卡种
+const CARD_TYPE := {"shop": "shop", "emergency": "elite", "rest": "rest", "wish": "wish", "ending2_omen": "incident", "encounter": "incident"}
 
 
 func _apply_cards(deck: Array, w: Dictionary) -> void:
@@ -596,51 +756,57 @@ func _apply_cards(deck: Array, w: Dictionary) -> void:
 					if str(c.event) == "":
 						c.type = "wish"
 	var card: String = str(ef.get("card", ""))
-	if card == "":
+	if not CARD_TYPE.has(card):
 		return
+	var pick: String = str(w.cards)
 	var idx: Array = []
 	for i in deck.size():
 		var c: Dictionary = deck[i]
 		if c.get("must", false):
 			continue
-		var nc: bool = str(c.type) != "elite"
-		match str(w.cards):
-			"first":
-				if i == 0:
-					idx.append(i)
-			"all":
-				idx.append(i)
-			"pick", "pick_noncombat", "random_noncombat", "all_noncombat":
-				if nc or str(w.cards) == "pick":
-					idx.append(i)
-	if idx.is_empty():
-		return
-	match str(w.cards):
-		"pick", "pick_noncombat", "first":
-			idx = [idx[0]]
-		"random_noncombat":
-			idx = [idx[_rng().randi() % idx.size()]]
+		if pick in ["pick_noncombat", "random_noncombat", "all_noncombat", "encounter"] and str(c.type) == "elite" and not c.has("_tt"):
+			continue
+		idx.append(i)
+	if pick == "encounter":   # 树冠：指「不期而遇」；没有就取一张非战斗卡
+		var inc: Array = idx.filter(func(i): return str(deck[i].type) == "incident")
+		if not inc.is_empty():
+			idx = inc
+	if pick != "all" and pick != "all_noncombat":
+		# 只改一张：先挑别的宣告没改过、本来也不是这种卡的，免得两次宣告落在同一张上
+		for ok in [func(i): return not deck[i].has("_tt"), func(i): return str(deck[i].type) != CARD_TYPE[card]]:
+			var q: Array = idx.filter(ok)
+			if not q.is_empty():
+				idx = q
+		if not idx.is_empty():
+			idx = [idx[_rng().randi() % idx.size()] if pick == "random_noncombat" else idx[0]]
+	else:
+		var q2: Array = idx.filter(func(i): return not deck[i].has("_tt"))
+		if not q2.is_empty():
+			idx = q2
 	for i in idx:
 		var c: Dictionary = deck[i]
-		match card:
-			"shop":
-				c.type = "shop"
-			"emergency":
-				c.type = "elite"
-			"rest":
-				c.type = "rest"
-			"wish":
-				c.type = "wish"
-			"ending2_omen":
-				c.type = "incident"
-				c.event = "sami_omen_winter"   # 「木裂前兆」事件随结局线事件一批做（docs/410 §2.1）；事件表里没有时翻开即关
-				c.must = true
-				c.ends = ["winter"]
+		var ev := ""
+		if card == "encounter":
+			ev = str(c.get("event", "")) if str(c.type) == "incident" else str(g.endg._pick_common())
+			if ev == "":
+				continue   # 事件都出过了：这张不改
+		elif card == "ending2_omen":
+			ev = "sami_omen_winter"   # 「木裂前兆」事件随结局线事件一批做（docs/410 §2.1）；事件表里没有时翻开即关
+			c.must = true
+			c.ends = ["winter"]
+		c.type = CARD_TYPE[card]
+		c.erase("event")
+		if ev != "":
+			c.event = ev
 		c.erase("fog")
-	if ef.has("shop_price") and card == "shop":
+		c.erase("double")
+		c.trade = not c.get("must", false) and g.endg._is_trade(c)
+		c["_tt"] = true
+	if ef.has("shop_price") and card == "shop" and not idx.is_empty():
 		var k: float = 1.0 + float(ef.shop_price)
-		g.shop_price_mult *= k
-		_price_restore = k
+		if _price_restore <= 0.0 or k < _price_restore:   # 同一个路口两份打折不叠乘，取低的
+			g.shop_price_mult *= k / (_price_restore if _price_restore > 0.0 else 1.0)
+			_price_restore = k
 
 
 # ---------- 友军（协语） ----------
@@ -700,14 +866,18 @@ func _bot_tick(dt: float) -> void:
 		if s > bs:
 			bs = s
 			best = p
-	declare(best[0], best[1], _bot_picks(best[0]))
+	declare(best[0], best[1], _bot_picks(best[0], best[1]))
 
 
-func _bot_picks(lid: String) -> Array:
+## 自选的每一处：Boss 在场先选 Boss，否则选第一个对这块本因有用的
+func _bot_picks(lid: String, eid := "") -> Array:
 	var out: Array = []
 	var boss_live: bool = g.bosses.any(func(b): return not b.dead)
 	for of in pick_specs(lid):
-		out.append("next_boss" if boss_live and of.has("next_boss") else str(of[0]))
+		var ok: Array = (of as Array).filter(func(x): return eid == "" or opt_why(eid, str(x)) == "")
+		if ok.is_empty():
+			ok = of
+		out.append("next_boss" if boss_live and ok.has("next_boss") else str(ok[0]))
 	return out
 
 

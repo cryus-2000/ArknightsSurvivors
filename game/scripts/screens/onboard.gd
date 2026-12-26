@@ -821,7 +821,7 @@ func _dev_act() -> void:
 			if tm != null and (tm.log_decl as Array).size() <= decl0:
 				var ps: Array = tm.pairs()
 				if not ps.is_empty():
-					tm.declare(ps[0][0], ps[0][1], tm._bot_picks(ps[0][0]))
+					tm.declare(ps[0][0], ps[0][1], tm._bot_picks(ps[0][0], ps[0][1]))
 		"beacon":
 			# 机器人不会踩灯标：队长挪到灯标上，光圈自己读条点燃
 			if demo_beacon != null and not bool(demo_beacon.lit) and not bool(demo_beacon.dead):

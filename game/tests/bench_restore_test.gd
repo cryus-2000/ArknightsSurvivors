@@ -176,6 +176,7 @@ func _ready() -> void:
 	var g3 = await _new_game()
 	var tm3 = g3.mech("totem")
 	var ph3 := {"t": "now", "dur": 45.0, "id": 998, "ef": {"maxhp": 0.2, "shield": 2}, "kind": "fight", "st": "wait", "t0": g3.t, "name": "开局自己宣告", "deals": 0}
+	var bot3: int = tm3.wins.size()   # 机器人开局可能已经自己宣告过一对（看开局抽到哪几块）
 	tm3.wins.append(ph3)
 	tm3._open(ph3, g3.t + 45.0)
 	var b3 = _restore(g3, old)
@@ -185,7 +186,7 @@ func _ready() -> void:
 	check(fd.contains("stats.max_hp") and not fd.contains("speed"), "旧快照：报最大生命（时机没存）、不比 speed：%s" % fd)
 	check(not bool(g3.squad.get_op("angelina").perm_on[1]), "旧快照不还原永久技能")
 	check(tm3.wins.is_empty() and not _has_src(g3, &"max_hp", "totem_998"), "旧快照：开局自己宣告的时机撤掉、修正撤掉")
-	check(b3.totem_fresh.size() == 1 and str(b3.totem_fresh[0]).begins_with("998 on now"), "旧快照：撤掉的记进 totem_fresh：%s" % JSON.stringify(b3.totem_fresh))
+	check(b3.totem_fresh.size() == bot3 + 1 and str(b3.totem_fresh[-1]).begins_with("998 on now"), "旧快照：撤掉的记进 totem_fresh：%s" % JSON.stringify(b3.totem_fresh))
 	g3.mech("totem")._tick_windows(0.016)
 	check(int(g3.shield) == sh3, "旧快照：撤掉的不结算（护盾 %d → %d）" % [sh3, int(g3.shield)])
 	await _free(g3)

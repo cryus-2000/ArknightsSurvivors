@@ -407,8 +407,7 @@
      "n": 1
     },
     "synergy": null,
-    "src": "本作拟",
-    "needs": "events"
+    "src": "本作拟"
    },
    {
     "id": "rogue_3_totem_G_L2",
@@ -849,8 +848,7 @@
     "synergy": {
      "card": "wish"
     },
-    "src": "原作（得偿所愿 → 藏品三选一卡）",
-    "needs": "events"
+    "src": "原作（得偿所愿 → 藏品三选一卡）"
    },
    {
     "id": "rogue_3_totem_G_E7",
