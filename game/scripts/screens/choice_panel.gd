@@ -2046,14 +2046,22 @@ func _ev_squeeze(cards: Array) -> void:
 
 
 ## 外文的选项条底板：撕边多边形偶尔自交、引擎拆不开，那一条就没有底，长说明直接压在底栏上（「郁金香的委托」第 4 条，中文也没有底，
-## 见 docs/276 §16.7）。换成后面一条画得出来的形状
+## 见 docs/276 §16.7）。换成后面一条画得出来的形状。每帧都问，拆多边形不便宜：按事件、第几条、条的大小记住
+var _bar_cache := {}
 func _ev_bar_shape(art: Dictionary, i: int, size: Vector2) -> PackedVector2Array:
-	var sc := Transform2D(Vector2(size.x / 596.0, 0.0), Vector2(0.0, size.y / 100.0), Vector2.ZERO)
-	for k in art.bars.size():
-		var s: PackedVector2Array = art.bars[(i + k) % art.bars.size()]
-		if UI.can_fill(sc * s):
-			return s
-	return art.bars[i % art.bars.size()]
+	var key := "%s|%d|%s" % [art.key, i, size]
+	if not _bar_cache.has(key):
+		if _bar_cache.size() >= 32:
+			_bar_cache.clear()
+		var sc := Transform2D(Vector2(size.x / 596.0, 0.0), Vector2(0.0, size.y / 100.0), Vector2.ZERO)
+		var out: PackedVector2Array = art.bars[i % art.bars.size()]
+		for k in art.bars.size():
+			var s: PackedVector2Array = art.bars[(i + k) % art.bars.size()]
+			if UI.can_fill(sc * s):
+				out = s
+				break
+		_bar_cache[key] = out
+	return _bar_cache[key]
 
 
 ## 选项条的名字行（名字 + 效果小牌）：外文长，一行排不下就先缩名字（22 → 最小 16），还排不下再把小牌换成短名；中文原样。

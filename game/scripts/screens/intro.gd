@@ -470,13 +470,19 @@ func draw(vs: Vector2) -> void:
 	var w_prev := 150.0 if touch else 132.0
 	var w_skip := 120.0 if touch else 104.0
 	var w_next := 170.0 if touch else 152.0
-	if UI.Loc.on() and not Pad.touch_ui():   # 外文：字和按键牌并排放不下就把「跳过」加宽（日文「スキップ」原来压着 ESC 牌；docs/276 §16.7）
-		w_skip = maxf(w_skip, g.font.get_string_size(UI.Loc.s("跳过"), HORIZONTAL_ALIGNMENT_LEFT, -1, UI.fs(14)).x + UI.cwidth(g.font, Pad.hint("ESC", "Ⓑ"), 10) + 42.0)
+	var bsz := 18 if touch else 14
+	var s_next: String = "开始探索 ›" if last else "下一页 ›"
+	if UI.Loc.on() and not Pad.touch_ui():   # 外文：字和按键牌并排放不下就把键加宽（日文「スキップ」「前のページ」原来压着牌子；docs/276 §16.7）
+		var kw := func(t: String, key: String) -> float:
+			return g.font.get_string_size(UI.Loc.s(t), HORIZONTAL_ALIGNMENT_LEFT, -1, UI.fs(bsz)).x + UI.cwidth(g.font, key, 10) + 42.0
+		w_prev = maxf(w_prev, kw.call("‹ 上一页", Pad.hint("←", "LB")))
+		w_skip = maxf(w_skip, kw.call("跳过", Pad.hint("ESC", "Ⓑ")))
+		w_next = maxf(w_next, kw.call(s_next, Pad.hint("→", "RB")))
 	var b_prev := Rect2(r.position.x + pad, by, w_prev, bh)
 	var b_next := Rect2(r.end.x - pad - w_next, by, w_next, bh)
 	var b_skip := Rect2(b_next.position.x - 12.0 - w_skip, by, w_skip, bh)
 	var defs := [[b_prev, "‹ 上一页", Pad.hint("←", "LB"), g.intro_page == 0], [b_skip, "跳过", Pad.hint("ESC", "Ⓑ"), false],
-		[b_next, "开始探索 ›" if last else "下一页 ›", Pad.hint("→", "RB"), false]]
+		[b_next, s_next, Pad.hint("→", "RB"), false]]
 	for k in 3:
 		var br: Rect2 = defs[k][0]
 		var hit: Rect2 = br.grow_individual(6, 12, 6, 12) if Pad.touch_ui() else br
@@ -492,7 +498,6 @@ func draw(vs: Vector2) -> void:
 			g.hud.draw_rect(br, Color(1, 1, 1, 0.04))
 			g.hud.draw_rect(br, Color(1, 1, 1, 0.12 if dim else 0.28), false, 1.0)
 		var ink: Color = Color(0.04, 0.07, 0.09) if hov else (Color(UI.SUB.r, UI.SUB.g, UI.SUB.b, 0.5) if dim else UI.TEXT)
-		var bsz := 18 if touch else 14
 		var key: String = "" if Pad.touch_ui() else str(defs[k][2])
 		if key == "":
 			UI.text(g.hud, g.font, Vector2(br.position.x, br.position.y + bh / 2.0 + bsz * 0.36 * UI.fk), defs[k][1], bsz, ink, HORIZONTAL_ALIGNMENT_CENTER, br.size.x)

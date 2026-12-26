@@ -700,8 +700,21 @@ static func _chip_items(font: Font, chips: Array, size: int) -> Array:
 
 
 ## 外文的 chip_row 排版：原字号 → 窄体 → 窄体缩到 92% / 85%，哪一档能不收「+N」放下就用哪一档；都不行才收「+N」（cut）；
-## 单个片比整行宽：wrap = 折两行的排版。返回 _chip_layout 的字段 + font / size
+## 单个片比整行宽：wrap = 折两行的排版。返回 _chip_layout 的字段 + font / size（只读）。一张卡每帧要排两三遍，结果记住，超过 128 条整表清空
+static var _chip_cache := {}
 static func _chip_layout_loc(font: Font, chips: Array, max_w: float, rows: int, label: String, size: int) -> Dictionary:
+	var key := "%d|%d|%d|%.2f|%s|%s|%s" % [font.get_instance_id(), size, rows, max_w, Loc.lang, label, chips]
+	var hit = _chip_cache.get(key)
+	if hit != null:
+		return hit
+	if _chip_cache.size() >= 128:
+		_chip_cache.clear()
+	var res := _chip_pack_loc(font, chips, max_w, rows, label, size)
+	_chip_cache[key] = res
+	return res
+
+
+static func _chip_pack_loc(font: Font, chips: Array, max_w: float, rows: int, label: String, size: int) -> Dictionary:
 	var sz := ceili(size * 0.85)
 	var cf := slim(font, sz)
 	for p in [[font, size], [slim(font, size), size], [slim(font, ceili(size * 0.92)), ceili(size * 0.92)], [cf, sz, true]]:
@@ -1252,9 +1265,9 @@ static func _wrap_lines_raw(font: Font, s: String, size: int, width: float) -> P
 	return out
 
 
-## 外文用：译好的一段按实际像素字号折行（不再查表）
+## 外文用：译好的一段按实际像素字号折行（不再查表）；同 wrap_lines 走缓存
 static func wrap_px(font: Font, s: String, px: int, width: float) -> PackedStringArray:
-	return _wrap_lines_raw(font, s, px, width)
+	return _wrap_lines(font, s, px, width)
 
 
 static func _wrap_para(font: Font, sp: String, size: int, width: float, again := true) -> PackedStringArray:

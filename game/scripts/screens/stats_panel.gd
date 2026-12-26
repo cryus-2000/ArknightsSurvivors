@@ -1039,6 +1039,17 @@ func _v3_squad(x: float, top: float, w: float, bottom: float) -> void:
 		ly += float(ln[2])
 
 
+## 外文：一条太长的说明写得下哪几整句（_skill_list 每帧都问，按原文、宽、高、字号、语言记住；docs/276 §16.7）
+var _sk_face := {}
+func _skill_face(desc: String, sr: Rect2, room: float, dfs: int, pad: float) -> String:
+	var key := "%.1f|%.1f|%d|%.1f|%s|%s" % [sr.size.x, room, UI.fs(dfs), pad, UI.Loc.lang, desc]
+	if not _sk_face.has(key):
+		if _sk_face.size() >= 64:
+			_sk_face.clear()
+		_sk_face[key] = UI.face_text(desc, func(t: String) -> bool: return g.result_screen.skill_row_full_h(sr, ["", "", t], dfs, pad) <= room)
+	return _sk_face[key]
+
+
 ## 技能列表（桌面技能栏 / 手机技能页共用）：每行按说明全文算高、不截断，从偏移那行往下放得下几行画几行
 func _skill_list(key: String, sr: Rect2, dfs: int, nfs: int, mono: bool, pad := 0.0) -> void:
 	var rows: Array = skill_rows_data()
@@ -1047,7 +1058,7 @@ func _skill_list(key: String, sr: Rect2, dfs: int, nfs: int, mono: bool, pad := 
 		var room := sr.size.y - 6.0
 		for k in rows.size():
 			if float(hs[k]) > room:
-				rows[k].append(UI.face_text(rows[k][2], func(t: String) -> bool: return g.result_screen.skill_row_full_h(sr, ["", "", t], dfs, pad) <= room))
+				rows[k].append(_skill_face(str(rows[k][2]), sr, room, dfs, pad))
 				hs[k] = minf(room, g.result_screen.skill_row_full_h(sr, rows[k], dfs, pad))
 	var off: int = _scroll(key, Rect2(sr.position, sr.size - Vector2(14, 6)), hs)
 	var take: Array = []
