@@ -304,6 +304,9 @@ static func _cold(ci: CanvasItem, r: Rect2, t: float, ctx: Dictionary) -> void:
 	ci.draw_string(ctx.font, br.position + Vector2(br.size.x + 6, 8), UI.Loc.s("寒冷"), HORIZONTAL_ALIGNMENT_LEFT, -1, _fsz(r), Color(0.9, 0.94, 0.98))
 
 
+const TOTEM_ICONS := "res://themes/sami/ui/board_icons.png"
+
+
 ## 萨米「密文板」：两块板（布局上 / 本因下）从左右飞到中间的大菱形上下顶点，合上闪一下，飘「坍缩值 −1」
 static func _totem(ci: CanvasItem, r: Rect2, t: float, ctx: Dictionary) -> void:
 	var c := P(r, 0.5, 0.52)
@@ -316,10 +319,16 @@ static func _totem(ci: CanvasItem, r: Rect2, t: float, ctx: Dictionary) -> void:
 	ci.draw_polyline(_closed(dia.call(c, R + 6.0)), Color(1, 1, 1, 0.22), 1.0)
 	var lp: Vector2 = P(r, 0.12, 0.3).lerp(c + Vector2(0, -R), fly)
 	var ep: Vector2 = P(r, 0.88, 0.75).lerp(c + Vector2(0, R), fly)
-	var red := Color(0.62, 0.17, 0.17)
-	for q in [lp, ep]:
+	# 板面用宣告面板的同一张图集（猎手 / 歌唱，44 像素一格、9 列）；水月的包里没有萨米目录，走原来的红菱形
+	var atlas: Texture2D = load(TOTEM_ICONS) if ResourceLoader.exists(TOTEM_ICONS) else null
+	for i in 2:
+		var q: Vector2 = [lp, ep][i]
 		var s: float = r.size.y * 0.085
-		ci.draw_colored_polygon(dia.call(q, s), red)
+		if atlas != null:
+			var d: float = 44.0 * maxf(1.0, roundf(r.size.y * 0.2 / 44.0))
+			ci.draw_texture_rect_region(atlas, Rect2((q - Vector2(d, d) / 2.0).round(), Vector2(d, d)), Rect2([44, 132][i], [0, 88][i], 44, 44))
+			continue
+		ci.draw_colored_polygon(dia.call(q, s), Color(0.62, 0.17, 0.17))
 		ci.draw_polyline(_closed(dia.call(q, s)), Color(1, 1, 1, 0.9), 1.5)
 	if flash > 0.0:
 		ci.draw_colored_polygon(dia.call(c, R * 0.6), Color(1, 1, 1, 0.25 * flash))

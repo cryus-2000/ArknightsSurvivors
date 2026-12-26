@@ -433,6 +433,8 @@ func _left(gx: float, base: float, lw: float, s: float) -> void:
 	if sl != null:   # 主题自己的机制：同一行、同一个位置
 		sl.draw_row(self, x0, gx, lrow, lab, lks, s)
 		_dash_row(gx, base + 9.0 * s, s)
+		for m in g.mechs:
+			m.hud_key_row(self, Vector2(x0, base + 9.0 * s), s)
 		sl.draw_badge(self, Vector2(x0 - 30.0 * s, base + 4.0 * s), s)
 		return
 	# 灯火一行：标签（左）· 粗条（中，深色底槽 + 金色填充，同生命从右往左长）· 数字（右，金色）
@@ -455,6 +457,8 @@ func _left(gx: float, base: float, lw: float, s: float) -> void:
 		g.hud.draw_rect(Rect2(tx - 0.5, br.position.y - 2.0, 1.0, bh + 4.0), Color(1, 1, 1, 0.55) if lf < t else Color(0, 0, 0, 0.6))
 	# 冲刺：和头像下「Q 终结技」同一条底线
 	_dash_row(gx, base + 9.0 * s, s)
+	for m in g.mechs:
+		m.hud_key_row(self, Vector2(x0, base + 9.0 * s), s)
 	# 马灯：左翼最外侧，底座落在底线上
 	_lantern(Vector2(x0 - 30.0 * s, base + 4.0 * s), s)
 
@@ -511,12 +515,18 @@ func _dash_row(xr: float, ly: float, s: float) -> void:
 		g.hud.draw_rect(Rect2(x - 2.0, cy - chh / 2.0 - 2.0, xr - tw - 6.0 * s - x + 4.0, chh + 4.0), Color(UI.CYAN.r, UI.CYAN.g, UI.CYAN.b, 0.25 * a))
 	var key: String = PlayKeys.cur("dash", "") if not g.touch.active else ""
 	if key != "":
-		var ks: int = int(round(5.6 * s))
-		var kw: float = UI.cwidth(g.font, key, ks) + 8.0
-		var kr := Rect2(x - 3.0 * s - kw, ly - 9.0 * s, kw, 10.0 * s)
-		g.hud.draw_rect(kr, Color(0, 0, 0, 0.5))
-		g.hud.draw_rect(kr, Color(1, 1, 1, 0.6), false, 1.0)
-		UI.text(g.hud, g.font, Vector2(kr.position.x, ly - 1.0 * s), key, ks, WHITE, HORIZONTAL_ALIGNMENT_CENTER, kw)
+		key_box(Vector2(x - 3.0 * s - UI.cwidth(g.font, key, int(round(5.6 * s))) - 8.0, ly), key, s)
+
+
+## 按键牌（冲刺行、主题机制键共用）：p = 底线左端，返回宽度
+func key_box(p: Vector2, key: String, s: float) -> float:
+	var ks: int = int(round(5.6 * s))
+	var kw: float = UI.cwidth(g.font, key, ks) + 8.0
+	var kr := Rect2(p.x, p.y - 9.0 * s, kw, 10.0 * s)
+	g.hud.draw_rect(kr, Color(0, 0, 0, 0.5))
+	g.hud.draw_rect(kr, Color(1, 1, 1, 0.6), false, 1.0)
+	UI.text(g.hud, g.font, Vector2(kr.position.x, p.y - 1.0 * s), key, ks, WHITE, HORIZONTAL_ALIGNMENT_CENTER, kw)
+	return kw
 
 
 ## 冲刺格充能画法（docs/290，用户 11-06 定）：1 = 沿图标轮廓走一圈（缺省）；0 = 原来的竖直回填

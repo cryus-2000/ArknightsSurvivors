@@ -4,6 +4,7 @@ extends Node
 ## 2. 落空的不让宣告、不消耗：没有路口了配路口布局、中期 Boss 打完了配「乔木」；
 ## 3. 路口：憧憬在路口时机里翻倍、选完卡才结算；同一个路口两次宣告改两张卡；折扣两份不叠乘、出了路口还原；空卡组不算数；树冠 / 爱恋改出不期而遇；
 ## 4. 时机：两次宣告的「下一场精英」落在同一只上，同一次宣告的几处依次往后排；中期 Boss 打完，等着的收掉；
+## 6. 面板的时机图（docs/459 §2）：前路上没走过的路口 / 中期 Boss 数和规则一致；能宣告的每一对至少点亮一处，点到定完就能宣告；
 ## 5. 文字：坍缩值消耗（巡视 −2 / −3）、呼救写明「生命」。
 const Game = preload("res://scripts/game.gd")
 const ThemePack = preload("res://scripts/core/theme_pack.gd")
@@ -90,6 +91,7 @@ func _ready() -> void:
 	_crosses()
 	_timings()
 	_texts()
+	_panel()
 	_done()
 
 
@@ -285,3 +287,40 @@ func _texts() -> void:
 	check(tm.collapse_cost(by_name["巡视"], false) == -2 and tm.collapse_cost(by_name["巡视"], true) == -3, "巡视消耗 2 / 3 点坍缩值")
 	check(tm.collapse_cost(by_name["歌唱"], true) == -1, "其余消耗 1 点")
 	check(str(tm.effect_text(by_name["呼救"], false)).contains("生命"), "呼救写明回复的是生命")
+
+
+# 6.
+func _panel() -> void:
+	for st in [[0.0, 0, 0, 0, -1.0], [100.0, 0, 1, 0, -1.0], [205.0, 0, 2, 0, -1.0], [250.0, 1, 2, 1, 240.0], [370.0, 1, 2, 0, -1.0], [400.0, 1, 3, 1, 380.0], [430.0, 2, 3, 1, 240.0], [560.0, 2, 3, 2, 240.0]]:
+		_reset(st[0])
+		g.spawner.boss_idx = st[1]
+		g.endg.mid_done = st[2]
+		g.endg.cross_done = st[3]
+		g.endg.c1_deal_t = st[4]
+		var r: Array = tm.route()
+		var nc: int = r.filter(func(x): return x.k == "cross" and not x.past).size()
+		var nm: int = r.filter(func(x): return x.k == "mid" and not x.past).size()
+		check(nc == tm.crosses_left(), "t=%s 时机图剩 %d 个路口，规则剩 %d 个" % [st[0], nc, tm.crosses_left()])
+		check(nm == tm.mids_left(), "t=%s 时机图剩 %d 个中期 Boss，规则剩 %d 个" % [st[0], nm, tm.mids_left()])
+		tm._open_overlay()
+		var pn = tm._pn
+		for l in by_name.values():
+			if not tm.is_layout(l):
+				continue
+			for e in by_name.values():
+				if tm.is_layout(e) or tm.boards[e].has("needs") or tm.why_now(l, e) != "":
+					continue
+				tm.hand = [l, e]
+				pn._pick_layout(l)
+				pn.sel_e = e
+				pn._fix_picks()
+				pn._refresh()
+				var good: Array = pn._marks.keys().filter(func(k): return str(pn._marks[k].why) == "")
+				var name: String = "t=%s %s·%s" % [st[0], tm.boards[l].name, tm.boards[e].name]
+				check(not good.is_empty(), name + " 至少点亮一处")
+				for k in good:
+					if int(pn._marks[k].slot) >= 0 and pn.picks.has(""):
+						pn._act({"kind": "timing", "slot": int(pn._marks[k].slot), "opt": str(pn._marks[k].opt)})
+				check(pn._ready_to_declare(), name + " 定完时机就能宣告")
+		pn.visible = false
+		tm._end_panel()

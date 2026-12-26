@@ -125,6 +125,11 @@ func touch_btn() -> String:
 	return ""
 
 
+## 桌面底栏（hud_v3）冲刺行左边的空位；p = 这一行的底线左端。没实现的主题不画
+func hud_key_row(_hv, _p: Vector2, _s: float) -> void:
+	pass
+
+
 func on_touch_btn() -> void:
 	pass
 

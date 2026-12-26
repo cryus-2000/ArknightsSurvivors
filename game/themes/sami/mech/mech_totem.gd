@@ -44,6 +44,7 @@ var drops := 0
 var uses: Dictionary = {}        # 板名 → 用过几次
 var _marks: Array = []           # 被盾卫吸引的敌人「!」提示 [敌人, 时刻]（只画）
 var _shots: Array = []           # 无人机射击闪线 [目标点, 时刻]（只画）
+var _got: Array = []             # 刚拿到的板 [板 id, 时刻, 在哪拿的]：头顶冒一下板面（只画）
 
 
 func _init(game) -> void:
@@ -86,6 +87,7 @@ func give(bid: String, quiet := false) -> void:
 	if not quiet:
 		var b: Dictionary = boards[bid]
 		g.vfx.add_text(g.ppos + Vector2(0, -96), "密文板「%s」" % b.name, COLS.get(b.color, Color.WHITE), 15)
+		_got.append([bid, g.t, g.ppos])
 		Sfx.play("relic", -10.0, 1.3, 0.0)
 
 
@@ -237,6 +239,48 @@ func mids_left() -> int:
 			n += 1
 			break
 	return n
+
+
+## 这一局的前路：[{k 种类 cross / mid / final, name, t 大概几秒（路口跟着 Boss 走时 = 那场 Boss 的时刻）, sub 时刻文字, past, live}]，按先后排（面板的时机图用）
+## 没走过的路口数和 crosses_left() 是同一套判断（sami_totem 测试对账）
+func route() -> Array:
+	var out: Array = []
+	var bt: Array = D.BOSS_TIMES
+	var live_mid := false
+	var live_final := false
+	for b in g.bosses:
+		if not b.dead:
+			if _final_boss(b):
+				live_final = true
+			else:
+				live_mid = true
+	var bi: int = int(g.spawner.boss_idx)
+	for i in bt.size():
+		var fin: bool = i == bt.size() - 1
+		var lv: bool = live_final if fin else (live_mid and i == bi - 1)
+		out.append({"k": "final" if fin else "mid", "name": "最终 Boss" if fin else "中期 Boss", "t": float(bt[i]), "sub": _mmss(float(bt[i])), "past": bi > i and not lv, "live": lv, "o": float(bt[i])})
+	var en = g.endg
+	if en != null and en.enabled:
+		var win: Array = en.deck_cfg.get("mid", [])
+		var aft: Array = en.deck_cfg.get("mid_after", [0, 1])
+		for i in win.size():
+			var w0: float = float(win[i][0])
+			var gone: bool = int(en.mid_done) > i or en.frozen or int(en.cross_done) >= 2
+			if int(aft[mini(i, aft.size() - 1)]) >= 1:
+				if float(en.c1_deal_t) >= w0 or (float(en.c1_deal_t) < 0.0 and g.t >= w0):
+					gone = true
+			elif int(en.cross_done) >= 1:
+				gone = true
+			out.append({"k": "cross", "name": "途中", "t": w0, "sub": _mmss(w0) + " 起", "past": gone, "live": false, "o": w0})
+		for i in 2:
+			var ta: Array = en.deck_cfg.get("t1" if i == 0 else "t2", [210, 390])
+			out.append({"k": "cross", "name": "路口" + ["一", "二"][i], "t": float(ta[0]) + 30.0, "sub": "Boss 之后", "past": int(en.cross_done) > i or en.frozen, "live": false, "o": float(ta[0]) + 1.0})
+	out.sort_custom(func(a, b): return float(a.o) < float(b.o))
+	return out
+
+
+static func _mmss(s: float) -> String:
+	return "%d:%02d" % [int(s) / 60, int(s) % 60]
 
 
 const WHY_FIGHT := "路口没有战斗，这一处不生效"
@@ -458,7 +502,7 @@ func effect_text(eid: String, syn: bool) -> String:
 			"card": s.append({"shop": "那张卡变诡意行商", "emergency": "那张卡变紧急作战", "rest": "那张卡变安全的角落", "ending2_omen": "那张卡变「木裂前兆」", "sacrifice": "那张卡变失与得", "encounter": "那张卡变不期而遇", "wish": "那张卡变得偿所愿", "ahead": "那张卡变先行一步"}.get(str(v), str(v)))
 			"shop_price": s.append("售价 −%d%%" % int(round(-float(v) * 100.0)))
 			"reveal": s.append("那个路口的卡全部翻开")
-			"declare_collapse": s.append("这次宣告坍缩值 %d" % int(v))
+			"declare_collapse": s.append("这次宣告坍缩值 −%d" % absi(int(v)))
 	return "，".join(s)
 
 
@@ -902,8 +946,67 @@ func on_key(k: int) -> bool:
 	return true
 
 
+## 触屏按钮：手里有能宣告的就带上几对
 func touch_btn() -> String:
-	return "密文" if g.state == g.S.PLAY else ""
+	if g.state != g.S.PLAY:
+		return ""
+	var n := pairs_n()
+	return "密文×%d" % n if n > 0 else "密文"
+
+
+## 能宣告几对（HUD 每帧问）：手牌、剩下的路口、中期 Boss 有变才重算，每半秒看一次
+var _np := 0
+var _np_key := 0
+var _np_t := -9.0
+
+
+func pairs_n() -> int:
+	if g.t - _np_t < 0.5 and g.t >= _np_t:
+		return _np
+	_np_t = g.t
+	var k: int = hash([hand, crosses_left(), mids_left()])
+	if k != _np_key:
+		_np_key = k
+		_np = pairs().size()
+	return _np
+
+
+## HUD 状态行：开着的战斗时机，写本因名和还剩几秒（同一块本因开着几处只写最晚结束的）
+const _NO_ST: Array = []
+
+
+func status_items() -> Array:
+	if wins.is_empty():
+		return _NO_ST
+	var by := {}
+	for w in wins:
+		if w.st != "on" or str(w.t) == "cross" or str(w.t) == "cross_all":
+			continue
+		var e: String = str(w.e)
+		if not by.has(e) or float(w.end) > float(by[e].end):
+			by[e] = w
+	var out: Array = []
+	for e in by:
+		var w: Dictionary = by[e]
+		var nm: String = str(boards[e].name)
+		var fin: bool = float(w.end) < 1.0e8
+		var left: float = maxf(0.0, float(w.end) - g.t) if fin else 0.0
+		out.append([("%s %d 秒" % [nm, int(ceil(left))]) if fin else "%s · %s" % [nm, "本阶段" if str(w.t) == "stage" else "Boss 战"], COLS.get(str(boards[e].color), Color.WHITE),
+			clampf(left / maxf(1.0, float(w.end) - float(w.t_open)), 0.0, 1.0) if fin else -1.0])
+	return out
+
+
+## 桌面底栏冲刺行左边的空位：有能宣告的一对时画「T 密文 ×n」（hud_v3 转来，p = 这一行的底线左端）
+func hud_key_row(hv, p: Vector2, s: float) -> void:
+	if g.touch.active or g.bot != null and not Cfg.dev_args().has("--totemkey"):
+		return
+	var n := pairs_n()
+	if n <= 0:
+		return
+	var x: float = p.x + hv.key_box(p, "Y" if Pad.using else "T", s) + 5.0 * s
+	var fs: int = int(round(8.5 * s))
+	hv.h.v2.txt(Vector2(x, p.y), "密文", fs, Color(hv.WHITE, 0.88))
+	hv.h.v2.txt(Vector2(x + hv.h.v2.twidth("密文", fs) + 4.0 * s, p.y), "×%d" % n, fs, hv.GREY)
 
 
 func on_touch_btn() -> void:
@@ -918,11 +1021,11 @@ var _pn = null   # 密文宣告面板（themes/sami/ui/totem_panel.gd，docs/397
 
 
 func open_panel() -> void:
+	if not Cfg.dev_args().has("--totemcards"):   # --totemcards：退回旧的三选一卡片面板（对照用）；自绘面板没有布局也能打开（看前路和进行中的宣告）
+		_open_overlay()
+		return
 	if layouts().is_empty():
 		g.vfx.show_banner("手里没有布局密文板")
-		return
-	if not Cfg.dev_args().has("--totemcards"):   # --totemcards：退回旧的三选一卡片面板（对照用）
-		_open_overlay()
 		return
 	_ui = {"step": "L", "picks": [], "page": 0}
 	_show_layouts()
@@ -1099,6 +1202,26 @@ func _spr(name: String, frame: int, pos: Vector2, anchor: Vector2, col := Color.
 			return
 		g.tex[name] = tx   # vfx.spr 按 g.tex 取图：首次画时登记
 	g.vfx.spr(name, 4, frame, pos, Game.PX / ArtLib.hires_of(tx), false, col, anchor)
+
+
+## 刚拿到的板：板面在「密文板「…」」那行字上面跟着往上飘（0.9 秒，先从中线展开、再淡出）；几块一起到就左右排开
+const GOT_T := 0.9
+const GOT_N := 24
+const ICONS_S := preload("res://themes/sami/ui/board_icons_s.png")   # tools/sami_board_icons.py
+
+
+func draw_air(_w) -> void:
+	if _got.is_empty():
+		return
+	_got = _got.filter(func(x): return g.t >= float(x[1]) and g.t - float(x[1]) < GOT_T)
+	var UIp = load("res://themes/sami/ui/totem_panel.gd")
+	for i in _got.size():
+		var u: float = (g.t - float(_got[i][1])) / GOT_T
+		var rows: int = clampi(int(ceil(u / 0.12 * 6.0)), 1, 6) * 4
+		var src: Rect2 = UIp.icon_src(str(_got[i][0]), GOT_N)
+		src = Rect2(src.position + Vector2(0, (GOT_N - rows) / 2), Vector2(GOT_N, rows))
+		var p: Vector2 = (_got[i][2] + Vector2((i - (_got.size() - 1) / 2.0) * 60.0, -158.0 - 26.0 * minf(1.0, u * 1.6))).round()
+		g.wcv.draw_texture_rect_region(ICONS_S, Rect2(p - Vector2(GOT_N, rows), Vector2(GOT_N, rows) * 2.0), src, Color(1, 1, 1, 1.0 if u < 0.7 else (0.66 if u < 0.85 else 0.33)))
 
 
 func draw_ground(_w) -> void:

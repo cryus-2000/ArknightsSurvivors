@@ -157,7 +157,7 @@ func _deal(n: int) -> void:
 	if n == 1:
 		c1_deal_t = g.t
 	deck = build_deck(n)
-	_show_deck("深入海洋 · 路口%s" % ["一", "二"][n - 1])
+	_show_deck(TT.t("cross.title", "深入海洋") + " · 路口%s" % ["一", "二"][n - 1])
 
 
 func _show_deck(title: String) -> void:
@@ -202,7 +202,7 @@ func _tick_mid() -> void:
 	slot = "m%d" % mid_done
 	deck = build_deck(0)
 	mid_cur = -1
-	_show_deck("深入海洋 · 途中")
+	_show_deck(TT.t("cross.title", "深入海洋") + " · 途中")
 
 
 ## 途中路口第 i 个窗口的某项设置（数组按窗口取，写成单个值 = 各窗口相同）

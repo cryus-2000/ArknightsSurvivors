@@ -1,39 +1,73 @@
 extends Control
-## 萨米密文宣告面板（docs/397 §8 方向 A「原作分栏」· 精修 v2，用户 11-25 认可；原作版式查证见 §8.1）。
-## 左栏：分组头「布局 / 艾塔布局」「本因 / 法玛谋篇」（撕边墨条 + 半实心菱形 + 萨米文字 KVAMA / AESTAR，官方字体）+ 族色钢板行；
-## 右侧：时机图（原作在地图上点节点 → 本作点时机节点）；底栏：拼合槽（布局上 / 本因下）+ 合成效果（协语红字）+「✓开始宣告」。
-## 宣告后放一段宣告演出（大菱形 + 上下两板 + 协语小字），点击可跳过。
-## 只是界面：规则全在 mech_totem.gd（why_not / synergy / pick_specs / timing_text / effect_text / declare 不动）。
+## 萨米密文宣告面板（docs/397 §8 方向 A「原作分栏」· 精修 v2，用户 11-25 认可；12-26 升级 docs/459 §2）。
+## 左栏：分组头「布局 / 艾塔布局」「本因 / 法玛谋篇」（撕边墨条 + 半实心菱形 + 萨米文字 KVAMA / AESTAR，官方字体）+ 族色钢板行，行头是原作板面（像素化）；
+## 右侧：时机图 = 这一局的前路（途中 / 路口 / 中期 Boss / 最终 Boss，按先后排，标出现在走到哪）+ 不定时的三种（立刻 / 精英 / 敌群）；
+##   布局指到哪几处就点亮哪几处，自选的点节点定，随机的虚线框，落空的划掉并写原因；下面是进行中的宣告；
+## 底栏：拼合槽（布局上 / 本因下，两块菱形咬合）+ 合成效果（协语红字）+「✓开始宣告」。宣告后放一段演出，点击可跳过。
+## 只是界面：规则全在 mech_totem.gd（why_now / synergy / preview / route / collapse_cost / declare）。
 ## 暂停沿用选卡状态（g.state = CHOICE），g.choices 只放一项 "auto" 给机器人（autotest / 自动模式按 choice_bot → choice_pick 走自动宣告）；
 ## 玩家的键鼠 / 手柄 / 触屏输入都在这里吃掉，不落到选卡的数字键 / 确认键上。
 
 const UI = preload("res://scripts/ui.gd")
 const Runes = preload("res://themes/sami/ui/runes.gd")
+const ICONS := preload("res://themes/sami/ui/board_icons.png")   # tools/sami_board_icons.py，9 列
+const NODES := preload("res://themes/sami/ui/totem_nodes.png")   # 同上，时机图节点记号
+const IC := 44
+const NC := 13
+const ICON_AT := ["R_L1", "R_L2", "R_L3", "R_L4", "R_L5", "R_L6", "G_L1", "G_L2", "G_L3",
+	"G_L4", "G_L5", "G_L6", "B_L1", "B_L2", "B_L3", "B_L4", "B_L5", "B_L6",
+	"A_L1", "A_L2", "boss2_a", "R_E1", "R_E2", "R_E3", "R_E4", "R_E5", "R_E6",
+	"R_E7", "G_E1", "G_E2", "G_E3", "G_E4", "G_E5", "G_E6", "G_E7", "B_E1",
+	"B_E2", "B_E3", "B_E4", "B_E5", "B_E6", "B_E7", "boss2_b"]
+const NODE_AT := ["cross", "mid", "final", "elite", "horde", "now"]
 
 const DW := 1280.0
 const DH := 720.0
+const TOP := 44.0          # 顶栏高
+const BOT := 84.0          # 底栏高
+const COLW := 424.0        # 左栏宽
+const ROW := 68.0          # 一行（含间隔）
 const INK := Color(0.88, 0.9, 0.9)
 const SUBC := Color(0.56, 0.59, 0.61)
 const SYN := Color(0.88, 0.35, 0.31)
+const BAR := Color(0.03, 0.04, 0.05)
 const COLLAPSE := Color(0.435, 0.27, 0.765)   # #6f45c3（docs/397 §7.1）
 const FAM := {"RED": Color("#9f2c2c"), "GREEN": Color("#1f6458"), "BLUE": Color("#214d6e"), "NONE": Color("#464646"), "ALL": Color("#6e6d6e")}
-const FAM3 := [Color("#c14141"), Color("#2a5778"), Color("#1e9782")]   # 全色板的三色（PRTS 模板 conic-gradient）
-const DECL_LEN := 1.6
+const RAR := {"NORMAL": 1, "RARE": 2, "SUPER_RARE": 3}
+const DECL_LEN := 1.7
+const JOIN := 0.32         # 演出：两块板合上的时刻
 
 var m                      # mech_totem
 var g
 var sel_l := ""
 var sel_e := ""
 var picks: Array = []      # 每一处自选时机选了哪项（与 m.pick_specs(sel_l) 对齐；"" = 还没选）
-var focus := 0             # 键盘 / 手柄焦点（_targets 的下标）
-var hover := -1
+var focus := {}            # 键盘 / 手柄焦点（动作本身；行滚动、重排都跟着它走）
+var hover := {}
 var scroll := 0.0
-var _targets: Array = []   # 本帧的可点区域 [Rect2（设计坐标）, 动作 Dictionary]
+var _targets: Array = []   # 本帧的可点区域 [Rect2（设计坐标）, 动作, 在左栏里（滚出去的不可点）]
 var _k := 1.0
 var _o := Vector2.ZERO
+var _full := Rect2()       # 整个画面（设计坐标）：比 16:9 宽 / 高时，几条底板铺到边
+var _st := 1.0             # 窗口缩放（设计坐标 × _k × _st = 物理像素）
 var decl_t := -1.0         # 宣告演出计时；< 0 = 没在演出
-var decl := {}             # 演出内容 {l, e, syn}
-var _t0 := 0.0
+var decl := {}             # 演出内容 {l, e, syn, txt, at}
+var _press := {}           # 按下还没松手：{p 屏幕坐标, y0 当时的 scroll, drag, act}
+var _dirty := true         # 手牌 / 选择变了：重算下面这些
+var _L: Array = []
+var _E: Array = []
+var _route: Array = []
+var _marks := {}           # 节点 → {on, slot, opt, sel, rnd, n, lab, why}
+var _whys: Array = []      # 落空的原因（去重）
+
+
+static func icon_src(bid: String, n := IC) -> Rect2:
+	var i: int = 0
+	for k in ICON_AT.size():
+		if bid.ends_with(ICON_AT[k]):
+			i = k
+			break
+	return Rect2((i % 9) * n, (i / 9) * n, n, n)
 
 
 func _init(mech) -> void:
@@ -48,24 +82,30 @@ func open() -> void:
 	sel_l = ""
 	sel_e = ""
 	picks = []
-	focus = 0
-	hover = -1
+	focus = {}
+	hover = {}
+	_press = {}
 	scroll = 0.0
 	decl_t = -1.0
-	_t0 = Time.get_ticks_msec() / 1000.0
+	_dirty = true
+	_refresh()
 	# 能配的布局里第一块先选上（原作打开后要自己点；这里少点一下，仍可改）
-	for it in _layout_items():
-		if it[2]:
+	for it in _L:
+		if it[2] == "":
 			_pick_layout(str(it[0]))
 			break
 	# 演示录像（--totemdemo，调试）：把本因与自选时机也先选上，截图看得到完整的拼合状态
 	if Array(Cfg.dev_args()).any(func(x): return str(x).begins_with("--totemdemo")) and sel_l != "":
-		for it in _effect_items():
-			if it[2] and (sel_e == "" or m.synergy(sel_l, str(it[0]))):
+		_refresh()
+		for it in _E:
+			if it[2] == "" and (sel_e == "" or m.synergy(sel_l, str(it[0]))):
 				sel_e = str(it[0])
 		for i in picks.size():
 			var of: Array = m.pick_specs(sel_l)[i]
-			picks[i] = str(of[of.size() - 1])
+			for op in of:
+				if sel_e == "" or m.opt_why(sel_e, str(op)) == "":
+					picks[i] = str(op)
+		_dirty = true
 	visible = true
 	queue_redraw()
 
@@ -77,21 +117,104 @@ func close() -> void:
 
 # ---------------- 数据 ----------------
 
-## [[bid, n, 能配], …]：同名合并 ×n，能配的排前（mech._grouped）
-func _layout_items() -> Array:
-	var out: Array = []
-	for it in m._grouped(m.layouts(), func(lid): return m.effects().any(func(e): return m.why_not(lid, e) == "")):
-		var lid: String = it[0]
-		out.append([lid, int(it[1]), m.effects().any(func(e): return m.why_not(lid, e) == "")])
-	return out
+## 左栏两组 [[bid, n, 不能配的原因（"" = 能配）], …]、前路、每个节点的状态；只在手牌或选择变了时算
+func _refresh() -> void:
+	if not _dirty:
+		return
+	_dirty = false
+	_L = _items(m.layouts(), func(lid): return _best_why(lid, m.effects(), false))
+	_E = _items(m.effects(), func(eid): return m.why_now(sel_l, eid) if sel_l != "" else _best_why(eid, m.layouts(), true))
+	_route = m.route()
+	_marks = {}
+	_whys = []
+	if sel_l == "":
+		return
+	for q in m.preview(sel_l, sel_e, picks):
+		var why: String = str(q.why)
+		var keys: Array = _keys_of(q.w)
+		if why != "" and not _whys.has(why) and int(q.rnd) == 0:
+			_whys.append(why)
+		for key in keys:
+			var e: Dictionary = _marks.get(key, {"on": false, "slot": -1, "opt": "", "sel": false, "rnd": 0, "n": 0, "lab": "", "why": why})
+			if why == "":
+				e.why = ""
+			if int(q.slot) >= 0:
+				e.slot = int(q.slot)
+				e.opt = str(q.opt)
+				e.sel = bool(q.on)
+			elif int(q.rnd) > 0:
+				e.rnd = int(q.rnd)
+			else:
+				e.on = true
+				e.n = int(e.n) + 1
+			e.lab = _lab(q.w, int(e.n))
+			_marks[key] = e
 
 
-func _effect_items() -> Array:
-	var out: Array = []
-	for it in m._grouped(m.effects(), func(eid): return sel_l != "" and m.why_not(sel_l, eid) == ""):
-		var eid: String = it[0]
-		out.append([eid, int(it[1]), sel_l != "" and m.why_not(sel_l, eid) == ""])
-	return out
+func _items(ids: Array, why_fn: Callable) -> Array:
+	var why := {}
+	for bid in ids:
+		if not why.has(bid):
+			why[bid] = why_fn.call(bid)
+	return m._grouped(ids, func(b): return str(why[b]) == "").map(func(it): return [str(it[0]), int(it[1]), str(why[it[0]])])
+
+
+## 和手里另一类板配：有一块能宣告就是 ""，都不行写最后一个原因；另一类一块都没有写缺什么
+func _best_why(bid: String, others: Array, bid_is_effect: bool) -> String:
+	var why: String = "手里没有本因"
+	for o in others:
+		why = m.why_now(o, bid) if bid_is_effect else m.why_now(bid, o)
+		if why == "":
+			return ""
+	return "手里没有能配的布局" if bid_is_effect else why
+
+
+## 时机 → 前路上的节点（"r3" = 第 3 个节点）或不定时的那三个
+func _keys_of(w: Dictionary) -> Array:
+	match str(w.t):
+		"now", "elite", "horde":
+			return [str(w.t)]
+		"stage":
+			return ["now"] + _nth(["mid", "final"], 0)
+		"boss":
+			return _nth(["mid", "final"], 0)
+		"mid":
+			return _nth(["mid"], 0)
+		"cross":
+			return _nth(["cross"], int(w.get("skip", 0)))
+		"cross_all":
+			var out: Array = []
+			for i in _route.size():
+				if _route[i].k == "cross" and not _route[i].past:
+					out.append("r%d" % i)
+			return out
+	return []
+
+
+func _nth(kinds: Array, n: int) -> Array:
+	for i in _route.size():
+		if kinds.has(_route[i].k) and not _route[i].past:
+			if n == 0:
+				return ["r%d" % i]
+			n -= 1
+	return []
+
+
+func _lab(w: Dictionary, n: int) -> String:
+	if sel_e != "" and not str(w.t).begins_with("cross") and bool(m.boards[sel_e].get("normal", {}).get("reveal", false)):
+		return "只降坍缩值"   # 巡视：没有卡可翻的时机，只有坍缩值那部分起作用
+	match str(w.t):
+		"now":
+			return "%d 秒" % int(w.get("dur", 45))
+		"elite":
+			return "接下来 %d 场" % n if n > 1 else "下一场"
+		"horde":
+			return "接下来 %d 次" % n if n > 1 else "下一次"
+		"stage":
+			return "到本阶段结束"
+		"cross", "cross_all":
+			return {"first": "第 1 张卡", "pick_noncombat": "1 张非战斗卡", "random_noncombat": "1 张非战斗卡", "all": "全部卡", "all_noncombat": "全部非战斗卡", "encounter": "不期而遇卡"}.get(str(w.get("cards", "")), "1 张卡")
+	return "这一场"
 
 
 func _pick_layout(lid: String) -> void:
@@ -99,23 +222,57 @@ func _pick_layout(lid: String) -> void:
 	picks = []
 	for _s in m.pick_specs(lid):
 		picks.append("")
-	if sel_e != "" and m.why_not(sel_l, sel_e) != "":
+	if sel_e != "" and m.why_now(sel_l, sel_e) != "":
 		sel_e = ""
+	_fix_picks()
+
+
+## 换了本因 / 布局：选在落空处的自选作废；只剩一处有用的替玩家选好
+func _fix_picks() -> void:
+	_dirty = true
+	var specs: Array = m.pick_specs(sel_l) if sel_l != "" else []
+	for i in picks.size():
+		var ok: Array = (specs[i] as Array).filter(func(x): return sel_e == "" or m.opt_why(sel_e, str(x)) == "")
+		if not ok.has(picks[i]):
+			picks[i] = str(ok[0]) if ok.size() == 1 and sel_e != "" else ""
 
 
 func _ready_to_declare() -> bool:
-	return sel_l != "" and sel_e != "" and m.why_not(sel_l, sel_e) == "" and not picks.has("")
+	return sel_l != "" and sel_e != "" and not picks.has("") and m.why_now(sel_l, sel_e, picks) == ""
 
 
 func _declare() -> void:
 	if not _ready_to_declare():
 		Sfx.play("ui_move", -6.0, 0.7)
 		return
+	var syn: bool = m.synergy(sel_l, sel_e)
+	var d := {"l": sel_l, "e": sel_e, "syn": syn, "txt": m.effect_text(sel_e, syn), "at": []}
+	_dirty = true
+	_refresh()
+	var rt: Array = _route.duplicate(true)
+	if not m.declare(sel_l, sel_e, picks.duplicate(), true):
+		Sfx.play("ui_move", -6.0, 0.7)
+		return
 	Sfx.play("ui_ok", -6.0)
-	decl = {"l": sel_l, "e": sel_e, "syn": m.synergy(sel_l, sel_e)}
-	m.declare(sel_l, sel_e, picks.duplicate())
+	# 演出底下写落在哪几处（随机的这时才知道）
+	var seen := {}
+	for w in m.wins:
+		if int(w.get("did", -1)) == m._did:
+			for key in _keys_of(w):
+				if seen.has(key):
+					seen[key].n += 1
+				else:
+					seen[key] = {"k": key if not key.begins_with("r") else str(rt[int(key.substr(1))].k), "name": _node_name(key, rt), "w": w, "n": 1}
+	for key in seen:
+		d.at.append([seen[key].k, "%s · %s" % [seen[key].name, _lab(seen[key].w, int(seen[key].n))]])
+	decl = d
+	_dirty = true
 	decl_t = 0.0
 	queue_redraw()
+
+
+func _node_name(key: String, rt: Array) -> String:
+	return str({"now": "立刻", "elite": "精英", "horde": "敌群来袭"}.get(key, "")) if not key.begins_with("r") else str(rt[int(key.substr(1))].name)
 
 
 # ---------------- 输入 ----------------
@@ -124,38 +281,52 @@ func _to_design(p: Vector2) -> Vector2:
 	return (p - _o) / _k
 
 
-func _hit(p: Vector2) -> int:
+func _hit(p: Vector2) -> Dictionary:
 	var d := _to_design(p)
-	for i in _targets.size():
-		if (_targets[i][0] as Rect2).has_point(d):
-			return i
-	return -1
+	for t in _targets:
+		if t[2] and (d.y < TOP or d.y > DH - BOT):
+			continue
+		if (t[0] as Rect2).has_point(d):
+			return t[1]
+	return {}
 
 
 func _gui_input(event: InputEvent) -> void:
 	if not visible:
 		return
 	if event is InputEventMouseMotion:
+		if not _press.is_empty():
+			var dy: float = (event.position.y - float(_press.p.y)) / _k
+			if not _press.drag and absf(dy) > 9.0 and _press.left:
+				_press.drag = true
+			if _press.drag:
+				scroll = float(_press.y0) - dy   # 手指 / 鼠标拖着左栏走
 		var h := _hit(event.position)
 		if h != hover:
 			hover = h
 			queue_redraw()
-	elif event is InputEventMouseButton and event.pressed:
-		if decl_t >= 0.0:
+	elif event is InputEventMouseButton:
+		if event.button_index == MOUSE_BUTTON_LEFT:
+			if event.pressed:
+				if decl_t >= 0.0:
+					_end_decl()
+				else:
+					_press = {"p": event.position, "y0": scroll, "drag": false, "left": _to_design(event.position).x < COLW, "act": _hit(event.position)}
+			elif not _press.is_empty():
+				var was: Dictionary = _press
+				_press = {}
+				var h2 := _hit(event.position)
+				if not was.drag and not h2.is_empty() and h2 == was.act:   # 松手时还在同一处才算点中
+					focus = h2
+					_act(h2)
+		elif event.pressed and decl_t >= 0.0:
 			_end_decl()
-		elif event.button_index == MOUSE_BUTTON_LEFT:
-			var h2 := _hit(event.position)
-			if h2 >= 0:
-				focus = h2
-				_act(_targets[h2][1])
-		elif event.button_index == MOUSE_BUTTON_RIGHT:
+		elif event.pressed and event.button_index == MOUSE_BUTTON_RIGHT:
 			_cancel()
-		elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+		elif event.pressed and event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
 			scroll += 40.0
-			queue_redraw()
-		elif event.button_index == MOUSE_BUTTON_WHEEL_UP:
-			scroll = maxf(0.0, scroll - 40.0)
-			queue_redraw()
+		elif event.pressed and event.button_index == MOUSE_BUTTON_WHEEL_UP:
+			scroll -= 40.0
 	accept_event()
 
 
@@ -167,18 +338,53 @@ func _input(event: InputEvent) -> void:
 	if decl_t >= 0.0:
 		_end_decl()
 		return
-	var n := _targets.size()
 	if k == KEY_ESCAPE or k == KEY_T or k == KEY_BACKSPACE:
 		_cancel()
-	elif n > 0 and (k == KEY_DOWN or k == KEY_RIGHT or k == KEY_S or k == KEY_D):
-		focus = (focus + 1) % n
-		Sfx.play("ui_move", -6.0)
-	elif n > 0 and (k == KEY_UP or k == KEY_LEFT or k == KEY_W or k == KEY_A):
-		focus = (focus - 1 + n) % n
-		Sfx.play("ui_move", -6.0)
-	elif n > 0 and (k == KEY_ENTER or k == KEY_KP_ENTER or k == KEY_SPACE):
-		_act(_targets[clampi(focus, 0, n - 1)][1])
+	elif k == KEY_DOWN or k == KEY_S:
+		_nav(Vector2.DOWN)
+	elif k == KEY_UP or k == KEY_W:
+		_nav(Vector2.UP)
+	elif k == KEY_RIGHT or k == KEY_D:
+		_nav(Vector2.RIGHT)
+	elif k == KEY_LEFT or k == KEY_A:
+		_nav(Vector2.LEFT)
+	elif k == KEY_ENTER or k == KEY_KP_ENTER or k == KEY_SPACE:
+		if not focus.is_empty():
+			_act(focus)
 	queue_redraw()
+
+
+## 焦点往一个方向走：挑那边最近的一处；左栏里滚出去的行会带着列表滚过来
+func _nav(dir: Vector2) -> void:
+	Sfx.play("ui_move", -6.0)
+	var cur := Rect2(COLW / 2.0, TOP, 0, 0)
+	var have := false
+	for t in _targets:
+		if t[1] == focus:
+			cur = t[0]
+			have = true
+	var best := INF
+	var to: Array = []
+	for t in _targets:
+		if t[1] == focus:
+			continue
+		var d: Vector2 = (t[0] as Rect2).get_center() - cur.get_center()
+		var along: float = d.dot(dir)
+		if have and along < 6.0:
+			continue
+		var c: float = along + 2.4 * absf(d.dot(Vector2(dir.y, dir.x)))
+		if c < best:
+			best = c
+			to = t
+	if to.is_empty():
+		return
+	focus = to[1]
+	if to[2]:
+		var r: Rect2 = to[0]
+		if r.position.y < TOP + 52.0:
+			scroll -= TOP + 52.0 - r.position.y
+		elif r.end.y > DH - BOT - 8.0:
+			scroll += r.end.y - (DH - BOT - 8.0)
 
 
 func _cancel() -> void:
@@ -200,9 +406,11 @@ func _act(a: Dictionary) -> void:
 				return
 			Sfx.play("ui_ok", -8.0)
 			sel_e = str(a.id)
+			_fix_picks()
 		"timing":
 			Sfx.play("ui_ok", -8.0)
 			picks[int(a.slot)] = str(a.opt)
+			_dirty = true
 		"declare":
 			_declare()
 		"back":
@@ -229,23 +437,27 @@ func _process(delta: float) -> void:
 # ---------------- 画 ----------------
 
 func _draw() -> void:
-	var vs := size
+	var lk: float = maxf(0.01, g.ui_layer.scale.x) if g.ui_layer != null else 1.0   # 触屏时界面层整体放大，可用的画面就小了这么多（原来没除，手机上底栏和「开始宣告」在屏幕外）
+	var vs := get_viewport_rect().size / lk
 	_k = minf(vs.x / DW, vs.y / DH)
 	_o = ((vs - Vector2(DW, DH) * _k) / 2.0).round()
-	draw_rect(Rect2(Vector2.ZERO, vs), Color(0.012, 0.016, 0.02, 0.78))
+	_st = maxf(0.01, get_viewport().get_final_transform().get_scale().x * lk)
+	draw_rect(Rect2(Vector2.ZERO, vs), Color(0.012, 0.016, 0.02, 0.82 if decl_t < 0.0 else 0.9))
 	draw_set_transform(_o, 0.0, Vector2(_k, _k))
+	_full = Rect2(-_o / _k, vs / _k)
 	_targets = []
 	if decl_t >= 0.0:
 		_draw_decl()
 	else:
-		_draw_top()
+		_refresh()
 		_draw_left()
 		_draw_map()
+		_draw_top()      # 顶栏、底栏后画、不透明：列表滚到它们底下就看不见
 		_draw_bottom()
-		focus = clampi(focus, 0, maxi(0, _targets.size() - 1))
-		if not _targets.is_empty() and (Pad.using or g.kb_nav):
-			var fr: Rect2 = (_targets[focus][0] as Rect2).grow(3.0)
-			draw_rect(fr, Color(1, 1, 1, 0.55), false, 1.5)
+		if Pad.using or g.kb_nav:
+			for t in _targets:
+				if t[1] == focus and not (t[2] and ((t[0] as Rect2).position.y < TOP or (t[0] as Rect2).end.y > DH - BOT)):
+					draw_rect((t[0] as Rect2).grow(3.0), Color(1, 1, 1, 0.6), false, 1.5)
 	draw_set_transform_matrix(Transform2D.IDENTITY)
 
 
@@ -267,10 +479,6 @@ func _rtext(pos: Vector2, s: String, sz: int, col: Color) -> void:
 
 func _font() -> Font:
 	return g.font
-
-
-func _serif() -> Font:
-	return g.panel_ui.serif if g.panel_ui != null and g.panel_ui.serif != null else g.font
 
 
 func _plate(r: Rect2, col: Color, a: float) -> void:
@@ -303,22 +511,42 @@ func _diamond(c: Vector2, r: float) -> PackedVector2Array:
 	return PackedVector2Array([c + Vector2(0, -r), c + Vector2(r, 0), c + Vector2(0, r), c + Vector2(-r, 0)])
 
 
-## 板图标（贴图交付前的程序画法）：族色菱形 + 白边 + 内菱；全色三色分块
-func _board_icon(bid: String, c: Vector2, r: float, a := 1.0) -> void:
-	var col: String = str(m.boards.get(bid, {}).get("color", "NONE"))
-	draw_colored_polygon(_diamond(c, r + 3.0), Color(0.02, 0.03, 0.04, a))
-	if col == "ALL":
-		draw_colored_polygon(PackedVector2Array([c + Vector2(0, -r), c + Vector2(r, 0), c]), Color(FAM3[0], a))
-		draw_colored_polygon(PackedVector2Array([c + Vector2(r, 0), c + Vector2(0, r), c + Vector2(-r, 0), c]), Color(FAM3[2], a))
-		draw_colored_polygon(PackedVector2Array([c + Vector2(-r, 0), c + Vector2(0, -r), c]), Color(FAM3[1], a))
-	else:
-		draw_colored_polygon(_diamond(c, r), Color(FAM.get(col, FAM.NONE), a))
-	var rim := _diamond(c, r)
-	rim.append(rim[0])
-	draw_polyline(rim, Color(1, 1, 1, 0.9 * a), 2.0)
-	var inner := _diamond(c, r * 0.45)
-	inner.append(inner[0])
-	draw_polyline(inner, Color(1, 1, 1, 0.55 * a), 1.5)
+## 像素贴图按物理像素的整数倍画（1080p 上一格 = 2 个像素，和战斗画面一样方正）；want = 想要的大小（设计单位），返回实际大小
+func _px(n: int, want: float) -> float:
+	var ps: float = _k * _st
+	var z: float = maxf(1.0, roundf(want * ps / n))
+	return n * z / ps if want * ps >= n * 0.8 else want
+
+
+func _px_tex(tx: Texture2D, src: Rect2, c: Vector2, d: float, col: Color) -> void:
+	var ps: float = _k * _st
+	var p: Vector2 = ((_o + (c - Vector2(d, d) / 2.0) * _k) * _st).round() / _st
+	draw_texture_rect_region(tx, Rect2((p - _o) / _k, Vector2(d, d)), src, col)
+
+
+## 板图标：原作板面（像素化）；want = 大小，返回实际大小
+func _board_icon(bid: String, c: Vector2, want: float, a := 1.0, dim := 1.0) -> float:
+	var d := _px(IC, want)
+	_px_tex(ICONS, icon_src(bid), c, d, Color(dim, dim, dim, a))
+	return d
+
+
+func _glyph(k: String, c: Vector2, want: float, col: Color) -> void:
+	_px_tex(NODES, Rect2(NODE_AT.find(k) * NC, 0, NC, NC), c, _px(NC, want), col)
+
+
+func _ring(c: Vector2, r: float, col: Color, w := 1.2) -> void:
+	var p := _diamond(c, r)
+	p.append(p[0])
+	draw_polyline(p, col, w)
+
+
+func _tw(s: String, sz: int) -> float:
+	return _font().get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, UI.fs(sz)).x
+
+
+func _ctext(c: Vector2, s: String, sz: int, col: Color) -> void:
+	UI.text(self, _font(), c - Vector2(_tw(s, sz) / 2.0, 0), s, sz, col)
 
 
 func _half_diamond(c: Vector2, r: float, top: bool) -> void:
@@ -347,14 +575,16 @@ func _torn(r: Rect2, seed: int) -> void:
 
 
 func _draw_top() -> void:
-	draw_rect(Rect2(0, 0, DW, 44), Color(0.03, 0.04, 0.05, 0.98))
-	draw_line(Vector2(0, 44), Vector2(DW, 44), Color(1, 1, 1, 0.12), 1.0)
-	draw_colored_polygon(PackedVector2Array([Vector2(14, 22), Vector2(24, 12), Vector2(24, 32)]), INK)
-	_targets.append([Rect2(4, 4, 30, 36), {"kind": "back"}])
+	draw_rect(Rect2(_full.position, Vector2(_full.size.x, TOP - _full.position.y)), BAR)
+	draw_line(Vector2(_full.position.x, TOP), Vector2(_full.end.x, TOP), Color(1, 1, 1, 0.12), 1.0)
+	var back := {"kind": "back"}
+	draw_colored_polygon(PackedVector2Array([Vector2(14, 22), Vector2(24, 12), Vector2(24, 32)]), Color.WHITE if hover == back else INK)
+	_targets.append([Rect2(0, 0, 38, TOP), back, false])
 	UI.text(self, _font(), Vector2(38, 29), "密文宣告", 18, INK)
-	UI.en(self, _font(), Vector2(124, 22), "TOTEM", 10, Color(1, 1, 1, 0.8), 2.0)
-	UI.en(self, _font(), Vector2(124, 35), "DECLARATION", 7, SUBC, 1.5)
-	# 坍缩值：等级菱格（8 格），右侧数值（宣告后 −1 的预告）
+	var ex := 38.0 + _tw("密文宣告", 18) + 14.0
+	UI.en(self, _font(), Vector2(ex, 22), "TOTEM", 10, Color(1, 1, 1, 0.8), 2.0)
+	UI.en(self, _font(), Vector2(ex, 35), "DECLARATION", 7, SUBC, 1.5)
+	# 坍缩值：等级菱格（8 格），右侧数值（选满时写宣告以后的数）
 	var cm = g.mech("collapse")
 	if cm != null:
 		var x := DW - 330.0
@@ -365,11 +595,13 @@ func _draw_top() -> void:
 			if i < int(cm.level):
 				draw_colored_polygon(_diamond(c, 7), COLLAPSE)
 			else:
-				var p := _diamond(c, 7)
-				p.append(p[0])
-				draw_polyline(p, Color(1, 1, 1, 0.25), 1.0)
+				_ring(c, 7, Color(1, 1, 1, 0.25), 1.0)
 		var v := int(floor(float(cm.value)))
-		UI.text(self, _font(), Vector2(x + 220, 28), ("%d → %d" % [v, maxi(0, v - 1)]) if _ready_to_declare() else str(v), 14, INK)
+		UI.text(self, _font(), Vector2(x + 220, 28), ("%d → %d" % [v, maxi(0, v + _cost())]) if _ready_to_declare() else str(v), 14, INK)
+
+
+func _cost() -> int:
+	return m.collapse_cost(sel_e, m.synergy(sel_l, sel_e))
 
 
 func _group_head(x: float, y: float, w: float, cn: String, sub: String, en: String, top: bool, rune: String, seed: int) -> void:
@@ -384,241 +616,375 @@ func _group_head(x: float, y: float, w: float, cn: String, sub: String, en: Stri
 	draw_line(Vector2(x, y + 36), Vector2(x + 60, y + 36), Color(1, 1, 1, 0.9), 2.0)
 
 
-func _row(x: float, y: float, w: float, idx: int, bid: String, n: int, ok: bool, sel: bool, kind: String) -> void:
-	var h := 64.0
-	var b: Dictionary = m.boards.get(bid, {})
-	var col: Color = FAM.get(str(b.get("color", "NONE")), FAM.NONE)
-	var a := 1.0 if ok else 0.4
+func _row(x: float, y: float, w: float, idx: int, bid: String, n: int, why: String, sel: bool, kind: String) -> void:
+	var h := ROW - 4.0
 	var r := Rect2(x, y, w, h)
-	_plate(r, col, a * (1.08 if sel else 1.0))
-	var hot := _targets.size() == hover
+	var ok := why == ""
+	var act := {"kind": kind, "id": bid, "ok": ok}
+	_targets.append([r, act, true])
+	if r.end.y < TOP or r.position.y > DH - BOT:
+		return   # 滚出去了：只登记（键盘 / 手柄走得到）
+	var b: Dictionary = m.boards.get(bid, {})
+	var a := 1.0 if ok else 0.42
+	_plate(r, FAM.get(str(b.get("color", "NONE")), FAM.NONE), a * (1.08 if sel else 1.0))
 	if sel:
 		_chamfer(r, Color(1, 1, 1, 0.92), 1.5)
-	elif hot and ok:
-		_chamfer(r, Color(1, 1, 1, 0.35), 1.0)
-	var ic := Vector2(x + 40, y + h / 2.0)
-	_board_icon(bid, ic, 20.0, a)
-	if sel:
-		for rr in [28.0, 33.0]:
-			var p := _diamond(ic, rr)
-			p.append(p[0])
-			draw_polyline(p, Color(1, 1, 1, 0.85 if rr < 30.0 else 0.4), 1.2)
-		for sx in [-1.0, 1.0]:
-			var ax: float = ic.x + sx * 40.0
-			draw_colored_polygon(PackedVector2Array([Vector2(ax + sx * 6.0, ic.y), Vector2(ax, ic.y - 4), Vector2(ax, ic.y + 4)]), INK)
-	var tx := x + 96.0
-	UI.en(self, _font(), Vector2(tx, y + 16), "%02d" % idx, 10, Color(1, 1, 1, 0.55 * a), 1.0)
-	UI.en(self, _font(), Vector2(tx + 22, y + 16), "%s · %s" % ["LAYOUT" if kind == "layout" else "CAUSE", str(b.get("color", ""))], 7, Color(0.8, 0.82, 0.84, 0.5 * a), 1.0)
+	elif hover == act and ok:
+		_chamfer(r, Color(1, 1, 1, 0.4), 1.0)
+	_board_icon(bid, Vector2(x + 38, y + h / 2.0), 50.0, 1.0, 1.0 if ok else 0.5)
+	var tx := x + 78.0
+	UI.en(self, _font(), Vector2(tx, y + 17), "%02d" % idx, 10, Color(1, 1, 1, 0.55 * a), 1.0)
+	for i in int(RAR.get(str(b.get("rarity", "")), 1)):   # 稀有度：普通 1 格、稀有 2 格、超稀有 3 格
+		draw_colored_polygon(_diamond(Vector2(tx + 24 + i * 10, y + 13), 4.0), Color(INK, 0.85 * a))
 	var nm: String = str(b.get("name", bid))
-	UI.text(self, _font(), Vector2(tx, y + 42), nm, 16, Color(INK, a))
+	UI.text(self, _font(), Vector2(tx, y + 43), nm, 16, Color(INK, a))
 	if n > 1:
-		var nx: float = tx + _font().get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, UI.fs(16)).x + 16.0
-		draw_colored_polygon(_diamond(Vector2(nx, y + 36), 9), Color(0.02, 0.03, 0.04, a))
-		var dp := _diamond(Vector2(nx, y + 36), 9)
-		dp.append(dp[0])
-		draw_polyline(dp, Color(INK, a), 1.0)
-		UI.text(self, _font(), Vector2(nx - 9, y + 40), str(n), 9, Color(INK, a), HORIZONTAL_ALIGNMENT_CENTER, 18)
-	var desc := ""
-	var syn := false
-	if kind == "layout":
-		desc = "时机：" + m.timing_text(bid)
-	else:
-		syn = sel_l != "" and ok and m.synergy(sel_l, bid)
-		desc = m.effect_text(bid, false)
-	var ex := x + 206.0
-	var dw := w - 216.0
-	if syn:
-		# 协语行：普通效果一行 + 协语一行，各自按宽度截断（不出左栏）
+		UI.text(self, _font(), Vector2(tx + _tw(nm, 16) + 6.0, y + 43), "×%d" % n, 12, Color(INK, 0.8 * a))
+	var syn: bool = kind == "cause" and ok and sel_l != "" and m.synergy(sel_l, bid)
+	var desc: String = m.timing_text(bid) if kind == "layout" else m.effect_text(bid, false)
+	var ex := x + 170.0
+	var dw := w - 182.0
+	if syn or not ok:   # 第二行：协语效果 / 现在不能用的原因
 		UI.text(self, _font(), Vector2(ex, y + 28), _clip(desc, 12, dw), 12, Color(INK, a))
-		UI.text(self, _font(), Vector2(ex, y + 48), _clip("【协语】" + str(m.effect_text(bid, true)), 11, dw), 11, SYN)
+		UI.text(self, _font(), Vector2(ex, y + 48), _clip(("协语：" + str(m.effect_text(bid, true))) if syn else why, 11, dw), 11, SYN if syn else SUBC)
 	else:
-		var fd: Dictionary = UI.fit(_font(), desc, dw, 38.0, [12, 11])
-		UI.draw_fit(self, _font(), Vector2(ex, y + 22.0), fd, Color(INK, a))
-	if not ok:
-		_rtext(Vector2(x + w - 12, y + h - 8), "无可配布局" if kind == "cause" else "手里没有能配的本因", 10, SUBC)
-	if sel:
-		_rtext(Vector2(x + w - 14, y + 16), "已选", 11, INK)
-	_targets.append([r, {"kind": kind, "id": bid, "ok": ok}])
+		var fd: Dictionary = UI.fit(_font(), desc, dw, 40.0, [12, 11])
+		UI.draw_fit(self, _font(), Vector2(ex, y + (24.0 if (fd.lines as Array).size() < 2 else 15.0)), fd, Color(INK, a))
 
 
 func _draw_left() -> void:
-	var colw := 424.0
-	draw_rect(Rect2(0, 44, colw, DH - 44 - 84), Color(0.03, 0.04, 0.05, 0.62))
-	draw_line(Vector2(colw, 44), Vector2(colw, DH - 84), Color(1, 1, 1, 0.22), 1.0)
-	var L := _layout_items()
-	var E := _effect_items()
-	var need: float = 44.0 + L.size() * 68.0 + 10.0 + 44.0 + maxi(1, E.size()) * 68.0
-	var room: float = DH - 84.0 - 54.0
+	draw_rect(Rect2(_full.position.x, TOP, COLW - _full.position.x, DH - TOP - BOT), Color(BAR, 0.72))
+	var need: float = 44.0 + maxi(1, _L.size()) * ROW + 10.0 + 44.0 + maxi(1, _E.size()) * ROW
+	var room: float = DH - BOT - TOP - 10.0
 	scroll = clampf(scroll, 0.0, maxf(0.0, need - room))
-	var y: float = 54.0 - scroll
+	var y: float = TOP + 10.0 - scroll
 	var x := 10.0
-	var w := colw - 22.0
+	var w := COLW - 26.0
 	_group_head(x, y, w, "布局", "艾塔布局", "LAYOUT", true, Runes.HEAD.layout, 71)
 	y += 44.0
-	for i in L.size():
-		_row(x, y, w, i + 1, str(L[i][0]), int(L[i][1]), bool(L[i][2]), str(L[i][0]) == sel_l, "layout")
-		y += 68.0
+	if _L.is_empty():
+		UI.text(self, _font(), Vector2(x + 12, y + 30), "还没有布局密文板", 13, SUBC)
+		y += ROW
+	for i in _L.size():
+		_row(x, y, w, i + 1, _L[i][0], _L[i][1], _L[i][2], _L[i][0] == sel_l, "layout")
+		y += ROW
 	y += 10.0
 	_group_head(x, y, w, "本因", "法玛谋篇", "CAUSE", false, Runes.HEAD.cause, 72)
 	y += 44.0
-	if E.is_empty():
+	if _E.is_empty():
 		UI.text(self, _font(), Vector2(x + 12, y + 30), "收集密文以窥探萨米的意志", 13, SUBC)   # 原作本因栏为空时的提示（17173 截图）
-	for i in E.size():
-		_row(x, y, w, i + 1, str(E[i][0]), int(E[i][1]), bool(E[i][2]), str(E[i][0]) == sel_e, "cause")
-		y += 68.0
+	for i in _E.size():
+		_row(x, y, w, i + 1, _E[i][0], _E[i][1], _E[i][2], _E[i][0] == sel_e, "cause")
+		y += ROW
+	draw_line(Vector2(COLW, TOP), Vector2(COLW, DH - BOT), Color(1, 1, 1, 0.22), 1.0)
+	if need > room:   # 还有没露出来的：右边一道细滚动条
+		var bh: float = (DH - TOP - BOT - 8.0) * room / need
+		var by: float = TOP + 4.0 + (DH - TOP - BOT - 8.0 - bh) * scroll / (need - room)
+		draw_rect(Rect2(COLW - 7, TOP + 4, 3, DH - TOP - BOT - 8), Color(1, 1, 1, 0.08))
+		draw_rect(Rect2(COLW - 7, by, 3, bh), Color(1, 1, 1, 0.55))
 
 
-func _node(r: Rect2, label: String, state: String, act: Dictionary) -> void:
-	var hot := _targets.size() == hover
-	var a := 1.0 if state != "normal" else 0.65
-	_plate(r, Color(0, 0, 0, 0), a)
-	_chamfer(r, Color(1, 1, 1, 0.92 if state != "normal" else (0.45 if hot else 0.2)), 1.5 if state != "normal" else 1.0, 8.0)
-	var dc := Vector2(r.position.x + 14, r.position.y + r.size.y / 2.0)
-	if state != "normal":
-		draw_colored_polygon(_diamond(dc, 5), INK)
+# ---------- 时机图 ----------
+
+const MX0 := 476.0
+const MX1 := 1236.0
+const RAIL_Y := 172.0
+const FREE_Y := 316.0
+const LIST_Y := 420.0
+
+
+## 虚线菱形（随机候选）
+func _dash_ring(c: Vector2, r: float, col: Color) -> void:
+	var p := _diamond(c, r)
+	for i in 4:
+		var a: Vector2 = p[i]
+		var b: Vector2 = p[(i + 1) % 4]
+		for k in 5:
+			draw_line(a.lerp(b, (k + 0.18) / 5.0), a.lerp(b, (k + 0.72) / 5.0), col, 1.5)
+
+
+## 一个节点：暗 = 布局没指到；族色实底 = 会生效；白框 = 自选里可以点的；虚线 = 随机候选；划掉 = 落空
+func _node(key: String, kind: String, c: Vector2, past := false, live := false) -> Dictionary:
+	var e: Dictionary = _marks.get(key, {})
+	var R := 25.0
+	var fam: Color = FAM.get(str(m.boards.get(sel_l, {}).get("color", "NONE")), FAM.NONE) if sel_l != "" else FAM.NONE
+	var bad: bool = not e.is_empty() and str(e.why) != ""
+	var pickable: bool = not e.is_empty() and int(e.slot) >= 0 and not bad
+	var lit: bool = not e.is_empty() and not bad and (bool(e.on) or bool(e.sel))
+	var act := {"kind": "timing", "slot": int(e.slot), "opt": str(e.opt)} if pickable else {}
+	draw_colored_polygon(_diamond(c, R + 2.0), Color(BAR, 0.95))
+	if lit:
+		draw_colored_polygon(_diamond(c, R), fam.lightened(0.12))
+		draw_colored_polygon(PackedVector2Array([c + Vector2(-R, 0), c + Vector2(R, 0), c + Vector2(0, R)]), fam)
+		_ring(c, R, Color(1, 1, 1, 0.95), 2.0)
+		_ring(c, R + 6.0, Color(1, 1, 1, 0.35), 1.0)
+	elif pickable:
+		draw_colored_polygon(_diamond(c, R), Color(fam, 0.55 if hover == act else 0.28))
+		_ring(c, R, Color(1, 1, 1, 0.95 if hover == act else 0.7), 1.5)
 	else:
-		var p := _diamond(dc, 5)
-		p.append(p[0])
-		draw_polyline(p, Color(INK, 0.6), 1.0)
-	UI.text(self, _font(), Vector2(r.position.x + 26, r.position.y + r.size.y / 2.0 + 5), label, 13, INK if state != "normal" else SUBC)
-	if state == "chosen":
-		var c := r.get_center()
-		for k in range(-2, 3):
-			var o := k * 5.0
-			draw_line(Vector2(c.x - 54 + o, c.y - 40), Vector2(c.x - 32 + o, c.y - 24), Color(0.9, 0.92, 0.94, 0.6), 1.0)
-			draw_line(Vector2(c.x + 54 + o, c.y + 40), Vector2(c.x + 32 + o, c.y + 24), Color(0.9, 0.92, 0.94, 0.6), 1.0)
-		_rtext(Vector2(r.end.x - 8, r.position.y + 14), "◆ 已定", 10, INK)
-	if not act.is_empty():
-		_targets.append([r, act])
+		_ring(c, R, Color(1, 1, 1, 0.1 if past else 0.24), 1.2)
+	if not e.is_empty() and int(e.rnd) > 0 and not bad and not past:
+		_dash_ring(c, R + 6.0, Color(fam.lightened(0.45), 0.95))
+	var gc := Color(1, 1, 1, 0.95) if lit or pickable or (not e.is_empty() and int(e.rnd) > 0 and not bad) else Color(INK, 0.22 if past else 0.5)
+	_glyph(kind, c, 26.0, gc)
+	if live:
+		_ring(c, R + 11.0, Color(1, 1, 1, 0.35 + 0.25 * sin(Time.get_ticks_msec() * 0.005)), 1.0)
+	if bad:
+		draw_line(c + Vector2(-R, -R) * 0.62, c + Vector2(R, R) * 0.62, BAR, 6.0)
+		draw_line(c + Vector2(-R, -R) * 0.62, c + Vector2(R, R) * 0.62, SYN, 2.0)
+	if pickable:
+		_targets.append([Rect2(c - Vector2(R + 14, R + 6), Vector2(R + 14, R + 6) * 2.0), act, false])
+	return {"bad": bad, "lit": lit, "pick": pickable, "rnd": not e.is_empty() and int(e.rnd) > 0 and not bad, "lab": str(e.get("lab", ""))}
+
+
+func _head(y: float, cn: String, en: String) -> void:
+	UI.text(self, _font(), Vector2(MX0 - 24, y), cn, 14, INK)
+	UI.en(self, _font(), Vector2(MX0 - 24 + _tw(cn, 14) + 10.0, y - 1), en, 9, SUBC, 2.0)
+	draw_line(Vector2(MX0 - 24, y + 10), Vector2(MX1 + 20, y + 10), Color(1, 1, 1, 0.15), 1.0)
+	draw_line(Vector2(MX0 - 24, y + 10), Vector2(MX0 + 20, y + 10), Color(1, 1, 1, 0.8), 2.0)
 
 
 func _draw_map() -> void:
-	var x0 := 470.0
-	var y0 := 96.0
-	UI.en(self, _font(), Vector2(x0, y0), "TIMING", 10, Color(1, 1, 1, 0.6), 2.0)
-	UI.text(self, _font(), Vector2(x0 + 60, y0 + 1), "时机", 13, SUBC)
-	draw_line(Vector2(x0, y0 + 12), Vector2(DW - 40, y0 + 12), Color(1, 1, 1, 0.15), 1.0)
-	if sel_l == "":
-		UI.text(self, _font(), Vector2(x0, y0 + 60), "先在左侧选一块布局", 14, SUBC)
-		return
-	var specs: Array = m.pick_specs(sel_l)
-	var bname: String = str(m.boards[sel_l].get("name", ""))
-	if specs.is_empty():
-		_node(Rect2(x0, y0 + 40, 300, 54), m.timing_text(sel_l), "lit", {})
-		UI.text(self, _font(), Vector2(x0, y0 + 124), "布局「%s」的时机是固定的" % bname, 12, SUBC)
-	else:
-		var y := y0 + 40.0
-		for si in specs.size():
-			var of: Array = specs[si]
-			UI.text(self, _font(), Vector2(x0, y - 8), "第 %d 处 · 自选" % (si + 1) if specs.size() > 1 else "自选时机", 11, SUBC)
-			var xx := x0
-			var prev := Vector2.ZERO
-			for oi in of.size():
-				var opt := str(of[oi])
-				var r := Rect2(xx, y, 170, 50)
-				var st := "chosen" if picks[si] == opt else "lit"
-				if prev != Vector2.ZERO:
-					draw_line(prev, Vector2(r.position.x, r.position.y + 25), Color(1, 1, 1, 0.35), 1.2)
-					draw_colored_polygon(_diamond((prev + Vector2(r.position.x, r.position.y + 25)) / 2.0, 2.5), Color(1, 1, 1, 0.5))
-				_node(r, str(m.TIMING_CN.get(opt, opt)), st, {"kind": "timing", "slot": si, "opt": opt})
-				prev = Vector2(r.end.x, r.position.y + 25)
-				xx += 210.0
-			y += 96.0
-		UI.text(self, _font(), Vector2(x0, y + 4), "布局「%s」：点节点自选时机" % bname, 12, SUBC)
-	# 本因效果预览
-	if sel_e != "":
-		var syn: bool = m.synergy(sel_l, sel_e)
-		var py := 420.0
-		UI.en(self, _font(), Vector2(x0, py), "EFFECT", 10, Color(1, 1, 1, 0.6), 2.0)
-		UI.text(self, _font(), Vector2(x0 + 64, py + 1), "本因 · " + str(m.boards[sel_e].get("name", "")), 13, SUBC)
-		var f: Dictionary = UI.fit(_font(), str(m.effect_text(sel_e, false)), 700.0, 60.0, [14, 13])
-		UI.draw_fit(self, _font(), Vector2(x0, py + 18), f, INK)
-		if syn:
-			UI.text(self, _font(), Vector2(x0, py + 80), "【柯瓦狄协语】" + m.effect_text(sel_e, true), 13, SYN)
+	draw_rect(Rect2(COLW, TOP, _full.end.x - COLW, DH - TOP - BOT), Color(BAR, 0.72))   # 压住后面的战场和横幅，字不跟它们叠在一起
+	_head(TOP + 32.0, "前路", "ROUTE")
+	var need_pick := picks.has("")
+	if sel_l != "":
+		var t: String = "「%s」%s" % [m.boards[sel_l].get("name", ""), m.timing_text(sel_l)]
+		if need_pick:
+			t = "「%s」要定一处时机，在亮着的节点里点一个" % m.boards[sel_l].get("name", "")
+		elif picks.size() == 1 and m.boards[sel_l].get("normal", {}).get("timing", "") == "pick":
+			t = "「%s」%s" % [m.boards[sel_l].get("name", ""), m.TIMING_CN.get(picks[0], picks[0])]
+		_rtext(Vector2(MX1 + 20, TOP + 32.0), _clip(t, 13, 560.0), 13, INK if need_pick else SUBC)
+	# 轨道：节点按先后等距排，走过的压暗；「现在」按时间落在两个节点之间
+	var n := _route.size()
+	var xs: Array = []
+	for i in n:
+		xs.append(MX0 + 12.0 + (MX1 - MX0 - 24.0) * (i / float(maxi(1, n - 1))))
+	var now_x: float = MX0 - 24.0
+	for i in n:
+		var t1: float = float(_route[i].t)
+		if _route[i].live:
+			now_x = xs[i]
+			break
+		if g.t < t1 and not _route[i].past:
+			var t0: float = float(_route[i - 1].t) if i > 0 else 0.0
+			var x0: float = xs[i - 1] if i > 0 else MX0 - 24.0
+			now_x = lerpf(x0, xs[i], clampf((g.t - t0) / maxf(1.0, t1 - t0), 0.34 if i > 0 else 0.1, 0.66))
+			break
+		now_x = lerpf(xs[i], xs[mini(i + 1, n - 1)], 0.5)
+	draw_line(Vector2(MX0 - 24, RAIL_Y), Vector2(now_x, RAIL_Y), Color(1, 1, 1, 0.14), 2.0)
+	draw_line(Vector2(now_x, RAIL_Y), Vector2(MX1 + 20, RAIL_Y), Color(1, 1, 1, 0.42), 2.0)
+	var stage: bool = sel_l != "" and str(m.boards[sel_l].get("normal", {}).get("timing", "")) == "stage_rest"
+	if stage and not _nth(["mid", "final"], 0).is_empty():   # 英雄：从现在一直亮到本阶段的 Boss
+		draw_line(Vector2(now_x, RAIL_Y), Vector2(xs[int(str(_nth(["mid", "final"], 0)[0]).substr(1))], RAIL_Y), FAM.RED.lightened(0.25), 5.0)
+	for i in n:
+		var nd: Dictionary = _route[i]
+		var c := Vector2(xs[i], RAIL_Y)
+		var st := _node("r%d" % i, str(nd.k), c, bool(nd.past), bool(nd.live))
+		var hot: bool = st.lit or st.pick or st.rnd
+		_ctext(c + Vector2(0, 48), str(nd.name), 12, Color(INK, 0.35) if nd.past else (INK if hot else SUBC))
+		if hot or st.bad:
+			_ctext(c + Vector2(0, 66), "不生效" if st.bad else ("可能" if st.rnd and not st.lit and not st.pick else st.lab), 11, SYN if st.bad else INK)
+		else:
+			_ctext(c + Vector2(0, 66), "已过" if nd.past else ("进行中" if nd.live else str(nd.sub)), 11, Color(SUBC, 0.55 if nd.past else 1.0))
+	# 「现在」记号：轨道上方一枚小三角 + 时刻
+	draw_line(Vector2(now_x, RAIL_Y - 44), Vector2(now_x, RAIL_Y - 32), Color(1, 1, 1, 0.8), 1.5)
+	draw_colored_polygon(PackedVector2Array([Vector2(now_x - 5, RAIL_Y - 34), Vector2(now_x + 5, RAIL_Y - 34), Vector2(now_x, RAIL_Y - 27)]), INK)
+	_ctext(Vector2(maxf(now_x, MX0 + 6.0), RAIL_Y - 50), "现在 %s" % m._mmss(g.t), 11, INK)
+	# 不定时的三种
+	var fx := MX0 + 12.0
+	for it in [["now", "立刻", "宣告后马上开始"], ["elite", "精英", "下一只精英出场时"], ["horde", "敌群来袭", "下一次敌群来袭时"]]:
+		var c2 := Vector2(fx, FREE_Y)
+		var s2 := _node(it[0], it[0], c2)
+		var hot2: bool = s2.lit or s2.pick or s2.rnd
+		UI.text(self, _font(), c2 + Vector2(44, -4), it[1], 14, INK if hot2 else SUBC)
+		var lab: String = "不生效" if s2.bad else (("可能 · " + s2.lab) if s2.rnd and not s2.lit and not s2.pick else (s2.lab if hot2 else str(it[2])))
+		UI.text(self, _font(), c2 + Vector2(44, 15), lab, 11, SYN if s2.bad else (INK if hot2 else Color(SUBC, 0.8)))
+		fx += 262.0
+	# 说明：随机几处 / 落空的原因
+	var notes: Array = []
+	for key in _marks:
+		if int(_marks[key].rnd) > 0:
+			notes.append(["虚线框里随机落 %d 处" % int(_marks[key].rnd), INK])
+			break
+	for y in _whys:
+		notes.append([y, SYN])
+	var nx := MX0 - 24.0
+	for nt in notes.slice(0, 3):
+		UI.text(self, _font(), Vector2(nx, FREE_Y + 56.0), str(nt[0]), 12, nt[1])
+		nx += _tw(str(nt[0]), 12) + 28.0
+	_draw_running()
 
+
+## 进行中 / 等待中的宣告
+func _draw_running() -> void:
+	_head(LIST_Y, "进行中", "ACTIVE")
+	var ws: Array = m.wins.filter(func(w): return w.st != "done")
+	if ws.is_empty():
+		UI.text(self, _font(), Vector2(MX0 - 24, LIST_Y + 38), "还没有进行中的宣告", 12, SUBC)
+		return
+	ws.sort_custom(func(a, b): return int(a.st == "on") > int(b.st == "on") or (a.st == b.st and int(a.id) < int(b.id)))
+	var more := {}   # 同一次宣告里等着的几处同样的时机并成一行
+	ws = ws.filter(func(w):
+		if w.st == "on" or str(w.t).begins_with("cross"):
+			return true
+		var k: String = "%d %s" % [int(w.get("did", 0)), w.t]
+		more[k] = int(more.get(k, 0)) + 1
+		return int(more[k]) == 1)
+	var y := LIST_Y + 24.0
+	var room: int = 6
+	for i in mini(ws.size(), room):
+		if i == room - 1 and ws.size() > room:
+			UI.text(self, _font(), Vector2(MX0 - 24, y + 17), "还有 %d 处" % (ws.size() - i), 12, SUBC)
+			break
+		var w: Dictionary = ws[i]
+		var on: bool = w.st == "on"
+		var col: Color = FAM.get(str(m.boards.get(str(w.e), {}).get("color", "NONE")), FAM.NONE)
+		var c := Vector2(MX0 - 14, y + 12)
+		draw_colored_polygon(_diamond(c, 8), col.lightened(0.15) if on else Color(col, 0.4))
+		_ring(c, 8, Color(1, 1, 1, 0.9 if on else 0.4), 1.2)
+		UI.text(self, _font(), Vector2(MX0 + 4, y + 17), str(w.name) + (" · 协语" if w.get("syn", false) else ""), 13, INK if on else SUBC)
+		var tx := MX0 + 210.0
+		var fin: bool = on and float(w.get("end", INF)) < 1.0e8 and not str(w.t).begins_with("cross")
+		if fin:
+			var left: float = maxf(0.0, float(w.end) - g.t)
+			var u: float = clampf(left / maxf(1.0, float(w.end) - float(w.t_open)), 0.0, 1.0)
+			draw_rect(Rect2(tx, y + 10, 300, 5), Color(1, 1, 1, 0.1))
+			draw_rect(Rect2(tx, y + 10, roundf(300 * u), 5), col.lightened(0.3))
+			UI.text(self, _font(), Vector2(tx + 314, y + 17), "还剩 %d 秒" % int(ceil(left)), 12, INK)
+		else:
+			UI.text(self, _font(), Vector2(tx, y + 17), _wait_text(w, int(more.get("%d %s" % [int(w.get("did", 0)), w.t], 1))), 12, INK if on else SUBC)
+		y += 32.0
+
+
+func _wait_text(w: Dictionary, n: int) -> String:
+	var on: bool = w.st == "on"
+	match str(w.t):
+		"elite":
+			return "等下一只精英" if n <= 1 else "等接下来 %d 只精英" % n
+		"boss":
+			return "这场 Boss 战里一直生效" if on else "等下一个 Boss"
+		"mid":
+			return "这场 Boss 战里一直生效" if on else "等下一个中期 Boss"
+		"horde":
+			return "等下一次敌群来袭" if n <= 1 else "等接下来 %d 次敌群来袭" % n
+		"stage":
+			return "到本阶段结束"
+		"cross":
+			return "等下一个路口" if int(w.get("skip", 0)) == 0 else "等后面第 %d 个路口" % (int(w.skip) + 1)
+		"cross_all":
+			return "后面每个路口"
+	return ""
+
+
+# ---------- 底栏 ----------
 
 func _draw_bottom() -> void:
-	var y := DH - 84.0
-	draw_rect(Rect2(0, y, DW, 84), Color(0.03, 0.04, 0.05, 0.94))
-	draw_line(Vector2(0, y), Vector2(DW, y), Color(1, 1, 1, 0.35), 1.0)
-	var cx := 50.0
-	# 拼合槽：布局上 / 本因下两枚菱形顶点相接
-	for pair in [[sel_l, y + 22.0], [sel_e, y + 62.0]]:
-		if str(pair[0]) != "":
-			_board_icon(str(pair[0]), Vector2(cx, pair[1]), 17.0)
+	var y := DH - BOT
+	draw_rect(Rect2(_full.position.x, y, _full.size.x, _full.end.y - y), BAR)
+	draw_line(Vector2(_full.position.x, y), Vector2(_full.end.x, y), Color(1, 1, 1, 0.35), 1.0)
+	# 拼合槽：布局在左上、本因在右下，两块菱形斜着咬合
+	var d := _px(IC, 46.0)
+	var up: float = minf(d * 0.26, (BOT - 8.0 - d) / 2.0)
+	var c0 := Vector2(14.0 + d / 2.0, y + BOT / 2.0 - up)
+	var c1 := c0 + Vector2(minf(d * 1.25 - up * 2.0, d), up * 2.0) * 0.96
+	for it in [[sel_e, c1], [sel_l, c0]]:
+		if str(it[0]) != "":
+			_board_icon(str(it[0]), it[1], d)
 		else:
-			var p := _diamond(Vector2(cx, pair[1]), 19.0)
-			p.append(p[0])
-			draw_polyline(p, Color(1, 1, 1, 0.3), 1.2)
-	var tx := 104.0
-	if _ready_to_declare():
+			_ring(it[1], d * 0.5, Color(1, 1, 1, 0.3), 1.2)
+	var tx := c1.x + d / 2.0 + 18.0
+	var ready := _ready_to_declare()
+	if sel_l != "" and sel_e != "":
 		var nm := "%s · %s" % [m.boards[sel_l].get("name", ""), m.boards[sel_e].get("name", "")]
-		UI.text(self, _font(), Vector2(tx, y + 26), nm, 15, INK)
-		var tt: String = "时机：" + str(m.timing_text(sel_l))
-		if not picks.is_empty():
-			tt = "时机：" + " / ".join(PackedStringArray(picks.map(func(p): return str(m.TIMING_CN.get(p, p)))))
-		UI.text(self, _font(), Vector2(tx + _font().get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, UI.fs(15)).x + 12.0, y + 26), tt, 12, SUBC)
-		if m.synergy(sel_l, sel_e):
-			UI.text(self, _font(), Vector2(tx, y + 54), "【柯瓦狄协语】", 13, SYN)
-			UI.text(self, _font(), Vector2(tx + _font().get_string_size("【柯瓦狄协语】", HORIZONTAL_ALIGNMENT_LEFT, -1, UI.fs(13)).x, y + 54), m.effect_text(sel_e, true), 13, INK)
-		else:
-			UI.text(self, _font(), Vector2(tx, y + 54), m.effect_text(sel_e, false), 13, INK)
+		UI.text(self, _font(), Vector2(tx, y + 32), nm, 17, INK)
+		var syn: bool = m.synergy(sel_l, sel_e)
+		if syn:
+			UI.text(self, _font(), Vector2(tx + _tw(nm, 17) + 14.0, y + 32), "柯瓦狄协语", 13, SYN)
+		UI.text(self, _font(), Vector2(tx, y + 60), _clip(m.effect_text(sel_e, syn), 14, DW - 260.0 - tx - 30.0), 14, INK)
 	else:
 		UI.text(self, _font(), Vector2(tx, y + 48), "密文宣告可降低坍缩值。使用同色密文组合可以触发协语，使效果增强", 13, SUBC)   # 原作底栏提示（17173 截图）
 	# 按钮（原作：未选满灰「拼合本因和布局」→ 选满「✓开始宣告」，无底板）
-	var br := Rect2(DW - 260, y + 14, 240, 56)
-	var ok := _ready_to_declare()
-	var c := Vector2(br.position.x + 26, br.position.y + 28)
-	if ok:
-		draw_circle(c, 19.0, Color(0.91, 0.93, 0.95))
-		draw_polyline(PackedVector2Array([c + Vector2(-8, 0), c + Vector2(-2, 7), c + Vector2(10, -7)]), Color(0.02, 0.03, 0.04), 3.0)
-		UI.text(self, _font(), Vector2(br.position.x + 56, br.position.y + 32), "开始宣告", 24, INK)
-		UI.text(self, _font(), Vector2(br.position.x + 58, br.position.y + 50), "坍缩值 −1", 10, SUBC)
+	var br := Rect2(DW - 260, y + 8, 244, BOT - 16)
+	var act := {"kind": "declare"}
+	var c := Vector2(br.position.x + 32, br.get_center().y)
+	if ready:
+		var hot: bool = hover == act
+		draw_colored_polygon(_diamond(c, 26.0 if hot else 24.0), Color(0.95, 0.96, 0.97) if hot else Color(0.88, 0.9, 0.92))
+		draw_polyline(PackedVector2Array([c + Vector2(-9, 0), c + Vector2(-2, 7), c + Vector2(10, -7)]), Color(0.02, 0.03, 0.04), 3.5)
+		UI.text(self, _font(), Vector2(br.position.x + 68, c.y + 4), "开始宣告", 24, INK)
+		UI.text(self, _font(), Vector2(br.position.x + 70, c.y + 24), "坍缩值 −%d" % -_cost(), 11, SUBC)
 	else:
-		draw_circle(c, 17.0, Color(0.35, 0.38, 0.4))
-		UI.text(self, _font(), Vector2(br.position.x + 52, br.position.y + 34), "拼合本因和布局", 17, SUBC)
-	_targets.append([br, {"kind": "declare"}])
+		_ring(c, 24.0, Color(0.45, 0.48, 0.5), 1.5)
+		UI.text(self, _font(), Vector2(br.position.x + 68, c.y + 6), "定下时机" if sel_l != "" and sel_e != "" and picks.has("") else "拼合本因和布局", 17, SUBC)
+	_targets.append([br, act, false])
 
 
-## 宣告演出（照原作截图：压暗 → 大菱形多重线框 + 交叉线束 + 两侧菱圈 → 布局上顶点、本因下顶点 → 协语小字）
+# ---------- 宣告演出 ----------
+
+## 两块板从上下滑进来，尖角碰上（JOIN）→ 大菱形上半亮布局的族色、下半亮本因的族色，粉笔屑从合缝往两边散 → 名字、效果、落在哪几处
 func _draw_decl() -> void:
-	var u := clampf(decl_t / 0.35, 0.0, 1.0)
-	var fade := clampf((DECL_LEN - decl_t) / 0.3, 0.0, 1.0)
-	var a := u * fade
-	var c := Vector2(DW / 2.0, 330.0)
-	for side in [-1.0, 1.0]:
-		for o in [Vector2(200, -70), Vector2(200, 70), Vector2(300, 0), Vector2(400, -70), Vector2(400, 70)]:
-			var p := c + Vector2(side * o.x, o.y)
-			var dp := _diamond(p, 62.0)
-			dp.append(dp[0])
-			draw_polyline(dp, Color(1, 1, 1, 0.16 * a), 1.0)
-			draw_arc(p, 34.0, 0, TAU, 32, Color(1, 1, 1, 0.16 * a), 1.0)
+	var t := decl_t
+	var fade := clampf((DECL_LEN - t) / 0.25, 0.0, 1.0)
+	var inn := clampf(t / JOIN, 0.0, 1.0)
+	inn = inn * inn * (3.0 - 2.0 * inn)
+	var aft := clampf((t - JOIN) / 0.22, 0.0, 1.0)
+	var out := 1.0 - pow(1.0 - aft, 3.0)
+	var c := Vector2(DW / 2.0, 268.0)
+	var lc: Color = FAM.get(str(m.boards.get(decl.l, {}).get("color", "NONE")), FAM.NONE)
+	var ec: Color = FAM.get(str(m.boards.get(decl.e, {}).get("color", "NONE")), FAM.NONE)
+	# 交叉线束：合上以后从中间往外划出去
 	for k in range(-3, 4):
 		var o2 := k * 7.0
-		draw_line(Vector2(c.x - 230 + o2, c.y - 260), Vector2(c.x + 230 + o2, c.y + 260), Color(0.8, 0.82, 0.84, (0.24 if k == 0 else 0.11) * a), 1.5)
-		draw_line(Vector2(c.x + 230 + o2, c.y - 260), Vector2(c.x - 230 + o2, c.y + 260), Color(0.8, 0.82, 0.84, (0.24 if k == 0 else 0.11) * a), 1.5)
-	var R := 150.0 * (0.85 + 0.15 * u)
-	draw_colored_polygon(_diamond(c, R), Color(0.04, 0.05, 0.06, 0.92 * a))
-	for rr in [R, R + 8.0, R + 20.0]:
-		var dp2 := _diamond(c, rr)
-		dp2.append(dp2[0])
-		draw_polyline(dp2, Color(1, 1, 1, (0.9 if rr == R else 0.35) * a), 2.0 if rr == R else 1.0)
-	var col: Color = FAM.get(str(m.boards.get(decl.l, {}).get("color", "NONE")), FAM.NONE)
-	for k2 in 3:
-		var r2 := 60.0 - k2 * 16.0
-		var tri := PackedVector2Array([c + Vector2(0, -r2), c + Vector2(r2 * 0.9, r2 * 0.6), c + Vector2(-r2 * 0.9, r2 * 0.6), c + Vector2(0, -r2)])
-		draw_polyline(tri, Color(col.lightened(0.25), a), 4.0 if k2 == 0 else 2.5)
-	# 两板从上下顶点合拢到位
-	var dy := 176.0 + 40.0 * (1.0 - u)
-	_board_icon(str(decl.l), c + Vector2(0, -dy), 30.0, a)
-	_board_icon(str(decl.e), c + Vector2(0, dy), 30.0, a)
-	draw_rect(Rect2(c.x - 400, c.y - 20, 800, 40), Color(0, 0, 0, 0.6 * a))
-	_rtext(Vector2(c.x - 30, c.y + 6), str(m.boards.get(decl.l, {}).get("name", "")), 18, Color(1, 1, 1, a))
-	UI.text(self, _font(), Vector2(c.x + 30, c.y + 6), str(m.boards.get(decl.e, {}).get("name", "")), 18, Color(1, 1, 1, a))
-	for o3 in [Vector2(-6, 0), Vector2(6, 0), Vector2(0, -6), Vector2(0, 6)]:
-		var dp3 := _diamond(c + o3, 5.0)
-		dp3.append(dp3[0])
-		draw_polyline(dp3, Color(1, 1, 1, a), 1.5)
+		var la: float = (0.26 if k == 0 else 0.12) * out * fade
+		for sg in [Vector2(-1, -1), Vector2(1, -1), Vector2(-1, 1), Vector2(1, 1)]:
+			var p0: Vector2 = c + Vector2(sg.x * 96.0 + o2, sg.y * 104.0)
+			draw_line(p0, p0 + Vector2(sg.x * 196.0, sg.y * 212.0) * out, Color(0.8, 0.82, 0.84, la), 1.5)
+	var R := lerpf(116.0, 150.0, out)
+	draw_colored_polygon(_diamond(c, R + 4.0), Color(0.03, 0.04, 0.05, 0.94 * minf(1.0, t / 0.15) * fade))
+	# 族色三层台阶（板面底纹那种同心菱形），合上时从里往外亮起来
+	for i in 3:
+		var lv := clampf(aft * 3.0 - i, 0.0, 1.0)
+		if lv > 0.0:
+			var ri: float = [62.0, 98.0, 134.0][i]
+			var al: float = [0.95, 0.55, 0.28][i] * lv * fade
+			draw_colored_polygon(PackedVector2Array([c + Vector2(-ri, 0), c + Vector2(0, -ri), c + Vector2(ri, 0)]), Color(lc.lightened(0.1), al))
+			draw_colored_polygon(PackedVector2Array([c + Vector2(ri, 0), c + Vector2(0, ri), c + Vector2(-ri, 0)]), Color(ec.lightened(0.1), al))
+	_ring(c, R, Color(1, 1, 1, (0.35 + 0.6 * out) * minf(1.0, t / 0.15) * fade), 2.0)
+	_ring(c, R + 9.0, Color(1, 1, 1, 0.35 * out * fade), 1.0)
+	_ring(c, R + 21.0, Color(1, 1, 1, 0.2 * out * fade), 1.0)
+	# 两块板
+	var d := _px(IC, 96.0)
+	var dy: float = d * 0.5 + 150.0 * (1.0 - inn)
+	var ba := minf(1.0, t / 0.12) * fade
+	_board_icon(str(decl.e), c + Vector2(0, dy), 96.0, ba)
+	_board_icon(str(decl.l), c - Vector2(0, dy), 96.0, ba)
+	# 粉笔屑：从合缝往两边散，越远越稀
+	var pt := t - JOIN
+	if pt > 0.0 and pt < 0.5:
+		var u := pt / 0.5
+		for i in 34:
+			var h1 := fposmod(sin(i * 12.9898) * 43758.5453, 1.0)
+			var h2 := fposmod(sin(i * 78.233) * 12543.123, 1.0)
+			var sx: float = -1.0 if i % 2 == 0 else 1.0
+			var q: Vector2 = c + Vector2(sx * (10.0 + (60.0 + 190.0 * h1) * (1.0 - pow(1.0 - u, 2.5))), (h2 - 0.5) * 46.0 * u + 26.0 * u * u)
+			var ps: float = 4.0 if h2 > 0.6 else 2.0
+			if u < 0.55 + 0.45 * h1:
+				draw_rect(Rect2((q / 2.0).round() * 2.0, Vector2(ps, ps)), Color((INK if i % 3 else (lc if sx < 0.0 else ec).lightened(0.35)), 0.9 * fade))
+	# 名字 / 效果 / 落在哪几处
+	var ta := aft * fade
+	if ta <= 0.0:
+		return
+	_ctext(Vector2(c.x, 478), "%s · %s" % [m.boards.get(decl.l, {}).get("name", ""), m.boards.get(decl.e, {}).get("name", "")], 26, Color(INK, ta))
 	if bool(decl.get("syn", false)):
-		var s := "触发了「%s」之柯瓦狄协语" % str(m.boards.get(decl.e, {}).get("name", ""))
-		UI.text(self, _font(), Vector2(c.x - 300, c.y + 226), s, 14, Color(SYN, a), HORIZONTAL_ALIGNMENT_CENTER, 600)
+		_ctext(Vector2(c.x, 502), "触发了「%s」之柯瓦狄协语" % str(m.boards.get(decl.e, {}).get("name", "")), 13, Color(SYN, ta))
+	_ctext(Vector2(c.x, 530), str(decl.get("txt", "")), 15, Color(INK, ta))
+	var ats: Array = decl.get("at", [])
+	var tw := 0.0
+	for it in ats:
+		tw += 34.0 + _tw(str(it[1]), 13) + 26.0
+	var x := c.x - (tw - 26.0) / 2.0
+	for it in ats:
+		_glyph(str(it[0]), Vector2(x + 13.0, 562), 26.0, Color(INK, ta))
+		UI.text(self, _font(), Vector2(x + 34.0, 567), str(it[1]), 13, Color(INK, ta))
+		x += 34.0 + _tw(str(it[1]), 13) + 26.0
