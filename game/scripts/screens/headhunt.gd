@@ -1474,7 +1474,6 @@ func _draw_op() -> void:
 	else:
 		UI.text_at(ci, f, Vector2(212, 212 + py * 0.6), od.cls, 40, HS.INK, "lm", true)
 		_stars(ci, Vector2(214 + UI.cwidth(f, od.cls, 40) + 26.0, 214 + py * 0.6), Roster.rarity(res.id), 9.0, _rar_col(Roster.rarity(res.id)), HS.INK)   # 原作星数（10-26）
-	var fl := UI.fit_line(f, str(od.name), int(_p(110, 96)), 330, 48)
 	if UI.Loc.on():   # 外文名字长：一行不到 44 号就折两行，写全
 		var nf := UI.rows_px(f, str(od.name), int(_p(110, 96)), 330, 1, 44)
 		if not nf.fit:
@@ -1485,6 +1484,7 @@ func _draw_op() -> void:
 		for li in nf.lines.size():
 			UI.text_at(ci, nf.get("font", f), Vector2(46, 262 + py + ((110 - nf.size) * 0.6 if nf.lines.size() == 1 else maxf(-6.0, (128.0 - nlh * 2.0) * 0.5)) + li * nlh), nf.lines[li], nf.size, HS.INK, "la", true)
 	else:
+		var fl := UI.fit_line(f, str(od.name), int(_p(110, 96)), 330, 48)
 		UI.text_at(ci, f, Vector2(46, 262 + py + (110 - fl[1]) * 0.6), fl[0], fl[1], HS.INK, "la", true)
 	ci.draw_rect(Rect2(52, 410 + py, 66, 4), HS.YEL)
 	HS.outline_px(ci, Vector2(52, 456 + py), od.en, minf(14.0, 84.0 / maxf(1.0, od.en.length())), HS.INK2, HS.LIGHT)

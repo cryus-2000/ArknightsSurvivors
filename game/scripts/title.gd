@@ -1621,7 +1621,10 @@ func _draw_credits(vs: Vector2) -> void:
 	var tsz := 56
 	if UI.Loc.on():   # 英文「Credits and Disclaimer」（日文同样按左栏宽缩）比四个汉字长得多：缩到左栏宽以内（11-12 预审：压进右侧正文）
 		var tt := UI.Loc.s(title)
-		while tsz > 24 and font.get_string_size(tt, HORIZONTAL_ALIGNMENT_LEFT, -1, UI.fs(tsz)).x * 1.12 > wt - 100.0:
+		var z0: int = UI.fs(tsz)
+		var w0: float = font.get_string_size(tt, HORIZONTAL_ALIGNMENT_LEFT, -1, z0).x
+		var room: float = (wt - 100.0) / 1.12
+		while tsz > 24 and (w0 > UI._as_w(z0, UI.fs(tsz), room, tt.length()) or font.get_string_size(tt, HORIZONTAL_ALIGNMENT_LEFT, -1, UI.fs(tsz)).x > room):   # 先按 56 号估，肯定放不下的字号不量（docs/276 §16.7）
 			tsz -= 2
 	HS.title_block(self, font, Vector2(48 + il, vs.y * 0.2), "02", "致 谢", title, "CREDITS", 1.0, tsz)
 	HS.hr_mark(self, font, Vector2(48 + il, vs.y - 120), 1.0, HS.INK2, ["ARKNIGHTS", "FAN GAME", "NON-COMMERCIAL"])

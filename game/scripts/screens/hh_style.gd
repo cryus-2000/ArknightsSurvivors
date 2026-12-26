@@ -138,10 +138,8 @@ static func title_block(ci: CanvasItem, font: Font, p: Vector2, idx: String, sub
 		gp = clampf(floorf((max_w - 16 * s - w - font.get_string_size(ss, HORIZONTAL_ALIGNMENT_LEFT, -1, int(13 * s)).x) / maxf(1.0, ss.length())), 1.0, 6.0)
 	spaced(ci, font, Vector2(p.x + 16 * s + w, p.y + 2 * s), dec(sub, false), int(13 * s), ink, gp)
 	var cs := int(cn_size * s)
-	if max_w > 0.0 and UI.Loc.on():
-		var full := UI.Loc.s(cn)
-		while cs > 24 and font.get_string_size(full, HORIZONTAL_ALIGNMENT_LEFT, -1, cs).x > max_w:
-			cs -= 1
+	if max_w > 0.0 and cs > 24 and UI.Loc.on():
+		cs = UI.rows_px(font, cn, cs, max_w, 1, 24).size   # 先估再量，结果记住：不逐号量，也不每帧量（docs/349、docs/276 §16.7）
 	UI.text_at(ci, font, Vector2(p.x - 4 * s, p.y + 24 * s + (int(cn_size * s) - cs) * 0.8), dec(cn, false), cs, ink, "la", true)
 	var ey := p.y + 24 * s + cn_size * s * 1.32
 	var ek := 2.0 * s * (cn_size / 76.0) * 4.6 / 2.0

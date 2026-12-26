@@ -141,12 +141,16 @@ static func cond(base: Font, italic := false) -> Font:
 const _FB_FONTS := ["ui_fallback.otf", "ui_ja.otf", "ui_ko.otf"]
 static var _slims := {}
 static func slim(base: Font, size: int) -> Font:
-	var a := maxi(1, roundi(size * 0.1))
-	var b := maxi(1, floori(size * 0.17 + 0.35))
-	var key := "%d|%d|%d|%s" % [base.get_instance_id(), a, b, Loc.lang]
+	var q := _slim_sp(size)
+	var key := "%d|%d|%d|%s" % [base.get_instance_id(), q.x, q.y, Loc.lang]
 	if not _slims.has(key):
-		_slims[key] = _slim_of(base, a, b, 0)
+		_slims[key] = _slim_of(base, q.x, q.y, 0)
 	return _slims[key]
+
+
+## 窄体每个字收几像素字距：x = 本字体的字，y = 备用字体的字（假名、谚文、生僻字）
+static func _slim_sp(size: int) -> Vector2i:
+	return Vector2i(maxi(1, roundi(size * 0.1)), maxi(1, floori(size * 0.17 + 0.35)))
 
 
 static func _slim_of(base: Font, a: int, b: int, depth: int) -> Font:
@@ -352,17 +356,30 @@ static func _ja_brks(s: String) -> PackedByteArray:
 	return m
 
 
-## 折成 n 行（2 或 3）、每行不超过 max_w 的最好断法：先比最差的一处断点，再比最宽的一行。返回 [各行, 最差的一处有多差]；放不下是 [[], 9]
-static func _ja_rows(font: Font, s: String, size: int, max_w: float, n: int) -> Array:
-	var cnt := s.length()
-	var none := [PackedStringArray(), 9]
-	if cnt < n or font.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x > max_w * n + size * 2.0:
-		return none
-	var m := _ja_brks(s)
-	var x := PackedFloat32Array([0.0])   # 前 i 个字的宽（窄体的字宽不能一个一个加）
-	for i in cnt:
+## 前 i 个字的宽（窄体的字宽不能一个一个加）；最后多一格：从中间起的一行比前缀之差多出来的一点
+static var _ja_ws := {}
+static func _ja_pre(font: Font, s: String, size: int) -> PackedFloat32Array:
+	var key := "%d|%d|%s" % [font.get_instance_id(), size, s]
+	if _ja_ws.has(key):
+		return _ja_ws[key]
+	var x := PackedFloat32Array([0.0])
+	for i in s.length():
 		x.append(font.get_string_size(s.substr(0, i + 1), HORIZONTAL_ALIGNMENT_LEFT, -1, size).x)
-	var extra := maxf(0.0, x[1] + font.get_string_size(s[1], HORIZONTAL_ALIGNMENT_LEFT, -1, size).x - x[2])   # 从中间起的一行比前缀之差多出来的一点
+	x.append(maxf(0.0, x[1] + font.get_string_size(s[1], HORIZONTAL_ALIGNMENT_LEFT, -1, size).x - x[2]))
+	if _ja_ws.size() >= 64:
+		_ja_ws.clear()
+	_ja_ws[key] = x
+	return x
+
+
+## 折成 n 行（2 或 3）、每行不超过 max_w 的最好断法：先比最差的一处断点，再比最宽的一行。返回 [断在哪几处, 最差的一处有多差]；放不下是 [[], 9]
+static func _ja_cut(font: Font, s: String, size: int, max_w: float, n: int) -> Array:
+	var cnt := s.length()
+	if cnt < n or font.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x > max_w * n + size * 2.0:
+		return [[], 9]
+	var m := _ja_brks(s)
+	var x := _ja_pre(font, s, size)
+	var extra := x[cnt + 1]
 	var best := 9
 	var bw := INF
 	var cut: Array = []
@@ -388,9 +405,17 @@ static func _ja_rows(font: Font, s: String, size: int, max_w: float, n: int) -> 
 				best = bad
 				bw = w
 				cut = [p, q, cnt] if n == 3 else [p, cnt]
+	return [cut, best]
+
+
+## 按 _ja_cut 的断法排成行。返回 [各行, 最差的一处有多差]；放不下是 [[], 9]
+static func _ja_rows(font: Font, s: String, size: int, max_w: float, n: int) -> Array:
+	var none := [PackedStringArray(), 9]
+	var c := _ja_cut(font, s, size, max_w, n)
+	var cnt := s.length()
 	var out := PackedStringArray()
 	var from := 0
-	for to: int in cut:
+	for to: int in c[0]:
 		var t := s.substr(from, to - from).strip_edges()
 		if t.ends_with("・") and to < cnt and font.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x > max_w:   # 行末的间隔号放不下就不写（换行已经隔开了）
 			t = t.trim_suffix("・")
@@ -398,7 +423,7 @@ static func _ja_rows(font: Font, s: String, size: int, max_w: float, n: int) -> 
 			return none
 		out.append(t)
 		from = to
-	return [out, best]
+	return [out, c[1]]
 
 
 ## 一行 s[from, to) 量宽量到哪：行末的空格和间隔号不算
@@ -413,9 +438,19 @@ static func _ja_end(s: String, from: int, to: int) -> int:
 ## 返回 {size, lines, fit, font}，cut = 词拆开了；放不下返回空
 static func _ja_px(base: Font, s: String, hi: int, mid: int, lo: int, max_w: float, rows: int, thin: bool) -> Dictionary:
 	var cut := {}
+	var ref := slim(base, hi) if thin else base   # 别的字号先拿 hi 号估（_as_w），断不出来的不量
+	var w0: float = ref.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, hi).x
+	var ww := word_w(ref, s, hi)
 	for sz in range(hi, lo - 1, -1):
 		if not cut.is_empty() and sz < ceili(hi * 0.65):
 			break
+		if sz < hi:
+			var r := _as_w(hi, sz, max_w, s.length(), thin)
+			var may := sz < mid and w0 <= r
+			for n in range(2, mini(rows, 3) + 1):
+				may = may or (ww <= r and _ja_cut(ref, s, hi, r, n)[1] < (9 if cut.is_empty() else 4))
+			if not may:
+				continue
 		var f := slim(base, sz) if thin else base
 		if sz < mid and f.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, sz).x <= max_w:
 			return {"size": sz, "lines": PackedStringArray([s]), "fit": true, "font": f}
@@ -1346,6 +1381,32 @@ static func _whole_word(t: String, s: String) -> String:
 ## 第一句也放不下：先去掉括号里的补充，再在逗号 / 冒号处取放得下的最长前半句（原句有数字时要带数字，不能只剩条件）。
 ## 都不行返回 ""（调用方照旧）。ok(t) = 这段放不放得下
 static func face_text(desc: String, ok: Callable, one := false) -> String:
+## 外文从大到小找放得下的字号时用（docs/276 §16.7）。每量一个字号，字体就留下一套那个字号的字形缓存，不还回来（docs/349），所以肯定放不下的字号不量：
+## 拿已经量过的 z0 号当样子，返回 z 号的 max_w 相当于 z0 号的多宽。z0 号都放不进这么宽的，z 号一定放不下。
+## 宽和字号成比例，差在每个字取整（最多半像素）和窄体的字距分档，按 n 个字留余量（四个字以内按最坏的留，字多了取整有大有小、互相抵消）；选出来的字号和逐号量的一样
+static func _as_w(z0: int, z: int, max_w: float, n: int, thin := false) -> float:
+	var k := float(z) / z0
+	var e := 0.5 + 0.5 * k
+	if thin:
+		var a := Vector2(_slim_sp(z)) - Vector2(_slim_sp(z0)) * k
+		e += maxf(0.0, maxf(a.x, a.y))
+	return (max_w + e * minf(n, 0.6 * n + 1.6)) / k
+
+
+## 从 hi 到 lo 第一个能一行放进 max_w 的字号；都放不下返回 0。thin = 用窄体
+static func _line_px(font: Font, s: String, hi: int, lo: int, max_w: float, thin := false) -> int:
+	var w0 := 0.0
+	for z in range(hi, lo - 1, -1):
+		if z < hi and w0 > _as_w(hi, z, max_w, s.length(), thin):
+			continue
+		var w: float = (slim(font, z) if thin else font).get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, z).x
+		if w <= max_w:
+			return z
+		if z == hi:
+			w0 = w
+	return 0
+
+
 	var s: String = Loc.s(desc).strip_edges()
 	var se := _sents(s)
 	var ends: Array = se[0]
@@ -1570,11 +1631,7 @@ static func rows_px(base: Font, s: String, hi: int, max_w: float, rows := 2, min
 	var ja := Loc.lang == "ja" and rows > 1 and not s.contains("\n")
 	var ja_name := ja and (s.rfind("(") if s.ends_with(")") else s.length()) <= 24 and not s.contains("。")   # 名字、标题（末尾的括号不算长度）；整句照正文的习惯，词里也断
 	if not s.contains("\n"):
-		for sz in range(hi, (mid if rows > 1 else lo) - 1, -1):   # 能折行的只缩到 85%，再小不如折；只许一行的一直缩到下限
-			font = slim(base, sz) if thin else base
-			if font.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, sz).x <= max_w:
-				one = sz
-				break
+		one = _line_px(base, s, hi, mid if rows > 1 else lo, max_w, thin)   # 能折行的只缩到 85%，再小不如折；只许一行的一直缩到下限
 	if one > 0:
 		res = {"size": one, "lines": PackedStringArray([s]), "fit": true}
 	else:
@@ -1589,14 +1646,21 @@ static func rows_px(base: Font, s: String, hi: int, max_w: float, rows := 2, min
 				continue
 			var ls := _wrap_lines_raw(font, sw, sz, max_w)
 			if ls.size() > rows or (sz > mid and _dot_head(ls)) or _split_word(s, ls):
+		font = slim(base, one) if thin else base
 				continue
 			var a := maxf(max_w / ls.size(), word_w(font, s, sz))   # 收窄：行数不变的最小行宽
 			var b := max_w
 			var sep := _sep_rows(font, s, sz, max_w) if ls.size() == 2 else PackedStringArray()
 			if not sep.is_empty():
+		var ref := slim(base, hi) if thin else base
+		var ww := word_w(ref, s, hi) if rows > 1 and res.is_empty() else 0.0
 				ls = sep
 				a = b
 			while b - a > 4.0:
+			if sz < hi:   # 先拿 hi 号估：最长的词、折出来的行数（_as_w），肯定不行的字号不量
+				var r := _as_w(hi, sz, max_w, s.length(), thin)
+				if ww > r or _wrap_lines_raw(ref, sw, hi, r).size() > rows:
+					continue
 				var m := (a + b) / 2.0
 				var l2 := _wrap_lines_raw(font, sw, sz, m)
 				if l2.size() <= ls.size() and not _dot_head(l2) and not _split_word(s, l2):
@@ -1715,16 +1779,15 @@ static func draw_rows(ci: CanvasItem, font: Font, pos: Vector2, f: Dictionary, c
 ## 还放不下继续缩窄体到 min_px；不截断。返回 [字体, 字号, 宽]。s 传译好的
 static func word_fit(font: Font, s: String, hi: int, max_w: float, min_px := 10) -> Array:
 	var lo := ceili(hi * 0.85)
-	for thin in [false, true]:
-		for sz in range(hi, lo - 1, -1):
-			var f: Font = slim(font, sz) if thin else font
-			var w: float = f.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, sz).x
-			if w <= max_w:
-				return [f, sz, w]
-	var z := lo
-	while z > mini(min_px, lo) and slim(font, z).get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, z).x > max_w:
-		z -= 1
-	return [slim(font, z), z, slim(font, z).get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, z).x]
+	var f := font
+	var z := _line_px(font, s, hi, lo, max_w)
+	if z == 0:
+		lo = mini(min_px, lo)
+		z = _line_px(font, s, hi, lo, max_w, true)
+		if z == 0:
+			z = lo
+		f = slim(font, z)
+	return [f, z, f.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, z).x]
 
 
 ## 外文用：同一行左右两段字（标签 + 数值）一起放进 room：先一起缩到 85%，再把标签换窄体，再两段都换，还不行继续缩到 min_px；
@@ -1736,7 +1799,8 @@ static func pair_fit(font: Font, a: String, b: String, hi: int, room: float, min
 		for sz in range(hi, p[2] - 1, -1):
 			var fa_: Font = slim(font, sz) if p[0] else font
 			var fb_: Font = slim(font, sz + db) if p[1] else font
-			if fa_.get_string_size(a, HORIZONTAL_ALIGNMENT_LEFT, -1, sz).x + fb_.get_string_size(b, HORIZONTAL_ALIGNMENT_LEFT, -1, sz + db).x <= room:
+			var w: float = fa_.get_string_size(a, HORIZONTAL_ALIGNMENT_LEFT, -1, sz).x + fb_.get_string_size(b, HORIZONTAL_ALIGNMENT_LEFT, -1, sz + db).x
+			if w <= room:
 				return [fa_, fb_, sz]
 	return [slim(font, z), slim(font, z + db), z]
 
@@ -1746,11 +1810,16 @@ static func at_w(ci: CanvasItem, font: Font, pos: Vector2, s: String, size: int,
 	s = Loc.s(s)
 	var f := word_fit(font, s, size, max_w, min_px)
 	return text_at(ci, f[0], pos, s, f[1], col, anchor)
+		var w0 := 0.0
 
+			if sz < hi and w0 > _as_w(hi, sz, room, a.length() + b.length(), p[0]):   # 肯定放不下的字号不量
+				continue
 
 ## 外文用：按 word_fit 放进 max_w 画一行。size 同 text（经 fs 放大）；pos 是基线上的锚点，align = 锚点在左 / 中 / 右。返回实际宽
 static func text_w(ci: CanvasItem, font: Font, pos: Vector2, s: String, size: int, col: Color, max_w: float, align := HORIZONTAL_ALIGNMENT_CENTER, outline := 0) -> float:
 	s = Loc.s(s)
+			if sz == hi:
+				w0 = w
 	var f := word_fit(font, s, _ks(ci, size), max_w, fs(10))
 	var p := pos - Vector2(f[2] * (0.5 if align == HORIZONTAL_ALIGNMENT_CENTER else (1.0 if align == HORIZONTAL_ALIGNMENT_RIGHT else 0.0)), 0)
 	if outline > 0:
