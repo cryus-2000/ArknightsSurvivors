@@ -165,7 +165,7 @@ func cards_top() -> float:
 		# 标题块 + 缩小后的卡片整体上下居中，卡片顶边不早于原来的 80
 		var block: float = HEADER_H + (row_h if row_h > 0.0 else card_h()) * CARD_SCALE_PHONE * row_k
 		return maxf(CARDS_TOP_PHONE, round((g.panel.size.y - block) / 2.0) + HEADER_H)
-	return float(L.cards_top)
+	return float(L.cards_top) + (_sub_up(g.panel.size, panel_sub_text) if L.touch and g.panel != null else 0.0)
 
 
 func card_h() -> float:
@@ -543,7 +543,7 @@ func draw_bg() -> void:
 			var sub_s: String = panel_sub_text
 			if Loc.on() and g.choice_kind == "cross" and g.endg.flipped >= 0:   # 外文那句比翻开的卡宽，只剩两头露在外面：翻开后不画（docs/276 §16.7）
 				sub_s = ""
-			header(vs, en_label + "  ·  CHOOSE ONE", g.panel_title_text, sub_s, cards_top() - float(L.title_up))
+			header(vs, en_label + "  ·  CHOOSE ONE", g.panel_title_text, sub_s, cards_top() - float(L.title_up) - (_sub_up(vs, panel_sub_text) if sub_s == "" else 0.0))
 			if not ph:   # 手机：卡片顶到底，没有提示行的位置（点卡片本身就是操作）
 				var hint := "←→ 选择 · Ⓐ 确认" if Pad.using else ("点击卡片选择" if Pad.touch else "点击卡片，或按 1–%d 选择" % g.choices.size())
 				if g.choice_kind == "cross":
@@ -577,19 +577,33 @@ func draw_bg() -> void:
 					bi += 1
 
 
+## 外文的副标题：让开两边的顶栏读数，折两行（docs/276 §16.7）
+func _sub_rows(vs: Vector2, sub: String) -> Dictionary:
+	var sw: float = vs.x - 2.0 * (190.0 if lay().touch else 180.0)
+	var sf := UI.fit_rows(g.font, sub, 13, sw, 2)
+	if sf.lines.size() > 1:
+		sf = UI.rows_px(g.font, sub, mini(int(sf.size), 14), sw, 2, 14, true)
+		for rows in [2, 3]:   # 界面大小 110% 时手机更窄，换人页那句两行写不完：换窄体，再不行三行
+			if not sf.fit:
+				sf = UI.rows_px(g.font, sub, 14, sw, rows, 14, true, true)
+	return sf
+
+
+## 副标题比一行多占的高。末行留在原来的位置，小签和标题往上让这么多；平板上标题离顶边只有 4，改成卡片往下让（cards_top；docs/276 §16.7）
+func _sub_up(vs: Vector2, sub: String) -> float:
+	if sub == "" or not Loc.on():
+		return 0.0
+	var sf := _sub_rows(vs, sub)
+	return (sf.lines.size() - 1) * float(sf.lh)
+
+
 ## 面板标题（原作「选择支援」）：英文小标签 + 大标题（两侧渐隐细线 + 靠近文字的短粗线）+ 一行说明
 func header(vs: Vector2, micro: String, title: String, sub: String, y0 := 104.0) -> void:
 	var c := vs.x / 2.0
 	var sf := {}
-	if sub != "" and Loc.on():   # 外文长：让开两边的顶栏读数，折两行；末行留在原来的位置，上面的小签和标题跟着往上让（docs/276 §16.7）
-		sf = UI.fit_rows(g.font, sub, 13, vs.x - 2.0 * (190.0 if lay().touch else 180.0), 2)
-		if sf.lines.size() > 1:
-			var sw: float = vs.x - 2.0 * (190.0 if lay().touch else 180.0)
-			sf = UI.rows_px(g.font, sub, mini(int(sf.size), 14), sw, 2, 14, true)
-			for rows in [2, 3]:   # 界面大小 110% 时手机更窄，换人页那句两行写不完：换窄体，再不行三行
-				if not sf.fit:
-					sf = UI.rows_px(g.font, sub, 14, sw, rows, 14, true, true)
-			y0 -= (sf.lines.size() - 1) * float(sf.lh)
+	if sub != "" and Loc.on():
+		sf = _sub_rows(vs, sub)
+		y0 -= _sub_up(vs, sub)
 	var mw := UI.en_width(g.font, micro, 12, 4.0)
 	UI.en(g.panel_fg, g.font, Vector2(c - mw / 2.0, y0 + 12), micro, 12, UI.SUB, 4.0)
 	UI.heading(g.panel_fg, g.font, Vector2(c, y0 + (33.0 if Loc.on() and lay().touch else 36.0)), title, 30, UI.TEXT, 290.0)
@@ -1548,7 +1562,7 @@ func _fit_tag(tag: Array, room: float, low_w: float) -> Array:
 			return [en_s, cn, sz, ""]
 	if en_s == "":
 		return ["", cn, 10, ""]
-	if not half and UI.strip_width(g.font, "", cn, 12) <= room:
+	if cn != "" and not half and UI.strip_width(g.font, "", cn, 12) <= room:
 		return ["", cn, 12, ""]
 	return [en_s, "", 12, cn if half and tag[2] == "" and UI.strip_width(UI.slim(g.font, UI.fs(10)), "", cn, 10) <= low_w else ""]
 
@@ -1637,7 +1651,7 @@ func draw_ev_scroll_hint(ci: CanvasItem) -> void:
 	var dark := Color(0.03, 0.04, 0.06, 0.85)
 	var clear := Color(0.03, 0.04, 0.06, 0.0)
 	var pulse: float = 0.6 + 0.4 * sin(UM.now() * 4.0) if not UM.rm() else 0.8
-	var ax: float = r.end.x - 12.0 if Loc.on() else r.get_center().x   # 外文的名字、说明常写满一行：箭头放到字右边的空处，不压在字上（docs/276 §16.7）
+	var ax: float = minf(r.end.x, g.panel.size.x) - 12.0 if Loc.on() else r.get_center().x   # 外文的名字、说明常写满一行：箭头放到字右边的空处，不压在字上；界面放大时选项列右端伸出画面，箭头收在画面里（同 _ev_vis；docs/276 §16.7）
 	if sv > 1.0:
 		ci.draw_polygon(PackedVector2Array([r.position, Vector2(r.end.x, r.position.y), Vector2(r.end.x, r.position.y + fade), Vector2(r.position.x, r.position.y + fade)]), PackedColorArray([dark, dark, clear, clear]))
 		_chevron(ci, Vector2(ax, r.position.y + 10.0), -1.0, pulse)
@@ -1798,15 +1812,20 @@ func draw_card(card: Button, o: Dictionary, i: int) -> void:
 	var under: bool = Loc.on() and card.get_meta("phone", false)   # 外文手机：标签长，光环先画，刻度线不压标签的字
 	if under:
 		UI.halo(card, r.position + Vector2(r.size.x / 2.0, iy), 40.0 if card.get_meta("compact", false) else 58.0, UI.CYAN, hov)
+	var troom := 0.0
 	if Loc.on():
 		var chip_x: float = r.size.x - detail_chip_w() - 10.0 if card.get_meta("more", false) and card.get_meta("phone", false) else r.size.x - (14.0 if Pad.touch_ui() else 44.0)
-		var tf := _fit_tag(tag, chip_x - 14.0 - 6.0, r.size.x / 2.0 - (54.0 if card.get_meta("compact", false) else 72.0))
+		troom = chip_x - 14.0 - 6.0
+		var tf := _fit_tag(tag, troom, r.size.x / 2.0 - (54.0 if card.get_meta("compact", false) else 72.0))
 		tag[0] = tf[0]
 		tag[1] = tf[1]
 		tsz = tf[2]
 		if tf[3] != "":
 			UI.strip(card, UI.slim(g.font, UI.fs(10)), r.position + Vector2(14, 24 + UI.fs(12)), "", tf[3], Color.WHITE, UI.TEXT, 10)
-	UI.strip(card, g.font, r.position + Vector2(14, 14), tag[0], tag[1], UI.CYAN if hov else Color(1, 1, 1, 0.88), UI.TEXT, tsz)
+	if Loc.on() and tag[1] == "" and UI.strip_width(g.font, tag[0], "", tsz) > troom:   # 只有英文小标、又放不下：小标自己收字距、缩字（docs/276 §16.7）
+		UI.strip_en(card, g.font, r.position + Vector2(14, 14), tag[0], UI.CYAN if hov else Color(1, 1, 1, 0.88), tsz, troom)
+	else:
+		UI.strip(card, g.font, r.position + Vector2(14, 14), tag[0], tag[1], UI.CYAN if hov else Color(1, 1, 1, 0.88), UI.TEXT, tsz)
 	if card.get_meta("more", false) and card.get_meta("phone", false):
 		draw_detail_chip(card, r, i)
 	elif not Pad.touch_ui():   # 右上序号 = 数字键，触屏不画（10-31 TA H7）
@@ -1898,9 +1917,10 @@ func draw_card(card: Button, o: Dictionary, i: int) -> void:
 	var chips: Array = card.get_meta("affects", [])
 	if not chips.is_empty():
 		var cup: float = CHIP_UP_PHONE if roomy else 53.0
+		var cfs: int = CHIP_FS_PHONE if (ph and card.has_meta("brief")) else 11
 		if roomy and Loc.on():   # 外文：一个片折成两行时往下挪进它和操作条之间的空地，不碰说明末行（docs/276 §16.7）
-			cup -= clampf(UI.chip_rows_h(g.font, chips, r.size.x - 2.0 * px) - 30.0, 0.0, 8.0)
-		UI.chip_row(card, g.font, r.position + Vector2(r.size.x / 2.0, r.size.y - cup), chips, r.size.x - (2.0 * px if roomy else 32.0), 1, "流派" if o.kind in ["recruit", "swap_out"] else "影响", CHIP_FS_PHONE if (ph and card.has_meta("brief")) else 11, ta)
+			cup -= clampf(UI.chip_rows_h(g.font, chips, r.size.x - 2.0 * px, 1, cfs) - 30.0, 0.0, 8.0)
+		UI.chip_row(card, g.font, r.position + Vector2(r.size.x / 2.0, r.size.y - cup), chips, r.size.x - (2.0 * px if roomy else 32.0), 1, "流派" if o.kind in ["recruit", "swap_out"] else "影响", cfs, ta)
 	# 底部操作条：普通钢蓝；悬停青底深字
 	var ab := Rect2(r.position + Vector2(20, r.size.y - 46), Vector2(r.size.x - 40, 30)) if roomy else Rect2(r.position + Vector2(16, r.size.y - 44), Vector2(r.size.x - 32, 30))
 	if ph and card.has_meta("brief"):
