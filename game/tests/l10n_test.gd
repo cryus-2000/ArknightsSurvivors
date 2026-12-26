@@ -7,7 +7,9 @@ extends Node
 ##      数字不丢，条目名和说明框放得下；
 ##   ⑤ 存图（docs/276 §16.8）：提示里写的文件夹就是 share_toy.gd 建的那个，外文界面下文件夹名和文件名没有汉字；
 ##      单独一个「Boss」当标签时，日韩文写 ボス / 보스；
-##   ⑥ 开局指南的触屏说法（docs/276 §16.9）：要换掉的键盘写法在译文里找得到。找不到就换不上，手机上照样写键盘按键。
+##   ⑥ 开局指南的触屏说法（docs/276 §16.9）：要换掉的键盘写法在译文里找得到。找不到就换不上，手机上照样写键盘按键；
+##   ⑦ 图鉴技能说明（docs/276 §16.9）：几段译文拼起来，句尾没有连着两个句号；
+##   ⑧ 对局记录和结算（docs/276 §16.9）：Boss 演练的击破 / 倒下 / 退出三种结果分得清；「击倒：某某」说的是谁打倒了我们。
 ## 全部通过打印 "L10N TEST failures=0"
 const Loc = preload("res://scripts/core/loc.gd")
 const D = preload("res://scripts/data.gd")
@@ -19,6 +21,9 @@ const ContractScreen = preload("res://scripts/screens/contract_screen.gd")
 const Bossbar = preload("res://scripts/screens/hud_bossbar.gd")
 const ShareToy = preload("res://scripts/screens/share_toy.gd")
 const Intro = preload("res://scripts/screens/intro.gd")
+const Gallery = preload("res://scripts/gallery.gd")
+const RunLog = preload("res://scripts/screens/run_log_screen.gd")
+const SettleBase = preload("res://scripts/screens/settle/settle_base.gd")
 
 var n := 0
 var fails := 0
@@ -197,6 +202,55 @@ func _touch_check(tag: String) -> void:
 	ok(bad.is_empty(), "%s触屏说明有 %d 处换不上：%s" % [tag, bad.size(), "；".join(bad)])
 
 
+## 图鉴的技能说明是几段译文接起来的：译文自己带句号，拼的时候又补一个，句尾就成了「。。」「..」
+func _rows_check(tag: String) -> void:
+	var twice := RegEx.create_from_string("[。．][。．.]|(?<!\\.)\\.\\.(?!\\.)|\\.[。．]")   # 省略号「...」不算
+	var gal: Control = Gallery.new()
+	var bad := []
+	var total := 0
+	for cid in Character.list_ids():
+		for r in gal._skill_rows(Character.load_def(cid)):
+			for t in [Loc.s(str(r[7])), Loc.s(str(r[8]))]:
+				total += 1 if t != "" else 0
+				var hit := twice.search(t)
+				if hit != null:
+					bad.append("%s %s「…%s」" % [cid, Loc.s(str(r[1])), t.substr(maxi(0, hit.get_start() - 12), 14).replace("\n", " ")])
+	gal.free()
+	ok(total > 200, "%s图鉴技能说明只取到 %d 段（取法失灵）" % [tag, total])
+	ok(bad.is_empty(), "%s图鉴技能说明有 %d 段连着两个句号：%s" % [tag, bad.size(), "；".join(bad.slice(0, 4))])
+
+
+## 两处战斗结果的写法：
+## 对局记录里 Boss 演练那一行，赢、输、退出要一眼分得清（一个词不能包着另一个，像 Defeated 和 Defeat），退出和普通对局写法一样；
+## 失败页「击倒：某某」：标签不能和队长像上的「击倒」章同一个词（那是「我们打倒的」），拼好的一行画的时候还要过一遍 Loc.s，不能再被换掉
+func _result_check(tag: String) -> void:
+	var tail := RegEx.create_from_string("[（(]([^（()）]+)[）)]$")
+	var word := {}
+	for res in ["win", "dead", "quit"]:
+		var line := Loc.s(RunLog.summary({"meta": {"trial": true, "result": res}, "run": {"trial": {"group": ["bishop"]}}}).end)
+		var m := tail.search(line)
+		word[res] = m.get_string(1) if m != null else ""
+		ok(word[res] != "" and (_own(word[res]) if Loc.on() else true), "%s演练记录取不到结果或没译：%s" % [tag, line])
+	for a in word:
+		for b in word:
+			ok(a == b or not str(word[a]).contains(word[b]), "%s演练记录的结果分不清：%s「%s」/ %s「%s」" % [tag, a, word[a], b, word[b]])
+	if not Loc.on():
+		ok(word == {"win": "击破", "dead": "倒下", "quit": "退出"}, "中文演练记录的结果改了：%s" % word)
+		return
+	ok(word.quit == Loc.s("中途退出"), "%s演练退出写「%s」，普通对局写「%s」" % [tag, word.quit, Loc.s("中途退出")])
+	ok(Loc.s("击倒：").trim_suffix("：").trim_suffix(":") != Loc.s("击倒"), "%s失败页的「击倒：」和队长像上的「击倒」同一个词：%s" % [tag, Loc.s("击倒")])
+	var names := [SettleBase.RunStats.killer_name({"name": "限时击破", "env": "limit"}), "未知"]
+	ok(names[0] != "限时击破" and _own(names[0]), "%s合约超时的击倒者没译：%s" % [tag, names[0]])
+	for id in D.ENEMIES:
+		names.append(str(D.ENEMIES[id].name))
+	var bad := []
+	for z in names:
+		var line := Loc.label("击倒：", Loc.s(z))
+		if Loc.s(line) != line or not line.ends_with(Loc.s(z)):
+			bad.append("%s → %s" % [line, Loc.s(line)])
+	ok(bad.is_empty(), "%s失败页「击倒：某某」有 %d 行画的时候又变了：%s" % [tag, bad.size(), "；".join(bad.slice(0, 4))])
+
+
 func _texts(node, field: String, out: Array) -> void:
 	if node is Dictionary:
 		for k in node:
@@ -225,6 +279,8 @@ func run() -> void:
 	ok(Loc.s("骨海漂流体") == "骨海漂流体", "中文模式原样返回")
 	_share_check("中文")
 	_touch_check("中文")
+	_rows_check("中文")
+	_result_check("中文")
 
 	# 语言锁（B站 Toy 版固定中文，docs/276 §12）：锁住时任何选项都解析成中文；不锁时手动选英文生效
 	ok(Loc.resolve("en", true) == "zh" and Loc.resolve("auto", true) == "zh", "语言锁：Toy 版切不到英文")
@@ -270,6 +326,8 @@ func run() -> void:
 	_contract_check("英文")
 	_share_check("英文")
 	_touch_check("英文")
+	_rows_check("英文")
+	_result_check("英文")
 
 	# 日文（docs/276 §13）：官方名按日服、缺条退英文、说明换日文无残留占位、Toy 锁中文
 	ok(Loc.resolve("ja", true) == "zh", "语言锁：Toy 版切不到日文")
@@ -307,6 +365,8 @@ func run() -> void:
 	_contract_check("日文")
 	_share_check("日文")
 	_touch_check("日文")
+	_rows_check("日文")
+	_result_check("日文")
 
 	# 韩文（docs/276 §14）：官方名按韩服、缺条退英文、说明换韩文无残留占位、Toy 锁中文、按词断行
 	ok(Loc.resolve("ko", true) == "zh", "语言锁：Toy 版切不到韩文")
@@ -344,6 +404,8 @@ func run() -> void:
 	_contract_check("韩文")
 	_share_check("韩文")
 	_touch_check("韩文")
+	_rows_check("韩文")
+	_result_check("韩文")
 	# 按词断行：窄宽度折行后，每行首尾都落在空格处（原文按空格切出的词一个都不被拆开）
 	var kf: Font = load("res://fonts/ui.ttf")
 	var ks := Loc.s("水月") + " 공격력이 증가하고 적에게 지속적으로 피해를 입힌다"

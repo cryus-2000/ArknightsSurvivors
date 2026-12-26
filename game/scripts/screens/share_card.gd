@@ -53,7 +53,7 @@ func data(screen) -> Dictionary:
 	var rank := {"升华": 0, "稀有": 1, "遭诅古物": 2, "基础": 3}
 	relics.sort_custom(func(a, b): return int(rank.get(str(a.rarity), 4)) < int(rank.get(str(b.rarity), 4)))
 	return {"won": won, "result": "探索完成" if won else "探索终止", "result_en": "OPERATION COMPLETE" if won else "OPERATION FAILED",
-		"ending": str(m.get("ending_name", "")) if won else ("放弃探索" if bool(m.get("quit", false)) else ("击倒：" + str(m.get("killer", {}).get("name", "未知")))), "quit": bool(m.get("quit", false)),
+		"ending": str(m.get("ending_name", "")) if won else ("放弃探索" if bool(m.get("quit", false)) else UI.Loc.label("击倒：", UI.Loc.s(SB.RunStats.killer_name(m.get("killer", {}), "未知")))), "quit": bool(m.get("quit", false)),
 		"tier": SB.diff_name_of(int(g.preset), int(g.tier)), "t": float(m.get("t", 0.0)),
 		"tier_x": SB.diff_extra_of(int(g.meta_cells)),   # 认知塑造投入（11-17 结算 / 分享卡加难度）
 		"hi_label": "总伤害", "hi": g.run_stats.fmt_n(float(m.get("total", 0.0))), "kills": int(m.get("kills", 0)), "level": int(m.get("level", 1)), "relic_n": int(m.get("relics", relics.size())),
@@ -446,7 +446,12 @@ func _report(ci: CanvasItem, d: Dictionary) -> void:
 	while rz > 20 and font.get_string_size(UI.Loc.s(str(d.result)), HORIZONTAL_ALIGNMENT_LEFT, -1, rz).x > 200.0:
 		rz -= 1
 	_t(ci, Vector2(48, 152 + (34 - rz) * 0.5), d.result, rz, HH.INK)
-	_t(ci, Vector2(284, 150), d.ending, 14, HH.LIGHT, "l", W - 312)
+	if UI.Loc.on():   # 「击倒：」后面接敌人名，英文最长 299，格子 288：放不下先缩字，不切末尾（docs/276 §16.9）
+		var et: String = UI.Loc.s(str(d.ending))
+		var ef := UI.word_fit(font, et, 14, W - 312)
+		ci.draw_string(ef[0], Vector2(284, 164), et, HORIZONTAL_ALIGNMENT_LEFT, -1, ef[1], HH.LIGHT)
+	else:
+		_t(ci, Vector2(284, 150), d.ending, 14, HH.LIGHT, "l", W - 312)
 	var tx := str(d.get("tier_x", ""))
 	_t(ci, Vector2(284, 176), ("探索用时 %s  ·  %s" % [_time(d.t), UI.Loc.s(tx)]) if tx != "" else ("探索用时 %s" % _time(d.t)), 13, HH.MUTE, "l", W - 312)
 	# 左侧暗斜板 + 队长立绘

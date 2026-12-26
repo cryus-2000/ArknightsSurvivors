@@ -2358,10 +2358,11 @@ func _skill_rows(cd: Dictionary) -> Array:
 		var ul: Dictionary = ue.get("ult", {})
 		var lk: Dictionary = ue.get("link", {})
 		var un := "ult_note_aim" if Bal.vi("ult/aim", 0) > 0 and ut.has("ult_note_aim") else "ult_note"
-		# 英文版（docs/276 §10）：说明和提示各自查表，再用英文标点拼（整串拼好再查是查不到的）
+		# 外文（docs/276 §10）：说明和提示各自查表，再用本语言的句号拼（整串拼好再查是查不到的）；译文自己带的句号先去掉（§16.9）
 		var L10 = UI.Loc
-		var dot := ".\n" if L10.en() else "。\n"
-		var ds := func(t: String) -> String: return L10.s(t).trim_suffix(".") if L10.en() else L10.s(t)   # 英文句末自带句号，拼接前去掉
+		var stop := "." if L10.en() or L10.ko() else "。"
+		var dot := stop + "\n"
+		var ds := func(t: String) -> String: return L10.s(t).trim_suffix("。").trim_suffix(".") if L10.on() else t
 		rows.append(["ULTIMATE  //  终结技", str(ul.get("name", "")), str(ul.get("en", "")), "", "", "终结技", true,
 			ds.call(str(ul.get("desc", ""))) + dot + PlayKeys.fill(L10.s(str(ut.get(un + tu, ut.get(un, "")))))])
 		var l2: Dictionary = ue.get("link_v2", {})
@@ -2371,7 +2372,7 @@ func _skill_rows(cd: Dictionary) -> Array:
 				lb[k] = Bal.v("ult/" + k, {"link_irene_amp": 0.2, "link_kaltsit_heal": 0.03, "link_lumen_lamp": 10.0, "link_skalter_atk": 1.2}[k])
 			rows.append(["LINK  //  连携", str(l2.get("name", "")), str(l2.get("en", "")), "", "", str(l2.get("kind", "连携")), false,
 				Character.fill_line(ds.call(str(l2.get("desc", ""))), lb) + dot
-					+ L10.s(str(ut.get("link_note_v2", ""))).replace("{gap}", Character.text_fmt(Bal.v("link/v2_gap", 60.0), 0)) + ("." if L10.en() else "。")])
+					+ ds.call(str(ut.get("link_note_v2", ""))).replace("{gap}", Character.text_fmt(Bal.v("link/v2_gap", 60.0), 0)) + stop])
 		else:
 			rows.append(["LINK  //  连携技", str(lk.get("name", "")), str(lk.get("en", "")), "", "", "连携", false,
 				(ds.call(str(lk.get("desc", ""))) + dot + ("Trigger: %s. %s" if L10.en() else "触发：%s。%s") % [ds.call(str(lk.get("trigger", ""))), L10.s(str(ut.get("link_note" + tu, "")))])])

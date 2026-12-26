@@ -757,7 +757,7 @@ func draw(ci: CanvasItem, vs: Vector2) -> void:
 	_plain(ci)
 	# ③ 结局 / 用时 / 难度逐项
 	_enter(0.55, 0.3)
-	_text(ci,33,183,str(model.get("ending_name", "")) if won else str(model.get("killer", {}).get("name", "")),13,HH.INK2,340)
+	_text(ci,33,183,str(model.get("ending_name", "")) if won else SettleBase.RunStats.killer_name(model.get("killer", {})),13,HH.INK2,340)
 	_enter(0.67, 0.3)
 	_text(ci,382,155,"探索用时",12,HH.INK2)
 	_text(ci,382,176,RS_time(float(model.t)),21,HH.INK)

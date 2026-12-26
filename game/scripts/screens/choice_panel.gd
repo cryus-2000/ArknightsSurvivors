@@ -25,7 +25,9 @@ var motion: CardMotion          # 选卡 / 商人 / 事件面板的入场动效�
 var panel_band: ColorRect      # 选卡 / 商人 / 事件背后的灰阶压暗带（ui_band.gdshader）
 var panel_sub_text := ""       # 面板标题下的一行说明（事件：剧情一句）
 var ev_bars_h := 0.0           # 事件选项条的总高度（选项条按说明行数加高，提示文字跟在后面）
-var serif: Font                # 事件标题用的衬线粗体（fonts/serif.ttf，缺失时退回 UI 字体）
+var serif: Font:               # 事件标题用的衬线粗体（fonts/serif.ttf，缺失时退回 UI 字体）；日 / 韩文换成界面字体
+	get:
+		return UI.title_font(serif, g.font)
 ## 事件（C 版式，原作「不期而遇」）：左边撕纸边灰阶墨色插画——画面里唯一的彩色物件是「不期而遇」节点图标（docs/154，原为海嗣祭坛）；
 const EV_HINT_ROOM := 30.0   # 事件选项滚动区底边到面板底边：留给「点击选项…」提示一行
 ## 下方事件名（衬线粗体）+ 剧情一句；右边竖排选项条在 panel_col（套在 panel_scroll 里，放不下时竖向滚动）。插画的随机形状按事件名缓存

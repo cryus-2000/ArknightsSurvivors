@@ -279,8 +279,9 @@ func sub_line() -> String:
 	if bool(m().get("quit", false)):
 		return "放弃探索"
 	var kl: Dictionary = m().get("killer", {})
-	var n := str(kl.get("name", ""))
-	return ("击倒：" + n) if n != "" else "探索终止"
+	var n := RunStats.killer_name(kl)
+	# 标签带冒号单独译：整句交给 s() 会从冒号拆开、去查「击倒」（队长像上的章，另一个意思，docs/276 §16.9）
+	return UI.Loc.label("击倒：", UI.Loc.s(n)) if n != "" else "探索终止"
 
 
 func boss_kills() -> int:

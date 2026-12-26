@@ -96,7 +96,9 @@ static func summary(d: Dictionary) -> Dictionary:
 		# Boss 演练（11-01 起记录）：列表写「Boss 演练 · Boss 名（结果）」，点开照常是作战记录
 		var tr: Dictionary = run.get("trial", {})
 		var names: Array = (tr.get("group", []) as Array).map(func(id): return str(D.ENEMIES.get(str(id), {}).get("name", id)).replace("\"", ""))
-		end = "Boss 演练 · %s（%s）" % [Loc.list(names), "击破" if won else ("退出" if res == "quit" else "倒下")]
+		# 结果三个词各有自己的键：译表里「击破 / 退出 / 倒下」是别处的意思（Boss 被击破、退出游戏、倒地动作），放这里赢和输分不清（docs/276 §16.9）
+		var how := Loc.k("run_log.trial_win", "击破") if won else (Loc.k("run_log.trial_quit", "退出") if res == "quit" else Loc.k("run_log.trial_dead", "倒下"))
+		end = "Boss 演练 · %s（%s）" % [Loc.list(names), how]
 	elif won:
 		end = str(D.ENDINGS.get(str(run.get("ending", "")), {}).get("name", "探索完成"))
 	elif res == "quit":

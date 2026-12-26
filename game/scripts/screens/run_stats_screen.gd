@@ -877,7 +877,7 @@ func _banner(r: Rect2) -> void:
 	elif not won and not quit:
 		var kd: Dictionary = model.get("killer", {})
 		if not kd.is_empty():
-			sub = "击倒者：" + str(kd.get("name", "")) + ((" · " + str(kd.cause)) if str(kd.get("cause", "")) != "" else "")
+			sub = "击倒者：" + RunStats.killer_name(kd) + ((" · " + str(kd.cause)) if str(kd.get("cause", "")) != "" else "")
 	sub += ("  ·  " if sub != "" else "") + "探索用时 " + fmt_t(float(model.get("t", 0.0))) + "  ·  " + str(model.get("tier_name", ""))
 	if UI.Loc.on() and _tw(sub, 14 if not _ph else 12) > r.size.x:
 		_t2(Vector2(x0, r.end.y - 13.0), sub, 14 if not _ph else 12, HH.LIGHT2, r.size.x)
@@ -908,6 +908,7 @@ func _leader_card(r: Rect2) -> void:
 	_ci().draw_rect(Rect2(tx, roundf(y), x1 - tx, 1), Color(1, 1, 1, 0.08))
 	var won: bool = str(model.get("result", "")) == "win"
 	var kd: Dictionary = model.get("final_boss", {}) if won else model.get("killer", {})
+	var kn: String = RunStats.killer_name(kd)
 	var row_y := y + 4.0
 	var row_h := rr.end.y - 6.0 - row_y
 	if kd.is_empty():
@@ -927,13 +928,13 @@ func _leader_card(r: Rect2) -> void:
 	var cy := ab.get_center().y
 	var two: bool = side >= 40.0
 	var why: String = UI.Loc.s(str(kd.get("cause", ""))) if not won else ""
-	if UI.Loc.on() and why != "" and _tw(str(kd.get("name", "")), 15 if two else 13) + 10.0 + _tw(why, 12) > x1 - lx - (0.0 if two else maxf(52.0, _tw("击倒者", 12) + 8.0)):
+	if UI.Loc.on() and why != "" and _tw(kn, 15 if two else 13) + 10.0 + _tw(why, 12) > x1 - lx - (0.0 if two else maxf(52.0, _tw("击倒者", 12) + 8.0)):
 		# 死因长（合约超时那句）：名字挪到标签右边，死因独占下面，一行放不下折两行（docs/276 §16.7）
 		var wf := UI.rows_any(g.font, why, UI.fs(12), x1 - lx, 2, UI.fs(10))
 		var wh: float = (wf.lines.size() - 1) * float(wf.lh)
 		var top: float = cy - 10.0 - wh * 0.5
 		var lab_w := _t(Vector2(lx, top), "击倒者", 12, SB.MAG)
-		_t(Vector2(lx + lab_w + 8.0, top), str(kd.get("name", "")), 15 if two else 13, HH.LIGHT, 0, x1 - lx - lab_w - 8.0)
+		_t(Vector2(lx + lab_w + 8.0, top), kn, 15 if two else 13, HH.LIGHT, 0, x1 - lx - lab_w - 8.0)
 		UI.draw_rows(_ci(), wf.font, Vector2(lx, roundf(top + 20.0 + wf.size * 0.36)), wf, Color(0.85, 0.6, 1.0))
 		return
 	_t(Vector2(lx, cy - (10.0 if two else 0.0)), "击破最终 Boss" if won else "击倒者", 12, HH.MUTE if won else SB.MAG)
@@ -942,7 +943,7 @@ func _leader_card(r: Rect2) -> void:
 	if UI.Loc.on():   # 死因、标签按译文量宽，名字缩在中间
 		nm_x = lx if two else lx + maxf(52.0, _tw("击破最终 Boss" if won else "击倒者", 12) + 8.0)
 		nm_w = x1 - nm_x - (_tw(str(kd.cause), 12) + 10.0 if not won and str(kd.get("cause", "")) != "" else 0.0)
-	_t(Vector2(nm_x, cy + (10.0 if two else 0.0)), str(kd.get("name", "")), 15 if two else 13, HH.LIGHT, 0, nm_w)
+	_t(Vector2(nm_x, cy + (10.0 if two else 0.0)), kn, 15 if two else 13, HH.LIGHT, 0, nm_w)
 	if not won and str(kd.get("cause", "")) != "":
 		_t(Vector2(x1, cy + (10.0 if two else 0.0)), str(kd.cause), 12, Color(0.85, 0.6, 1.0), 2)
 
@@ -1450,7 +1451,7 @@ func _taken_list(r: Rect2, t: float, title: bool) -> void:
 		# 标签：击倒者 / Boss / 环境
 		var tags: Array = []
 		if kil:
-			tags.append(["击倒者", SB.MAG])
+			tags.append([UI.Loc.k("run_stats.final_blow", "击倒者"), SB.MAG])   # 贴在敌人名字后面，外文和「击倒者：某某」那个标签不是同一个词（docs/276 §16.9）
 		if bool(row.get("boss", false)):
 			tags.append(["Boss", _acc])
 		elif str(row.get("env", "")) != "":

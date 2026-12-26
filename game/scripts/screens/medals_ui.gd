@@ -33,7 +33,9 @@ const M := Tiles.M
 const L := Tiles.L
 
 var font: Font
-var serif: Font
+var serif: Font:                # 套组大标题；外文按 UI.title_font 换
+	get:
+		return UI.title_font(serif, font)
 var items: Array = []          # [{def, c: 布局中心, r, tex, slot, ring}]
 var sel := 0
 var hover := -1

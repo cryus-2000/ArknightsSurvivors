@@ -121,6 +121,16 @@ static func latin(semibold := false) -> Font:
 	return f
 
 
+## 衬线大标题的字体（docs/276 §16.9）：serif.ttf 里没有假名和谚文，日 / 韩文一行会拼成两种字，整行改用界面字体；英文缺的字（Æ、š 这些）从界面字体补。
+## 中文原样返回，这支字体也不动（挂上备用字体，get_ascent 会变大）。画的时候再问：换语言时页面对象还在
+static func title_font(serif: Font, ui: Font) -> Font:
+	if Loc.ja() or Loc.ko():
+		return ui
+	if Loc.on() and serif != null and serif.fallbacks.is_empty():
+		serif.fallbacks = [ui]
+	return serif
+
+
 static func cond(base: Font, italic := false) -> Font:
 	var cache: Dictionary = _cond_italic if italic else _cond
 	var cached = cache.get(base)

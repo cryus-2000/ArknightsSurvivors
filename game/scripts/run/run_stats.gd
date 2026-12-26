@@ -181,6 +181,12 @@ static func killer_info(k: Dictionary) -> Dictionary:
 	return {}
 
 
+## 击倒者的显示名。合约超时那个名字和条目「限时击破」同字，接在「击倒者」后面要读成原因，外文单独一个键；中文就是原名（docs/276 §16.9）
+static func killer_name(kd: Dictionary, none := "") -> String:
+	var n := str(kd.get("name", none))
+	return Loc.k("run_stats.time_limit", n) if str(kd.get("env", "")) == "limit" else n
+
+
 ## 承伤来源键 → 敌人类型（画头像用；黑潮、侵蚀等环境来源返回空串）
 static func taken_type(k: String) -> String:
 	for p in TAKEN_PREFIX:

@@ -15,6 +15,7 @@ var growth_pick: OptionButton
 var phase_pick: OptionButton
 var safe_pick: CheckBox
 var picks: Array[OptionButton] = []   # 上面五行，换语言 / 换队长后一起重新量（_fit_pick）
+var row_names: Array[Label] = []      # 五行左边的名称，同一个宽度（_relang）
 var note: Label
 var panel: PanelContainer
 var scroll: ScrollContainer
@@ -145,6 +146,7 @@ func _select_row(box: VBoxContainer, label: String) -> OptionButton:
 	text.text = label
 	text.custom_minimum_size.x = 96
 	text.add_theme_color_override("font_color", UI.SUB)
+	row_names.append(text)
 	row.add_child(text)
 	var pick := OptionButton.new()
 	pick.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -247,6 +249,11 @@ func open() -> void:
 ## 菜单只在进标题时建一次：每次打开按当前语言重写说明、重新量各行（select() 不发 item_selected）
 func _relang() -> void:
 	note.text = UI.Loc.words(UI.Loc.s("直接进入真实 Boss 战；不写入通关、难度或图鉴进度。"))   # 韩文按词断行（docs/276 §14）；其他语言同原来由 Label 自动翻译
+	var nw := 96.0   # 名称栏取五行里最宽的：外文有两行比 96 宽，那两行的箭头和选项框会往右错开（docs/276 §16.9）
+	for n in row_names:
+		nw = maxf(nw, n.get_minimum_size().x)
+	for n in row_names:
+		n.custom_minimum_size.x = nw
 	for p in picks:
 		_fit_pick(p)
 func close() -> void:
