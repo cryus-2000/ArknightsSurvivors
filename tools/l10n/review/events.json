@@ -27,7 +27,7 @@
  "将石料与燃料运上瞭望塔": {"en": "Haul stone and fuel to the watchtower", "note": "自译：官方句子（roguelike_topic_table.rogue_2.choices.choice_ro2_7_4.title：Transport building materials and fuel to the watchtower）太长，选项条的名字行放不下，写短（docs/276 §16.7）"},
  "分辨它们的发声方式": {"en": "Discern their voices", "note": "自译：官方句子（roguelike_topic_table.rogue_2.choices.choice_ro2_exchange_1.title：Discern their vocalizations）太长，选项条的名字行放不下，写短（docs/276 §16.7）"},
  "尝试加入它们的交流": {"en": "Try to join their conversation", "note": "自译：官方句子（roguelike_topic_table.rogue_2.choices.choice_ro2_exchange_9.title：Try to mingle in and join their conversation）太长，选项条的名字行放不下，写短（docs/276 §16.7）"},
- "在开端选择「“深蓝”？！」，并在升华中作出回答。": {"en": "Choose ''Caerula'?!' at the start, and answer in 'Sublimation'.", "note": "自译；「升华」是节点事件名，官方英文是 Sublimation，写成 Ascension 玩家找不到这张卡（docs/276 §16.9）"},
+ "在开端选择「“深蓝”？！」，并在升华中作出回答。": {"en": "Choose 'Caerula'?! at the start, and answer in 'Sublimation'.", "note": "自译；「升华」是节点事件名，官方英文是 Sublimation，写成 Ascension 玩家找不到这张卡；选项名自己带引号，照按钮上的字写，外面不再套一层（docs/276 §16.9）"},
  "你带着水月走进深蓝之树的实验中枢。升华时他给出了自己的回答，伊祖米克在最深处召回子代。": {"en": "You led Mizuki into the experimental hub of Caerula Arbor. He gave his answer during Sublimation, and Izumik recalled its offspring in the deepest depths.", "note": "自译；用词统一（Ascension → Sublimation）（docs/276 §16.9）"},
  "他仍以人的身份接受了海嗣。进化的后裔从泰拉的潮水中升起，去往星海。": {"en": "Still as a human, he accepted the Seaborn. The descendant of evolution rose from the tides of Terra, heading for the sea of stars.", "note": "自译；「以人的身份」说的是他自己；英文会读成把海嗣当人来接受（docs/276 §16.9）"},
  "得到「深蓝回忆」：一次排异反应。跟着这个名字一路向下": {"en": "Obtain 'Caerula Memory': 1 Rejection. Follow this name all the way down", "note": "自译；用词统一（Rejection Reaction → Rejection）（docs/276 §16.9）"},

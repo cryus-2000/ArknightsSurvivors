@@ -425,8 +425,8 @@
   "note": "uniequip_table.subProfDict.aoesniper"
  },
  "「余烬」让「“你须愧悔”」留下火海；「追猎」让「“你须直面”」期间的击杀引发爆炸": {
-  "en": "'Remnant Ash' causes ''Paenitete'' to leave a sea of fire; 'Hunt' causes kills during ''Provocate'' to trigger an Explosion.",
-  "note": "自译；火海在「余烬」说明里叫 sea of fire；scorched area 会和灼痕 Scorch Mark 混淆（docs/276 §16.9）"
+  "en": "'Remnant Ash' causes 'Paenitete' to leave a sea of fire; 'Hunt' causes kills during 'Provocate' to trigger an Explosion.",
+  "note": "自译；火海在「余烬」说明里叫 sea of fire；scorched area 会和灼痕 Scorch Mark 混淆；名字自己带引号，外面不再套一层（docs/276 §16.9）"
  },
  "火海内的敌人受到的伤害 +{$fire_weak*100}%": {
   "en": "Enemies in the sea of fire take +{$fire_weak*100}% damage.",
@@ -643,5 +643,21 @@
  "队长脚下升起灯塔光柱，光圈扩散灼烧，光束扫过周围一圈后熄灭": {
   "en": "A pillar of lighthouse light rises beneath the Leader and spreads a burning ring of light; the beam sweeps the surrounding area once before going out.",
   "note": "自译；通读时整句改写（docs/276 §16.9）"
+ },
+ "「“你须直面”」期间每第 {$reload_n} 发榴弹后追加一发（炮击 {$reload_mult*100}%）": {
+  "en": "During 'Provocate', fires an additional grenade after every {$reload_n} grenades (Bombardment {$reload_mult*100}%)",
+  "note": "自译；名字自己带引号，外面不再套一层（docs/276 §16.9）"
+ },
+ "「“你须愧悔”」的落点留下 {$fire_dur} 秒火海（半径 {$fire_r}，每 {$fire_every} 秒炮击 {$fire_mult*100}%）": {
+  "en": "The landing point of 'Paenitete' leaves a sea of fire for {$fire_dur}s (radius {$fire_r}, deals {$fire_mult*100}% Bombardment damage every {$fire_every}s).",
+  "note": "自译；名字自己带引号，外面不再套一层（docs/276 §16.9）"
+ },
+ "「“你须直面”」期间击杀敌人时，在击杀处小范围爆炸（半径 {$hunt_r}，炮击 {$hunt_mult*100}%）": {
+  "en": "During 'Provocate', defeating an enemy triggers a small Explosion at their location (radius {$hunt_r}, Bombardment {$hunt_mult*100}%)",
+  "note": "自译；名字自己带引号，外面不再套一层（docs/276 §16.9）"
+ },
+ "解锁三技能「“你须偿还”」；普通攻击强化「爆心」：榴弹落点中心半径 {$core_r} 内的敌人再受一次炮击 {$core_mult*100}% 的物理伤害": {
+  "en": "Unlocks Skill 3 'Reponite'; Normal attack enhancement 'Blast Center': Enemies within a radius of {$core_r} from the grenade's landing center take an additional Bombardment dealing {$core_mult*100}% Physical damage.",
+  "note": "自译；名字自己带引号，外面不再套一层（docs/276 §16.9）"
  }
 }
