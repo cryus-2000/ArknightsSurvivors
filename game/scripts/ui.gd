@@ -141,8 +141,18 @@ static func cond(base: Font, italic := false) -> Font:
 	# 这个变换按 FreeType 矩阵解释（x' = xx·x + xy·y），所以斜体的切变量放在 x_axis.y
 	fv.variation_transform = Transform2D(Vector2(0.82, 0.2 if italic else 0.0), Vector2(0.0, 1.0), Vector2.ZERO)
 	fv.variation_embolden = 0.35
+	if base.resource_path == Loc.UI_TTF:
+		fv.fallbacks = Loc.fb_raw.duplicate()
 	cache[base] = fv
 	return fv
+
+
+## 手机上 ui.ttf 后面挂的补字是调细的（Loc._phone_fallbacks），压缩字要用原样的。页面一直拿着这些对象，就地换
+static func cond_raw() -> void:
+	for cache in [_cond, _cond_italic, _tights]:
+		for base in cache:
+			if base.resource_path == Loc.UI_TTF:
+				cache[base].fallbacks = Loc.fb_raw.duplicate()
 
 
 ## 外文用的窄体（docs/276 §16.7）。cond 只压字形（0.82），字距没跟着变：量出来和原字体一样宽，字还显得稀。
@@ -164,11 +174,14 @@ static func _slim_sp(size: int) -> Vector2i:
 
 
 static func _slim_of(base: Font, a: int, b: int, depth: int) -> Font:
+	if depth > 0 and base is FontVariation:
+		base = (base as FontVariation).base_font   # 手机上补字包了一层调细的：套两层时外层说了算，拆开按规则算
+	var fb: bool = base.resource_path.get_file() in _FB_FONTS
 	var fv := FontVariation.new()
 	fv.base_font = base
 	fv.variation_transform = Transform2D(Vector2(0.82, 0.0), Vector2(0.0, 1.0), Vector2.ZERO)
-	fv.variation_embolden = 0.35
-	fv.spacing_glyph = -(b if base.resource_path.get_file() in _FB_FONTS else a)
+	fv.variation_embolden = 0.35 + (Loc.thin_of(base) if fb else 0.0)
+	fv.spacing_glyph = -(b if fb else a)
 	fv.spacing_space = a
 	var src := base
 	while src.fallbacks.is_empty() and src is FontVariation and (src as FontVariation).base_font != null:

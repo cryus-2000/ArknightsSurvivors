@@ -152,6 +152,8 @@
     "ui_smoke_ja",
     "ui_smoke_ko",
     "l10n",
+    "l10n_fonts",
+    "l10n_fonts_touch",
     "lifecycle_cycle",
     "flow_sweep",
     "keybind"

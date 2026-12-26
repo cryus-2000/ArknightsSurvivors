@@ -1357,6 +1357,8 @@ SCENE_REGRESSIONS = {
     "recruit_offer_solo": ("--bot_solo=1 单人局机器人：邀请一律婉拒、升级不选招募卡、不进强制招募画面（docs/252）", "recruit_offer_test", r"RECRUIT OFFER failures=0", ["--balance", "--seed=1", "--op=eyjafjalla", "--bot_solo=1"]),
     "trace_fields": ("TRACE 新增字段 sq / lamp / nd / rl（10-29，docs/126 R3）：只读、不动 rng、对队友位置 / 突击生命 / 技力 / 普攻计时 / 灯火 / 神经损伤 / 藏品数各自敏感、还原后回到原值", "trace_fields_test", r"TRACE FIELDS failures=0", ["--balance", "--op=skadi", "--squad=kaltsit,texas"]),
     "l10n": ("本地化（docs/276 §10 / §13 / §14）：英文 / 日文 / 韩文查表 / 模板 / 短版 / 查不到回退中文，干员说明换英文且无残留占位，切回中文一字不差", "l10n_test", r"L10N TEST failures=0", ["--balance"]),
+    "l10n_fonts": ("外文的字体粗细和演练页选项（docs/276 §16.9）：补字的加粗量跟着主字体走（普通 / 压缩 / 窄体 × 英 / 日 / 韩，当场换语言、清过字形缓存），中文下不变；Boss 演练五行每个选项都放得下", "l10n_fonts_test", r"L10N FONTS failures=0", []),
+    "l10n_fonts_touch": ("同上，手机布局（--touch）：手机的界面字体是 Medium，字也更宽，两样都要在这里查", "l10n_fonts_test", r"L10N FONTS failures=0", ["--touch"]),
     "ui_smoke_en": ("界面冒烟 · 英文（--lang=en，同 ui_smoke）", "ui_smoke_test", r"UI SMOKE failures=0", ["--lang=en"]),
     "ui_smoke_ja": ("界面冒烟 · 日文（--lang=ja，同 ui_smoke）", "ui_smoke_test", r"UI SMOKE failures=0", ["--lang=ja"]),
     "ui_smoke_ko": ("界面冒烟 · 韩文（--lang=ko，同 ui_smoke）", "ui_smoke_test", r"UI SMOKE failures=0", ["--lang=ko"]),

@@ -94,12 +94,14 @@ static func setup(new_lang: String) -> void:
 		_tpl = _tpl_by.get(lang, {})
 		if lang == "ja" or lang == "ko":
 			_l10n_font(lang)
+	_phone_fallbacks()
 	TranslationServer.set_locale({"en": "en", "ja": "ja", "ko": "ko"}.get(lang, "zh_CN"))
 
 
 ## 日文 / 韩文字形：界面字体（Noto Sans CJK SC 子集）没有假名、日文新字体与韩文音节，挂上 l10n/ui_ja.otf（Noto Sans JP Bold 子集，make_ja_font.py）/
 ## l10n/ui_ko.otf（Noto Sans KR Bold 子集，make_ko_font.py）。只在切到该语言时 load；放在 l10n/ 下，Toy 包整个不带（export_web --toy）
 static var _font_done := {}
+static var l10n_fonts: Array[Font] = []   # 挂上的 ui_ja / ui_ko
 static func _l10n_font(lg: String) -> void:
 	var fpath := "res://l10n/ui_%s.otf" % lg
 	if _font_done.get(lg, false) or not ResourceLoader.exists(fpath):
@@ -108,11 +110,14 @@ static func _l10n_font(lg: String) -> void:
 	var ja_f = load(fpath)
 	if not (ja_f is Font):
 		return
+	l10n_fonts.append(ja_f)
 	for fp in ["res://fonts/ui.ttf", "res://fonts/serif.ttf", "res://fonts/ui_heavy.ttf", "res://fonts/ui_fallback.otf"]:
 		if not ResourceLoader.exists(fp):
 			continue
 		var ff = load(fp)
-		if ff is Font and not (ff as Font).fallbacks.has(ja_f):
+		if fb_thin != 0.0 and fp == UI_TTF:
+			_phone_fallbacks(ja_f)
+		elif ff is Font and not (ff as Font).fallbacks.has(ja_f):
 			var fb: Array = (ff as Font).fallbacks.duplicate()
 			fb.append(ja_f)
 			(ff as Font).fallbacks = fb
@@ -123,6 +128,40 @@ static func _l10n_font(lg: String) -> void:
 			var fb2: Array = hv.fallbacks.duplicate()
 			fb2.append(ja_f)
 			hv.fallbacks = fb2
+
+
+## 手机上补字的粗细（docs/276 §16.9）。手机的界面字体换成了 Medium（settings.gd），补字字体 ui_fallback / ui_ja / ui_ko 还是 Bold，
+## 日 / 韩文一行里共用的汉字细、假名和谚文粗。规则：补字的加粗量 = 主字体的加粗量 + fb_thin。
+## 普通字：ui.ttf 后面挂的每支补字字体包一层调细的（_thins）；压缩字 UI.cond 主字体本来就 +0.35，补字用原样的（fb_raw）；窄体在 UI._slim_of 里算。
+## 电脑上 fb_thin 是 0，什么都不包
+const UI_TTF := "res://fonts/ui.ttf"
+static var fb_thin := 0.0
+static var fb_raw: Array[Font] = []
+static var _thins: Array[Font] = []
+
+
+## 补字字体 f 调细多少。中文下 ui_fallback 不调：中文画面不变
+static func thin_of(f: Font) -> float:
+	return 0.0 if lang == "zh" and f.resource_path.get_file() == "ui_fallback.otf" else fb_thin
+
+
+static func _phone_fallbacks(added: Font = null) -> void:
+	if fb_thin == 0.0 or (lang == "zh" and added == null and fb_raw.is_empty()):
+		return   # 电脑；只有中文（Toy 版）的手机
+	var ui: Font = load(UI_TTF)
+	if fb_raw.is_empty():
+		fb_raw.assign(ui.fallbacks)
+	if added != null:
+		fb_raw.append(added)
+	for f in fb_raw.slice(_thins.size()):
+		var v := FontVariation.new()
+		v.base_font = f
+		_thins.append(v)
+	for v: FontVariation in _thins:   # 换语言时只改数，正在用的字体自己会重取
+		v.variation_embolden = thin_of(v.base_font)
+	if ui.fallbacks != _thins:
+		ui.fallbacks = _thins.duplicate()
+		load("res://scripts/ui.gd").cond_raw()
 
 
 static func _load(lg: String) -> void:
