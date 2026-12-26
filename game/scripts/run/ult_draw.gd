@@ -290,6 +290,39 @@ static func _px_thick(uv: U, w, a: Vector2, b: Vector2, wd: float, col: Color) -
 	_px_poly(uv, w, PackedVector2Array([a + d, b + d, b - d, a - d]), col)
 
 
+## 一道长刀光（合击用，docs/457 §18）：两头针尖、略带弧，按 15 拍 / 秒先窜出、到最粗、再从刀尾收细断成三截。
+## a → b 出刀方向、w 最粗处、bow 弧高占全长的比例（正负定弯向）、cols 四阶 [暗, 中, 亮, 芯]、teeth 刀背锯齿高（0 = 没有）
+static func _px_slash(uv: U, w, s: Dictionary, dim: float) -> void:
+	var f: int = int(s.age * 15.0)
+	if f > 4:
+		return
+	var d: Vector2 = s.b - s.a
+	var nv: Vector2 = d.normalized().orthogonal()
+	var bow: Vector2 = nv * d.length() * float(s.get("bow", 0.05)) * 4.0
+	var side: float = signf(float(s.get("bow", 0.05)))
+	var th: float = float(s.w) * [0.75, 1.0, 0.66, 0.40, 0.26][f]
+	var teeth: float = float(s.get("teeth", 0.0)) * (1.0 if f < 3 else 0.5)
+	var parts: Array = [[[0.0, 0.74]], [[0.0, 1.0]], [[0.10, 1.0]], [[0.24, 0.50], [0.53, 0.78], [0.80, 1.0]], [[0.40, 0.55], [0.62, 0.76], [0.86, 1.0]]][f]
+	for ly in (4 if f < 3 else 3):   # 刀背一侧暗而透，刀口一侧亮，芯贴着刀口
+		var up: float = [0.30, 0.26, 0.20, 0.10][ly]
+		var dn: float = [0.70, 0.44, 0.20, 0.06][ly]
+		var col: Color = uv._pc(s.cols[ly], [0.42, 0.72, 0.95, 1.0][ly] * [1.0, 1.0, 1.0, 0.85, 0.6][f] * dim)
+		for pr in parts:
+			var edge := PackedVector2Array()
+			var back := PackedVector2Array()
+			var n: int = maxi(8, int(d.length() * (pr[1] - pr[0]) / 14.0))
+			for i in n + 1:
+				var r: float = float(i) / float(n)
+				var q: float = lerpf(pr[0], pr[1], r)
+				var t: float = th * pow(sin(PI * pow(r, 1.35)), 0.75) if i > 0 and i < n else 0.0
+				var p: Vector2 = s.a + d * q + bow * q * (1.0 - q)
+				edge.append(p + nv * side * t * up)
+				back.append(p - nv * side * (t * dn + (teeth * t / maxf(1.0, th) if ly < 2 and i % 2 == 1 else 0.0)))
+			back.reverse()
+			edge.append_array(back)
+			_px_poly(uv, w, edge, col)
+
+
 static func _px_shape(uv: U, w, s: Dictionary, k: float, col: Color, dim: float) -> void:
 	var G: float = uv._pxg()
 	match str(s.kind):
@@ -324,6 +357,8 @@ static func _px_shape(uv: U, w, s: Dictionary, k: float, col: Color, dim: float)
 			var gc: Color = s.get("glow", Color(0.45, 0.85, 1.0))
 			_px_poly(uv, w, PackedVector2Array([m + ha, m + nrm * bw * 1.5, m - ha, m - nrm * bw * 1.5]), uv._pc(gc, 0.45 * fa * dim))
 			_px_poly(uv, w, PackedVector2Array([m + ha, m + nrm * bw * 0.5, m - ha, m - nrm * bw * 0.5]), uv._pc(col, fa * dim))
+		"slash":
+			_px_slash(uv, w, s, dim)
 		"rock":   # 熔岩块 / 碎岩：不规则多边形外壳 + 裂缝透光 + 芯（c、r、rot，col 外壳、glow 裂缝、core 芯；seed 定形状）
 			var sd: float = float(s.get("seed", 1.0))
 			var rot: float = float(s.get("rot", 0.0)) + float(s.get("spin", 0.0)) * s.age
