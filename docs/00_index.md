@@ -256,7 +256,7 @@
 | [452_boss_audit](452_boss_audit.md) | 除双王外 19 只 Boss 的核对总表（12-23）：每招的原作依据、画面、身体动作、弹体大小，每只先改什么、先后顺序、要先问用户的；逐招明细 [452a](452a_boss_audit_sami_final.md) / [452b](452b_boss_audit_sami_mid.md) / [452c](452c_boss_audit_mizuki_final.md) / [452d](452d_boss_audit_mizuki_mid.md)；§3 是出招动作跟着预警走的规则（`render/boss_pose_sync`） | 清单 | 改 Boss 招式、画面前先看这一只；定稿一只更新一只 |
 | [453_boss_fx_texture](453_boss_fx_texture.md) | 全部 Boss 命中质感与弹幕的统一标准（12-24）：照地、爆亮、碎块、溅痕的共用模块 `canon_hit.gd` 和数值，弹的五条标准，弹幕逐只核对结果，每招验收清单；§8 雪地上的光、小怪死亡碎块、萨米去掉荧光点、五种杂兵细图 | 已铺开，12-25 点头 | 做任何 Boss 的画面、弹体前先看；每接一只更新 §3.1 / §5 |
 | [456_night_acceptance_1225](456_night_acceptance_1225.md) | 12-25 夜里做完的 Boss 的验收清单：看哪几段片子、要用户定的、影响手感的改动、没做的 | 等验收 | 验收完并进 448 |
-| [458_map_upgrade](458_map_upgrade.md) | 两张地图稍微升级（12-25）：水月、萨米地面的短板，原作场景依据，五条样片（整片海床 / 越走越深 / 照原作重画的溟痕 / 雪地和冻土 / 大片冻湖，`render/ds_seabed`、`ds_depth`、`mire_calm`、`sami_snow`、`sami_lake`，缺省关）、代价、没做的 | 样片，等点头 | 点头后把开着的几条写进 docs/396 与主题档案 |
+| [458_map_upgrade](458_map_upgrade.md) | 两张地图稍微升级（12-25）：水月、萨米地面的短板，原作场景依据，改了五条（整片海床 / 越走越深 / 照原作重画的溟痕 / 雪地和冻土 / 大片冻湖，`render/ds_seabed`、`ds_depth`、`mire_calm`、`sami_snow`、`sami_lake`，12-26 起缺省开）、代价、没做的 | 已点头，未合 main | 萨米部分在 docs/396 §16 有指引 |
 | [394_sami_mechanics_numbers_1120](394_sami_mechanics_numbers_1120.md) | 萨米机制数值：坍缩值、坍缩范式、国度、密文板、圈外寒冷（11-20） | 设计稿 | 萨米整合 12-01 并入 |
 | [396_sami_map_art_1120](396_sami_map_art_1120.md) | 萨米主题地图美术：调研、方案与方向候选（11-20） | 设计稿 | 萨米整合 12-01 并入 |
 | [397_sami_ui_1120](397_sami_ui_1120.md) | 萨米主题界面重设计 · 第一阶段：分类清单 + 局内卡片外观方向（11-20） | 设计稿 | 萨米整合 12-01 并入 |

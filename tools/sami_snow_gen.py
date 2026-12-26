@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""萨米的雪地（docs/458，旋钮 render/sami_snow、render/sami_lake，缺省关）：程序生成，不用外部素材，固定种子、重跑结果一样。
+"""萨米的雪地（docs/458，旋钮 render/sami_snow、render/sami_lake，缺省开）：程序生成，不用外部素材，固定种子、重跑结果一样。
 
 出三张图（game/art/world/sami/）：
   sami_bed    768×768，四边能接上，不透明 —— 地面主体：大片平雪、几道长长的风吹雪坎，雪没盖严的地方露出一摊摊冻土

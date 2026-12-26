@@ -165,7 +165,7 @@ func load_theme(theme_id: String) -> void:
 	apply_shadow()
 
 
-## 地图加选项（docs/458）：地图 json 的 "opt" 是一串 {"knob", "set"}，render/<knob> > 0 的依次盖掉同名键；缺省全关，什么都不动。
+## 地图加选项（docs/458）：地图 json 的 "opt" 是一串 {"knob", "set"}，render/<knob> > 0 的依次盖掉同名键（12-26 起缺省全开）；改回 0 就是升级前的样子。
 ## 只换画面：不加碰撞、只用哈希、不抽随机数。开着时 _gv 存 [加了的, 没加的]，--optab 能同局轮换量代价
 func _merge_opt() -> void:
 	var th3: Dictionary = {}
