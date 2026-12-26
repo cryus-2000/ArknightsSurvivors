@@ -727,7 +727,7 @@ func add_root(t: float, label: String) -> void:
 	if label == "冻结":
 		_ctrl_entry(root_cat).freeze_n += 1
 	g.root_immune = t + Bal.v("enemy/root_immune", 3.0)
-	g.vfx.add_text(g.ppos + Vector2(0, -96), label, Color(0.6, 0.9, 1.4) if label == "冻结" else Color(0.8, 0.5, 1.2), 18)
+	g.vfx.add_text(g.ppos + Vector2(0, -96), label, Color(0.6, 0.9, 1.4) if label in ["冻结", "冰封"] else Color(0.8, 0.5, 1.2), 18)
 
 
 ## 凋亡损伤（docs/49b §4.4，用户 9/29）：有效命中累积量表，满 100 时全队技能充能暂停 enemy/apop_pause 秒（上限 4 秒）后清零；

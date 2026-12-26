@@ -25,8 +25,8 @@ const FxU = preload("res://scripts/render/fx_unify.gd")   # 特效统一（docs/
 const META_PREFIXED := {
 	"an": "angelina", "ey": "eyjafjalla", "ex": "exusiai", "gl": "gladiia",
 	"ir": "irene", "ka": "kaltsit", "lg": "logos", "lm": "lumen", "lp": "lappland",
-	"sa": "saria", "sk": "skalter", "su": "specter_unchained", "sz": "suzuran",
-	"ul": "ulpianus", "wd": "wisadel",
+	"sa": "saria", "sb": "sbell2", "sk": "skalter", "su": "specter_unchained", "sz": "suzuran",
+	"ty": "typhon", "ul": "ulpianus", "wd": "wisadel",
 }
 const META_BAKED_PREFIX := {"hsg": "hoshiguma", "mz": "mizuki", "sg": "siege", "tx": "texas"}
 const MI = preload("res://scripts/render/melee_impact.gd")   # 近战打击感包（docs/246 §11）：斩痕 / 照地光提亮
@@ -1394,7 +1394,10 @@ func _wpos(w: Dictionary, store = null) -> Vector2:
 func _frame_region(m: Dictionary, fi: int) -> Rect2:
 	var x := fi * int(m.w)
 	var y := 0
-	if m.has("frame_offsets"):
+	if m.has("cols"):   # 一排放不下折成几行（tools/pxsoft.strip）
+		x = (fi % int(m.cols)) * int(m.w)
+		y = (fi / int(m.cols)) * int(m.h)
+	elif m.has("frame_offsets"):
 		var offset := int(m.frame_offsets[fi])
 		x = maxi(0, offset)
 		y = maxi(0, -offset)

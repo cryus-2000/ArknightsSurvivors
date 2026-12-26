@@ -4024,6 +4024,7 @@ func draw_leader_ailments() -> void:
 			UI.diamond(g.wcv, cp, 4.0, Color(0.85, 1.2, 1.6, 0.9 * ca), Color(0.2, 0.4, 0.7, 0.9))
 	if g.root_t > 0.0:
 		var k: float = clampf(g.root_t / maxf(0.05, root_max), 0.0, 1.0)
+		var blessed: bool = g.combat.root_kind == "冰封"
 		if leader_nerve_stun():
 			# 神经损伤眩晕：头顶三颗洋红星转圈 + 脑后一圈抖动的神经纹
 			for q in 3:
@@ -4046,6 +4047,8 @@ func draw_leader_ailments() -> void:
 			g.wcv.draw_line(body + Vector2(-14, -30), body + Vector2(-4, -4), Color(1.6, 1.8, 2.0, 0.7), 2.0)
 			if k < 0.6:
 				g.wcv.draw_polyline(PackedVector2Array([body + Vector2(8, -34), body + Vector2(2, -12), body + Vector2(12, 4), body + Vector2(4, 22)]), Color(1.6, 1.8, 2.0, 0.9), 1.5)
+		elif blessed:
+			pass   # 圣聆初雪「圣山的祝福」：冰柱由她自己的特效画，这里只留脚下倒计时
 		else:
 			# 束缚：三条暗紫触须从脚下缠到腰
 			for q in 3:
@@ -4058,7 +4061,7 @@ func draw_leader_ailments() -> void:
 				g.wcv.draw_polyline(pts2, BIND_COL, 2.0)
 		# 倒计时环（脚下）
 		g.wcv.draw_set_transform(foot, 0.0, Vector2(1.0, 0.42))
-		var rc: Color = COLD_COL if leader_frozen() else (Color(1.6, 0.6, 1.5) if leader_nerve_stun() else BIND_COL)
+		var rc: Color = COLD_COL if leader_frozen() or blessed else (Color(1.6, 0.6, 1.5) if leader_nerve_stun() else BIND_COL)
 		g.wcv.draw_arc(Vector2.ZERO, 36.0, 0.0, TAU, 40, Color(0, 0, 0, 0.5), 6.0)
 		g.wcv.draw_arc(Vector2.ZERO, 36.0, -PI / 2.0, -PI / 2.0 + TAU * k, 40, rc, 4.0)
 		g.wcv.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)

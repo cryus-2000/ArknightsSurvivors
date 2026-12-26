@@ -4,15 +4,11 @@
 ## 接入：瞬时积木 verb.sb_*（seg_hoshiguma.EXT_BLOCKS、data_operator.EXEC_SEG → _ext_exec → sb_exec）；
 ## 每帧软减速 sb_frame（data_operator.update）、地面画法 sb_draw_ground（data_operator.draw_ground_fx）、免死 sb_prevent_death（data_operator.prevent_death）。
 ## 确定性：玩法不取随机数（遍历 g.enemies 的固定顺序、字典插入顺序）；画面花样按格子键哈希。
-## 画面是占位（docs/403 §6.0：浅冰蓝雪斑 + 层数亮点 + 暗铜铃纹），转平面特效另做。
+## 画面：积雪是烘好的图块（docs/459），其余特效在 render/fx_pxplane_sb.gd。
 extends "res://scripts/characters/blocks/ob_hw.gd"
 
 const SB_ICE := Color(0.62, 0.85, 1.0)      # 冰蓝 #9fd8ff（寒冷 / 冻结环）
-const SB_SNOW := Color(0.46, 0.64, 0.82)    # 积雪填充（压暗的冰蓝：不过光学泛光阈值，雪地 / 深海地面上都不发白）
-const SB_EDGE := Color(0.10, 0.15, 0.24)    # 雪区外沿压暗（深灰蓝：暗地上几乎看不出，白雪地上勾出薄雪范围）
 const SB_BELL := Color(0.44, 0.33, 0.21)    # 暗铜小铃（不受光，保持暗铜）
-const SB_TEX_N := 14                        # 雪斑贴图边长（texel），每 texel = 3 世界单位（3 像素格）
-## 积雪贴图缓存 [变体][层数-1] → ImageTexture（只画）：放 ob_core._SV["sb_tex"]（docs/415：seg 里不写 static var）
 
 
 ## data_operator._ext_exec 转来
@@ -531,7 +527,7 @@ static func _sb_bless_apply(o, b: Dictionary) -> void:
 	_FXR.ev(o, "sb_bless", {"p": g.ppos, "r": r, "dur": secs})
 
 
-# ---------------------------------------------------------------- 画法（占位，只画；data_operator.draw_ground_fx 调）
+# ---------------------------------------------------------------- 画法（只画；data_operator.draw_ground_fx 调）
 
 ## 整数哈希（只画）：雪点分布不出现条纹
 static func _sb_hash(x: int, y: int, v: int) -> int:
@@ -540,129 +536,126 @@ static func _sb_hash(x: int, y: int, v: int) -> int:
 	return (h ^ (h >> 16)) & 0x7fffffff
 
 
-## 雪团贴图（只画）：48 × 48 texel（每 texel 3 世界单位），不透明度按高斯衰减（σ ≈ 0.6 格距），按格距铺开后叠出来几乎是平的——
-## 看不出 40 × 40 的格子；边缘再按噪点抖动成像素颗粒的圆滑边。tex[0..2] = 雪团三种噪点，tex[3..5] = 外沿压暗用的稍大雪团，tex[6] = 暗铜小铃
-const SB_BLOB_N := 48
-const SB_SIGMA := 8.4   # texel（= 0.6 × 42 / 3）
-static func _sb_textures() -> Array:
-	if not _SV.has("sb_tex"):
-		_SV["sb_tex"] = []
-	var _sb_tex: Array = _SV.sb_tex
-	if not _sb_tex.is_empty():
-		return _sb_tex
-	for kind in 2:
-		for v in 3:
-			var N := SB_BLOB_N
-			var img := Image.create(N, N, false, Image.FORMAT_RGBA8)
-			var c0: float = (float(N) - 1.0) * 0.5
-			var sg: float = SB_SIGMA * (1.0 if kind == 0 else 1.15)
-			for y in N:
-				for x in N:
-					var dx: float = float(x) - c0
-					var dy: float = float(y) - c0
-					var ang: float = atan2(dy, dx)
-					var wob: float = 1.0 + 0.10 * sin(ang * float(3 + v) + float(v) * 2.1)
-					var d: float = sqrt(dx * dx + dy * dy) / wob
-					var al: float = exp(-d * d / (2.0 * sg * sg))
-					var hh: int = _sb_hash(x, y, v + kind * 7) % 1000
-					al = clampf(al + (float(hh) / 1000.0 - 0.5) * 0.22, 0.0, 1.0)   # 噪点抖动：边缘是像素颗粒
-					if al < 0.28:   # 截掉高斯尾巴：雪区边缘是带噪点的硬边，不是雾
-						continue
-					al = minf(1.0, 0.55 + al * 0.6)   # 截断后抬平：雪团内部接近实心，叠起来平整
-					var c: Color = SB_SNOW if kind == 0 else SB_EDGE
-					if kind == 0 and hh % 53 == 0 and al > 0.5:
-						c = Color(0.70, 0.84, 0.95)   # 少量雪粒（暗，不过泛光阈值）
-					img.set_pixel(x, y, Color(c.r, c.g, c.b, snappedf(al, 1.0 / 16.0)))
-			_sb_tex.append(ImageTexture.create_from_image(img))
-	var bimg := Image.create(5, 5, false, Image.FORMAT_RGBA8)
-	for p in [Vector2i(2, 0), Vector2i(1, 1), Vector2i(2, 1), Vector2i(3, 1), Vector2i(1, 2), Vector2i(2, 2), Vector2i(3, 2), Vector2i(0, 3), Vector2i(1, 3), Vector2i(2, 3), Vector2i(3, 3), Vector2i(4, 3), Vector2i(2, 4)]:
-		bimg.set_pixelv(p, SB_BELL)
-	_sb_tex.append(ImageTexture.create_from_image(bimg))
-	return _sb_tex
+## 积雪图块（只画，docs/459，tools/pxplane_bake_sbell2.py 烘）：一块正好夹在四格雪的中心之间，四角各 0–3 级 → 256 种 × 3×3 相位，
+## 相邻块共用角上的级数，边缘、雪棱、风吹的雪纹都接得上，看不出 42 × 42 的格子；1 图上像素 = 2 世界像素，和别的特效同一套像素格。
+## 一共三层雪片摞着：第 1 层雪铺底，第 2、3 层在上面垒第二片，第 4、5 层垒第三片——越厚越亮、越实，中间看得出一级级雪棱。
+## 一格雪从 1 级长到 3 级时轮廓往外漫（冻 / 铺是长出来的），被踩没、被消耗时缩回去
+const SN_TX := "res://art/fx/pxp/pxp_sb_snow.png"
+const SN_N := 21     # 一块多少图上像素
+const SN_P := 3      # 相位
+const SN_MOD := [Color.WHITE, Color(1.0, 1.0, 1.0, 0.7), Color(1.04, 1.04, 1.04, 0.62)]   # 上面两片更透：五层也压不住她自己的招和敌人
 
 
-const _SB_ALPHA := [0.16, 0.21, 0.26, 0.32, 0.38]   # 层数 → 单个雪团的峰值不透明度（铺开后约 ×2.3：0.18–0.48，越厚越亮、越实）
-const _SB_N8 := [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1), Vector2i(1, 1), Vector2i(1, -1), Vector2i(-1, 1), Vector2i(-1, -1)]
+static func _sb_snow_tex() -> Texture2D:
+	if not _SV.has("sb_snow"):
+		_SV["sb_snow"] = load(SN_TX)
+	return _SV.sb_snow
+
+
+static func _sb_bell_tex() -> Texture2D:
+	if not _SV.has("sb_bell"):
+		var bimg := Image.create(5, 5, false, Image.FORMAT_RGBA8)
+		for p in [Vector2i(2, 0), Vector2i(1, 1), Vector2i(2, 1), Vector2i(3, 1), Vector2i(1, 2), Vector2i(2, 2), Vector2i(3, 2), Vector2i(0, 3), Vector2i(1, 3), Vector2i(2, 3), Vector2i(3, 3), Vector2i(4, 3), Vector2i(2, 4)]:
+			bimg.set_pixelv(p, SB_BELL)
+		_SV["sb_bell"] = ImageTexture.create_from_image(bimg)
+	return _SV.sb_bell
+
+
+## 显示层数（带小数）→ 三层雪片各几级，压成一个数（每层 2 位）
+static func _sb_lv(d: float) -> int:
+	if d <= 0.0:
+		return 0
+	var v: int = mini(3, 1 + int(d * 3.0))
+	if d > 1.0:
+		v |= clampi(ceili((d - 1.0) * 1.5), 1, 3) << 2
+	if d > 3.0:
+		v |= clampi(ceili((d - 3.0) * 1.5), 1, 3) << 4
+	return v
+
+
+## 重算一块图块：[目标矩形, 每层的源矩形…]；四角都没雪就去掉
+static func _sb_tile(lv: Dictionary, tl: Dictionary, k: Vector2i, cs: float) -> void:
+	var a: int = lv.get(k, 0)
+	var b: int = lv.get(k + Vector2i(1, 0), 0)
+	var c: int = lv.get(k + Vector2i(0, 1), 0)
+	var d: int = lv.get(k + Vector2i(1, 1), 0)
+	if a | b | c | d == 0:
+		tl.erase(k)
+		return
+	var out: Array = [Rect2((float(k.x) + 0.5) * cs - 1.0, (float(k.y) + 0.5) * cs - 1.0, cs, cs)]
+	for s in 3:
+		var m: int = s * 2
+		var q: int = (a >> m & 3) | (b >> m & 3) << 2 | (c >> m & 3) << 4 | (d >> m & 3) << 6
+		if q == 0:
+			break
+		out.append(Rect2((q % 16 * SN_P + posmod(k.x + s, SN_P)) * SN_N, (q / 16 * SN_P + posmod(k.y + s * 2, SN_P)) * SN_N, SN_N, SN_N))
+	tl[k] = out
 
 
 static func sb_draw_ground(o) -> void:
 	var st: Dictionary = o.gn.sb
-	if st.cells.is_empty() and st.wave.is_empty() and st.storms.is_empty():
+	var disp: Dictionary = st.get("disp", {})
+	if st.cells.is_empty() and st.storms.is_empty() and disp.is_empty():
 		return
 	var cv = o.cv
-	var tx := _sb_textures()
 	var cs := _sb_cell(o)
-	var t3: float = cs / float(SB_TEX_N)
-	var bs := Vector2(SB_BLOB_N, SB_BLOB_N) * t3
-	var src := Rect2(0, 0, SB_BLOB_N, SB_BLOB_N)
-	var w: Dictionary = st.wave
-	var wr := -1.0
-	if not w.is_empty() and not _FXR.owns(o):   # 转平面接管时霜涛由 fx_pxplane_sb 画断续冰浪峰，这里不再整圈提亮
-		wr = float(st.b.get("wave_r", 240.0)) * o.stat(&"op_range") * clampf(float(w.t) / float(st.b.get("wave_t", 0.6)), 0.0, 1.0)
 	var cells: Dictionary = st.cells
+	var lv: Dictionary = st.get("lv", {})   # 格 → 三层雪片的级数
+	var tl: Dictionary = st.get("tl", {})   # 图块 → [目标, 源…]，只在级数变了时重算那四块
 	# 显示层数慢慢追上真实层数（原作 ground_0x：加一层是新旧两层 0.8 秒交叉渐变）；只画，不进玩法
-	var disp: Dictionary = st.get("disp", {})
 	var now: float = float(o.g.t)
 	var dt: float = clampf(now - float(st.get("disp_t", now)), 0.0, 0.1)
 	st["disp_t"] = now
 	var rate: float = dt / 0.8
-	for k in disp.keys():
-		if not cells.has(k):
-			disp.erase(k)
-	for k in st.order:
-		var n0: int = int(cells.get(k, 0))
-		var dv: float = float(disp.get(k, 0.0))
-		disp[k] = minf(float(n0), dv + rate) if dv < float(n0) else maxf(float(n0), dv - rate * 2.0)
-	st["disp"] = disp
-	# 一：外沿压暗（只在雪区边界格，往缺雪那一侧偏一点），垫在雪团下面
-	for k in st.order:
-		if int(cells.get(k, 0)) <= 0:
-			continue
-		var out := Vector2.ZERO
-		for d in _SB_N8:
-			if not cells.has(k + d):
-				out += Vector2(d)
-		if out == Vector2.ZERO:
-			continue
-		var h: int = _sb_hash(k.x, k.y, 3)
-		var c := sb_center(o, k) + out.normalized() * cs * 0.45 + _sb_jit(h, cs)
-		cv.draw_texture_rect_region(tx[3 + h % 3], Rect2(c - bs * 0.5, bs), src, Color(1, 1, 1, 0.32 * clampf(float(disp.get(k, 1.0)), 0.0, 1.0)))
-	# 二：雪团（层数越多越亮、越不透明）
 	var bells: Array = []
 	for k in st.order:
-		var n: int = int(cells.get(k, 0))
-		if n <= 0:
+		if not disp.has(k):   # 离她近的先结，每格再错开一点：一片片长开、连起来，不是整片同时冒出来
+			var dist: float = 0.0 if o.pos == Vector2.INF else minf(420.0, sb_center(o, k).distance_to(o.pos))
+			disp[k] = -(dist / 900.0 + 0.3 * float(_sb_hash(k.x, k.y, 9) % 100) / 100.0) / 0.8
+		if int(cells.get(k, 0)) >= 5 and _sb_hash(k.x, k.y, 1) % 19 == 0:
+			bells.append(k)
+	for k in disp.keys():
+		var n: float = float(cells.get(k, 0))
+		var d0: float = disp[k]
+		var hk: float = 0.7 + 0.6 * float(_sb_hash(k.x, k.y, 5) % 100) / 100.0   # 每格快慢不一，边不是齐着往外走
+		var d1: float = minf(n, d0 + rate * (1.0 if d0 < 0.0 else hk * maxf(1.0, n - d0))) if d0 < n else maxf(n, d0 - rate * 4.0)
+		if d1 == d0 and lv.has(k):
 			continue
-		var h: int = _sb_hash(k.x, k.y, 1)
-		var c := sb_center(o, k) + _sb_jit(h, cs)
-		var dv2: float = clampf(float(disp.get(k, float(n))), 0.0, 5.0)   # 显示层数（带小数：正在变厚 / 变薄）
-		var lo: int = clampi(int(floor(dv2)), 0, 4)
-		var fr: float = dv2 - float(lo)
-		var a_lo: float = float(_SB_ALPHA[lo - 1]) if lo >= 1 else 0.0
-		var a_hi: float = float(_SB_ALPHA[mini(lo, 4)])
-		var br: float = 0.92 + 0.06 * maxf(0.0, dv2 - 1.0)
-		var mod := Color(br, br, br, lerpf(a_lo, a_hi, fr) if dv2 < 5.0 else float(_SB_ALPHA[4]))
-		if wr >= 0.0 and absf(c.distance_to(w.c) - wr) < cs * 0.7:   # 霜涛经过的雪提亮（没雪处圈是断的）
-			mod = Color(1.3, 1.35, 1.45, minf(1.0, mod.a + 0.2))
-		cv.draw_texture_rect_region(tx[h % 3], Rect2(c - bs * 0.5, bs), src, mod)   # o.cv 是合批画布（batch_canvas），只有 region 版
-		if n >= 5 and h % 19 == 0:
-			bells.append(c)
-	# 三：暗铜小铃（很稀：只在部分 5 层处；抵消局内灯光，保持暗铜本色）
+		var v1: int = _sb_lv(d1)
+		if d1 <= 0.0 and n <= 0.0:
+			disp.erase(k)
+			lv.erase(k)
+		else:
+			disp[k] = d1
+			if lv.get(k, -1) == v1:
+				continue
+			lv[k] = v1
+		for d in [Vector2i.ZERO, Vector2i(-1, 0), Vector2i(0, -1), Vector2i(-1, -1)]:
+			_sb_tile(lv, tl, k + d, cs)
+	st["disp"] = disp
+	st["lv"] = lv
+	st["tl"] = tl
+	var tx := _sb_snow_tex()
+	for a in tl.values():   # o.cv 是合批画布（batch_canvas），只有 region 版
+		for i in range(1, a.size()):
+			cv.draw_texture_rect_region(tx, a[0], a[i], SN_MOD[i - 1])
+	# 暗铜小铃（很稀：只在部分 5 层处；抵消局内灯光，保持暗铜本色）
 	if not bells.is_empty():
 		var look = load("res://scripts/render/look.gd")   # 运行时 load：本文件也被 -s 契约测试加载，不能编译期引用带自动加载的脚本
-		var sz := Vector2(5, 5) * t3
-		for c in bells:
+		var sz := Vector2(10, 10)
+		for k in bells:
+			var c := (sb_center(o, k) / 2.0).round() * 2.0
 			var um: Color = look.op_unlit_mod(o.g, c)
-			cv.draw_texture_rect_region(tx[6], Rect2(c - sz * 0.5, sz), Rect2(0, 0, 5, 5), Color(um.r, um.g, um.b, 0.9))
-	for s in st.storms:
-		var r: float = float(st.b.get("n5b_r", 50.0))
-		cv.draw_set_transform(s.c, 0.0, Vector2(1.0, 0.55))
-		cv.draw_arc(Vector2.ZERO, r, 0.0, TAU, 20, Color(SB_ICE.r, SB_ICE.g, SB_ICE.b, 0.5), 2.0)
-		cv.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-
-
-static func _sb_jit(h: int, cs: float) -> Vector2:
-	return Vector2(float((h >> 4) % 13) - 6.0, float((h >> 9) % 13) - 6.0) * cs / 42.0
+			cv.draw_texture_rect_region(_sb_bell_tex(), Rect2(c - sz * 0.5, sz), Rect2(0, 0, 5, 5), Color(um.r, um.g, um.b, 0.9))
+	if not st.storms.is_empty():   # 节点 5B 风雪漫卷：地上一小团打着转的雪（半径 = 判定范围）
+		var pr = _FXR.Pxp.of(o.g) if _FXR.owns(o) else null
+		for s in st.storms:
+			if pr != null:
+				pr._draw_strip(cv, "sb_storm", int(floor(now * 15.0)), (Vector2(s.c) / 2.0).round() * 2.0, false, false)
+			else:
+				cv.draw_set_transform(s.c, 0.0, Vector2(1.0, 0.55))
+				cv.draw_arc(Vector2.ZERO, float(st.b.get("n5b_r", 50.0)), 0.0, TAU, 20, Color(SB_ICE.r, SB_ICE.g, SB_ICE.b, 0.5), 2.0)
+				cv.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
 ## 调试演示（只在调试版 + 命令行 --sbdemo）：开局在队长右侧摆 1–5 层各一块 3 × 3 样板，撞色对照截图用（docs/403 §6.0）

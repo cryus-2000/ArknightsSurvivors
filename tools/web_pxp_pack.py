@@ -8,7 +8,7 @@ from PIL import Image
 PREFIX = {
     "angelina": "an", "eyjafjalla": "ey", "exusiai": "ex", "gladiia": "gl",
     "irene": "ir", "kaltsit": "ka", "logos": "lg", "lumen": "lm", "lappland": "lp",
-    "saria": "sa", "skalter": "sk", "specter_unchained": "su", "suzuran": "sz",
+    "saria": "sa", "sbell2": "sb", "skalter": "sk", "specter_unchained": "su", "suzuran": "sz", "typhon": "ty",
     "ulpianus": "ul", "wisadel": "wd",
 }
 UNPREFIXED = {"hoshiguma", "mizuki", "siege", "skadi", "texas"}
