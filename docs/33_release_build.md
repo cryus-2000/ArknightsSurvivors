@@ -59,6 +59,8 @@ python tools/export_build.py
 
 源码、编译工具链、模板和密钥存放在当前用户 `.codex/private/ArknightsSurvivors`，不进入 Git 或发布包。加密增加直接提取资源的难度，不代表无法逆向。换机器时必须安全保管或重新生成密钥并重编模板，不能只复制普通导出模板。
 
+**新电脑（用户名 Admin）12-26 已备好**：钥匙是在本机新生成的，和旧电脑那把不同，不影响玩家。对外模板和诊断模板都编好了，可以直接跑 `export_build.py`；Windows 普通模板也装进了 `%APPDATA%/Godot/export_templates/4.7.2.stable`（官方模板包支持只取其中一个文件，实际下 38 MB）。源码和编译器编完就删了，要重编按本节再跑一遍。验证整包要用诊断模板：`prepare_encrypted_template.py --verification-template`。
+
 通过环境变量 `GODOT` 指定本机匹配的 Godot 编辑器路径。导出前运行项目检查，导出后检查加密标志、包内容、首次启动与实际资源读取。
 
 ## 版权与授权
