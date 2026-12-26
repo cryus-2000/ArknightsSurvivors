@@ -3,7 +3,7 @@
 （ui_fallback.otf 有的也收：serif.ttf 切到日文后的回退链只有 ui_ja，没有 ui_fallback；docs/276 §15）。
 放在 game/l10n/ 下：B站 Toy 包整个不带 l10n（export_web --toy），只有 itch 包有。loc.gd 切到日文时才 load、挂到 ui.ttf / serif.ttf 的 fallbacks 末尾。
 
-  python tools/l10n/make_ja_font.py [NotoSansJP-Bold.otf 路径]     # 生成（缺省 build/fonts_src/NotoSansJP-Bold.otf）
+  python tools/l10n/make_ja_font.py [NotoSansJP-Bold.otf 路径]     # 生成（缺省 build/fonts_src/NotoSansJP-Bold.otf；也可以给整套的 NotoSansCJK-Bold.ttc）
   python tools/l10n/make_ja_font.py --check                         # 只查：日文文本里有没有三种字体都没有的字（release_slim 快检也调 missing()）
 日文文本 = 各 CSV 的 ja 列 + 脚本里日文分支的字面量（含假名或 GB2312 外汉字的字面量）。新译文用到新字后重跑一次。
 """
@@ -67,9 +67,46 @@ def missing(game=GAME):
     return sorted(c for c in need if c not in ja and c not in "​‌‍﻿" and c not in release_slim.FONT_GAP_OK)
 
 
+def face(src, name):
+    """原料给的是整套 Noto Sans CJK Bold（.ttc，2.004 版）时，取出叫 name 的那一套：字形、字宽、度量和单发的 NotoSansJP / NotoSansKR 一样（docs/276 §16.9 逐字比过）。
+    整套里多一个 locl（按语言换地区字形），去掉，aalt 里跟着它来的地区字形也去掉；留着的话每个汉字的几种写法都会跟进子集，日文字体大 200 KB"""
+    if not src.lower().endswith(".ttc"):
+        return src
+    import io
+    from fontTools.ttLib import TTCollection, TTFont
+    n = next(i for i, f in enumerate(TTCollection(src, lazy=True).fonts) if f["name"].getDebugName(4) == name)
+    font = TTFont(src, fontNumber=n, recalcTimestamp=False)   # 不能 lazy：先赋的值会被后读进来的原表盖掉
+    table = font["GSUB"].table
+    use = {}
+    for r in table.FeatureList.FeatureRecord:
+        for k in r.Feature.LookupListIndex:
+            use.setdefault(k, set()).add(r.FeatureTag)
+
+    def subs(k):
+        return [getattr(s, "ExtSubTable", s) for s in table.LookupList.Lookup[k].SubTable]
+
+    def outs(tags):
+        return {g for k, v in use.items() if v & tags for s in subs(k) for g in getattr(s, "mapping", {}).values()}
+    region = outs({"locl"}) - outs({t for v in use.values() for t in v} - {"locl", "aalt"})
+    for k, v in use.items():
+        for s in subs(k) if "aalt" in v else []:
+            if hasattr(s, "alternates"):
+                s.alternates = {g: q for g, q in ((g, [x for x in a if x not in region]) for g, a in s.alternates.items()) if q}
+            elif hasattr(s, "mapping"):
+                s.mapping = {g: x for g, x in s.mapping.items() if x not in region}
+    for r in table.FeatureList.FeatureRecord:
+        if r.FeatureTag == "locl":
+            r.Feature.LookupListIndex, r.Feature.LookupCount = [], 0
+    out = io.BytesIO()
+    font.save(out)
+    out.seek(0)
+    return out
+
+
 def build(src):
     import release_slim
     from fontTools.ttLib import TTFont
+    src = face(src, "Noto Sans CJK JP Bold")
     need = ja_text() - _have(fallback=False)   # 假名后来进了 ui_fallback（B站排行昵称），照旧减掉的话主题选择页的衬线日文会缺假名
     cm = TTFont(src).getBestCmap()
     gap = sorted(c for c in need if ord(c) not in cm)

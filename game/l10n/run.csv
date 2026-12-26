@@ -87,13 +87,13 @@ run.gd.run.build_guide.008,Cursed Curio,呪われた骨董品,저주받은 유�
 run.gd.run.combat.000,True,確定,트루,真实,模型,,自译,自译
 run.gd.run.combat.001,Arts,術,마법,法术,模型,,自译,自译
 run.gd.run.combat.002,Dodge,回避,회피,闪避,模型,,自译,自译
-run.gd.run.combat.003,Standby,待機,대기,静守,模型,,自译,自译
+run.gd.run.combat.003,Guarded,防御態勢,방어 태세,静守,人改,自译；5 秒没受伤后挡掉一半伤害时飘的字，说的是挡住了，不是待机（docs/276 §16.9）,自译；5 秒没受伤后挡掉一半伤害时飘的字，说的是挡住了，不是待机（docs/276 §16.9）,自译；5 秒没受伤后挡掉一半伤害时飘的字，说的是挡住了，不是待机（docs/276 §16.9）
 run.gd.run.combat.004,Bind,バインド,속박,束缚,官方,gamedata_const.termDescriptionDict.ba.root,官方：gamedata_const.termDescriptionDict.ba.root,官方：gamedata_const.termDescriptionDict.ba.root
 run.gd.run.combat.005,Hit,被撃,피격,受击,人改,跨模块统一（review/canon.json）,自译,自译
 run.gd.run.combat.006,Light -%d,灯火 -%d,등불 -%d,灯火 -%d,模型,,自译,自译
 run.gd.run.combat.007,Frozen,凍結,빙결,冻结,官方,gamedata_const.termDescriptionDict.ba.frozen,官方：gamedata_const.termDescriptionDict.ba.frozen,官方：gamedata_const.termDescriptionDict.ba.frozen
 run.gd.run.combat.008,Slow,減速,감속,减速,模型,,自译,自译
-run.gd.run.combat.009,Almost Fell,死亡寸前,사망 위기,险些倒下,模型,,自译,自译
+run.gd.run.combat.009,Close Call,間一髪,구사일생,险些倒下,人改,自译；差点倒下、被保底救下时飘的字，说的是躲过一劫（docs/276 §16.9）,自译；差点倒下、被保底救下时飘的字，说的是躲过一劫（docs/276 §16.9）,自译；差点倒下、被保底救下时飘的字，说的是躲过一劫（docs/276 §16.9）
 run.gd.run.combat.010,Physical,物理,물리,物理,模型,,自译,自译
 run.gd.run.combat.011,HP Critical!,HP低下！,HP 위급!,生命垂危！,模型,,自译,自译
 run.gd.run.combat.012,Outside,範囲外,범위 밖,圈外,模型,,自译,自译
@@ -582,7 +582,7 @@ run.gd.run.ult_moves_c.022,Beacon Ring,光輪,빛무리,光圈,暂定,暂定（d
 run.gd.run.ult_moves_c.023,Lighthouse Beam,灯台ビーム,등대 광선,灯塔光束,模型,,自译,自译
 run.gd.run.ult_moves_c.024,Pillar of Light,光柱,빛기둥,光柱,模型,,自译,自译
 run.gd.run.ult_moves_c.025,Rain of Light,光雨,빛의 비,光雨,模型,,自译,自译
-run.gd.run.victory_flow.000,Drill Target Destroyed,演習目標撃破,연습 목표 격파,演练目标击破,模型,,自译,自译
+run.gd.run.victory_flow.000,Drill Target Defeated,演習目標撃破,연습 목표 격파,演练目标击破,人改,自译；演练胜利横幅，目标是 Boss，别处都写 Defeated（docs/276 §16.9）,自译,自译
 run.gd.run.victory_flow.001,The threat in the deep sea has dissipated,深海における脅威は消散した,심해의 위협 소멸,深海中的威胁已消散,模型,,自译,自译
 run.gd.run.victory_flow.002,Run Complete,探索完了,탐험 완료,探索完成,模型,,自译,自译
 run.gd.run.weapons.000,First Aid,応急処置,응급처치,急救,官方,skill_table.skchr_demkni_1,官方：skill_table.skchr_demkni_1,官方：skill_table.skchr_demkni_1
@@ -1365,9 +1365,9 @@ Boss 演练 · %s · 不记录通关进度,Boss Drill · %s · Clear progress no
 稀有,Rare,レア,희귀,,原文键,模型,自译,自译
 遭诅古物,Cursed Curio,呪われた骨董品,저주받은 유물,,原文键,人改,自译,自译
 闪避,Dodge,回避,회피,,原文键,模型,自译,自译
-静守,Standby,待機,대기,,原文键,模型,自译,自译
+静守,Guarded,防御態勢,방어 태세,,原文键,人改,自译；5 秒没受伤后挡掉一半伤害时飘的字，说的是挡住了，不是待机（docs/276 §16.9）,自译；5 秒没受伤后挡掉一半伤害时飘的字，说的是挡住了，不是待机（docs/276 §16.9）
 冻结,Frozen,凍結,빙결,,原文键,官方,官方：gamedata_const.termDescriptionDict.ba.frozen,官方：gamedata_const.termDescriptionDict.ba.frozen
-险些倒下,Almost Fell,死亡寸前,사망 위기,,原文键,模型,自译,自译
+险些倒下,Close Call,間一髪,구사일생,,原文键,人改,自译；差点倒下、被保底救下时飘的字，说的是躲过一劫（docs/276 §16.9）,自译；差点倒下、被保底救下时飘的字，说的是躲过一劫（docs/276 §16.9）
 生命垂危！,HP Critical!,HP低下！,HP 위급!,,原文键,模型,自译,自译
 圈外,Outside,範囲外,범위 밖,,原文键,模型,自译,自译
 黑潮,Black Tide,黒潮,흑조,,原文键,暂定,暂定：暂定（docs/276 §13）,暂定：暂定（docs/276 §14）
@@ -1703,7 +1703,7 @@ Mon3tr 掩护,Mon3tr Cover,Mon3tr 援護,Mon3tr 엄호,,原文键,模型,自译,
 宣判,Verdict,判決,선고,,原文键,模型,自译,自译
 光圈,Beacon Ring,光輪,빛무리,,原文键,暂定,暂定：暂定（docs/276 §13）,暂定：暂定（docs/276 §14）
 光柱,Pillar of Light,光柱,빛기둥,,原文键,模型,自译,自译
-演练目标击破,Drill Target Destroyed,演習目標撃破,연습 목표 격파,,原文键,模型,自译,自译
+演练目标击破,Drill Target Defeated,演習目標撃破,연습 목표 격파,,原文键,人改,自译,自译
 深海中的威胁已消散,The threat in the deep sea has dissipated,深海における脅威は消散した,심해의 위협 소멸,,原文键,模型,自译,自译
 探索完成,Run Complete,探索完了,탐험 완료,,原文键,模型,自译,自译
 无人机,Drone,ドローン,드론,,原文键,模型,自译,自译
