@@ -50,9 +50,9 @@ meta.meta_tree.nodes.reg2.desc,Leader HP recovery +0.1/s,リーダーのHP毎秒
 meta.meta_tree.nodes.reg3.line,Recovery,回復,회복,回复,模型,,自译,自译
 meta.meta_tree.nodes.reg3.name,Vitality III,HPの悟りⅢ,HP 각성 Ⅲ,生命感悟Ⅲ,模型,,自译,自译
 meta.meta_tree.nodes.reg3.desc,Leader recovers +0.2 HP per second. Recovery doubles when HP is below 35%,リーダーのHP毎秒回復+0.2。HPが35%未満の時、回復量が倍になる,리더 HP 초당 회복 +0.2. HP가 35% 미만일 때 회복량 2배,队长每秒回复 +0.2 生命。生命低于 35% 时回复翻倍,模型,,自译,自译
-meta.meta_tree.nodes.sh1.line,Objective Shield,シールド値,실드,护盾,官方,roguelike_topic_table.rogue_2.items.rogue_2_shield,官方：roguelike_topic_table.rogue_2.items.rogue_2_shield.name,官方：roguelike_topic_table.rogue_2.items.rogue_2_shield.name
+meta.meta_tree.nodes.sh1.line,Shield,シールド,실드,护盾,人改,自译；护盾是挡一次伤害的盾，全表写 Shield；Objective Shield 是目标生命上的盾，另一样东西（docs/276 §16.9）,自译；护盾是挡一次伤害的盾，全表写 シールド；シールド値 是目标生命上的盾，另一样东西（docs/276 §16.9）,官方：roguelike_topic_table.rogue_2.items.rogue_2_shield.name
 meta.meta_tree.nodes.sh1.name,Vigilance I,危機感Ⅰ,위기감Ⅰ,危机感Ⅰ,模型,,自译,自译
-meta.meta_tree.nodes.sh1.desc,"Leader Shield limit +1 (generates 1 stack every 15s). When Shield breaks, reflects: enemies within a 140 radius take Physical damage equal to 300% of Leader ATK and suffer knockback (Bosses immune to knockback)",リーダーのシールド値上限+1（15秒ごとに1層生成）。シールド値破壊時に反動：周囲140範囲の敵にリーダーの攻撃力×3の物理ダメージを与え突き飛ばす（ボスは突き飛ばし無効）,리더 실드 상한 +1(15초마다 1스택 생성). 실드 파괴 시 반동: 주변 140 범위 내 적에게 리더 공격의 ×3 물리 대미지를 가하고 밀어내기(보스는 밀어내기 면역),队长护盾上限 +1（每 15 秒生成一层）。护盾破碎时反震：周围 140 范围敌人受队长攻击 ×3 物理伤害并击退（Boss 免疫击退）,校对,校对：统一术语“护盾”为“Shield”，而非“Objective Shield”。,自译,自译
+meta.meta_tree.nodes.sh1.desc,"Leader Shield limit +1 (generates 1 stack every 15s). When Shield breaks, reflects: enemies within a 140 radius take Physical damage equal to 300% of Leader ATK and suffer knockback (Bosses immune to knockback)",リーダーのシールド上限+1（15秒ごとに1層生成）。シールド破壊時に反動：周囲140範囲の敵にリーダーの攻撃力×3の物理ダメージを与え突き飛ばす（ボスは突き飛ばし無効）,리더 실드 상한 +1(15초마다 1스택 생성). 실드 파괴 시 반동: 주변 140 범위 내 적에게 리더 공격의 ×3 물리 대미지를 가하고 밀어내기(보스는 밀어내기 면역),队长护盾上限 +1（每 15 秒生成一层）。护盾破碎时反震：周围 140 范围敌人受队长攻击 ×3 物理伤害并击退（Boss 免疫击退）,校对,校对：统一术语“护盾”为“Shield”，而非“Objective Shield”。,自译；用词统一（シールド値 → シールド）（docs/276 §16.9）,自译
 meta.meta_tree.nodes.xp1.line,EXP,経験値,경험치,经验,模型,,自译,自译
 meta.meta_tree.nodes.xp1.name,Leadership I,指導欲Ⅰ,통솔력Ⅰ,领导欲Ⅰ,模型,,自译,自译
 meta.meta_tree.nodes.xp1.desc,EXP +5%,経験値 +5%,경험치 +5%,经验 +5%,模型,,自译,自译
@@ -98,9 +98,9 @@ meta.meta_tree.nodes.reg4.desc,Leader HP recovery +0.2/s,リーダーのHP毎秒
 meta.meta_tree.nodes.reg5.line,Recovery,回復,회복,回复,模型,,自译,自译
 meta.meta_tree.nodes.reg5.name,Vitality V,HPの悟りⅤ,HP 각성 Ⅴ,生命感悟Ⅴ,模型,,自译,自译
 meta.meta_tree.nodes.reg5.desc,Leader HP recovery +0.2/s,リーダーのHP毎秒回復+0.2,리더 초당 HP 회복 +0.2,队长每秒回复 +0.2 生命,模型,,自译,自译
-meta.meta_tree.nodes.sh2.line,Objective Shield,シールド値,실드,护盾,官方,roguelike_topic_table.rogue_2.items.rogue_2_shield,官方：roguelike_topic_table.rogue_2.items.rogue_2_shield.name,官方：roguelike_topic_table.rogue_2.items.rogue_2_shield.name
+meta.meta_tree.nodes.sh2.line,Shield,シールド,실드,护盾,人改,自译；护盾是挡一次伤害的盾，全表写 Shield；Objective Shield 是目标生命上的盾，另一样东西（docs/276 §16.9）,自译；护盾是挡一次伤害的盾，全表写 シールド；シールド値 是目标生命上的盾，另一样东西（docs/276 §16.9）,官方：roguelike_topic_table.rogue_2.items.rogue_2_shield.name
 meta.meta_tree.nodes.sh2.name,Vigilance II,危機感Ⅱ,위기감Ⅱ,危机感Ⅱ,模型,,自译,自译
-meta.meta_tree.nodes.sh2.desc,Shield generation interval -3s,シールド値生成間隔 -3秒,실드 생성 간격 -3초,护盾生成间隔 -3 秒,模型,,自译,自译
+meta.meta_tree.nodes.sh2.desc,Shield generation interval -3s,シールド生成間隔 -3秒,실드 생성 간격 -3초,护盾生成间隔 -3 秒,模型,,自译；用词统一（シールド値 → シールド）（docs/276 §16.9）,自译
 meta.meta_tree.nodes.pick1.line,Utility,利便性,편의,便利,模型,,自译,自译
 meta.meta_tree.nodes.pick1.name,Curiosity I,好奇心Ⅰ,호기심Ⅰ,好奇心Ⅰ,模型,,自译,自译
 meta.meta_tree.nodes.pick1.desc,Pickup range +12,獲得範囲 +12,획득 범위 +12,拾取范围 +12,模型,,自译,自译
@@ -127,7 +127,7 @@ meta.meta_tree.nodes.dodge3.name,Forethought III,未雨綢繆Ⅲ,유비무환 �
 meta.meta_tree.nodes.dodge3.desc,Leader Dodge +5%,リーダーの回避率+5%,리더 회피율 +5%,队长闪避率 +5%,模型,,自译,自译
 meta.meta_roots.scene.consts.atk.name,Aggression,攻撃性,공격성,攻击性,模型,,自译,自译
 meta.meta_roots.scene.consts.hp.name,Survival Instinct,生存本能,생존 본능,生存本能,模型,,自译,自译
-meta.meta_roots.scene.consts.reg.name,Vitality,HP感悟,HP 통찰,生命感悟,模型,,自译,自译
+meta.meta_roots.scene.consts.reg.name,Vitality,HPの悟り,HP 각성,生命感悟,模型,,自译；通读时整句改写（docs/276 §16.9）,自译；通读时整句改写（docs/276 §16.9）
 meta.meta_roots.scene.consts.def.name,Self-Preservation,自己防衛,자기 보호,自我保护,模型,,自译,自译
 meta.meta_roots.scene.consts.xp.name,Leadership,指導欲,통솔력,领导欲,模型,,自译,自译
 meta.meta_roots.scene.consts.pick.name,Curiosity,好奇心,호기심,好奇心,模型,,自译,自译
@@ -171,7 +171,7 @@ meta.cards.passives.pierce.desc,Ranged normal attacks pierce 2 additional enemie
 meta.cards.passives.splash.name,Splash,拡散,확산,扩散,模型,,自译,自译
 meta.cards.passives.splash.desc,"When normal attacks from Melee Range Expansion, Persistent Summon, and Control Detonation Operators hit, other enemies within a 60 radius of the target take 25% of the damage.",近距離範囲拡大、召喚駐留、牽制起爆オペレーターの通常攻撃命中時、目標の周囲範囲60内の他の敵にそのダメージの25%を与える。,"근거리 범위 확장, 소환 유지, 제어 폭발 오퍼레이터의 일반 공격 명중 시, 목표 주변 60 범위 내의 다른 적은 해당 피해의 25%를 받음.",近战扩域、召唤驻场、控场引爆干员的普攻命中时，目标周围 60 范围内的其他敌人受到该次伤害的 25%。,人改,自译；流派名照 review/canon.json（docs/276 §16）,自译,自译
 meta.cards.passives.chain.name,Chain,連鎖,연쇄,连锁,模型,,自译,自译
-meta.cards.passives.chain.desc,"Normal attacks from Multi-Shot Firepower Operators bounce to 1 other enemy within a 170 radius upon hit, dealing 50% of the damage.",多弾火力オペレーターの通常攻撃命中後、範囲170内の別の敵1体に跳躍し、そのダメージの50%を与える。,"다중 발사 화력 오퍼레이터의 일반 공격이 명중 후 170 범위 내의 다른 적 1명에게 튕기며, 해당 피해의 50%를 가함.",多弹火力干员的普攻命中后弹向 170 范围内的另 1 名敌人，造成该次伤害的 50%。,人改,自译；流派名照 review/canon.json（docs/276 §16）,自译；在敌人之间弹射，日服写 跳躍，和同一张卡下一行的 跳躍回数 同一个词；跳ね返る 是撞墙反弹（docs/276 §16）,自译
+meta.cards.passives.chain.desc,"Normal attacks from Multi-Shot Firepower Operators bounce to 1 other enemy within a 170 radius upon hit, dealing 50% of the damage.",多弾火力オペレーターの通常攻撃命中後、範囲170内の別の敵1体に跳弾し、そのダメージの50%を与える。,"다중 발사 화력 오퍼레이터의 일반 공격이 명중 후 170 범위 내의 다른 적 1명에게 튕기며, 해당 피해의 50%를 가함.",多弹火力干员的普攻命中后弹向 170 范围内的另 1 名敌人，造成该次伤害的 50%。,人改,自译；流派名照 review/canon.json（docs/276 §16）,自译；跳躍 读成干员跳向另一名敌人；57 号藏品同一效果写的是 跳弾（docs/276 §16.9）；在敌人之间弹射，日服写 跳躍，和同一张卡下一行的 跳躍回数 同一个词；跳ね返る 是撞墙反弹（docs/276 §16）,自译
 meta.cards.passives.lane_melee.name,Melee · Expansion,近距離・拡域,근거리·범위 확장,近战·扩域,模型,,自译,自译
 meta.cards.passives.lane_melee.desc,Melee Range Expansion Operators' attack range +12%,近距離範囲拡大オペレーターの攻撃範囲+12%,근거리 범위 확장 오퍼레이터 공격 범위 +12%,近战扩域干员攻击范围 +12%,人改,自译；流派名照 review/canon.json（docs/276 §16）,自译,自译
 meta.cards.passives.lane_multi.name,Multishot · Rapid Fire,多弾・連射,다중 발사·연사,多弹·连射,模型,,自译,自译
@@ -182,8 +182,8 @@ meta.cards.passives.lane_control.name,Control · Extension,牽制・遅延,제�
 meta.cards.passives.lane_control.desc,"Stun, Bind, and Slow duration +15%",スタン、バインド、減速の継続時間+15%,"기절, 속박, 감속 지속 시간 +15%",眩晕、束缚、减速的持续时间 +15%,模型,,自译,自译
 meta.cards.passives.lane_weak.name,Weakness · Insight,弱点・洞察,약점·통찰,弱点·洞察,模型,,自译,自译
 meta.cards.passives.lane_weak.desc,Weakness Harvest Operators deal +10% additional Weakness damage,弱点収穫オペレーターの弱点ダメージがさらに+10%,약점 수확 오퍼레이터의 약점 피해 추가 +10%,弱点收割干员的弱点伤害额外 +10%,人改,自译；流派名照 review/canon.json（docs/276 §16）,自译,自译
-meta.cards.passives.lane_shield.name,Shield · Charge,シールド値・充填,실드·충전,护盾·充能,模型,,自译,自译
-meta.cards.passives.lane_shield.desc,Leader Shield generation interval -8%,リーダーのシールド値生成間隔-8%,리더 실드 생성 간격 -8%,队长护盾生成间隔 -8%,模型,,自译,自译
+meta.cards.passives.lane_shield.name,Shield · Charge,シールド・充填,실드·충전,护盾·充能,模型,,自译；用词统一（シールド値 → シールド）（docs/276 §16.9）,自译
+meta.cards.passives.lane_shield.desc,Leader Shield generation interval -8%,リーダーのシールド生成間隔-8%,리더 실드 생성 간격 -8%,队长护盾生成间隔 -8%,模型,,自译；用词统一（シールド値 → シールド）（docs/276 §16.9）,自译
 meta.cards.fillers.0.name,First Aid Supplies,応急処置補給,응급처치 보급,急救补给,模型,,自译,自译
 meta.cards.fillers.0.desc,Leader immediately recovers 30% Max HP,リーダーは直ちに最大HPの30%を回復,리더 즉시 최대 HP의 30% 회복,队长立刻回复 30% 最大生命,模型,,自译,自译
 meta.cards.fillers.1.name,Lamp Oil Supplies,灯油補給,등유 보급,灯油补给,模型,,自译,自译
@@ -250,13 +250,13 @@ meta.practice_squads.squads.wisadel_m18.slots.3.fp.mods.dmg.2,1|0.2|relic:148|cl
 meta.practice_squads.squads.wisadel_m18.slots.3.fp.mods.dmg.3,1|0.4|relic:149|class:Sniper,1|0.4|relic:149|class:狙撃,1|0.4|relic:149|class:스나이퍼,1|0.4|relic:149|class:狙击,模型,,自译,自译
 meta.practice_squads.squads.wisadel_m18.slots.3.fp.mods.op_aspd.0,1|-0.2|relic:149|class:Sniper,1|-0.2|relic:149|class:狙撃,1|-0.2|relic:149|class:스나이퍼,1|-0.2|relic:149|class:狙击,模型,,自译,自译
 meta.practice_squads.squads.wisadel_m18.slots.3.fp.mods.pickup.0,2|1.25|Level|,2|1.25|レベル|,2|1.25|레벨|,2|1.25|等级|,模型,,自译,自译
-meta.practice_squads.squads.skadi_m0.label,Skadi Starting Squad · No Cognition,スカジ開始分隊・認知なし,스카디 시작 분대 · 무인지,斯卡蒂开局分队 · 无认知,校对,校对：统一“开局分队”的翻译为 Starting Squad,自译,自译
+meta.practice_squads.squads.skadi_m0.label,Skadi Starting Squad · No Cognition,スカジ開始分隊・認知なし,스카디 시작 분대 · 인지 없음,斯卡蒂开局分队 · 无认知,校对,校对：统一“开局分队”的翻译为 Starting Squad,自译,自译；「无认知」硬拼成 무인지，看不懂；维什戴尔那条写 인지 없음（docs/276 §16.9）
 meta.practice_squads.squads.skadi_m0.slots.1.fp.mods.dmg.0,1|0.1|relic_count|class:Caster,1|0.1|relic_count|class:術師,1|0.1|relic_count|class:캐스터,1|0.1|relic_count|class:术师,模型,,自译,自译
 meta.practice_squads.squads.skadi_m0.slots.1.fp.mods.pickup.0,2|1.11|Level|,2|1.11|レベル|,2|1.11|레벨|,2|1.11|等级|,模型,,自译,自译
 meta.practice_squads.squads.skadi_m0.slots.2.fp.mods.dmg.0,1|0.15|relic:80|class:Caster,1|0.15|relic:80|class:術師,1|0.15|relic:80|class:캐스터,1|0.15|relic:80|class:术师,模型,,自译,自译
 meta.practice_squads.squads.skadi_m0.slots.2.fp.mods.pickup.0,2|1.18|Level|,2|1.18|レベル|,2|1.18|레벨|,2|1.18|等级|,模型,,自译,自译
 meta.practice_squads.squads.skadi_m0.slots.3.fp.mods.pickup.0,2|1.23|Level|,2|1.23|レベル|,2|1.23|레벨|,2|1.23|等级|,模型,,自译,自译
-meta.practice_squads.squads.skadi_m18.label,Skadi Starting Squad · 18 Cells,スカジ開始分隊 ・ 18セル,스카디 시작 분대 · 18 세포,斯卡蒂开局分队 · 18 细胞,模型,,自译,自译
+meta.practice_squads.squads.skadi_m18.label,Skadi Starting Squad · 18 Cells,スカジ開始分隊 ・ 18細胞,스카디 시작 분대 · 18 세포,斯卡蒂开局分队 · 18 细胞,模型,,自译；「细胞」指生机细胞（有機細胞），维什戴尔那条写的是 18細胞，这里成了 セル，对不上（docs/276 §16.9）,自译
 meta.practice_squads.squads.skadi_m18.slots.1.fp.mods.dmg.1,1|0.15|relic:80|class:Caster,1|0.15|relic:80|class:術師,1|0.15|relic:80|class:캐스터,1|0.15|relic:80|class:术师,模型,,自译,自译
 meta.practice_squads.squads.skadi_m18.slots.1.fp.mods.pickup.0,2|1.11|Level|,2|1.11|レベル|,2|1.11|레벨|,2|1.11|等级|,模型,,自译,自译
 meta.practice_squads.squads.skadi_m18.slots.2.fp.mods.dmg.1,1|0.4|relic:165|class:Specialist,1|0.4|relic:165|class:特殊,1|0.4|relic:165|class:스페셜리스트,1|0.4|relic:165|class:特种,模型,,自译,自译
@@ -267,13 +267,13 @@ meta.practice_squads.squads.skadi_m18.slots.3.fp.mods.dmg.2,1|0.4|relic:165|clas
 meta.practice_squads.squads.skadi_m18.slots.3.fp.mods.op_aspd.2,1|0.3|relic:160|class:Medic,1|0.3|relic:160|class:医療,1|0.3|relic:160|class:메딕,1|0.3|relic:160|class:医疗,模型,,自译,自译
 meta.practice_squads.squads.skadi_m18.slots.3.fp.mods.op_range.0,1|0.18|vgrowth|range:Melee,1|0.18|vgrowth|range:近距離,1|0.18|vgrowth|range:근거리,1|0.18|vgrowth|range:近战,模型,,自译,自译
 meta.practice_squads.squads.skadi_m18.slots.3.fp.mods.pickup.0,2|1.25|Level|,2|1.25|レベル|,2|1.25|레벨|,2|1.25|等级|,模型,,自译,自译
-meta.practice_squads.squads.kaltsit_m0.label,Kal'tsit Starting Squad · No Cognition,ケルシー開始分隊・認知なし,켈시 시작 분대 · 무인지,凯尔希开局分队 · 无认知,校对,校对：统一“开局分队”的翻译为 Starting Squad,自译,自译
+meta.practice_squads.squads.kaltsit_m0.label,Kal'tsit Starting Squad · No Cognition,ケルシー開始分隊・認知なし,켈시 시작 분대 · 인지 없음,凯尔希开局分队 · 无认知,校对,校对：统一“开局分队”的翻译为 Starting Squad,自译,自译；「无认知」硬拼成 무인지，看不懂；维什戴尔那条写 인지 없음（docs/276 §16.9）
 meta.practice_squads.squads.kaltsit_m0.slots.1.fp.mods.pickup.0,2|1.11|Level|,2|1.11|レベル|,2|1.11|레벨|,2|1.11|等级|,模型,,自译,自译
 meta.practice_squads.squads.kaltsit_m0.slots.2.fp.mods.dmg.0,1|0.15|relic:80|class:Caster,1|0.15|relic:80|class:術師,1|0.15|relic:80|class:캐스터,1|0.15|relic:80|class:术师,模型,,自译,自译
 meta.practice_squads.squads.kaltsit_m0.slots.2.fp.mods.pickup.0,2|1.18|Level|,2|1.18|レベル|,2|1.18|레벨|,2|1.18|等级|,模型,,自译,自译
 meta.practice_squads.squads.kaltsit_m0.slots.3.fp.mods.dmg.1,1|0.2|relic:148|class:Sniper,1|0.2|relic:148|class:狙撃,1|0.2|relic:148|class:스나이퍼,1|0.2|relic:148|class:狙击,模型,,自译,自译
 meta.practice_squads.squads.kaltsit_m0.slots.3.fp.mods.pickup.0,2|1.23|Level|,2|1.23|レベル|,2|1.23|레벨|,2|1.23|等级|,模型,,自译,自译
-meta.practice_squads.squads.kaltsit_m18.label,Kal'tsit Starting Squad · 18 Cells,ケルシー開始分隊 ・ 18セル,켈시 시작 분대 · 18 세포,凯尔希开局分队 · 18 细胞,模型,,自译,自译
+meta.practice_squads.squads.kaltsit_m18.label,Kal'tsit Starting Squad · 18 Cells,ケルシー開始分隊 ・ 18細胞,켈시 시작 분대 · 18 세포,凯尔希开局分队 · 18 细胞,模型,,自译；「细胞」指生机细胞（有機細胞），维什戴尔那条写的是 18細胞，这里成了 セル，对不上（docs/276 §16.9）,自译
 meta.practice_squads.squads.kaltsit_m18.slots.1.fp.mods.dmg.1,1|0.2|relic:148|class:Sniper,1|0.2|relic:148|class:狙撃,1|0.2|relic:148|class:스나이퍼,1|0.2|relic:148|class:狙击,模型,,自译,自译
 meta.practice_squads.squads.kaltsit_m18.slots.1.fp.mods.pickup.0,2|1.11|Level|,2|1.11|レベル|,2|1.11|레벨|,2|1.11|等级|,模型,,自译,自译
 meta.practice_squads.squads.kaltsit_m18.slots.2.fp.mods.pickup.0,2|1.18|Level|,2|1.18|レベル|,2|1.18|레벨|,2|1.18|等级|,模型,,自译,自译
@@ -312,9 +312,9 @@ meta.practice_squads.squads.kaltsit_m18.slots.3.fp.mods.pickup.0,2|1.24|Level|,2
 队长每秒回复 +0.1 生命,Leader HP recovery +0.1/s,リーダーのHP毎秒回復+0.1,리더 초당 HP 회복 +0.1,,原文键,模型,自译,自译
 生命感悟Ⅲ,Vitality III,HPの悟りⅢ,HP 각성 Ⅲ,,原文键,模型,自译,自译
 队长每秒回复 +0.2 生命。生命低于 35% 时回复翻倍,Leader recovers +0.2 HP per second. Recovery doubles when HP is below 35%,リーダーのHP毎秒回復+0.2。HPが35%未満の時、回復量が倍になる,리더 HP 초당 회복 +0.2. HP가 35% 미만일 때 회복량 2배,,原文键,模型,自译,自译
-护盾,Objective Shield,シールド値,실드,,原文键,官方,官方：roguelike_topic_table.rogue_2.items.rogue_2_shield.name,官方：roguelike_topic_table.rogue_2.items.rogue_2_shield.name
+护盾,Shield,シールド,실드,,原文键,人改,自译；护盾是挡一次伤害的盾，全表写 シールド；シールド値 是目标生命上的盾，另一样东西（docs/276 §16.9）,官方：roguelike_topic_table.rogue_2.items.rogue_2_shield.name
 危机感Ⅰ,Vigilance I,危機感Ⅰ,위기감Ⅰ,,原文键,模型,自译,自译
-队长护盾上限 +1（每 15 秒生成一层）。护盾破碎时反震：周围 140 范围敌人受队长攻击 ×3 物理伤害并击退（Boss 免疫击退）,"Leader Shield limit +1 (generates 1 stack every 15s). When Shield breaks, reflects: enemies within a 140 radius take Physical damage equal to 300% of Leader ATK and suffer knockback (Bosses immune to knockback)",リーダーのシールド値上限+1（15秒ごとに1層生成）。シールド値破壊時に反動：周囲140範囲の敵にリーダーの攻撃力×3の物理ダメージを与え突き飛ばす（ボスは突き飛ばし無効）,리더 실드 상한 +1(15초마다 1스택 생성). 실드 파괴 시 반동: 주변 140 범위 내 적에게 리더 공격의 ×3 물리 대미지를 가하고 밀어내기(보스는 밀어내기 면역),,原文键,校对,自译,自译
+队长护盾上限 +1（每 15 秒生成一层）。护盾破碎时反震：周围 140 范围敌人受队长攻击 ×3 物理伤害并击退（Boss 免疫击退）,"Leader Shield limit +1 (generates 1 stack every 15s). When Shield breaks, reflects: enemies within a 140 radius take Physical damage equal to 300% of Leader ATK and suffer knockback (Bosses immune to knockback)",リーダーのシールド上限+1（15秒ごとに1層生成）。シールド破壊時に反動：周囲140範囲の敵にリーダーの攻撃力×3の物理ダメージを与え突き飛ばす（ボスは突き飛ばし無効）,리더 실드 상한 +1(15초마다 1스택 생성). 실드 파괴 시 반동: 주변 140 범위 내 적에게 리더 공격의 ×3 물리 대미지를 가하고 밀어내기(보스는 밀어내기 면역),,原文键,校对,自译；用词统一（シールド値 → シールド）（docs/276 §16.9）,自译
 经验,EXP,経験値,경험치,,原文键,模型,自译,自译
 领导欲Ⅰ,Leadership I,指導欲Ⅰ,통솔력Ⅰ,,原文键,模型,自译,自译
 经验 +5%,EXP +5%,経験値 +5%,경험치 +5%,,原文键,模型,自译,自译
@@ -346,7 +346,7 @@ meta.practice_squads.squads.kaltsit_m18.slots.3.fp.mods.pickup.0,2|1.24|Level|,2
 队长每秒回复 +0.2 生命,Leader HP recovery +0.2/s,リーダーのHP毎秒回復+0.2,리더 초당 HP 회복 +0.2,,原文键,模型,自译,自译
 生命感悟Ⅴ,Vitality V,HPの悟りⅤ,HP 각성 Ⅴ,,原文键,模型,自译,自译
 危机感Ⅱ,Vigilance II,危機感Ⅱ,위기감Ⅱ,,原文键,模型,自译,自译
-护盾生成间隔 -3 秒,Shield generation interval -3s,シールド値生成間隔 -3秒,실드 생성 간격 -3초,,原文键,模型,自译,自译
+护盾生成间隔 -3 秒,Shield generation interval -3s,シールド生成間隔 -3秒,실드 생성 간격 -3초,,原文键,模型,自译；用词统一（シールド値 → シールド）（docs/276 §16.9）,自译
 便利,Utility,利便性,편의,,原文键,模型,自译,自译
 好奇心Ⅰ,Curiosity I,好奇心Ⅰ,호기심Ⅰ,,原文键,模型,自译,自译
 拾取范围 +12,Pickup range +12,獲得範囲 +12,획득 범위 +12,,原文键,模型,自译,自译
@@ -363,7 +363,7 @@ meta.practice_squads.squads.kaltsit_m18.slots.3.fp.mods.pickup.0,2|1.24|Level|,2
 未雨绸缪Ⅲ,Forethought III,未雨綢繆Ⅲ,유비무환 Ⅲ,,原文键,模型,自译,自译
 攻击性,Aggression,攻撃性,공격성,,原文键,模型,自译,自译
 生存本能,Survival Instinct,生存本能,생존 본능,,原文键,模型,自译,自译
-生命感悟,Vitality,HP感悟,HP 통찰,,原文键,模型,自译,自译
+生命感悟,Vitality,HPの悟り,HP 각성,,原文键,模型,自译；通读时整句改写（docs/276 §16.9）,自译；通读时整句改写（docs/276 §16.9）
 自我保护,Self-Preservation,自己防衛,자기 보호,,原文键,模型,自译,自译
 领导欲,Leadership,指導欲,통솔력,,原文键,模型,自译,自译
 好奇心,Curiosity,好奇心,호기심,,原文键,模型,自译,自译
@@ -404,7 +404,7 @@ meta.practice_squads.squads.kaltsit_m18.slots.3.fp.mods.pickup.0,2|1.24|Level|,2
 远程普攻可再穿透 2 名敌人。,Ranged normal attacks pierce 2 additional enemies.,遠距離通常攻撃はさらに敵を2体貫通する。,원거리 일반 공격이 적 2명을 추가로 관통.,,原文键,模型,自译,自译
 扩散,Splash,拡散,확산,,原文键,模型,自译,自译
 近战扩域、召唤驻场、控场引爆干员的普攻命中时，目标周围 60 范围内的其他敌人受到该次伤害的 25%。,"When normal attacks from Melee Range Expansion, Persistent Summon, and Control Detonation Operators hit, other enemies within a 60 radius of the target take 25% of the damage.",近距離範囲拡大、召喚駐留、牽制起爆オペレーターの通常攻撃命中時、目標の周囲範囲60内の他の敵にそのダメージの25%を与える。,"근거리 범위 확장, 소환 유지, 제어 폭발 오퍼레이터의 일반 공격 명중 시, 목표 주변 60 범위 내의 다른 적은 해당 피해의 25%를 받음.",,原文键,人改,自译,自译
-多弹火力干员的普攻命中后弹向 170 范围内的另 1 名敌人，造成该次伤害的 50%。,"Normal attacks from Multi-Shot Firepower Operators bounce to 1 other enemy within a 170 radius upon hit, dealing 50% of the damage.",多弾火力オペレーターの通常攻撃命中後、範囲170内の別の敵1体に跳躍し、そのダメージの50%を与える。,"다중 발사 화력 오퍼레이터의 일반 공격이 명중 후 170 범위 내의 다른 적 1명에게 튕기며, 해당 피해의 50%를 가함.",,原文键,人改,自译；在敌人之间弹射，日服写 跳躍，和同一张卡下一行的 跳躍回数 同一个词；跳ね返る 是撞墙反弹（docs/276 §16）,自译
+多弹火力干员的普攻命中后弹向 170 范围内的另 1 名敌人，造成该次伤害的 50%。,"Normal attacks from Multi-Shot Firepower Operators bounce to 1 other enemy within a 170 radius upon hit, dealing 50% of the damage.",多弾火力オペレーターの通常攻撃命中後、範囲170内の別の敵1体に跳弾し、そのダメージの50%を与える。,"다중 발사 화력 오퍼레이터의 일반 공격이 명중 후 170 범위 내의 다른 적 1명에게 튕기며, 해당 피해의 50%를 가함.",,原文键,人改,自译；跳躍 读成干员跳向另一名敌人；57 号藏品同一效果写的是 跳弾（docs/276 §16.9）；在敌人之间弹射，日服写 跳躍，和同一张卡下一行的 跳躍回数 同一个词；跳ね返る 是撞墙反弹（docs/276 §16）,自译
 近战·扩域,Melee · Expansion,近距離・拡域,근거리·범위 확장,,原文键,模型,自译,自译
 近战扩域干员攻击范围 +12%,Melee Range Expansion Operators' attack range +12%,近距離範囲拡大オペレーターの攻撃範囲+12%,근거리 범위 확장 오퍼레이터 공격 범위 +12%,,原文键,人改,自译,自译
 多弹·连射,Multishot · Rapid Fire,多弾・連射,다중 발사·연사,,原文键,模型,自译,自译
@@ -415,8 +415,8 @@ meta.practice_squads.squads.kaltsit_m18.slots.3.fp.mods.pickup.0,2|1.24|Level|,2
 眩晕、束缚、减速的持续时间 +15%,"Stun, Bind, and Slow duration +15%",スタン、バインド、減速の継続時間+15%,"기절, 속박, 감속 지속 시간 +15%",,原文键,模型,自译,自译
 弱点·洞察,Weakness · Insight,弱点・洞察,약점·통찰,,原文键,模型,自译,自译
 弱点收割干员的弱点伤害额外 +10%,Weakness Harvest Operators deal +10% additional Weakness damage,弱点収穫オペレーターの弱点ダメージがさらに+10%,약점 수확 오퍼레이터의 약점 피해 추가 +10%,,原文键,人改,自译,自译
-护盾·充能,Shield · Charge,シールド値・充填,실드·충전,,原文键,模型,自译,自译
-队长护盾生成间隔 -8%,Leader Shield generation interval -8%,リーダーのシールド値生成間隔-8%,리더 실드 생성 간격 -8%,,原文键,模型,自译,自译
+护盾·充能,Shield · Charge,シールド・充填,실드·충전,,原文键,模型,自译；用词统一（シールド値 → シールド）（docs/276 §16.9）,自译
+队长护盾生成间隔 -8%,Leader Shield generation interval -8%,リーダーのシールド生成間隔-8%,리더 실드 생성 간격 -8%,,原文键,模型,自译；用词统一（シールド値 → シールド）（docs/276 §16.9）,自译
 急救补给,First Aid Supplies,応急処置補給,응급처치 보급,,原文键,模型,自译,自译
 队长立刻回复 30% 最大生命,Leader immediately recovers 30% Max HP,リーダーは直ちに最大HPの30%を回復,리더 즉시 최대 HP의 30% 회복,,原文键,模型,自译,自译
 灯油补给,Lamp Oil Supplies,灯油補給,등유 보급,,原文键,模型,自译,自译
@@ -455,15 +455,15 @@ meta.practice_squads.squads.kaltsit_m18.slots.3.fp.mods.pickup.0,2|1.24|Level|,2
 1|0.2|relic:148|class:狙击,1|0.2|relic:148|class:Sniper,1|0.2|relic:148|class:狙撃,1|0.2|relic:148|class:스나이퍼,,原文键,模型,自译,自译
 1|0.4|relic:149|class:狙击,1|0.4|relic:149|class:Sniper,1|0.4|relic:149|class:狙撃,1|0.4|relic:149|class:스나이퍼,,原文键,模型,自译,自译
 1|-0.2|relic:149|class:狙击,1|-0.2|relic:149|class:Sniper,1|-0.2|relic:149|class:狙撃,1|-0.2|relic:149|class:스나이퍼,,原文键,模型,自译,自译
-斯卡蒂开局分队 · 无认知,Skadi Starting Squad · No Cognition,スカジ開始分隊・認知なし,스카디 시작 분대 · 무인지,,原文键,校对,自译,自译
+斯卡蒂开局分队 · 无认知,Skadi Starting Squad · No Cognition,スカジ開始分隊・認知なし,스카디 시작 분대 · 인지 없음,,原文键,校对,自译,自译；「无认知」硬拼成 무인지，看不懂；维什戴尔那条写 인지 없음（docs/276 §16.9）
 1|0.1|relic_count|class:术师,1|0.1|relic_count|class:Caster,1|0.1|relic_count|class:術師,1|0.1|relic_count|class:캐스터,,原文键,模型,自译,自译
 1|0.15|relic:80|class:术师,1|0.15|relic:80|class:Caster,1|0.15|relic:80|class:術師,1|0.15|relic:80|class:캐스터,,原文键,模型,自译,自译
 2|1.18|等级|,2|1.18|Level|,2|1.18|レベル|,2|1.18|레벨|,,原文键,模型,自译,自译
 2|1.23|等级|,2|1.23|Level|,2|1.23|レベル|,2|1.23|레벨|,,原文键,模型,自译,自译
-斯卡蒂开局分队 · 18 细胞,Skadi Starting Squad · 18 Cells,スカジ開始分隊 ・ 18セル,스카디 시작 분대 · 18 세포,,原文键,模型,自译,自译
+斯卡蒂开局分队 · 18 细胞,Skadi Starting Squad · 18 Cells,スカジ開始分隊 ・ 18細胞,스카디 시작 분대 · 18 세포,,原文键,模型,自译；「细胞」指生机细胞（有機細胞），维什戴尔那条写的是 18細胞，这里成了 セル，对不上（docs/276 §16.9）,自译
 1|0.4|relic:165|class:特种,1|0.4|relic:165|class:Specialist,1|0.4|relic:165|class:特殊,1|0.4|relic:165|class:스페셜리스트,,原文键,模型,自译,自译
 1|0.3|relic:160|class:医疗,1|0.3|relic:160|class:Medic,1|0.3|relic:160|class:医療,1|0.3|relic:160|class:메딕,,原文键,模型,自译,自译
 1|0.18|vgrowth|range:近战,1|0.18|vgrowth|range:Melee,1|0.18|vgrowth|range:近距離,1|0.18|vgrowth|range:근거리,,原文键,模型,自译,自译
-凯尔希开局分队 · 无认知,Kal'tsit Starting Squad · No Cognition,ケルシー開始分隊・認知なし,켈시 시작 분대 · 무인지,,原文键,校对,自译,自译
-凯尔希开局分队 · 18 细胞,Kal'tsit Starting Squad · 18 Cells,ケルシー開始分隊 ・ 18セル,켈시 시작 분대 · 18 세포,,原文键,模型,自译,自译
+凯尔希开局分队 · 无认知,Kal'tsit Starting Squad · No Cognition,ケルシー開始分隊・認知なし,켈시 시작 분대 · 인지 없음,,原文键,校对,自译,自译；「无认知」硬拼成 무인지，看不懂；维什戴尔那条写 인지 없음（docs/276 §16.9）
+凯尔希开局分队 · 18 细胞,Kal'tsit Starting Squad · 18 Cells,ケルシー開始分隊 ・ 18細胞,켈시 시작 분대 · 18 세포,,原文键,模型,自译；「细胞」指生机细胞（有機細胞），维什戴尔那条写的是 18細胞，这里成了 セル，对不上（docs/276 §16.9）,自译
 2|1.24|等级|,2|1.24|Level|,2|1.24|レベル|,2|1.24|레벨|,,原文键,模型,自译,自译

@@ -11,5 +11,6 @@
  "召唤驻场干员的追击与召唤物伤害 +10%": {"en": "Persistent Summon Operators' follow-up and summon damage +10%", "note": "自译；流派名照 review/canon.json（docs/276 §16）"},
  "弱点收割干员的弱点伤害额外 +10%": {"en": "Weakness Harvest Operators deal +10% additional Weakness damage", "note": "自译；流派名照 review/canon.json（docs/276 §16）"},
  "近战扩域、召唤驻场、控场引爆干员的普攻命中时，目标周围 60 范围内的其他敌人受到该次伤害的 25%。": {"en": "When normal attacks from Melee Range Expansion, Persistent Summon, and Control Detonation Operators hit, other enemies within a 60 radius of the target take 25% of the damage.", "note": "自译；流派名照 review/canon.json（docs/276 §16）"},
- "全队干员攻击 +4%（可叠加）": {"en": "All Operators' ATK +4% (stacks)", "note": "自译；Operators' 带撇号，和全表一致（docs/276 §16）"}
+ "全队干员攻击 +4%（可叠加）": {"en": "All Operators' ATK +4% (stacks)", "note": "自译；Operators' 带撇号，和全表一致（docs/276 §16）"},
+ "护盾": {"en": "Shield", "note": "自译；护盾是挡一次伤害的盾，全表写 Shield；Objective Shield 是目标生命上的盾，另一样东西（docs/276 §16.9）"}
 }

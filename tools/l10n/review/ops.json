@@ -248,8 +248,8 @@
   "note": "天赋「鼓舞」暂定 Rally（避开官方状态词 Inspiration）"
  },
  "解锁三技能「必须开辟的通路」：掷锚冲锋，沿途与落点都造成伤害、落点眩晕一片，之后 {$s3_haste} 秒锚击加速；撼地范围扩大到 {$quake_r_e2}、伤害提高到 {$quake_mult_e2*100}%；普通攻击强化「掷锚」：每第 {$throw_n} 次锚击改为把锚掷向 {$throw_min} 外最远的敌人（没有就掷向最近的），落地造成锚击 ×{$throw_mult} 伤害，随后顺锁链把沿线敌人拖回面前，再造成 {$throw_back*100}% 伤害（拖动 Boss 除外）": {
-  "en": "Unlocks Skill 3 'Paths Must Be Opened': throws the anchor and dashes, dealing damage along the path and at the target location, Stunning enemies at the target location, then accelerating Anchor Strike for {$s3_haste}s. Earthshake range expands to {$quake_r_e2}, damage increases to {$quake_mult_e2*100}%. Normal attack enhanced to 'Cast Anchor': every {$throw_n}th Anchor Strike instead throws the anchor at the furthest enemy beyond {$throw_min} (or the nearest if none), dealing ×{$throw_mult} Anchor Strike damage upon landing, then dragging enemies along the chain back to himself, dealing an additional {$throw_back*100}% damage (dragging Bosses excepted).",
-  "note": "统一「掷锚」译名"
+  "en": "Unlocks Skill 3 'Paths Must Be Opened': throws the anchor and dashes, dealing damage along the path and at the target location, Stunning enemies at the target location, then accelerating Anchor Strike for {$s3_haste}s. Earthshake range expands to {$quake_r_e2}, damage increases to {$quake_mult_e2*100}%. Normal attack enhanced to 'Cast Anchor': 1 in every {$throw_n} Anchor Strikes instead throws the anchor at the furthest enemy beyond {$throw_min} (or the nearest if none), dealing ×{$throw_mult} Anchor Strike damage upon landing, then dragging enemies along the chain back to himself, dealing an additional {$throw_back*100}% damage (dragging Bosses excepted).",
+  "note": "自译；用词统一（every {$throw_n}th Anchor Strike instead throws → 1 in every {$throw_n} Anchor Strikes instead throws）（docs/276 §16.9）"
  },
  "天赋「指挥」治疗量提升至 +{$e2_heal*100-100}%；解锁三技能「指令：熔毁」：Mon3tr {$s3_dur} 秒内爪击改为真实伤害且伤害 ×{$s3_mult*$k_pow:2}；结束时熔毁：周围 {$melt_r} 内造成 {$melt_mult*$k_pow:2} 倍真实伤害；普通攻击强化「八面展开」：Mon3tr 前后同时出爪（身后一爪 {$m_back_mult*100}%）；「回防」：队长受到攻击时，Mon3tr 跃回队长身边，对周围半径 {$leap_r} 内的敌人造成 ×{$leap_mult} 伤害并击退（每 {$guard_cd} 秒至多一次）；「不毁重构」：Mon3tr 倒下时就地爆炸，对周围半径 {$rebuild_r} 内的敌人造成 ×{$rebuild_mult} 倍真实伤害并眩晕 {$rebuild_stun} 秒": {
   "en": "Talent 'Command' healing increased to +{$e2_heal*100-100}%; unlocks Skill 3 'Command: Meltdown': Mon3tr's claw attacks deal True damage and damage is multiplied by {$s3_mult*$k_pow:2} for {$s3_dur}s; upon ending, melts down: deals True damage equal to {$melt_mult*$k_pow:2} times ATK to enemies within a radius of {$melt_r}; Normal attack enhancement 'Omnidirectional Deployment': Mon3tr attacks with claws to the front and back simultaneously (the backward claw deals {$m_back_mult*100}% damage); 'Fall Back': When the Leader is attacked, Mon3tr leaps back to the Leader, dealing {$leap_mult} times damage to enemies within a radius of {$leap_r} and causing knockback (at most once every {$guard_cd}s); 'Non-Damaging Restructuring': When Mon3tr falls, it explodes on the spot, dealing True damage equal to {$rebuild_mult} times ATK to enemies within a radius of {$rebuild_r} and Stuns them for {$rebuild_stun}s.",
@@ -300,8 +300,8 @@
   "note": "自译；残影照国际服「好礼」的 afterimage，和肩上开炮的魂灵之影（Revenant's Shadow）是两样东西（docs/276 §16）"
  },
  "一次残影引爆杀死 {$fb_kills} 名以上敌人时，全队技能（包括自身）的技力各 +{$fb_sp} 秒，每 {$fb_cd} 秒至多一次": {
-  "en": "When an afterimage detonation defeats {$fb_kills} or more enemies, grants +{$fb_sp} SP to all squad members (including herself). Can trigger at most once every {$fb_cd}s.",
-  "note": "自译；残影照国际服「好礼」的 afterimage，和肩上开炮的魂灵之影（Revenant's Shadow）是两样东西（docs/276 §16）"
+  "en": "When an afterimage detonation defeats {$fb_kills} or more enemies, grants +{$fb_sp}s SP to all squad members (including herself). Can trigger at most once every {$fb_cd}s.",
+  "note": "自译；原文是技力各 +N 秒，英文丢了「秒」这个单位，变成 +N 点技力（德克萨斯同类句写的是 +Ns SP）（docs/276 §16.9）；残影照国际服「好礼」的 afterimage，和肩上开炮的魂灵之影（Revenant's Shadow）是两样东西（docs/276 §16）"
  },
  "解锁三技能「爆裂黎明」：装填 {$s3_ammo} 发巨型炮弹，之后的炮击换成高速巨炮（伤害 ×{$s3_mult*$k_pow:2}、爆炸范围 ×{$s3_size}、必定余震，射击间隔 ×{$s3_cd}），打完 {$s3_ammo} 发为止；普通攻击强化「死魂灵的余息」：2 个魂灵之影悬在维什戴尔身侧，每发炮击时各自朝目标附近的敌人开一炮（{$soul_fire_mult*100}% 伤害，同样余震），命中的敌人挂上残影标记 {$mark_dur} 秒": {
   "en": "Unlocks Skill 3 'Explosive Dawn': Loads {$s3_ammo} giant shells. Subsequent Bombardments are replaced with high-speed giant shells (damage ×{$s3_mult*$k_pow:2}, explosion radius ×{$s3_size}, guaranteed aftershock, attack interval ×{$s3_cd}) until all {$s3_ammo} shells are fired; Normal attacks are enhanced by 'Revenant's Echo': 2 Revenant's Shadows hover beside Wiš'adel, each firing a shot at enemies near the target during every Bombardment (deals {$soul_fire_mult*100}% damage, with the same aftershock), marking hit enemies with an afterimage mark for {$mark_dur}s.",
@@ -358,5 +358,290 @@
  "击退": {
   "en": "Knockback",
   "note": "自译；标签，和同组别的一样首字母大写（docs/276 §16.8）"
+ },
+ "破绽": {
+  "en": "Opening",
+  "note": "自译；通读时整句改写（docs/276 §16.9）"
+ },
+ "{$s3_dur} 秒：队长周围半径 {$s3_r} 内的敌人悬浮（不能移动和攻击；精英每 {$s3_elite_up+$s3_elite_down} 秒落地 {$s3_elite_down} 秒，Boss 只减速）并向场心汇聚；全队攻击速度 +{$s3_aspd*$k_pow*100:1}%，队长每秒回复 {$s3_heal*$k_pow*100:2}% 最大生命、移速 +{$s3_speed*100}%、拾取范围 ×{$s3_pickup}": {
+  "en": "For {$s3_dur}s: enemies within a {$s3_r} radius of the Leader Levitate (cannot move or attack; Elites land for {$s3_elite_down}s every {$s3_elite_up+$s3_elite_down}s, Bosses are only Slowed) and are drawn toward the center of the gravity field; squad ATK speed +{$s3_aspd*$k_pow*100:1}%, Leader recovers {$s3_heal*$k_pow*100:2}% Max HP per second, movement speed +{$s3_speed*100}%, and pickup range ×{$s3_pickup}.",
+  "note": "自译；场心是以队长为中心的重力场中心；别处 the field 都指战场，会读成往地图中央聚（docs/276 §16.9）"
+ },
+ "重力弹飞行途中，弹道两侧 {$lens_r} 内的敌人被吸向弹道中线（每发至多 {$lens_pull}，精英减半，重型更小，Boss 除外）；落点内有 {$dense_n} 名以上敌人时，被命中的敌人叠向中心，{$dense_delay} 秒后坍缩爆开（半径 {$dense_r}，{$dense_mult*100}% 法术伤害）": {
+  "en": "While Gravity Shots are in flight, enemies within {$lens_r} on both sides of the trajectory are pulled toward the center line (up to {$lens_pull} per projectile, halved on Elites, less for heavy enemies, Bosses excepted); if there are {$dense_n} or more enemies at the impact point, hit enemies are stacked toward the center, collapsing and exploding after {$dense_delay}s (radius {$dense_r}, {$dense_mult*100}% Arts damage)",
+  "note": "自译；重力弹在普攻名、技能一里都叫 Gravity Shot，这里换成 gravity projectile，玩家对不上（docs/276 §16.9）"
+ },
+ "解锁二技能「秘杖·微粒模式」；解锁天赋「加速力场」：被拉过的敌人 {$grav_dur} 秒内失重，受到的击退与拉拽 +{$grav_kb*100}%，照亮范围内的敌人拉得更远（+{$talent_lit*100}%）；普攻「重力停顿」：重力弹落点的敌人停顿 {$halt} 秒（精英减半，Boss 除外）": {
+  "en": "Unlocks Skill 2 'Arcane Staff - Particle Mode'; unlocks Talent 'Accelerator Field': Pulled enemies become Weightless for {$grav_dur}s, taking +{$grav_kb*100}% knockback and pull, enemies within the Light Radius are pulled further (+{$talent_lit*100}%); Normal Attack 'Gravity Halt': Enemies at the Gravity Shot's impact point Halt for {$halt}s (halved on Elites, Bosses excepted)",
+  "note": "自译；重力弹在普攻名、技能一里都叫 Gravity Shot，这里换成 gravity projectile，玩家对不上（docs/276 §16.9）"
+ },
+ "重力弹落点半径 {$aoe} 内的敌人停顿 {$halt} 秒（精英减半，Boss 除外），脚下一圈紫环收缩": {
+  "en": "Enemies within radius {$aoe} of the Gravity Shot's impact point Halt for {$halt}s (halved on Elites, Bosses excepted), with a purple ring shrinking at their feet",
+  "note": "自译；重力弹在普攻名、技能一里都叫 Gravity Shot，这里换成 gravity projectile，玩家对不上（docs/276 §16.9）"
+ },
+ "重力弹落点在双重引力之后 {$pull2_delay} 秒再拉第三次（拉拢与伤害各 {$pull3_mult*100}%）；重力弹伤害 ×{$route_dmg}": {
+  "en": "The Gravity Shot's impact point pulls a third time {$pull2_delay}s after 'Dual Gravity' (pull and damage are {$pull3_mult*100}% each); Gravity Shot damage ×{$route_dmg}",
+  "note": "自译；重力弹在普攻名、技能一里都叫 Gravity Shot，这里换成 gravity projectile，玩家对不上（docs/276 §16.9）"
+ },
+ "「秘杖·微粒模式」的环带上的敌人每 {$lock_tick} 秒受到重力弹 {$lock_mult*100}% 的法术伤害；重力弹伤害 ×{$route_dmg}": {
+  "en": "Enemies on the ring of 'Arcane Staff - Particle Mode' take {$lock_mult*100}% of the Gravity Shot's Arts damage every {$lock_tick}s; Gravity Shot damage ×{$route_dmg}",
+  "note": "自译；重力弹在普攻名、技能一里都叫 Gravity Shot，这里换成 gravity projectile，玩家对不上（docs/276 §16.9）"
+ },
+ "「三重引力」增加重力弹落点的拉拽次数；「潮汐锁」对环带上的敌人持续造成法术伤害": {
+  "en": "'Triple Gravity' increases the number of pulls at the Gravity Shot's impact point; 'Tidal Lock' continuously deals Arts damage to enemies on the ring",
+  "note": "自译；重力弹在普攻名、技能一里都叫 Gravity Shot，这里换成 gravity projectile，玩家对不上（docs/276 §16.9）"
+ },
+ "重力弹落地 {$pull4_delay} 秒后，落点 {$pull_r} 内的敌人停顿 {$pull4_stun} 秒（精英减半，Boss 除外）；重力弹伤害 ×{$route_dmg}": {
+  "en": "{$pull4_delay}s after the Gravity Shot lands, enemies within {$pull_r} of the impact point Halt for {$pull4_stun}s (halved on Elites, Bosses excepted); Gravity Shot damage ×{$route_dmg}",
+  "note": "自译；重力弹在普攻名、技能一里都叫 Gravity Shot，这里换成 gravity projectile，玩家对不上（docs/276 §16.9）"
+ },
+ "解锁三技能「秘杖·反重力模式」；普通攻击强化「失重井」：重力弹落地后留下一口失重井 {$well_dur} 秒（半径 {$well_r}），持续把周围的敌人拉向井心，井心的敌人悬浮；井内失重或悬浮的敌人每 {$well_every} 秒受到 {$well_mult*100}% 法术伤害（「秘杖·反重力模式」期间减半）。最多同时 {$well_cap} 口（Boss 除外）": {
+  "en": "Unlocks Skill 3 'Arcane Staff - Anti-Gravity Mode'; Normal Attack upgrade 'Weightless Well': The Gravity Shot leaves a Weightless well for {$well_dur}s after landing (radius {$well_r}), continuously pulling surrounding enemies toward the center, enemies at the center Levitate; Weightless or Levitating enemies inside the well take {$well_mult*100}% Arts damage every {$well_every}s (halved during 'Arcane Staff - Anti-Gravity Mode'). Max {$well_cap} wells at a time (Bosses excepted)",
+  "note": "自译；重力弹在普攻名、技能一里都叫 Gravity Shot，这里换成 gravity projectile，玩家对不上（docs/276 §16.9）"
+ },
+ "重力弹落地后留下一口失重井 {$well_dur} 秒（半径 {$well_r}）：每 {$well_every} 秒把周围的敌人拉向井心，井心的敌人悬浮；井内失重或悬浮的敌人每 {$well_every} 秒受到 {$well_mult*100}% 法术伤害（「秘杖·反重力模式」期间减半）。最多同时 {$well_cap} 口（Boss 除外）": {
+  "en": "The Gravity Shot leaves a Weightless well for {$well_dur}s after landing (radius {$well_r}): Pulls surrounding enemies toward the center every {$well_every}s, enemies at the center Levitate; Weightless or Levitating enemies inside the well take {$well_mult*100}% Arts damage every {$well_every}s (halved during 'Arcane Staff - Anti-Gravity Mode'). Max {$well_cap} wells at a time (Bosses excepted)",
+  "note": "自译；重力弹在普攻名、技能一里都叫 Gravity Shot，这里换成 gravity projectile，玩家对不上（docs/276 §16.9）"
+ },
+ "辅助干员，源石技艺用于牵引与悬浮。普攻重力弹把敌人拉拢并托起，技能展开重力场使范围内敌人悬浮、无法移动与攻击": {
+  "en": "Supporter Operator, uses Originium Arts for pulling and Levitating. Normal attacks fire Gravity Shots that pull and lift enemies, skills deploy a gravity field that causes enemies within range to Levitate, unable to move or attack",
+  "note": "自译；重力弹在普攻名、技能一里都叫 Gravity Shot，这里换成 gravity projectile，玩家对不上（docs/276 §16.9）"
+ },
+ "归队集合完毕时，她以队长为中心推开周围的敌人，之后 3 秒队长移动速度 +15%": {
+  "en": "When regrouping is complete, she pushes away enemies around the Leader, then the Leader's movement speed +15% for 3s",
+  "note": "自译；触发时机是全队响应「归队」指令集合完毕，不是她自己回到队里；归溟幽灵鲨同一句就译作 when regrouping is complete（docs/276 §16.9）"
+ },
+ "每第 {$tracer_every} 发为曳光弹：命中的敌人被标记 {$tracer_secs} 秒，其他干员对标记目标造成的伤害 +{$tracer_bonus*100}%": {
+  "en": "1 in every {$tracer_every} shots is a Tracer Round: Hitting an enemy marks them for {$tracer_secs}s, other Operators deal +{$tracer_bonus*100}% damage to the marked target",
+  "note": "自译；「每第 N 发」丢了序数，显示成 Every 6 shot is，读不通（docs/276 §16.9）"
+ },
+ "队长站定不动时，她的熔岩弹爆炸范围逐渐扩大：站定满 0.6、1.6、2.6 秒各 +15%；队长移动就恢复": {
+  "en": "When Leader is stationary, her Magma Orb explosion range gradually expands: +15% each at 0.6s, 1.6s, and 2.6s stationary; resets when Leader moves",
+  "note": "自译；熔岩弹其他各条都叫 Magma Orb，这里叫 Lava Ball，对不上（docs/276 §16.9）"
+ },
+ "炮手": {
+  "en": "Artilleryman",
+  "src": "官方",
+  "note": "uniequip_table.subProfDict.aoesniper"
+ },
+ "「余烬」让「“你须愧悔”」留下火海；「追猎」让「“你须直面”」期间的击杀引发爆炸": {
+  "en": "'Remnant Ash' causes ''Paenitete'' to leave a sea of fire; 'Hunt' causes kills during ''Provocate'' to trigger an Explosion.",
+  "note": "自译；火海在「余烬」说明里叫 sea of fire；scorched area 会和灼痕 Scorch Mark 混淆（docs/276 §16.9）"
+ },
+ "火海内的敌人受到的伤害 +{$fire_weak*100}%": {
+  "en": "Enemies in the sea of fire take +{$fire_weak*100}% damage.",
+  "note": "自译；火海写成 scorched area，会被当成灼痕 Scorch Mark 的范围（docs/276 §16.9）"
+ },
+ "任何时候击杀精英也会触发追猎爆炸": {
+  "en": "Defeating an Elite at any time also triggers a Hunt Explosion.",
+  "note": "自译；丢了「任何时候」：追猎爆炸原本只在三技能期间击杀才触发，这个节点是不在技能期间击杀精英也触发（docs/276 §16.9）"
+ },
+ "钩索拖拽后，锁链不收回，沉在地面 {$chain_dur} 秒：踩上锁链的敌人移速 -{$chain_slow*100}%（Boss 除外），每 {$chain_every} 秒受到攻击力 {$chain_mult*100}% 的法术伤害": {
+  "en": "After dragging with the hookline, the chain is not retracted and stays on the ground for {$chain_dur}s: enemies stepping on the chain have movement speed -{$chain_slow*100}% (Bosses excepted), and take Arts damage equal to {$chain_mult*100}% of ATK every {$chain_every}s",
+  "note": "自译；「沉在地面」是锁链留在地上让敌人踩；英文成了沉入地下，还和下一级「锁链沉没时」冒水柱的时机撞在一起（docs/276 §16.9）"
+ },
+ "队长每次受到攻击有 {$block_chance*100}% 概率完全格挡（Boss 的攻击 {$block_chance_boss*100}%）：不损失生命与灯火，并推开队长身边半径 {$block_kb_r} 内的敌人；队长点燃引航灯标期间概率 +{$beacon_bonus*100}%": {
+  "en": "Every time the Leader is attacked, has a {$block_chance*100}% chance to completely block it ({$block_chance_boss*100}% for Boss attacks): prevents HP and Light loss, and pushes away enemies within a radius of {$block_kb_r} around the Leader; chance +{$beacon_bonus*100}% while the Leader is igniting a Guiding Beacon",
+  "note": "自译；点燃灯标是普通动作，被套成了状态 / 技能名 Ignition（docs/276 §16.9）"
+ },
+ "重装干员，持盾斧，一定概率完全格挡攻击（不掉灯火）并反手斩击周遭敌人；战意起手反手重斩，随后举盾坚守并吸引周遭敌人；力之锯状态下攻击可贯穿一整列": {
+  "en": "Defender Operator, wields a shield-axe. Has a chance to completely block attacks (does not lose Light) and counterattack surrounding enemies with a slash; Warpath initiates with a heavy backhand slash, then raises shield to hold her ground and attracts surrounding enemies; under Saw of Strength, attacks can pierce an entire column.",
+  "note": "自译；坚守在这里是动词；Steadfast 是塞雷娅的天赋名，硬套进来读不通（docs/276 §16.9）"
+ },
+ "近卫干员，持重剑直刺。普攻两段穿透直线敌人，技能命中后浮空；对浮空、眩晕等受控敌人伤害 +{$talent_bonus*100}%": {
+  "en": "Guard Operator, thrusts with a greatsword. Normal attacks hit twice and pierce enemies in a straight line; skill hits Levitate enemies; deals +{$talent_bonus*100}% damage to enemies under crowd control such as Levitate and Stun",
+  "note": "自译；浮空是技能命中的效果，英文挂在普攻那半句后面（docs/276 §16.9）"
+ },
+ "切到归队时，她在身边扬起一阵风，周围的敌人浮空 0.8 秒（精英减半，Boss 除外），掩护队伍收拢": {
+  "en": "When switching to regroup, she kicks up a gust of wind around herself, Levitating nearby enemies for 0.8s (halved on Elites, Bosses excepted) to cover the squad as it regroups",
+  "note": "自译；收拢是队伍靠拢集合，不是撤退（docs/276 §16.9）"
+ },
+ "每 {$heal_cd} 秒治疗一次：队长危险时治疗队长，否则治疗生命比例更低的一方（队长回复 {$heal_pct*$k_atk*100:2}% 最大生命）；随行的 Mon3tr 自动撕咬队长身边的敌人（物理），身边 {$m3_aggro_r} 内约 {$m3_aggro_share*100}% 的近战敌人改为追击它，血空倒地，{$m3_revive_secs} 秒后在队长身边复活": {
+  "en": "Heals once every {$heal_cd}s: Heals the Leader when they are in danger, otherwise heals the one with a lower HP percentage (the Leader recovers {$heal_pct*$k_atk*100:2}% Max HP); the accompanying Mon3tr automatically bites enemies around the Leader (Physical), causing about {$m3_aggro_share*100}% of melee enemies within a radius of {$m3_aggro_r} to pursue it instead. It collapses when HP reaches 0, and revives next to the Leader after {$m3_revive_secs}s",
+  "note": "自译；「随行的」是形容词，Follow 是指挥指令名，硬套进来读不通（docs/276 §16.9）"
+ },
+ "医疗干员，罗德岛医疗项目负责人，为队长与 Mon3tr 回复生命；随行的 Mon3tr 撕碎靠近的敌人并替队长引走一部分近战敌人，倒下后 {$m3_revive_secs} 秒复活": {
+  "en": "Medic Operator, head of the Rhodes Island medical project, restores HP to the Leader and Mon3tr; the accompanying Mon3tr tears apart approaching enemies and draws away some melee enemies for the Leader, reviving {$m3_revive_secs}s after falling.",
+  "note": "自译；「随行的」是形容词，Follow 是指挥指令名，硬套进来读不通（docs/276 §16.9）"
+ },
+ "Mon3tr · 回防": {
+  "en": "Mon3tr: Fall Back",
+  "note": "自译；「回防」在凯尔希技能说明里叫 Fall Back，这里写 Defense Return 对不上，也读不通（docs/276 §16.9）"
+ },
+ "每第 {$pomo_n} 次普攻改为泼墨：同时落在 {$pomo_k} 名敌人身上，各造成 {$pomo_mult*100}% 伤害": {
+  "en": "1 in every {$pomo_n} normal attacks becomes Splashed Ink: lands on {$pomo_k} enemies at once, dealing {$pomo_mult*100}% damage each.",
+  "note": "自译；用词统一（Every {$pomo_n}th normal attack becomes → 1 in every {$pomo_n} normal attacks becomes）（docs/276 §16.9）"
+ },
+ "「提喻」锁定期间，每 {$meto2_every} 秒以自身为中心半径 {$range*$meto2_r_k:0} 震荡一次（{$meto2_mult*$k_pow*100:1}% 法术伤害）": {
+  "en": "While 'Synecdoche' is locked onto an enemy, resonates once every {$meto2_every}s within a radius of {$range*$meto2_r_k:0} centered on himself ({$meto2_mult*$k_pow*100:1}% Arts damage).",
+  "note": "自译；是逻各斯锁着敌人的期间；英文读成被「提喻」锁住的一方在震荡，谁锁谁反了（docs/276 §16.9）"
+ },
+ "「言」命中后，从目标向 {$link_r} 内最近的 {$link_n} 名敌人拉出咒文链，持续 {$link_dur} 秒；链上任一敌人受到逻各斯的法术伤害时，另外两名各受到这次伤害的 {$link_share*100}%，传过去的伤害不再往下传（三技能的咒域伤害除外）。同时最多 {$link_cap} 组": {
+  "en": "After 'Word' hits, creates a spell chain from the target to the nearest {$link_n} enemies within {$link_r}, lasting {$link_dur}s. When any enemy on the chain takes Arts damage from Logos, the other two each take {$link_share*100}% of this damage. Transferred damage is not transferred again (Skill 3's spell domain damage is never transferred). Max {$link_cap} chains at a time.",
+  "note": "自译；咒文链在同组的文字叫 spell chain，这里换成 incantation chain，对不上（docs/276 §16.9）"
+ },
+ "灯塔随行 {$s3_dur} 秒：以队长为中心展开灯塔光圈（半径 {$s3_r}，随队长移动），区内队长每秒回复 {$s3_heal*$k_atk*100:2}% 最大生命、免疫侵蚀与神经损伤，溟痕与黑潮圈外惩罚失效，每秒灯火 +{$s3_lamp}；结束时在队长身边光爆：对范围内敌人造成 {$s3_burst_mult} 倍光弹伤害（法术）并眩晕 {$s3_burst_stun} 秒（精英减半，Boss 免疫）": {
+  "en": "A lighthouse follows the Leader for {$s3_dur}s: Expands a Lighthouse Zone centered on the Leader (radius {$s3_r}, moves with the Leader). Within the zone, the Leader restores {$s3_heal*$k_atk*100:2}% Max HP per second, is immune to Corrosion and Nervous Impairment, and penalties from Nethersea Brand and being outside the Black Tide safe zone are nullified. Light +{$s3_lamp} per second. Upon ending, triggers a light explosion around the Leader: deals {$s3_burst_mult} times light bolt damage (Arts damage) to enemies within range and Stuns them for {$s3_burst_stun}s (halved on Elites, Bosses immune).",
+  "note": "自译；「灯塔随行」是灯塔跟着队长走，Follow 被当成名词硬套，读不通（docs/276 §16.9）"
+ },
+ "解锁三技能「灯火不灭」：灯塔随行 {$s3_dur} 秒，以队长为中心的灯塔光圈内，队长回复生命、免疫侵蚀与神经损伤，灯火回升，结束时光爆；普通攻击强化「长明」：流明与发光单元每射 {$charge_need} 发攒满一轮，接下来 {$charge_shots} 发变为灯塔光柱：从身前笔直打出，穿透一线上的全部敌人并照亮它们，伤害 ×{$pillar_mult}，每发为队长回复 {$charge_heal*100}% 最大生命": {
+  "en": "Unlocks Skill 3 'This Lantern Undying': A lighthouse follows the Leader for {$s3_dur}s. Within the Lighthouse Zone centered on the Leader, the Leader recovers HP, is immune to Corrosion and Nervous Impairment, and Light recovers; triggers a light burst when it ends. Normal attack enhanced with 'Everlasting': Every {$charge_need} shots fired by Lumen and the Luminescent Unit grants a charge. The next {$charge_shots} shots become Lighthouse Beams: fired straight ahead, piercing all enemies in a line and leaving them Illuminated. Damage ×{$pillar_mult}. Each shot recovers {$charge_heal*100}% Max HP for the Leader.",
+  "note": "自译；「灯塔随行」是灯塔跟着队长走，Follow 被当成名词硬套，读不通（docs/276 §16.9）"
+ },
+ "沛霖：照亮范围永久扩大": {
+  "en": "In Downpour, Grace: Light Radius permanently expanded",
+  "note": "自译；二技能「沛霖」在技能栏里的官方英文是 In Downpour, Grace，横幅只写 Grace 对不上（docs/276 §16.9）"
+ },
+ "每 {$cd} 秒朝最近的敌人刺出一刀（物理，近身窄扇形，半径 {$reach}，最多命中 {$max_n} 名）；特种·处决者特性：不是队长时，每 {$blink_cd} 秒若 {$blink_aim} 内的敌人在刀锋够不到处，瞬身切入它身边（沿途 {$blink_mult*100}% 伤害）；是队长时每第 {$ld_n} 刀附带一道穿身影刺（直线 {$ld_len}，{$ld_mult*100}% 伤害）": {
+  "en": "Every {$cd}s, stabs the nearest enemy (Physical, close-range narrow fan, radius {$reach}, hits up to {$max_n} targets); Specialist - Executor Trait: When not Leader, every {$blink_cd}s, if an enemy within {$blink_aim} is out of blade's reach, Ambush them ({$blink_mult*100}% damage along the path); when Leader, 1 in every {$ld_n} strikes is accompanied by a piercing Shadow Stab (straight line {$ld_len}, {$ld_mult*100}% damage).",
+  "note": "自译；用词统一（every {$ld_n}th strike is accompanied → 1 in every {$ld_n} strikes is accompanied）（docs/276 §16.9）"
+ },
+ "召出一个虚影，追击 Boss 与精英，以 {$mir_mult*100}% 伤害复刻影刃，并把身边 {$mir_decoy} 内的近战敌人引向自己（虚影不会被击倒）；傀影放「暗夜魅影」「夜幕突袭」时虚影同时出手；精英二起虚影伤害 ×{$mir_e2}": {
+  "en": "Summons a Phantom in the Mirror that pursues Bosses and Elites, replicating Shadow Blade with {$mir_mult*100}% damage, and draws Melee enemies within {$mir_decoy} towards itself (the Phantom in the Mirror cannot be defeated); when Phantom uses 'Phantom of the Night' or 'Night Raid', the Phantom in the Mirror attacks simultaneously; from Elite 2, Phantom in the Mirror damage ×{$mir_e2}.",
+  "note": "自译；追击是追着打的动作，被写成了一个叫 Pursuit 的招式（docs/276 §16.9）"
+ },
+ "解锁二技能「血色乐章」；解锁天赋「镜中虚影」：召出一个虚影，追击 Boss 与精英，以 {$mir_mult*100}% 伤害复刻影刃并吸引身边的近战敌人，傀影放「暗夜魅影」「夜幕突袭」时虚影同时出手；普攻「背刺」：每第 {$bs_n} 次影刃，影子从目标身后补一刀（{$bs_mult*100}% 伤害），停顿 {$bs_pause} 秒（精英减半，Boss 除外）": {
+  "en": "Unlocks Skill 2 'Bloody Opus'; unlocks Talent 'Phantom in the Mirror': Summons a Phantom in the Mirror that pursues Bosses and Elites, replicating Shadow Blade with {$mir_mult*100}% damage and drawing nearby Melee enemies; when Phantom casts 'Phantom of the Night' or 'Night Raid', the Phantom in the Mirror attacks simultaneously; Normal attack 'Backstab': Every {$bs_n} Shadow Blades, the shadow strikes an additional time from behind the target ({$bs_mult*100}% damage), inflicting Halt for {$bs_pause}s (halved on Elites, Bosses excepted).",
+  "note": "自译；追击是追着打的动作，被写成了一个叫 Pursuit 的招式（docs/276 §16.9）"
+ },
+ "特种干员，刺客。不是队长时会自行瞬身切入远处的敌人；晋升至精英一后召出虚影追击 Boss 与精英，精英二后每一刀都瞬身穿过目标": {
+  "en": "Specialist Operator, assassin. When not the Leader, he automatically teleports to Ambush distant enemies; upon promotion to Elite 1, summons a Phantom in the Mirror to pursue Bosses and Elites; after Elite 2, every slash teleports through the target.",
+  "note": "自译；追击是动词，套成名词 Pursuit 后读不通（docs/276 §16.9）"
+ },
+ "每第 {$shatter2_n} 拳震碎环绕的钙晶向四周崩落：自身周围半径 {$orb_r*$shatter2_r_k:0} 内的敌人受拳击 {$shatter2_mult*100}% 伤害并被击退": {
+  "en": "1 in every {$shatter2_n} punches shatters orbiting calcic crystals, collapsing outwards: enemies within a {$orb_r*$shatter2_r_k:0} radius around herself take {$shatter2_mult*100}% punch damage and suffer knockback",
+  "note": "自译；用词统一（Every {$shatter2_n}th punch shatters → 1 in every {$shatter2_n} punches shatters）（docs/276 §16.9）"
+ },
+ "重装干员，兼任医疗：阻挡圈推开贴身敌人，拳击命中击退；技能全部用于回复队长生命": {
+  "en": "Defender Operator, doubles as Medic: Block Ring pushes away close enemies, punches cause knockback on hit; all skills are used to recover Leader HP",
+  "note": "自译；阻挡圈在攻击说明里叫 Block Ring，这里叫 block radius（docs/276 §16.9）"
+ },
+ "每第 {$furrow_n} 次挥镰，在命中的敌人处种下一株禾苗": {
+  "en": "Every {$furrow_n}th sickle swing plants a Seedling at the hit enemy's location.",
+  "note": "自译；挥镰在其他各条都叫 sickle swing / Sickle Sweep，这里成了另一种武器 scythe（docs/276 §16.9）"
+ },
+ "挥镰命中的敌人被根须缠住 {$root_stun} 秒（精英减半，Boss 除外）": {
+  "en": "Enemies hit by the sickle swing are entangled by roots for {$root_stun}s (halved on Elites, Bosses excepted).",
+  "note": "自译；挥镰在其他各条都叫 sickle swing / Sickle Sweep，这里成了另一种武器 scythe（docs/276 §16.9）"
+ },
+ "解锁三技能「离离枯荣」；普通攻击强化「秋收」：每第 {$reap_n} 次挥镰改为环刈（自身周围半径 {$reap_r}、镰扫 ×{$reap_mult}、击退），场上每株禾苗同时结穗爆开（地块内镰扫 {$ripe_mult*100}% 物理伤害）；「天有四时」：全队攻击 +{$team_atk*100}%，编队里每有一名其他【岁】干员再 +{$sui_atk*100}%": {
+  "en": "Unlocks Skill 3 'Samsara'; Normal attack upgraded to 'Autumn Harvest': 1 in every {$reap_n} sickle swings becomes a circular reap (radius {$reap_r} around herself, Sickle Sweep ×{$reap_mult}, knockback), every Seedling on the field simultaneously undergoes Fruiting and explodes (Sickle Sweep {$ripe_mult*100}% Physical damage within the Tile); 'From Seasons Fourfold': squad ATK +{$team_atk*100}%, ATK +{$sui_atk*100}% additionally for every other [Sui] Operator in the squad.",
+  "note": "自译；用词统一（Every {$reap_n}th sickle swing becomes → 1 in every {$reap_n} sickle swings becomes）（docs/276 §16.9）"
+ },
+ "每第 {$reap_n} 次挥镰改为环刈（自身周围半径 {$reap_r}、镰扫 ×{$reap_mult}、击退），场上每株禾苗同时结穗爆开（地块内镰扫 {$ripe_mult*100}% 物理伤害）": {
+  "en": "1 in every {$reap_n} sickle swings becomes a circular reap (radius {$reap_r} around herself, Sickle Sweep ×{$reap_mult}, knockback), and every Seedling on the field simultaneously undergoes Fruiting and explodes (Sickle Sweep deals {$ripe_mult*100}% Physical damage within the Tile).",
+  "note": "自译；「每第 N 次」丢了序数，显示成 Every 3 sickle swing，读不通；环刈在同组的文字叫 circular reap（docs/276 §16.9）"
+ },
+ "解锁三技能「涌潮悲歌」：{$s3_dur} 秒内横扫改为全方向，半径 {$reach} → {$reach_skill*$s3_reach:0}、伤害 ×{$s3_mult}；普通攻击强化「涌潮」：每轮连斩收尾，朝最近的敌人放出一道潮刃，飞出 {$blade_dist}，穿透沿途全部敌人，造成横扫 {$blade_mult*100}% 伤害并推开；「涌潮悲歌」期间每轮放 3 道": {
+  "en": "Unlocks Skill 3 'Tidal Elegy': for {$s3_dur}s, sweeps become omnidirectional, radius {$reach} → {$reach_skill*$s3_reach:0}, damage ×{$s3_mult}; normal attack enhanced to 'Surging Tide': at the end of each combo, releases a tide blade toward the nearest enemy that travels {$blade_dist}, penetrates all enemies along the path, deals {$blade_mult*100}% of sweep damage and pushes them away; releases 3 blades per combo during 'Tidal Elegy'.",
+  "note": "自译；是普攻强化成「涌潮」；英文成了普攻去强化「涌潮」，谁强化谁反了（docs/276 §16.9）"
+ },
+ "队长每次冲刺结束，她以队长的落点为中心横扫一周（大剑 120% 伤害并击退）": {
+  "en": "At the end of each of the Leader's dashes, she performs a full-circle sweep centered on the Leader's landing point (120% greatsword damage and causes knockback).",
+  "note": "自译；是队长冲刺停下的位置；impact point 是弹着点 / 撞击点，用错词（docs/276 §16.9）"
+ },
+ "歌域内的干员每击杀一名敌人，击杀处发出一道小声浪（半径 {$res_r}，{$res_mult*100}% 伤害）": {
+  "en": "Whenever an Operator within the song domain defeats an enemy, a small sound wave is emitted from the location of the defeat (radius {$res_r}, {$res_mult*100}% damage)",
+  "note": "自译；歌域在普攻、技能、天赋里叫 song domain，这里换成 song's range，读成「歌的范围」，对不上（docs/276 §16.9）"
+ },
+ "队长每连续 {$tide_every} 秒未受击，歌域内干员叠一层潮声（至多 {$tide_max} 层），每层攻击速度 +{$tide_aspd*100}%；队长受击时清零": {
+  "en": "For every {$tide_every}s the Leader is not attacked, Operators within the song domain gain 1 stack of Tide (up to {$tide_max} stacks). Each stack grants +{$tide_aspd*100}% ATK speed; stacks are cleared when the Leader is attacked",
+  "note": "自译；歌域在普攻、技能、天赋里叫 song domain，这里换成 song's range，读成「歌的范围」，对不上（docs/276 §16.9）"
+ },
+ "解锁二技能「同葬无光之愿」；解锁天赋「捕食习性」：歌域效果随灯火档位变化；普攻追加「余音」：每圈声浪扩散完，歌域外圈留下一道回声，对外圈的敌人造成 {$ring_mult*100}% 伤害": {
+  "en": "Unlocks Skill 2 'Wish of Burial Beyond the Light'; unlocks Talent 'Predatory Habits': song domain effects change based on Light level; normal attacks gain 'Echo': after each sound wave finishes spreading, an echo is left in the outer ring of the song domain, dealing {$ring_mult*100}% damage to enemies in the outer ring",
+  "note": "自译；歌域在普攻、技能、天赋里叫 song domain，这里换成 song's range，读成「歌的范围」，对不上（docs/276 §16.9）"
+ },
+ "每圈声浪扩散完，歌域外圈留下一道回声：这圈声浪打中的敌人里，位于外圈（半径 {$ring_in*100}% 以外）的再受到 {$ring_mult*100}% 伤害": {
+  "en": "After each sound wave finishes spreading, an echo is left in the outer ring of the song domain: among the enemies hit by this sound wave, those in the outer ring (beyond {$ring_in*100}% radius) take an additional {$ring_mult*100}% damage",
+  "note": "自译；歌域在普攻、技能、天赋里叫 song domain，这里换成 song's range，读成「歌的范围」，对不上（docs/276 §16.9）"
+ },
+ "「同归殊途之吟」期间，歌域内的敌人每被声浪命中一次叠一层共振（至多 {$reso_cap} 层）；满层的敌人在下一次声浪时爆开（半径 {$reso_r}，{$reso_mult*$k_pow*100:1}% 法术伤害）并清层": {
+  "en": "During 'Chant of Returning by Varied Paths', enemies within the song domain gain 1 stack of Resonance each time they are hit by a sound wave (up to {$reso_cap} stacks); enemies with max stacks explode upon the next sound wave (radius {$reso_r}, {$reso_mult*$k_pow*100:1}% Arts damage) and their stacks are cleared",
+  "note": "自译；歌域在普攻、技能、天赋里叫 song domain，这里换成 song's range，读成「歌的范围」，对不上（docs/276 §16.9）"
+ },
+ "「同归殊途之吟」期间每秒：歌域内的敌人减速 {$reso2_slow} 秒，其他干员技能的技力各 +{$reso2_sp} 秒": {
+  "en": "Every second during 'Chant of Returning by Varied Paths': enemies within the song domain are Slowed for {$reso2_slow}s, and other Operators' skills each gain {$reso2_sp}s of SP",
+  "note": "自译；歌域在普攻、技能、天赋里叫 song domain，这里换成 song's range，读成「歌的范围」，对不上（docs/276 §16.9）"
+ },
+ "解锁三技能「潮涌，潮枯」；普通攻击强化「远古血亲」：部署一只海嗣，常驻在队长 {$ishar_leash} 内敌人最密处，以自身为中心展开小歌域（半径 {$ishar_r}）；她每放一圈声浪，海嗣同步放一圈（{$ishar_mult*100}% 伤害，打小歌域内最近的 {$ishar_n} 个敌人）；小歌域内的干员同样获得歌域效果（不叠加）": {
+  "en": "Unlocks Skill 3 'The Tide Surges, The Tide Recedes'; normal attacks are enhanced by 'Ancient Kin': deploys a Seaborn that stays in the densest cluster of enemies within {$ishar_leash} of the Leader, expanding a small song domain centered on itself (radius {$ishar_r}); whenever she emits a sound wave, the Seaborn emits one simultaneously ({$ishar_mult*100}% damage, hits the closest {$ishar_n} enemies within the small song domain); Operators within the small song domain also gain the song domain effects (does not stack)",
+  "note": "自译；歌域在普攻、技能、天赋里叫 song domain，这里换成 song's range，读成「歌的范围」，对不上（docs/276 §16.9）"
+ },
+ "海嗣常驻在队长 {$ishar_leash} 内敌人最密处，以自身为中心展开小歌域（半径 {$ishar_r}，歌域扩大时扩大一半，「潮涌，潮枯」除外）。她每放一圈声浪，海嗣同步放一圈：{$ishar_mult*100}% 伤害，打小歌域内最近的 {$ishar_n} 个敌人。小歌域内的干员同样获得歌域效果（不叠加）。海嗣不会受到攻击": {
+  "en": "The Seaborn stays in the densest cluster of enemies within {$ishar_leash} of the Leader, expanding a small song domain centered on itself (radius {$ishar_r}, expands by half when the song domain expands, except during 'The Tide Surges, The Tide Recedes'). Whenever she emits a sound wave, the Seaborn emits one simultaneously: {$ishar_mult*100}% damage, hits the closest {$ishar_n} enemies within the small song domain. Operators within the small song domain also gain the song domain effects (does not stack). The Seaborn cannot be attacked",
+  "note": "自译；歌域在普攻、技能、天赋里叫 song domain，这里换成 song's range，读成「歌的范围」，对不上（docs/276 §16.9）"
+ },
+ "辅助干员，歌域随队长移动，提升域内攻击与攻击速度；灯火通明时域 +{$bright_aura*100}%、回复翻倍，暗淡时域内敌人移速 -{$dark_slow*100}%；每有一名深海猎人，域内攻击再 +{$talent_hunter*100}%": {
+  "en": "Supporter Operator. The song domain moves with the Leader, increasing ATK and ATK speed within it; when Light is Bright, the range is +{$bright_aura*100}% and recovery is doubled; when Dim, enemies within the range have movement speed -{$dark_slow*100}%; for each Abyssal Hunter present, ATK within the range is further increased by +{$talent_hunter*100}%",
+  "note": "自译；歌域在普攻、技能、天赋里叫 song domain，这里换成 song's range，读成「歌的范围」，对不上（docs/276 §16.9）"
+ },
+ "队长每次开技能，歌域立刻放出一圈声浪；之后 3 秒，歌域内干员攻击速度 +10%": {
+  "en": "Whenever the Leader activates a skill, the song domain immediately emits a sound wave; for 3s afterwards, Operators within the song domain gain ATK speed +10%",
+  "note": "自译；歌域在普攻、技能、天赋里叫 song domain，这里换成 song's range，读成「歌的范围」，对不上（docs/276 §16.9）"
+ },
+ "{$s2_dur} 秒内攻击速度 +{$s2_aspd*100}%、攻击 +{((1+$s2_atk)*$k_pow-1)*100:1}%，期间队长生命不会低于 1；结束时本体倒下，替身跟随队长 {$doll_dur} 秒后归队": {
+  "en": "ATK speed +{$s2_aspd*100}% and ATK +{((1+$s2_atk)*$k_pow-1)*100:1}% for {$s2_dur}s, during which the Leader's HP cannot fall below 1; when the skill ends, her main body falls, and a Substitute follows the Leader for {$doll_dur}s before her main body returns",
+  "note": "自译；归队的是倒下的本体；英文读成替身跟完队长后归队，指错了人（docs/276 §16.9）"
+ },
+ "归队": {
+  "en": "Regroup",
+  "note": "自译；通读时整句改写（docs/276 §16.9）"
+ },
+ "队长受到致命伤害时生命保持 1，{$ember_dur} 秒内不会倒下（精英二 {$ember_dur2} 秒）；每 {$ember_cd} 秒至多一次": {
+  "en": "When Leader takes fatal damage, HP is kept at 1 and the Leader cannot fall for {$ember_dur}s (Elite 2: {$ember_dur2}s); triggers at most once every {$ember_cd}s.",
+  "note": "自译；「不会倒下」是不会被击倒；retreat 是撤退离场，意思不同（docs/276 §16.9）"
+ },
+ "解锁二技能「熔核巨影」；解锁天赋「余烬」：队长受到致命伤害时生命保持 1，{$ember_dur} 秒内不会倒下（精英二 {$ember_dur2} 秒；每 {$ember_cd} 秒至多一次）；普攻「熔火」：大剑命中的敌人被点燃 {$burn_dur} 秒，每秒受到攻击 {$burn_mult*100}% 的法术伤害": {
+  "en": "Unlocks Skill 2 'Molten Giant'; unlocks Talent 'Remnant Ash': When Leader takes fatal damage, HP is kept at 1 and will not fall for {$ember_dur}s (Elite 2 {$ember_dur2}s; at most once every {$ember_cd}s); Normal attack 'Molten Flame': Enemies hit by the Greatsword are ignited for {$burn_dur}s, taking Arts damage equal to {$burn_mult*100}% of ATK per second.",
+  "note": "自译；用词统一（are inflicted with Ignition for → are ignited for）（docs/276 §16.9）"
+ },
+ "大剑命中的敌人被点燃 {$burn_dur} 秒，每秒受到攻击 {$burn_mult*100}% 的法术伤害（可叠加）": {
+  "en": "Enemies hit by the Greatsword are ignited for {$burn_dur}s, taking Arts damage equal to {$burn_mult*100}% of ATK per second (stacks)",
+  "note": "自译；用词统一（are inflicted with Ignition for → are ignited for）（docs/276 §16.9）"
+ },
+ "「熔核巨影」期间每第 {$smash_n} 剑，巨影朝主目标重砸：半径 {$smash_r}，{$smash_mult*100}% 伤害并眩晕 {$smash_stun} 秒（精英减半，Boss 除外）": {
+  "en": "During 'Molten Giant', every {$smash_n} strikes, the Giant Shadow smashes heavily towards the main target: radius {$smash_r}, deals {$smash_mult*100}% damage and Stuns for {$smash_stun}s (halved on Elites, Bosses excepted).",
+  "note": "自译；「每第 N 剑」显示成 every 3 strike，读不通（docs/276 §16.9）"
+ },
+ "解锁三技能「黄昏」；余烬延长到 {$ember_dur2} 秒；普通攻击强化「巨焰剑」：剑身燃起熔火，每一剑在剑锋尽头再爆开一团（半径 {$e2_r}，{$e2_mult*100}% 法术伤害并点燃）": {
+  "en": "Unlocks third skill 'Twilight'; Remnant Ash extended to {$ember_dur2}s; normal attack enhanced to 'Giant Flaming Sword': the blade ignites with Molten Flame, each strike triggers an additional explosion at the tip of the blade (radius {$e2_r}, deals {$e2_mult*100}% Arts damage and ignites enemies hit).",
+  "note": "自译；用词统一（% Arts damage and inflicts Ignition) → % Arts damage and ignites enemies hit)）（docs/276 §16.9）"
+ },
+ "剑身燃起熔火，每一剑在剑锋尽头再爆开一团（半径 {$e2_r}，{$e2_mult*100}% 法术伤害并点燃）": {
+  "en": "The blade ignites with Molten Flame, and every slash explodes again at the tip of the blade (radius {$e2_r}, {$e2_mult*100}% Arts damage, igniting enemies hit)",
+  "note": "自译；用词统一（% Arts damage and Ignition) → % Arts damage, igniting enemies hit)）（docs/276 §16.9）"
+ },
+ "每第 {$throw_n} 次锚击改为把锚掷向 {$throw_min} 外最远的敌人（没有就掷向最近的）：落地半径 {$throw_r} 造成锚击 ×{$throw_mult} 伤害，锁链绷直后把乌尔比安与锚之间宽 {$throw_w} 的一线敌人拖回面前，再造成 {$throw_back*100}% 伤害（拖动 Boss 除外）。锚在外面时不出锚击": {
+  "en": "1 in every {$throw_n} Anchor Strikes throws the anchor at the furthest enemy beyond {$throw_min} (or the closest if none): deals anchor strike damage ×{$throw_mult} in a radius of {$throw_r} upon landing. When the chain tightens, drags enemies in a line of width {$throw_w} between Ulpianus and the anchor to himself, dealing {$throw_back*100}% damage (dragging Bosses excepted). Cannot perform anchor strikes while the anchor is out.",
+  "note": "自译；用词统一（Every {$throw_n}th anchor strike throws → 1 in every {$throw_n} Anchor Strikes throws）（docs/276 §16.9）"
+ },
+ "冲进落点一圈内接连斩出刀痕，同时斩开，隔半拍换个角度再斩一次，收刀回到原位": {
+  "en": "Dashes into the target area and leaves slash marks one after another that all cut at the same moment, then slashes again from a different angle after a short pause, before returning to her original position.",
+  "note": "自译；原文是接连留下的刀痕一起斩开；英文成了连续斩击又同时向外斩，前后矛盾，也多了「向外」（docs/276 §16.9）"
+ },
+ "重力奇点把圈内敌人吸起悬空，停顿半拍后全部砸向地面": {
+  "en": "A gravity singularity pulls enemies within range into the air, Levitating them. Pauses for half a beat, then smashes them all to the ground.",
+  "note": "自译；原文只是停顿半拍再砸下，Halt 是给敌人的「停顿」状态词，不该用（docs/276 §16.9）"
+ },
+ "重力弹把周围敌人拉向目标，给出手的队友聚怪": {
+  "en": "A Gravity Shot pulls surrounding enemies toward the target, gathering them for the attacking teammate.",
+  "note": "自译；用词统一（A gravity projectile pulls → A Gravity Shot pulls）（docs/276 §16.9）"
+ },
+ "投出放大的熔岩弹，落点留下 2 秒熔岩": {
+  "en": "Throws an enlarged Magma Orb, leaving a magma floor at the target location for 2s.",
+  "note": "自译；用词统一（an enlarged magma projectile → an enlarged Magma Orb）（docs/276 §16.9）"
+ },
+ "高抛一块熔岩砸进区域，落点溅出碎岩并点燃命中的敌人，之后再灼烧两次": {
+  "en": "Tosses a magma block high into the area. Splashes broken rocks at the target location, igniting enemies hit, then burns them 2 more times.",
+  "note": "自译；原文只是点燃命中的敌人；Ignition 是她二技能「点燃」的名字，写成 triggering Ignition 会被看成放二技能（docs/276 §16.9）"
+ },
+ "忍冬在身旁现身，化作白光瞬身斩出，停顿半拍后斩痕爆裂": {
+  "en": "Honeysuckle appears beside her, transforming into a flash of white light to slash forward. Pauses for a half-beat before the slash marks explode.",
+  "note": "自译；原文是停顿半拍后斩痕爆裂，Halt 是给敌人的「停顿」状态词，不该用（docs/276 §16.9）"
+ },
+ "队长脚下升起灯塔光柱，光圈扩散灼烧，光束扫过周围一圈后熄灭": {
+  "en": "A pillar of lighthouse light rises beneath the Leader and spreads a burning ring of light; the beam sweeps the surrounding area once before going out.",
+  "note": "自译；通读时整句改写（docs/276 §16.9）"
  }
 }

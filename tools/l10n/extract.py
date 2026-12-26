@@ -40,6 +40,11 @@ STYLE_TERMS = {
     "失重": "Weightless", "击退": "knockback", "拉拽": "pull", "护盾": "Shield", "召唤物": "summon",
     "释放技能": "cast a skill", "自动释放": "auto-cast", "松手释放": "release to cast", "松开释放": "release to cast",   # 放技能是 cast，release 是松手（docs/276 §16）
     "方舟幸存者": "Arknights Survivors", "护队长": "Protect Leader", "灯火寂灭": "Light Out", "遥乡": "Distant Home", "接潮": "Tidelinked",   # docs/276 §16.8
+    # docs/276 §16.9 通读后统一的用词。「点燃」「升级」「流派」一词多义，不放：状态「点燃」是 ignite，技能名是 Ignition；升一级是 Level Up，藏品升级是 Upgrade
+    "束缚": "Bind", "浮空": "Levitate", "屏障": "Barrier", "破绽": "Opening", "假死": "Feigned Death", "转化": "Transformation",
+    "归队": "Regroup", "撤回": "Withdraw", "圆盘": "disk", "歌域": "song domain", "成长三选一": "Growth Choice", "主流派": "main build",
+    "噬尘": "devouring dust", "溶洞": "cave", "升华": "Sublimation", "排异反应": "Rejection", "深蓝线": "Caerula Animus route",
+    "科学院": "scientific academy", "后勤部门": "Logistics", "海民": "the sea people", "炮手": "Artilleryman",
 }
 
 
