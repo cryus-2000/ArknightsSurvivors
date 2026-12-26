@@ -63,9 +63,12 @@ const EV_SUB_TOUCH := [17, 16, 15]
 const STAGE_TOP := 92.0    # 顶栏中间最低一行（难度档小字）字底约 90
 const STAGE_BOT := 109.0   # 从画面底边量：指挥台最高的是队长头上的等级牌，顶边离画面底 107.5（hud_v3._leader）
 const STAGE_SIDE := 12.0   # 左右至少留出
-const EV_STAGE := Rect2(12, 115, 1196, 505)   # 事件页要放进去的一块（设计坐标，中线 EV_CX）：插画 120–620，右边标题小字到第 4 条选项
-const EV_STAGE_COL := 178.0   # 这时选项列顶边上移 18，4 条选项和插画底边对齐
-const HEAD_STAGE := 84.0   # 选卡标题块到卡片顶边（原 92，header 里标题上移 3、说明行上移 6）；小标的字顶在标题块顶边下方 3
+## 各页都收到 498 高：1280×720 的窗口、界面 110% 时空地是 498.9 个屏幕像素，正好一比一，1 像素的边线和小字才画得全（stage_fit）
+const EV_STAGE := Rect2(12, 120, 1196, 498)   # 事件页要放进去的一块（设计坐标，中线 EV_CX）：插画连撕纸边，右边标题小字到第 4 条选项
+const EV_STAGE_COL := 176.0   # 这时选项列顶边上移 20，4 条选项和插画底边对齐
+const HEAD_STAGE := 77.0   # 选卡标题块到卡片顶边（原 92，header 里标题上移 4、说明行上移 9）；小标的字顶在标题块顶边下方 3
+const STAGE_SNAP := 1.03
+const STAGE_NUDGE := Vector2(0.02, 0.02)
 
 
 ## 手机横屏（Cfg.phone_ui）三选一整排卡片的缩放：卡片按原排版画，整排（panel_box）等比缩到 CARD_SCALE_PHONE；
@@ -117,13 +120,28 @@ func squeezed() -> bool:
 
 
 ## 把 100% 排版里的一块 box（设计坐标，中线 cx）缩进顶栏和指挥台之间：设计坐标 d 画到面板上是 o + k * d，k ≤ 1。
-## 横向中线对齐；高度够就留在原处，不够才往上挪
+## 横向中线对齐；高度够就留在原处，不够才往上挪。
+## 画到屏幕上是 k × ui_k 倍：不到 1 倍时 1 像素的线会整条落空，所以各页都收到放得下 1 倍；只比 1 倍多一点（STAGE_SNAP 以内）就取正好 1 倍，不多画一列像素。
+## 正好 1 倍时边线的两侧落在半个像素上，取整往哪边走全看浮点误差（线会丢，也会画成两列）：画的东西一律偏 STAGE_NUDGE（底图在这里加，卡片和按键在画法开头调 nudge_draw）
 func stage_fit(box: Rect2, cx: float) -> Dictionary:
 	var vs: Vector2 = g.panel.size
 	var bot: float = vs.y - STAGE_BOT
 	var k: float = minf(1.0, minf((bot - STAGE_TOP) / box.size.y, (vs.x / 2.0 - STAGE_SIDE) / maxf(cx - box.position.x, box.end.x - cx)))
+	var one: float = 1.0 / Cfg.ui_k
+	if k > one and k < one * STAGE_SNAP:
+		k = one
 	var top: float = maxf(STAGE_TOP, minf(box.position.y, bot - k * box.size.y))
-	return {"k": k, "o": Vector2(vs.x / 2.0 - k * cx, top - k * box.position.y)}
+	return {"k": k, "o": Vector2(vs.x / 2.0 - k * cx, top - k * box.position.y) + STAGE_NUDGE}
+
+
+func nudge() -> Vector2:
+	return STAGE_NUDGE if squeezed() else Vector2.ZERO
+
+
+## 卡片、按键的画法开头调一次。加在画布的变换上：控件自己的位置引擎会取整，画法里的坐标也常自己取整，加在那两处都会被抹掉
+func nudge_draw(ci: CanvasItem) -> void:
+	if squeezed():
+		ci.draw_set_transform(STAGE_NUDGE)
 
 
 ## 手机横屏卡片内边距（用户 10-13「卡片和字体之间可以留点空隙」，设计像素，整排再缩 0.8）：
@@ -193,14 +211,15 @@ func fit_row(n: int) -> void:
 
 ## 卡片下面还要排多高（设计像素）：全是招募卡的页有「婉拒」键（add_recruit_decline）；路线卡选中后写结局名，按最多的那张留
 const UNDER_GAP := 8.0   # 「婉拒」键离卡片
+const UNDER_KEY := 34.0   # 这时「婉拒」键的高（原 38）
 func _under_h() -> float:
 	if g.choice_kind == "cross":
 		var rows := 0
 		for o in g.choices:
 			rows = maxi(rows, _known_ends(o).size())
-		return 22.0 * rows
+		return NodeCardsUI.NAME_LH_LOW * rows
 	if g.choice_kind == "level" and g.choices.all(func(o): return o.get("kind", "") == "recruit"):
-		return UNDER_GAP + 38.0
+		return UNDER_GAP + UNDER_KEY
 	return 0.0
 
 
@@ -348,6 +367,7 @@ func button(text: String, r: Rect2, cb: Callable, enabled: bool, icon := "", not
 	for st in ["normal", "hover", "pressed", "disabled", "focus"]:
 		b.add_theme_stylebox_override(st, empty)
 	b.draw.connect(func():
+		nudge_draw(b)
 		var hov: bool = b.is_hovered() and enabled
 		var br := Rect2(pad, r.size)
 		var fg: Color = UI.TEXT if enabled else UI.SUB
@@ -641,7 +661,7 @@ func draw_bg() -> void:
 			if Loc.on() and g.choice_kind == "cross" and g.endg.flipped >= 0:   # 外文那句比翻开的卡宽，只剩两头露在外面：翻开后不画（docs/276 §16.7）
 				sub_s = ""
 			var sq: bool = squeezed()
-			var ko := Vector2(vs.x / 2.0 * (1.0 - page_k), page_y)   # squeezed：设计坐标 d 画到 ko + page_k * d
+			var ko := Vector2(vs.x / 2.0 * (1.0 - page_k) + nudge().x, page_y)   # squeezed：设计坐标 d 画到 ko + page_k * d
 			if sq:
 				g.panel_fg.draw_set_transform(ko, 0.0, Vector2(page_k, page_k))
 				header(vs, en_label + "  ·  CHOOSE ONE", g.panel_title_text, sub_s, CARDS_TOP - HEAD_STAGE)
@@ -680,7 +700,7 @@ func draw_bg() -> void:
 					var al: float = _ease_meta(cd, "names_a", 1.0 if on else 0.0, 0.16)
 					if sq:   # 紧贴卡底写，和卡片一起缩（_under_h 留了行）
 						g.panel_fg.draw_set_transform(ko, 0.0, Vector2(page_k, page_k))
-						NodeCardsUI.draw_route_names(g.panel_fg, Rect2((rects[bi].position - ko) / page_k, rects[bi].size / page_k), ne, al, g.font, 0.0, INF, 14, false, INF, 2.0)
+						NodeCardsUI.draw_route_names(g.panel_fg, Rect2((rects[bi].position - ko) / page_k, rects[bi].size / page_k), ne, al, g.font, 0.0, INF, 14, false, INF, true)
 						g.panel_fg.draw_set_transform_matrix(Transform2D.IDENTITY)
 						bi += 1
 						continue
@@ -719,11 +739,11 @@ func header(vs: Vector2, micro: String, title: String, sub: String, y0 := 104.0)
 	var mw := UI.en_width(g.font, micro, 12, 4.0)
 	UI.en(g.panel_fg, g.font, Vector2(c - mw / 2.0, y0 + 12), micro, 12, UI.SUB, 4.0)
 	var sq := squeezed()   # 界面放大时整页要缩：标题块收紧一点，省出来的给卡片（HEAD_STAGE）
-	UI.heading(g.panel_fg, g.font, Vector2(c, y0 + (33.0 if sq or (Loc.on() and lay().touch) else 36.0)), title, 30, UI.TEXT, 290.0)
+	UI.heading(g.panel_fg, g.font, Vector2(c, y0 + (32.0 if sq else (33.0 if Loc.on() and lay().touch else 36.0))), title, 30, UI.TEXT, 290.0)
 	if not sf.is_empty():   # 往标题靠一点：选中的卡抬起来时不盖住这一行（中文会盖住一截，见 docs/276 §16.7）
 		UI.draw_rows(g.panel_fg, sf.get("font", g.font), Vector2(0, y0 + 65.0), sf, Color(0.67, 0.7, 0.74), HORIZONTAL_ALIGNMENT_CENTER, vs.x)
 	elif sub != "":
-		UI.text(g.panel_fg, g.font, Vector2(0, y0 + (64.0 if sq else 70.0)), sub, 13, Color(0.67, 0.7, 0.74), HORIZONTAL_ALIGNMENT_CENTER, vs.x)
+		UI.text(g.panel_fg, g.font, Vector2(0, y0 + (61.0 if sq else 70.0)), sub, 13, Color(0.67, 0.7, 0.74), HORIZONTAL_ALIGNMENT_CENTER, vs.x)
 
 
 func event_art(key: String) -> Dictionary:
@@ -812,7 +832,8 @@ func draw_event_bg(vs: Vector2) -> void:
 		return
 	check_event_panel()
 	var F := ev_frame()
-	if lay().touch or ev_squeezed():
+	var sq := ev_squeezed()
+	if lay().touch or sq:
 		ev_place()   # 转屏 / 安全区变了跟着摆
 		g.panel_fg.draw_set_transform(F.o, 0.0, Vector2(F.k, F.k))
 	var art := event_art(g.panel_title_text)
@@ -822,6 +843,8 @@ func draw_event_bg(vs: Vector2) -> void:
 	var tp := PackedVector2Array()
 	var uv := PackedVector2Array()
 	for q in pts:
+		if sq:   # 撕纸边上下各探出 8：收进 EV_STAGE；图不缩，上下各少露一点
+			q.y = remap(q.y, -8.0, 508.0, 0.0, EV_STAGE.size.y)
 		tp.append(p0 + q)
 		uv.append(Vector2(clampf(q.x / 560.0, 0.0, 1.0), clampf(q.y / 500.0, 0.0, 1.0)))
 	var cg := event_cg()
@@ -891,7 +914,7 @@ func _event_caption(art: Dictionary, p0: Vector2, cx: float) -> void:
 	var col_top: float = EV_COL_TOP if touch else (EV_STAGE_COL if sq else g.panel_scroll.offset_top)   # 设计坐标：选项列顶边 196，标题在它上方
 	var L: Dictionary = lay()
 	var tt: float = float(L.ev_title_dy)   # 触屏标题再贴近选项列 12，不压到顶栏的威胁等级行
-	UI.en(g.panel_fg, g.font, Vector2(cx + 20, col_top - 54.0 + tt), "EVENT  ·  CHOOSE ONE", 12, Color(0.6, 0.59, 0.56), 4.0)
+	UI.en(g.panel_fg, g.font, Vector2(cx + 20, col_top - (46.0 if sq else 54.0) + tt), "EVENT  ·  CHOOSE ONE", 12, Color(0.6, 0.59, 0.56), 4.0)
 	g.panel_fg.draw_string(serif, Vector2(cx + 20, col_top - 18.0 + tt), UI.Loc.s("选择一项"), HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color(0.925, 0.91, 0.882))
 	var hint := "←→ 选择 · Ⓐ 确认" if Pad.using else ("点击选项" if Pad.touch else "点击选项，或按 1–%d" % g.choices.size())
 	if confirm_on():   # 选中再确定（choose）
@@ -1854,8 +1877,8 @@ func add_recruit_decline() -> void:
 	decline_btn.anchor_top = 0.0 if sq else 1.0
 	decline_btn.anchor_bottom = 0.0 if sq else 1.0
 	if sq:
-		decline_btn.offset_top = page_y + page_k * (CARDS_TOP + CARD_H * row_k + UNDER_GAP)
-		decline_btn.offset_bottom = decline_btn.offset_top + 38.0
+		decline_btn.offset_top = floorf(page_y + page_k * (CARDS_TOP + CARD_H * row_k + UNDER_GAP))   # 按键画的时候位置会取整，往上取，不贴着等级牌
+		decline_btn.offset_bottom = decline_btn.offset_top + UNDER_KEY
 	decline_btn.pivot_offset = Vector2(half, 0.0)
 	decline_btn.scale = Vector2(page_k, page_k)
 	decline_btn.offset_left = -half
@@ -1872,6 +1895,7 @@ func _draw_decline() -> void:
 	var hot: bool = (i == g.nav_sel) if (Pad.using or g.kb_nav) else decline_btn.is_hovered()
 	var on: bool = confirm_on() and i == sel_i   # 已选中：青边 +「确定」，再点一次生效
 	var r := Rect2(Vector2.ZERO, decline_btn.size)
+	nudge_draw(decline_btn)
 	if _on_console(g.panel.size, decline_btn.position.y + r.size.y):   # 垫实，指挥台的头像和字不从键里透出来
 		decline_btn.draw_rect(r, Color(0.03, 0.035, 0.05, 0.9))
 	decline_btn.draw_rect(r, Color(0.05, 0.06, 0.08, 0.72 if (hot or on) else 0.5))
@@ -1935,6 +1959,7 @@ func card_color(o: Dictionary) -> Color:
 
 
 func draw_card(card: Button, o: Dictionary, i: int) -> void:
+	nudge_draw(card)
 	if motion.begin(card, i):
 		return   # 升级选卡翻面前：这一帧画的是卡背
 	var hov := card_on(card, i)   # 强高亮 = 已选中（确定步骤关掉时 = 悬停 / 焦点）
@@ -2233,6 +2258,7 @@ func draw_event_bar(card: Button, o: Dictionary, i: int) -> void:
 	if sk != null:
 		sk.draw_bar(self, card, o, i)
 		return
+	nudge_draw(card)
 	var hov: bool = card_on(card, i) and not o.get("disabled", false)   # 强高亮 = 已选中（确定步骤关掉时 = 悬停 / 焦点）
 	var hint_hov: bool = card_hover_only(card, i) and not o.get("disabled", false)
 	card.self_modulate.a = 0.45 if o.get("disabled", false) else 1.0   # 买不起的选项（深蓝之心的房间）整条压暗
@@ -2307,7 +2333,7 @@ func draw_node_card(card: Button, o: Dictionary, i: int) -> void:
 	var ends: Array = (c.get("ends", []) as Array).filter(func(e): return Cfg.endings_cleared.has(e))
 	var hot: bool = (card_hot(card, i) or card_on(card, i)) and g.endg.flipped < 0
 	var st := {
-		"i": i, "n": g.choices.size(), "low": squeezed(), "hot": hot, "sel": confirm_on() and i == sel_i and g.endg.flipped < 0, "flipped": g.endg.flipped,
+		"i": i, "n": g.choices.size(), "low": squeezed(), "nudge": nudge(), "hot": hot, "sel": confirm_on() and i == sel_i and g.endg.flipped < 0, "flipped": g.endg.flipped,
 		"deal_t": motion.t0, "flip_t": g.endg.flip_t, "ends": ends, "ends_cols": ends.map(func(e): return g.endg.ending_col(e)),
 		"center_x": (card.get_global_transform().affine_inverse() * g.panel_box.get_global_rect().get_center()).x,
 		"hover_k": _ease_meta(card, "hover_k", 1.0 if hot else 0.0, 0.14),

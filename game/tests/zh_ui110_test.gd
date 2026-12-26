@@ -2,6 +2,7 @@ extends Node
 ## 中文电脑端界面放大（docs/276 §16.7）：网页版界面大小缺省 110%，画面只剩约 1164×655，按 1280×720 排的几页会出屏、压住指挥台。
 ## 110%（和设置里最大的 120%）下逐页量：事件（4 条 / 12 条选项）、选卡（招募 3 / 4 / 6 张带「婉拒」、升级、五选一藏品、卡下写两行结局名的
 ## 路线卡）、商店（5 / 6 件）的卡片和按键都在屏内、在指挥台上面，按键不压卡片，点得到；水月的属性页写得下头两条技能。
+## 110% 时各页画到屏幕上不小于 1 倍：小于 1 倍，1 像素的边线会整条落空、小字会少一行像素；要么正好 1 倍，要么大出不少，不留 1.002 这种零头。
 ## 最后换回 100%：各页和一开始的 100% 位置一样（放大时挪过的都放得回去）
 const Loc = preload("res://scripts/core/loc.gd")
 const CONSOLE := 107.5   # 指挥台最高处（队长头上的等级牌）离画面底边（hud_v3._leader）
@@ -43,6 +44,13 @@ func keys() -> Array:
 	return rects(buttons(game.panel))
 
 
+## 这一页画到屏幕上是几倍（设计像素 → 屏幕像素）。有按键的页量按键：6 张招募整排还要按宽度再缩一次，100% 时也缩
+func screen_k() -> float:
+	var ks := buttons(game.panel)
+	var c: Control = ks[0] if not ks.is_empty() else (game.panel_scroll if game.panel_scroll.visible else game.panel_box)
+	return c.get_global_transform_with_canvas().get_scale().x
+
+
 func click(p: Vector2) -> void:
 	for pressed in [true, false]:
 		var e := InputEventMouseButton.new()
@@ -72,6 +80,9 @@ func measure(tag: String, pct: int, below := 0.0) -> void:
 	var vs: Vector2 = game.panel.size
 	var free := Rect2(0.0, 0.0, vs.x, vs.y - CONSOLE)
 	check(not cs.is_empty(), tag + "：没有卡片")
+	if pct == 110:
+		var k := screen_k()
+		check(k > 0.9995 and (k < 1.0005 or k > 1.03), "%s：画到屏幕上是 %.4f 倍，应正好 1 倍或大于 1.03 倍" % [tag, k])
 	for i in cs.size():
 		var r: Rect2 = cs[i]
 		r.size.y += below * r.size.x / (game.panel_box.get_child(0) as Control).size.x if below > 0.0 else 0.0
@@ -151,7 +162,7 @@ func pages(pct: int) -> void:
 	var node := {"kind": "event", "name": "", "ends": ["knight", "deep"]}
 	show_cards("深入海洋 · 路口一", [node, node, node].map(func(c): return {"kind": "node", "id": "x", "name": "", "desc": "", "node": c}), "cross", "选一张翻开，翻开即生效")
 	await frames()
-	await measure("路线 3 张", pct, 44.0)
+	await measure("路线 3 张", pct, 42.0)
 	# ---- 商店
 	game.panel.visible = false
 	game.state = game.S.PLAY

@@ -35,9 +35,9 @@ const DTOP := 222.0           # 货架卡片顶边（同 choice_panel.layout("sh
 const HUD_TOP := 56.0         # 触屏顶栏（击杀 / 时间 / 源石锭 / 暂停）让出
 ## 11-08 用户 iPhone Toy 实测：界面大小 110% 后卡片、按钮、提示字压在底栏（灯火条 / 编队头像）上，底部让出 13%
 const HUD_RES_PHONE := 0.13
-## 中文电脑端界面放大时整页缩进顶栏和指挥台之间（choice_panel.squeezed / stage_fit，docs/276 §16.7）：标题小字（这时标题块下移 12、说明行往标题靠）到按钮行底
-const SBOX := Rect2(14, 107, 1180, 500)
-const HEAD_DY := 12.0
+## 中文电脑端界面放大时整页缩进顶栏和指挥台之间（choice_panel.squeezed / stage_fit，docs/276 §16.7）：标题小字（这时标题块下移 14、说明行往标题靠）到按钮行底
+const SBOX := Rect2(14, 109, 1180, 498)
+const HEAD_DY := 14.0
 
 
 func scaled() -> bool:
@@ -239,6 +239,7 @@ func _place(F: Dictionary) -> void:
 ## 货品卡（A4）：炭灰卡 + 节点标签条 + 序号 + 图标光环 + 名称 + 说明 + 作用对象标签（至多两行）+ 底部价格条
 ## （可买：钢蓝，悬停青底；买不起：洋红细边 +「不足」；已售出：整卡变暗、图标去色）
 func draw_card(card: Button, it: Dictionary, i: int) -> void:
+	g.panel_ui.nudge_draw(card)
 	var hov: bool = g.panel_ui.card_on(card, i) and not it.sold   # 强高亮 = 已选中（确定步骤关掉时 = 悬停 / 焦点）
 	var afford: bool = g.ingots >= it.price
 	var blocked: bool = it.kind == "relic" and (g.shop_sys.relic_buys_left() <= 0 or not g.progression.can_gain_relic(it.id))
