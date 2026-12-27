@@ -2,10 +2,12 @@ extends Node
 ## 弹体画出来不小于判定（用户 12-23「弹幕的大小得和谐，不要比例很奇怪」）：逐只 Boss、逐幕跑真实 AI 并逐招点名，每一步把场上每颗 Boss 弹「画出来的半宽」和「判定半径」对一遍，
 ## 半宽小于判定 = 没碰到画面就掉血，报失败。只管 render/boss_bullet_draw.gd 画的弹（mine() 为真的）；带自己贴图的（骑士冰屑、偏执泡影泡膜）不在这里。
 ##   godot --headless --path game res://tests/bullet_size_test.tscn -- [--only=izumik,ishar] [--secs=12] [--gap=2.5] [--table] [--trace] [--theme=sami]
+## 双王（khan+lion）跑五段：三幕，加决胜两段（倒下一位，量剩下那位）；没量到该量的那一段也算失败。
 ## --table = 把每种弹的弹形 / 画多大 / 判定都打出来（写文档、改档位时用）；--trace = 每半秒打一行正在放什么。全部通过时打印 "BULLET SIZE failures=0"。
 const Bal = preload("res://scripts/core/balance.gd")
 const DT := 1.0 / 30.0
 const TYPES := ["path", "bishop", "bishop+archon", "bishop+immortal", "archon+immortal", "iberia", "carmen", "izumik", "ishar", "paranoia", "knight_boss"]   # a+b = 接潮双人（合招才放弹）
+const TWIN := "khan+lion"
 const EPS := 0.51          # 世界像素：不到一格的取整误差不算
 var g
 var bbd
@@ -46,6 +48,8 @@ func _ready() -> void:
 	bbd = g.world.bbv2
 	for t in types:
 		var acts: int = 3 if g.spawner.is_final_boss_type(str(t).get_slice("+", 0)) else 2
+		if str(t) == TWIN:
+			acts = 5
 		for act in acts:
 			_run(str(t), act)
 			await get_tree().process_frame
@@ -71,7 +75,7 @@ func _run(kind: String, act: int) -> void:
 	for one in kind.split("+"):
 		var e: Dictionary = g.spawner.new_enemy(one, Vector2(-80 * g.bosses.size(), 40 * g.bosses.size()))
 		e.age = 20.0
-		g.enemies.append(e)
+		g.enemies_sys.admit(e)   # 走正式登记：双王按编号互相找，直接 append 的话第二帧起都以为对方倒下了
 		g.bosses.append(e)
 	boss = g.bosses[0]
 	if g.bosses.size() > 1:
@@ -84,21 +88,32 @@ func _run(kind: String, act: int) -> void:
 		if act > 0 or e.type in ["ishar", "izumik"]:
 			g.bai.setup_preview_phase2(e)
 		if act > 0:
-			e.gates_passed = act
+			e.gates_passed = mini(act, 2)
 			g.bai.boss(e.type).on_gate(e)
 		e.invuln = false
 		e.friendly = false
-	var h = g.bai.boss(boss.type)
-	var moves: Array = h.demo_moves(boss) if h != null else []
+	var moves: Array = []   # [放招的那位, 招名]
+	for e in g.bosses if kind == TWIN else [boss]:
+		var h = g.bai.boss(e.type)
+		if h != null and act < 3:   # 决胜只有四样招，让它自己挑
+			moves.append_array(h.demo_moves(e).map(func(n): return [e, str(n)]))
 	var every := int(gap / DT)   # 每隔 gap 秒点名放一招，其余时间走正式 AI：招招都量得到
-	for i in maxi(int(secs / DT), every * (moves.size() + 1)):
-		if i % every == every / 2 and i / every < moves.size():
-			h.force_move(boss, str(moves[i / every]), (g.ppos - boss.pos).normalized(), boss.pos.distance_to(g.ppos))
+	var lead: int = int(3.2 / DT) if kind == TWIN else 0   # 双王先演完开场对撞（位置每帧写死）
+	var n_step: int = int(18.0 / DT) if act >= 3 else lead + maxi(int(secs / DT), every * (moves.size() + 1))
+	for i in n_step:
+		var k: int = i - lead
+		if k >= 0 and k % every == every / 2 and k / every < moves.size():
+			var c: Dictionary = moves[k / every][0]
+			g.bai.boss(c.type).force_move(c, moves[k / every][1], (g.ppos - c.pos).normalized(), c.pos.distance_to(g.ppos))
+		if act >= 3 and i == 2:   # 两位已经互相认上：3 = 可汗倒下，4 = 路加倒下，剩下那位定格 3 秒后开打
+			g.bosses[act - 3].dead = true
+			g.enemies = g.enemies_sys.sweep_dead(g.enemies)
+			boss = g.bosses[4 - act]
 		g.invuln = 999.0
 		g.ppos = Vector2.from_angle(PI * 0.15 + i * DT * 105.0 / 260.0) * Vector2(260.0, 220.0)
 		g.t += DT
 		for e in g.bosses:
-			e.hp = e.maxhp * [0.8, 0.55, 0.3][act]
+			e.hp = e.maxhp * [0.8, 0.55, 0.3][mini(act, 2)]
 			e.stun = 0.0
 		g.enemies_sys.build_grid()
 		g.enemies_sys.update(DT)
@@ -112,6 +127,9 @@ func _run(kind: String, act: int) -> void:
 			_measure(b, kind, act)
 		if trace and i % 15 == 0:
 			print("TRACE %s %d幕 %.1fs 招 %s 弹 %d 破绽 %.1f 引导 %.1f 无敌 %s 昏 %s" % [kind, act + 1, i * DT, str(boss.get("move_name", "")), g.ebullets.size(), float(boss.get("break_t", 0.0)), float(boss.get("channel", 0.0)), str(boss.get("invuln", false)), str(boss.get("coma", false))])
+	if kind == TWIN and bool(boss.get("decisive", false)) != (act >= 3):
+		failures += 1
+		print("FAIL 双王第 %d 段没量到该量的：%s 决胜 = %s" % [act + 1, boss.type, str(boss.get("decisive", false))])
 
 
 func _measure(b: Dictionary, kind: String, act: int) -> void:

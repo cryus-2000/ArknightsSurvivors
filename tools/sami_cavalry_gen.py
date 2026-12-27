@@ -8,6 +8,9 @@
   起步留下的灰影 = 官方插图里士兵背后叠着的平涂灰影（这里出白剪影，颜色由代码定）；
   枪尖前的破风尖锥 = 12-23 用户「前面的那个三角形的冲刺感」，用可汗的红；蹄后拉长的沙尘用双王场地的沙色。
 
+另出 khan_wedge.png：决胜可汗自己骑马冲锋时身前那道破风（docs/448 §10.10）。他那匹比亲随的大两成多，照人马的大小另画，不拿小的放大；
+一行一个朝向（同 HEADS）、每行 4 帧（同尖锥），格子和原点抄进 twin_ride.gd 的 WG_*。
+
 输出 game/themes/sami/fx/twin/cavalry.png（1 纹素 = 2 世界像素），分三块：
   上：每格 CELL 大小、ORG 是马脚下的原点；一行一个朝向（HEADS），每行 8 帧，彩色；
   中：同样的格子和行，左 4 列 = 前 4 帧的白剪影，右 4 列 = 尖锥（第 0 帧刚成形，1–3 帧循环；每行的原点不同，见 CAV_WO）；
@@ -498,6 +501,47 @@ def wedge(row, fr):
     lab = np.where(inside & (s < 4.5), 0, lab)
     return pick(lab, WEDGE)
 
+KCELL = (124, 98)                    # 可汗那张每格多大
+KK = 0.84                            # 12-28 可汗连人带马收小：下面的尺寸还按收小以前量的，取点时先除它
+KBIG, KBO = (240, 260), (120, 160)
+
+def bow(row, fr):
+    """可汗本人的破风，第 row 个朝向的第 fr 帧，画在 KBIG 上，原点（脚下）在 KBO。他的身子始终是侧面（长 150、高 75，正中在脚上 42）：
+    平着冲是一道尖锥顶在刀尖前；越竖着冲，迎风那一面越宽，锥子越圆越浅，像船头推开的浪，不然两臂全藏在身子后面，只露出一个空三角"""
+    a = math.radians(HEADS[row]); h = abs(math.sin(a))
+    f = np.array([math.cos(a), math.sin(a)]); n = np.array([-f[1], f[0]])
+    A = np.array([0.0, -42.0]) + f / math.hypot(f[0] / 90.0, f[1] / 60.0)
+    T, up, dn, q = lerp(122, 40, h), lerp(46, 68, h), lerp(38, 68, h), lerp(1.1, 2.0, h ** 1.5)      # 往后拖多长、上下各张多开、弧度（1 直、2 抛物线）
+    H, W = KBIG[1] * SS, KBIG[0] * SS
+    X, Y = [q / KK for q in np.meshgrid((np.arange(W) + 0.5) / SS - KBO[0], (np.arange(H) + 0.5) / SS - KBO[1])]
+    dx, dy = X - A[0], Y - A[1]
+    s = -(dx * f[0] + dy * f[1]); v = dx * n[0] + dy * n[1]
+    lab = np.full((H, W), -1, int)
+    new = fr == 0
+    for sd, wd in ((-1, up), (1, dn)):
+        m = np.maximum(v * sd, 0) / wd                                         # 沿臂走到几成
+        d = (s - T * m ** q) / np.sqrt(1 + (T * q / wd * m ** (q - 1)) ** 2)   # 离迎风面多深
+        end = 0.52 if new else lerp(0.70, 0.84, rnd(fr * 3.1 + sd * 1.7 + row * 0.01))
+        th = (8.0 if new else 10.5) * np.clip(1 - m / end, 0, 1) ** 0.62
+        th = th * (1 + 0.22 * np.sin(m * 21 + fr * 2.1 + sd))                  # 里沿一起一伏，不是一条匀带子
+        on = (v * sd >= 0) & (m < end) & (d >= 0) & (d < th)
+        lab = np.where(on, np.where(d < th * 0.24, 0, np.where(d < th * 0.55, 1, np.where(d < th * 0.85, 2, 3))), lab)
+        if new:
+            continue
+        ph = ((fr - 1) / 3.0 + (0.5 if sd > 0 else 0.0)) % 1.0                 # 臂尾断开一截，顺着臂往后甩
+        t = np.clip((m - end - lerp(0.03, 0.09, ph)) / lerp(0.22, 0.12, ph), 0, 1)
+        lab = np.where((t > 0) & (t < 1) & (np.abs(d) < lerp(2.2, 1.4, ph) * (1 - t) ** 0.6), 1 if ph < 0.3 else 2, lab)
+    return pick(lab, WEDGE)
+
+def bow_row(row):
+    """四帧裁进同一个格子；返回 (四帧, 原点在格里的位置)"""
+    fs = [bow(row, k) for k in range(4)]
+    ys, xs = np.where(np.max([f[..., 3] for f in fs], 0) > 0)
+    w, h = xs.max() - xs.min() + 1, ys.max() - ys.min() + 1
+    x0, y0 = (xs.min() + xs.max() + 1) // 2 - KCELL[0] // 2, (ys.min() + ys.max() + 1) // 2 - KCELL[1] // 2
+    assert w < KCELL[0] - 1 and h < KCELL[1] - 1 and min(x0, y0) >= 0 and x0 + KCELL[0] <= KBIG[0] and y0 + KCELL[1] <= KBIG[1], "可汗第 %d 行放不进格子：%d×%d" % (row, w, h)
+    return [f[y0:y0 + KCELL[1], x0:x0 + KCELL[0]] for f in fs], (int(KBO[0] - x0), int(KBO[1] - y0))
+
 def pick(lab, pal, cov=0.45):
     """超采样的色号图 → 美术像素：每格取最多的色号，盖住不到一半的留空"""
     H, W = lab.shape[0] // SS, lab.shape[1] // SS
@@ -541,17 +585,26 @@ def dust(row, st, var):
     hole = vnoise(p / 4.2 + 31, q / 2.6 + 31, sd + 1)                         # 顺着跑的方向裂开
     on = (rim < 0.92) & (hole > br * lerp(0.5, 0.86, np.clip(np.abs(p) / L, 0, 1)))
     up = -Y / (R + abs(f[1]) * L * 0.35) + (lob - 0.5) * 0.9                    # 上亮下暗
-    return pick(np.where(on, np.where(up > 0.30, 2, np.where(up < -0.34, 0, 1)), -1), DUSTC, 0.5)
+    im = pick(np.where(on, np.where(up > 0.30, 2, np.where(up < -0.34, 0, 1)), -1), DUSTC, 0.5)
+    # 扬起来的沙要透，越散越淡；受光的那一条留实（用户 12-26 嫌 Boss 特效太实，做法同 sami_twin_land_gen.py）
+    import sami_twin_land_gen as T
+    body, rim_, edge = [(0.92, 1.0, 0.75), (0.80, 1.0, 0.55), (0.62, 0.86, 0.45), (0.42, 0.60, 0.40)][st]
+    return T.airy(im, (body, rim_, edge, 0.0), DUST[1], 1.0, [DUSTC[2]], [], 2.5)
 
 
-def check_gd(wo):
-    """mech_fx.gd 里抄的格子、原点要和这里一致"""
+def check_gd(wo, ko):
+    """mech_fx.gd、twin_ride.gd 里抄的格子、原点要和这里一致"""
     want = {"CAV_FR": "Vector2(%d, %d)" % CELL, "CAV_ORG": "Vector2(%d, %d)" % ORG, "CAV_DU": "Vector2(%d, %d)" % DUST,
             "CAV_WO": "[" + ", ".join("Vector2(%d, %d)" % o for o in wo) + "]"}
-    src = open(os.path.join(ROOT, "game", "themes", "sami", "mech", "mech_fx.gd"), encoding="utf-8").read()
-    bad = [k for k, v in want.items() if "const %s := %s" % (k, v) not in src]
-    if bad:
-        raise SystemExit("mech_fx.gd 要改成：\n" + "\n".join("const %s := %s" % (k, want[k]) for k in bad))
+    khan = {"WG_FR": "Vector2(%d, %d)" % KCELL, "WG_O": "[" + ", ".join("Vector2(%d, %d)" % o for o in ko) + "]"}
+    out = []
+    for f, wt in (("mech_fx.gd", want), ("twin_ride.gd", khan)):
+        src = open(os.path.join(ROOT, "game", "themes", "sami", "mech", f), encoding="utf-8").read()
+        bad = [k for k, v in wt.items() if "const %s := %s" % (k, v) not in src]
+        if bad:
+            out.append(f + " 要改成：\n" + "\n".join("const %s := %s" % (k, wt[k]) for k in bad))
+    if out:
+        raise SystemExit("\n".join(out))
 
 
 def main():
@@ -561,8 +614,9 @@ def main():
     jobs = [(a, i) for a in HEADS for i in range(FRAMES)]
     with ProcessPoolExecutor(8) as ex:
         wj = ex.map(wedge_row, range(len(HEADS)))
+        kj = ex.map(bow_row, range(len(HEADS)))
         ims = list(ex.map(_one, jobs))
-        wr = list(wj)
+        wr, kr = list(wj), list(kj)
     for (a, i), im in zip(jobs, ims):
         ys, xs = np.where(im[..., 3] > 0)
         assert xs.min() > 0 and ys.min() > 0 and xs.max() < CELL[0] - 1 and ys.max() < CELL[1] - 1, "朝向 %g 第 %d 帧画出格了" % (a, i)   # 四周留 1 格空，免得采到邻帧
@@ -575,13 +629,16 @@ def main():
     sheet = np.concatenate([top, mid, low], 0)
     os.makedirs(OUT, exist_ok=True)
     Image.fromarray(sheet, "RGBA").save(os.path.join(OUT, "cavalry.png"), optimize=True)
+    big = np.concatenate([np.concatenate(r[0], 1) for r in kr], 0)
+    Image.fromarray(big, "RGBA").save(os.path.join(OUT, "khan_wedge.png"), optimize=True)
+    print("khan_wedge.png %d×%d，%d 个朝向 × 4 帧" % (big.shape[1], big.shape[0], len(HEADS)))
     H, W = sheet.shape[:2]
     print("cavalry.png %d×%d，%d 个朝向 × %d 帧，尖锥 4 帧，沙尘 5 × 12" % (W, H, len(HEADS), FRAMES))
     if args.preview:
         im = Image.new("RGBA", (W, H), (158, 156, 150, 255))
         im.alpha_composite(Image.fromarray(sheet, "RGBA"))
         im.resize((W * 3, H * 3), Image.NEAREST).convert("RGB").save(args.preview)
-    check_gd([w[1] for w in wr])
+    check_gd([w[1] for w in wr], [k[1] for k in kr])
 
 
 if __name__ == "__main__":

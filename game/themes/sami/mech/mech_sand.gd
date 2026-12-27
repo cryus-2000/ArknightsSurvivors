@@ -5,15 +5,20 @@ extends "res://scripts/core/theme_mechanic.gd"
 ##   进场：沙地自西向东 4 秒盖过原来的雪地（风沙前沿带一层更密的沙条），环境色冷灰蓝 → 暖米黄；
 ##   一幕：黄昏暖色，风 1 档（风沙条 6 条 / 屏，慢）；
 ##   二幕：两色光——按两王连线把地面分成两半，哈兰那半微红、路加那半微金（随两王移动慢慢转）；风 2 档 12 条 / 屏，约 7 秒一阵横扫；
-##   三幕：地面压暗到 85%，场边（半径 560 外）沙暴墙更暗更密；风 3 档 18 条 / 屏；
+##   三幕：地面压暗到 85%，场外的沙尘暴往圈边收、更暗更密；风 3 档 18 条 / 屏；
 ##   一王倒下：风停、沙粒悬停 1.2 秒，地面褪掉倒下那位的颜色；
 ##   决胜：只剩胜者的颜色（哈兰 → 红褐，路加 → 金，沙粒逆着风向往回飘 −0.4）；
 ##   两王都倒：回到进场的米黄，风停、沙粒慢慢落下。
 ## 可读性红线（§13.6）：只压地面层（弹、预警、单位不受影响），地面亮度变化 ≤15%；风沙画在地面层、全在弹幕之下。
 ## --sanddemo=khan|lion（调试，录像 / 截图用）：不看两王真实状态，按本地时钟走一遍 进场 → 一幕 10 秒 → 二幕 18 秒 → 三幕 26 秒 → 倒下 + 决胜 36 秒 → 两王都倒（胜者 = 参数）。
 ## 地面贴图画在 draw_floor（地砖之后、终结技地面层 / 干员地面特效 / 溟痕之前），风沙条与沙粒同层画在贴图之上。
+## 场外（用户 12-28：沙漠外面不该还是暴风雪）：沙尘暴归 mech/sandstorm.gd，盖住雪墙、飘雪和雪原氛围（云影、提白、贴地吹雪、近景雪片）。
+## 进场那 4 秒跟着同一道前沿换：雪照旧画在底下，沙地按前沿再盖一遍，沙尘暴压在上面；单位之上的雪按前沿往东退。
 
 const Game = preload("res://scripts/game.gd")
+const TT = preload("res://scripts/core/theme_text.gd")
+const ZoneDraw = preload("res://scripts/render/world_zone_draw.gd")
+const Storm = preload("res://themes/sami/mech/sandstorm.gd")
 const TEX := "res://art/world/sami/sand_arena.png"
 const KINGS := ["khan", "lion"]
 const ARENA_R := 520.0
@@ -27,10 +32,12 @@ const K_COL := Color(1.0, 0.86, 0.82)     # 哈兰那半（微红）
 const L_COL := Color(1.0, 0.96, 0.80)     # 路加那半（微金）
 const T_IN := Color(0.84, 0.9, 1.0)       # 进场起点：冷灰蓝（接雪地）
 const T_WARM := Color(1.0, 0.97, 0.92)    # 黄昏暖色（贴图本身已是沙色，这里只轻压一点蓝）
-const T_DARK := 0.85
+const T_DARK := Color(0.90, 0.86, 0.80)    # 三幕：亮度压到 85%；往暖里偏一点，不然过了冷调色表发灰（12-28）
 const T_KHAN := Color(0.97, 0.82, 0.76)   # 决胜 · 哈兰：暗红天、红褐风沙
 const T_LION := Color(1.0, 0.93, 0.74)    # 决胜 · 路加：金色天
 const STREAK_COL := Color(0.30, 0.22, 0.15)
+const DIM_ADD := Color(0.044, 0.064, 0.129)   # 压暗矩形的底色 (0.04, 0.05, 0.08) ÷ 沙地平均色
+const WARM := Color(1.08, 1.0, 0.86)      # 萨米整屏的调色表偏冷，沙子过一遍就发灰：先往暖里拉，亮度不变（12-28 场外换沙尘暴时一起补）
 
 var g: Game
 var _tex: Texture2D
@@ -38,6 +45,7 @@ var on := false
 var c := Vector2.ZERO                     # 场地中心（贴到 2 世界像素格）
 var vt := 0.0                             # 本地时钟（只在局内推进）
 var t0 := 0.0                             # 进场那一刻
+var done := false                         # 前沿已经扫出画面（或满 4 秒）：以后整片当沙地画，雪那一套不再画
 var seen := {}                            # 见过的王：type → id
 var phase := 0                            # 0 一幕 / 1 二幕 / 2 三幕 / 3 决胜 / 4 两王都倒
 var winner := ""
@@ -53,12 +61,15 @@ var dens := 0.0                           # 风沙条 / 沙粒数量（平滑，
 var wall := 0.0                           # 三幕沙暴墙强度
 var grains_x := 0.0                       # 沙粒累计位移（逆飘时往回走）
 var streak_x := 0.0                       # 风沙条累计位移（风速变了不跳位）
+var storm_t := 0.0                        # 沙尘暴里沙团翻卷的时钟：风越大翻得越快，风停就停
+var storm: Storm = null                   # 场外的沙尘暴（只画）
 var demo := "?"                           # --sanddemo 的胜者；"" = 不演示
 
 
 func _init(game) -> void:
 	g = game
 	id = "sand"
+	TT.alias = {}   # 上一局打到过双王的话，场外那两句还是沙尘暴的说法：新一局从风雪说起
 
 
 ## 模拟挂钩：两王一出场就清掉场地附近的大景物（雪地的树 / 冰岩不该立在沙漠里；画面与阻挡一起去掉，无头局一致）。
@@ -121,11 +132,15 @@ func _update(dt: float) -> void:
 	elif seen.size() >= 1 and ks.is_empty():
 		phase = 4
 	elif ks.size() == 2:
-		phase = clampi(maxi(int(ks[0].get("gates_passed", 0)), int(ks[1].get("gates_passed", 0))), 0, 2)
+		phase = _act(ks)
 	if phase != prev and phase == 4:
 		end_t = vt
 	# 目标
 	var intro_k: float = clampf((vt - t0) / INTRO, 0.0, 1.0)
+	if not done:
+		done = intro_k >= 1.0 or front() - 420.0 > g.world.view_rect(40.0).end.x
+	if TT.alias.is_empty() and front() - g.ppos.x > 210.0:   # 沙尘暴吹到队长身边了：场外的提示字跟着改口
+		TT.alias = {"zone.out": "zone.out.sand", "zone.status": "zone.status.sand"}
 	var tgt: Color = T_WARM
 	var w_tgt: float = WIND[mini(phase, 2)]
 	var d_tgt := 1.0
@@ -169,7 +184,69 @@ func _update(dt: float) -> void:
 			split_dir = split_dir.slerp(d.normalized(), clampf(dt * 0.7, 0.0, 1.0))
 		split_mid = split_mid.lerp((kh.pos + li.pos) * 0.5, clampf(dt * 0.7, 0.0, 1.0)) if split > 0.01 else (kh.pos + li.pos) * 0.5
 	grains_x += wind * drift * dt
-	streak_x += wind * dt
+	var over: bool = phase == 4   # 两王都倒：风停了，场外的沙还慢慢淌、没散完的沙团翻完散掉（不定在半空）
+	streak_x += maxf(wind, 5.0 if over else 0.0) * dt
+	storm_t += dt * maxf((0.35 + 0.012 * wind) * clampf(wind / 8.0, 0.0, 1.0), 0.35 if over else 0.0)
+
+
+## 第几幕：双王没有血线（gates 是空的，gates_passed 一直是 0），按两王合计血量分，记在 twin_ctl 里（twin._phase）。只读。
+## 12-28 以前读的是 gates_passed，正式局里二幕两色光、三幕压暗和沙暴墙从来没出现过
+func _act(ks: Array) -> int:
+	var tc = g.get_meta("twin_ctl") if g.has_meta("twin_ctl") else null
+	if tc is Dictionary:
+		for e in ks:
+			if int(tc.get("key", -1)) == int(e.id):
+				return clampi(int(tc.get("phase", 0)), 0, 2)
+	return 0
+
+
+## 沙地前沿走到哪（世界横坐标）：比它小 420 的地方已经整片是沙；画面里换完 = INF
+func front() -> float:
+	return INF if done else lerpf(c.x - 1800.0, c.x + 1800.0, clampf((vt - t0) / INTRO, 0.0, 1.0))
+
+
+## 画面里换了几成（前沿从左边进来是 0，整个扫过去是 1）
+func floor_cover() -> float:
+	if not on or _tex == null:
+		return 0.0
+	if done:
+		return 1.0
+	var vr: Rect2 = g.world.view_rect(0.0)
+	return clampf((front() - vr.position.x) / (vr.size.x + 420.0), 0.001, 0.999)
+
+
+## 场外的景（render/world 在压暗之后、单位之下调一次 top = false，单位之上再调一次 top = true）
+func draw_storm(w, top: bool) -> void:
+	if storm == null:
+		storm = Storm.new(g)
+	var fr: float = front()
+	var here: bool = fr > w.view_rect(0.0).position.x   # 前沿进画面了没有
+	if not top:
+		storm.warm(here)
+		if fr != INF:   # 正在换：雪地、雪墙已经画在底下，沙地盖在上面；压暗那几层矩形在这之前就画完了，自己乘上（DIM_ADD = 矩形自带的底色，折到沙色上）
+			var gd: float = float(g.map.theme.get("zone_look", {}).get("ground_dim", 0.0))
+			var k: float = 1.0 - gd
+			if here:
+				_floor(w, fr, Color(k + DIM_ADD.r * gd, k + DIM_ADD.g * gd, k + DIM_ADD.b * gd) * Color(w.env_dim, w.env_dim, w.env_dim))
+			_draw_wind(g.wcv, w.view_rect(CELL), fr)
+		if here:
+			storm.draw_ground(w, self)
+		return
+	if fr != INF:
+		var left: float = 1.0 - floor_cover()
+		ZoneDraw.wipe = fr
+		ZoneDraw.draw_zone(w)
+		ZoneDraw.wipe = INF
+		var sk: float = g.map.snow_k
+		g.map.snow_k = sk * left
+		g.map.draw_snow()
+		g.map.snow_k = sk
+		if w.atmos != null and not g.map.look_off:
+			w.atmos.near_k = left
+			w.atmos.draw_top(w)
+			w.atmos.near_k = 1.0
+	if here:
+		storm.draw_top(w, self)
 
 
 ## 地面贴图：场地中心一张，四周镜像平铺；逐顶点乘环境色（进场前沿 alpha、二幕两色、场边压暗）
@@ -186,16 +263,23 @@ func draw_floor(w) -> void:
 			return
 	if g.lamp_light != null:
 		g.lamp_light.energy = 0.0   # 沙地不要灯火圈：中间一大圈白晕会把沙地冲淡（萨米雪原同理，docs/396 §7）
+	var fr: float = front()
 	if not g.map.sort_props.is_empty():
-		var fx0: float = INF if clampf((vt - t0) / INTRO, 0.0, 1.0) >= 1.0 else lerpf(c.x - 1800.0, c.x + 1800.0, clampf((vt - t0) / INTRO, 0.0, 1.0)) - 200.0
+		var fx0: float = fr - 200.0
 		g.map.sort_props = g.map.sort_props.filter(func(sp): return float(sp[1].x) > fx0)   # 雪地小景物（冰晶花 / 灌丛）随沙地前沿一起没掉；只是画面，没有阻挡
+	if fr == INF:   # 进场那 4 秒归 draw_storm：要压在雪墙上面
+		_floor(w, fr, Color.WHITE)
+		_draw_wind(g.wcv, w.view_rect(CELL), fr)
+
+
+## 沙地贴图按格铺满视野；dim = 另外乘的压暗（进场时盖在雪上的那一遍用）
+func _floor(w, front: float, dim: Color) -> void:
 	var cv = g.wcv
 	var vr: Rect2 = w.view_rect(CELL)
+	var hide: float = storm.solid_r(self) if storm != null else INF
 	var tw: float = _tex.get_width() * 2.0
 	var th: float = _tex.get_height() * 2.0
 	var org: Vector2 = c - Vector2(tw, th) * 0.5
-	var intro_k: float = clampf((vt - t0) / INTRO, 0.0, 1.0)
-	var front: float = lerpf(c.x - 1800.0, c.x + 1800.0, intro_k) if intro_k < 1.0 else INF
 	var ix0: int = floori((vr.position.x - org.x) / CELL)
 	var ix1: int = ceili((vr.end.x - org.x) / CELL)
 	var iy0: int = floori((vr.position.y - org.y) / CELL)
@@ -208,17 +292,22 @@ func draw_floor(w) -> void:
 	var corner := [Vector2i(0, 0), Vector2i(1, 0), Vector2i(1, 1), Vector2i(0, 1)]
 	for iy in range(iy0, iy1):
 		for ix in range(ix0, ix1):
+			if org.x + ix * CELL >= front:   # 前沿还没到
+				break
+			if hide != INF:   # 沙尘暴已经盖实的格子不画
+				var q: Vector2 = org + Vector2(ix, iy) * CELL
+				if c.distance_to(c.clamp(q, q + Vector2(CELL, CELL))) > hide:
+					continue
 			for k in 4:
 				var gx: int = ix + corner[k].x
 				var gy: int = iy + corner[k].y
 				var p: Vector2 = org + Vector2(gx, gy) * CELL
 				pts[k] = p
 				uvs[k] = Vector2(_mirror(gx, ix, nx), _mirror(gy, iy, ny))
-				cols[k] = _col(p, front)
+				cols[k] = _col(p, front) * dim
 			if cols[0].a + cols[1].a + cols[2].a + cols[3].a <= 0.0:
 				continue
 			cv.draw_polygon(pts, cols, uvs, _tex)
-	_draw_wind(cv, vr, front)
 
 
 ## 镜像平铺：第 i 块（奇数块翻转）里，格线 gx 对应的贴图 u
@@ -235,7 +324,7 @@ func _col(p: Vector2, front: float) -> Color:
 		col = col * Color(1, 1, 1).lerp(K_COL.lerp(L_COL, s), split)
 	var r: float = p.distance_to(c)
 	var edge: float = clampf((r - ARENA_R - 20.0) / 220.0, 0.0, 1.0)
-	col = col * (1.0 - 0.14 * edge)                                   # 场地边外：沙丘脊压暗一档
+	col = col * WARM * (1.0 - 0.14 * edge)                            # 场地边外：沙丘脊压暗一档
 	if wall > 0.01:
 		col = col * (1.0 - 0.12 * wall * clampf((r - 560.0) / 160.0, 0.0, 1.0))
 	col.a = 1.0 if front == INF else clampf((front - p.x) / 420.0, 0.0, 1.0)
@@ -246,33 +335,24 @@ func _col(p: Vector2, front: float) -> Color:
 func _draw_wind(cv, vr: Rect2, front: float) -> void:
 	var span := vr.size + Vector2(600, 0)
 	var n: int = int(roundf(dens))
-	var nw: int = int(roundf(10.0 * wall))
 	var intro: bool = front != INF
+	var fin: float = clampf((vt - t0) / 0.6, 0.0, 1.0)   # 进场头 0.6 秒慢慢显出来
 	if intro:
 		n = maxi(n, 14)   # 进场：风沙前沿更密
 	var pl := PackedVector2Array()
 	pl.resize(10)
 	var pc := PackedColorArray()
 	pc.resize(10)
-	for i in n + nw:
+	for i in n:
 		var h1: float = _h(i, 1.7)
 		var h2: float = _h(i, 5.3)
 		var sk: float = 0.8 + 0.5 * h2
 		var ln: float = 150.0 + 140.0 * h1
 		var x: float = vr.position.x - 300.0 + fposmod(h1 * 7919.0 + streak_x * sk - vr.position.x, span.x)
 		var y: float = vr.position.y + fposmod(h2 * 6007.0 - vr.position.y, span.y)
-		var is_wall: bool = i >= n
 		var a: float = 0.10 + 0.06 * h2
-		if is_wall:
-			# 沙暴墙：取场地外一圈的方向放条子
-			var ang: float = h1 * TAU
-			var rr: float = 600.0 + 220.0 * h2
-			var q: Vector2 = c + Vector2.from_angle(ang) * rr
-			x = q.x - 260.0 + fposmod(streak_x * sk * 1.4 + h2 * 300.0, 520.0)
-			y = q.y
-			a = 0.16 * wall
 		if intro:
-			a *= clampf(1.0 - absf(x - front + 200.0) / 700.0, 0.25, 1.0) * 1.6
+			a *= clampf(1.0 - absf(x - front + 200.0) / 700.0, 0.25, 1.0) * 1.6 * fin
 		var amp: float = 3.0 + 5.0 * h2
 		for k in 10:
 			var u: float = float(k) / 9.0
@@ -292,7 +372,7 @@ func _draw_wind(cv, vr: Rect2, front: float) -> void:
 		var h2: float = _h(i, 13.7)
 		var x: float = vr.position.x + fposmod(h1 * 9973.0 + grains_x * (1.2 + 1.6 * h2) - vr.position.x, gspan.x)
 		var y: float = vr.position.y + fposmod(h2 * 8111.0 + sin(vt * 0.9 + h1 * 20.0) * 4.0 * absf(drift) + fall * 18.0 - vr.position.y, gspan.y)
-		var al: float = 0.35 + 0.25 * h1
+		var al: float = (0.35 + 0.25 * h1) * fin
 		if phase == 4:
 			al *= clampf(1.0 - fall / 4.0, 0.0, 1.0)
 		var gc: Color = Color(0.98, 0.9, 0.74, al) if i % 3 != 0 else Color(0.36, 0.26, 0.18, al * 0.8)

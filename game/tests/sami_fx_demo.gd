@@ -7,6 +7,7 @@ extends Node
 var g
 var title: Label
 var base_zoom := Vector2.ONE
+var cam_s := Vector2.INF   # 录像时匀着走的取景中心
 const DT := 1.0 / 30.0
 const O := Vector2(0, 0)
 const MCD = preload("res://scripts/enemies/mid_cards.gd")
@@ -383,7 +384,34 @@ func _ai_run() -> void:
 	if not made.is_empty():
 		print("SAMI_FX_DEMO_AI 弹没预先烘好：%s（加进 bullet_atlas_test 的 USE 再重烘）" % "、".join(PackedStringArray(made.keys())))
 		return
+	for k in g.world._ol_cache:   # 白影还没做就去取描边会记成空，往后一直没有轮廓
+		if g.world._ol_cache[k] == null and (str(k).begins_with("e_sami_khan") or str(k).begins_with("e_sami_lion")):
+			_late[k] = "空"
+	if not _late.is_empty():
+		print("SAMI_FX_DEMO_AI 动作帧条等到画的时候才现做：%s（该在 twin.gd first_strips / _on_fall 里提前备）" % JSON.stringify(_late))
+		return
 	print("SAMI_FX_DEMO_AI done hits=%s" % JSON.stringify(fx.hits if fx else {}))
+
+
+## 双王的动作帧条和描边图里，哪些是画的那一刻才现做的：名 → 几秒。现做一条卡 10–40 毫秒（docs/448 §10.10）
+var _late := {}
+
+func _twin_strips() -> Dictionary:
+	var o := {}
+	for k in g.tex.keys() + g.world._ol_cache.keys():
+		if (str(k).begins_with("e_sami_khan") or str(k).begins_with("e_sami_lion")) and not str(k).ends_with("_white"):
+			o[k] = true
+	return o
+
+
+## 照正式局先过一遍登场前那 30 秒该备的
+func _twin_ready(fx) -> void:
+	g.spawner._pre_idx = g.spawner.boss_idx + 1
+	g.spawner._pre_group = ["khan", "lion"]
+	for i in 200:   # 30 秒里隔 0.15 秒备一样，正好这么多次
+		fx.canon.ahead_t = 0.0
+		fx.canon.get_ready(fx)
+	g.spawner._pre_idx = g.spawner.boss_idx
 
 
 func _ai_moves(sc, b: Dictionary) -> Array:
@@ -838,6 +866,9 @@ func _ai_group(key: String) -> void:
 	var fx = g.mech("fx")
 	if fx != null:
 		fx.sand_floor = false   # 双王沙地由 mech_sand（claude/sami-sand-arena）画；没合入就是雪地
+	var twin_on: bool = key == "twin" and fx != null and fx.canon.on() and not Array(OS.get_cmdline_user_args()).any(func(a): return a.begins_with("--free="))
+	if twin_on:
+		_twin_ready(fx)   # 照正式局：先备图，再刷 Boss
 	var bs: Array = _ai_spawn(grp[0])
 	g.bosses = bs
 	g.boss = bs[0]
@@ -1081,6 +1112,9 @@ func _ai_group(key: String) -> void:
 		for b in bs:
 			mid += b.pos
 		var cam_p: Vector2 = (mid / float(bs.size() + 1)).lerp(g.ppos, 0.35).round()
+		if _rec_dir != "" and bs[0].type != "will":   # 录像：Boss 瞬移时取景的中点一步跳开上百像素，镜头匀着跟过去（游戏里镜头跟队长，没有这一下）
+			cam_s = cam_p if cam_s == Vector2.INF else cam_s + ((cam_p - cam_s) * 0.18).limit_length(14.0)
+			cam_p = cam_s.round()
 		if bs[0].type != "will":
 			g.view_override = cam_p   # 12-22 docs/448 A6：update_visuals 按 view_center（= view_override）摆镜头，要先设好；原来先摆后设，非意志组的镜头和计数框一直冻在队长出生点
 		g.cam.position = cam_p
@@ -1089,13 +1123,20 @@ func _ai_group(key: String) -> void:
 			g.cam.position = ((g.ppos + bs[0].pos) * 0.5).round()   # 意志：镜头取 Boss 与队长正中（update_visuals 会按队长重设镜头），整排冰柱都在画面里
 		else:
 			g.cam.position = cam_p
+		if _rec_dir != "":
+			g.cam.force_update_scroll()   # 光照层按这一帧的镜头取景；不催一下它慢一帧，镜头一快边上就露一条没压暗的亮边
 		g.view_override = g.cam.position   # 12-16 协调人：地砖区块按 view_center 铺，镜头被挪开后要同步，否则屏幕一侧露出没铺地砖的暗条
 		g.queue_redraw()
 		g.fx_add.queue_redraw()
 		g.fg.queue_redraw()
 		if g.foe_top != null:
 			g.foe_top.queue_redraw()
+		var had: Dictionary = _twin_strips() if twin_on else {}
 		await get_tree().process_frame
+		if twin_on:
+			for k in _twin_strips():
+				if not had.has(k):
+					_late[k] = snappedf(g.t, 0.1)
 		if _rec_dir != "":
 			_rec_shot()
 	_rec_done()
@@ -1128,6 +1169,7 @@ func _ai_group(key: String) -> void:
 ## --arena=<半径>：真场地（结局 Boss 520，场心 = 原点）；不给 = 2400。给了就同正式局一样每帧清掉散了的弹。中期 Boss 正式局没有圈，不用给（给了就照旧冻结、队长走不出 470）
 ## --walk=stand|along|out|bot：队长走法，180 px/秒（减速照吃）。stand 一直站着；along / out 预警画到身上时先走到最近的干净出口，结算后 1.6 秒沿线（圈 = 切向）跑 / 背着线（圈心）往外直跑，
 ##   没招时照旧绕圈；bot = 测试机器人（master：躲预警、躲弹、会冲刺）
+## --path=<秒>:<x>:<y>,…：队长照这些点匀速走（秒从开录起算，能走出圈），盖过 --walk；--cam=lead：镜头跟队长，同正式局（录场外那一圈用）
 ## --ladder=<k>：跑完比各幕的场内当量，每幕该是上一幕的 k 倍以上，打一行 SAMI_LADDER（用户 12-24「每个阶段都更难」，docs/448 §12.6）
 ## --seed=<n>：换敌人随机流的种子；--rec=<目录>：（开窗口跑）只存计数段的帧 f00000.png …，标题只写 Boss 名和幕名
 ## 出了余波的幕另有一行 SAMI_FREE_SPILL：n = 每招余波颗数；waves / hit = 一共几把（一次出手的余波算一把，不管分几簇、先后几拨；回声另算）、碰到队长的几把（中弹率 rate = 两者之比）；touch = 碰到几颗（含受击无敌里挡掉的）；
@@ -1171,8 +1213,8 @@ func _free_set_act(bs: Array, key: String, ai: int) -> float:
 		for b in bs:
 			b["gates"] = []
 			b.hp = float(b.maxhp) * 0.2
-		_free_fall = {"who": "khan" if ai == 3 else "lion", "t": g.t + 1.0}
-		return 1.0 + 3.0 + 4.0
+		_free_fall = {"who": "khan" if ai == 3 else "lion", "t": g.t + _fall_lead()}
+		return _fall_lead() + 3.0 + 4.0
 	for b in bs:
 		b["gates"] = []
 		b["last_done"] = true
@@ -1248,6 +1290,25 @@ func _free_set_act(bs: Array, key: String, ai: int) -> float:
 
 
 var _free_fall: Dictionary = {}   # 双王决胜段：{"who": 先倒的那位, "t": 倒下时刻}
+
+
+## 双王决胜段进段多久后倒下（缺省 1 秒）。--fall_lead=5 配 --from_start：等沙地铺满、开场对撞演完再倒，从倒下前 1 秒录起；
+## --fall_rec=12 改成从倒下前 12 秒录起（带上三幕的尾巴，连着看一位倒下、另一位换形态）
+func _fall_lead() -> float:
+	return _fall_arg("--fall_lead=")
+
+
+func _fall_rec() -> float:
+	return minf(_fall_arg("--fall_rec="), _fall_lead())
+
+
+func _fall_arg(k: String) -> float:
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with(k):
+			return maxf(1.0, float(a.substr(k.length())))
+	return 1.0
+
+
 const FREE_IN_R := 520.0   # 结局 Boss 真场地半径（enemies.json arena_r / boss/arena_r）
 
 
@@ -1394,6 +1455,14 @@ func _rec_done() -> void:
 		print("SAMI_REC frames=%d" % _rec_n)
 
 
+## --path：t 秒时该在哪（两点之间匀速，头尾停住）
+func _path_at(path: Array, t: float) -> Vector2:
+	for i in range(1, path.size()):
+		if t < float(path[i][0]):
+			return (path[i - 1][1] as Vector2).lerp(path[i][1], clampf((t - float(path[i - 1][0])) / maxf(0.01, float(path[i][0]) - float(path[i - 1][0])), 0.0, 1.0))
+	return path[-1][1]
+
+
 ## 队长走着时播跑步条、按移动方向转身（只画）。博士跟在队长身后，左右看 g.facing（正式局由 game.gd 按移动写）；
 ## 走法一秒能转向两次，朝一边跑满 0.4 秒才换，免得 ta 老从队长身上穿过去。turn = [正往哪边跑, 从什么时候起]，就地改
 func _lead_look(turn: Array) -> void:
@@ -1420,6 +1489,7 @@ func _free_run(key: String, bs: Array, free_s: float) -> void:
 	var walk := ""
 	var lad_k := 0.0
 	var lad: Array = []
+	var path: Array = []   # --path：[[秒, 位置], …]
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--ladder="):
 			lad_k = float(a.substr(9))
@@ -1435,6 +1505,11 @@ func _free_run(key: String, bs: Array, free_s: float) -> void:
 			g.rng_enemy.seed = 40122 + int(a.substr(7))
 		elif a.begins_with("--rec="):
 			_rec_dir = a.substr(6)
+		elif a.begins_with("--path="):
+			for q in a.substr(7).split(",", false):
+				var qf: PackedStringArray = q.split(":")
+				path.append([float(qf[0]), Vector2(float(qf[1]), float(qf[2]))])
+	var cam_lead: bool = "--cam=lead" in OS.get_cmdline_user_args()
 	var bot = load("res://scripts/core/bot.gd").new(g, "master", 1) if walk == "bot" else null
 	if walk != "":
 		g.speed = WALK_SPD
@@ -1443,7 +1518,7 @@ func _free_run(key: String, bs: Array, free_s: float) -> void:
 			continue
 		var t_cnt: float = g.t + _free_set_act(bs, key, ai)
 		if "--from_start" in OS.get_cmdline_user_args():   # 从进幕那一刻录起（看幕开头的招，如意志的注视、召唤）
-			t_cnt = g.t
+			t_cnt = g.t + (_fall_lead() - _fall_rec() if key == "twin" and ai >= 3 else 0.0)
 		var t_end: float = t_cnt + free_s
 		var fr := 0
 		var qf := 0
@@ -1530,7 +1605,9 @@ func _free_run(key: String, bs: Array, free_s: float) -> void:
 			var np: Vector2 = g.ppos + (tang * 0.75 + radial).limit_length(1.0) * 150.0 * DT
 			if walk != "":
 				np = _walk_np(walk, bs, bot, np)
-			if g.zone_frozen and np.length() > 470.0:
+			if not path.is_empty():
+				np = _path_at(path, g.t - t_cnt)
+			elif g.zone_frozen and np.length() > 470.0:
 				np = np.normalized() * 470.0
 			g.ppos = np
 			g.pvel = (g.ppos - prev_p) / DT
@@ -1697,17 +1774,24 @@ func _free_run(key: String, bs: Array, free_s: float) -> void:
 			for op in g.squad.ops:
 				op.pos = g.ppos if op.is_leader else g.ppos + Vector2(-45, 45)
 				op.anim_t += DT
-			if walk != "":
+			if walk != "" or not path.is_empty():
 				_lead_look(turn)
 			g.cam.zoom = base_zoom
 			var mid: Vector2 = g.ppos
 			for b in bs:
 				mid += b.pos
 			var cam_p: Vector2 = (mid / float(bs.size() + 1)).lerp(g.ppos, 0.35).round()
+			if cam_lead:
+				cam_p = g.ppos.round()
+			elif _rec_dir != "" and bs[0].type != "will":   # 同上面按计划演招那边：录像时镜头匀着走，不跟着瞬移一步跳开
+				cam_s = cam_p if cam_s == Vector2.INF else cam_s + ((cam_p - cam_s) * 0.18).limit_length(14.0)
+				cam_p = cam_s.round()
 			g.view_override = cam_p
 			g.cam.position = cam_p
 			g.world.update_visuals(DT)
 			g.cam.position = cam_p
+			if _rec_dir != "":
+				g.cam.force_update_scroll()
 			g.view_override = cam_p
 			g.queue_redraw()
 			g.fx_add.queue_redraw()
@@ -2005,6 +2089,90 @@ func _glass_run(sc, e: Dictionary, stand: bool) -> Array:
 		return Vector2.ZERO if stand else ax)
 
 
+## 双王决胜大招蓄力（boss/twin_form）：大圈以起手时队长站的地方为心，他愣 0.3 秒后背着圈心往外直跑，会不会撞进从圈心漫出来的那几批。
+## 四十八个方向各跑一次，放招那位的位置也换着来。返回 [次数, 中弹次数, 平均每次几颗]
+func _brew_run(sc, e: Dictionary) -> Array:
+	var keep := [e.pos, g.ppos]
+	var hits := 0
+	var tot := 0
+	for k in 48:
+		g.ebullets.clear()
+		g.hp = g.max_hp
+		g.invuln = 0.0
+		var c: Vector2 = O + Vector2.from_angle(1.7 * k) * (4.0 * float(k % 12))
+		var rd := Vector2.from_angle(TAU * (float(k) + 0.5) / 48.0)
+		e.pos = O + (c + Vector2.from_angle(2.4 * k) * (110.0 + 50.0 * float(k % 5)) - O).limit_length(440.0)
+		g.ppos = c
+		var w := {"pos": c, "r": 440.0, "dur": 4.5, "t": 0.0, "done": false}
+		var nb := 0
+		for i in int(3.2 / DT):
+			w.t = DT * float(i)
+			if nb < 6 and float(w.t) >= sc.BREW_T + sc.BREW_GAP * float(nb):
+				var n0: int = g.ebullets.size()
+				sc._brew_spill(e, w)
+				tot += g.ebullets.size() - n0
+				nb += 1
+			if float(w.t) > 0.3:
+				g.ppos = O + (g.ppos + rd * WALK_SPD * DT - O).limit_length(490.0)
+			sc.MC.step_shots(g, e, DT)
+			g.shots.step(DT)
+			if g.ebullets.any(func(b): return b.life <= 0.0 and str(b.get("_die", "")) == "hit"):
+				hits += 1
+				break
+	g.ebullets.clear()
+	g.hp = g.max_hp
+	g.invuln = 0.0
+	e.pos = keep[0]
+	g.ppos = keep[1]
+	return [48, hits, float(tot) / 48.0]
+
+
+## 双王决胜开打、坐骑前蹄落地（boss/twin_form）：两只前蹄的都放，队长离它 50–300（近的就贴着坐骑），愣 0.3 秒后背着它直跑 / 原地站着。返回 [次数, 中弹次数, 平均每次几颗]
+func _stomp_run(sc, e: Dictionary, stand: bool) -> Array:
+	var keep := [e.pos, g.ppos]
+	var hits := 0
+	var tot := 0
+	for k in 48:
+		g.ebullets.clear()
+		g.hp = g.max_hp
+		g.invuln = 0.0
+		e.pos = O + Vector2.from_angle(2.4 * k) * (7.0 * k)
+		var rd := Vector2.from_angle(1.7 * k)
+		g.ppos = O + (e.pos + rd * (50.0 + 35.0 * float(k % 8)) - O).limit_length(470.0)
+		rd = (g.ppos - e.pos).normalized()
+		for i in int(3.1 / DT):
+			if i == 0 or i == int(sc.KICK_2 / DT):
+				var n0: int = g.ebullets.size()
+				sc._land_spill(e, i > 0)
+				tot += g.ebullets.size() - n0
+			if not stand and i > int(0.3 / DT):
+				g.ppos = O + (g.ppos + rd * WALK_SPD * DT - O).limit_length(490.0)
+			sc.MC.step_shots(g, e, DT)
+			g.shots.step(DT)
+			if g.ebullets.any(func(b): return b.life <= 0.0 and str(b.get("_die", "")) == "hit"):
+				hits += 1
+				break
+	e["sq"] = []
+	g.ebullets.clear()
+	g.hp = g.max_hp
+	g.invuln = 0.0
+	e.pos = keep[0]
+	g.ppos = keep[1]
+	return [48, hits, float(tot) / 48.0]
+
+
+## 双王对决撞完那一刻：队长躲在冲锋线一侧的缺口里，离相撞处 130–270，接着往外直跑 1.8 秒 / 原地站着，自己那半边溅出来的碰不碰得到他。返回 [次数, 中弹次数, 平均每次几颗]
+func _duel_run(sc, e: Dictionary, stand: bool) -> Array:
+	return _walk_run(sc, e, 2.6 if stand else 1.8, func(k: int) -> Vector2:
+		var x: Vector2 = O + Vector2.from_angle(2.4 * k) * (8.0 * k)
+		var a: float = 1.7 * k
+		var rd := Vector2.from_angle(a + PI * 0.5 * (1.0 if k % 2 == 0 else -1.0) + 0.12 * float(k % 5 - 2))
+		e.pos = x + Vector2.from_angle(a) * 30.0
+		g.ppos = O + (x + rd * (130.0 + 20.0 * float(k % 8)) - O).limit_length(470.0)
+		sc._duel_spill(e, x, a)
+		return Vector2.ZERO if stand else rd)
+
+
 ## 雪祀的寒链：旁边没有小怪、只有队长这一个落点（雪全落在这一节两侧）时，他刚走出落点圈就背着落点往外直跑 1.6 秒，会不会跑进雪里。返回 [次数, 中弹次数, 平均每次几颗]
 func _chain_run(sc, e: Dictionary) -> Array:
 	return _walk_run(sc, e, 1.6, func(k: int) -> Vector2:
@@ -2092,11 +2260,13 @@ func _pile_run(sc, e: Dictionary) -> Array:
 	return [top, float(sum) / 36.0]
 
 
-## 每只的余波入口，各给一组最小参数：[[入口, 调一次], …]。_spill_check 在旋钮 0 和 1 下逐个调一遍；加了新入口也加到这里
+## 每只的余波入口，各给一组最小参数：[[入口, 调一次], …]。_spill_check 在旋钮 0 和 1 下逐个调一遍；加了新入口也加到这里。
+## 后加的带第三项 true：调完把随机流放回去，不挪后面各项的摆放（那几项的线照固定那串随机数定的）
 func _spill_calls(sc, e: Dictionary) -> Array:
 	var p: Vector2 = e.pos
 	var a: float = (g.ppos - p).angle()
 	var ult := {"pos": O + Vector2(-40, 60), "r": 240.0}
+	var fin := {"pos": O + Vector2(100, 40), "r": 440.0}
 	match str(e.type):
 		"cresson":
 			return [["_land_spill", func(): sc._land_spill(e, true)],
@@ -2113,9 +2283,29 @@ func _spill_calls(sc, e: Dictionary) -> Array:
 			return [["_sweep_spill", func(): sc._sweep_spill(e, {"pos": p, "ang": a, "half": PI / 3.0, "r": 260.0})],
 				["_tip_spill", func(): sc._tip_spill(e, O + Vector2(60, 140), 0.5, 12)],
 				["_ride_spill", func(): sc._ride_spill(e, {"pos": O + Vector2(-640, 165), "ang": 0.0, "len": 1280.0}, 1.0, 16)],
+				["_sky_spill", func(): sc._sky_spill(e, {"pos": O + Vector2(-150, 120), "ang": 0.5, "len": 480.0}, 1.0, 20)],
+				["_final_spill", func(): sc._final_spill(e, fin)],
+				["_brew_spill", func(): sc._brew_spill(e, fin.merged({"dur": 4.5, "t": 1.1, "done": false}))],
+				["_line_spill", func():
+					e["foot_tex"] = str(e.tex)   # 骑着才出
+					sc._line_spill(e, "天途", O + Vector2(-260, 150), 0.0, 520.0, func(d): return d / 900.0)
+					e.erase("foot_tex")],
+				["_land_spill", func(): sc._land_spill(e), true],
+				["_duel_spill", func(): sc._duel_spill(e, O + Vector2(0, 60), PI)],
 				["_ult_spill", func(): sc._ult_spill(e, ult)]]
 		"lion":
 			return [["_ult_spill", func(): sc._ult_spill(e, ult)],
+				["_final_spill", func(): sc._final_spill(e, fin)],
+				["_brew_spill", func(): sc._brew_spill(e, fin.merged({"dur": 4.5, "t": 1.1, "done": false}))],
+				["_line_spill", func():
+					e["foot_tex"] = str(e.tex)   # 骑着才出
+					sc._line_spill(e, "瞬身", O + Vector2(-260, 150), 0.0, 520.0, func(d): return d / 900.0)
+					e.erase("foot_tex")],
+				["_land_spill", func(): sc._land_spill(e), true],
+				["_blink_spill", func(): sc._blink_spill(e, O + Vector2(60, -140), 0.4)],
+				["_reverse_spill", func(): sc._reverse_spill(e, O + Vector2(-90, 60))],
+				["_duel_spill", func(): sc._duel_spill(e, O + Vector2(0, 60), PI)],
+				["_myriad_spill", func(): sc._myriad_spill(e, p, [a + 0.2, a + 0.2 + PI * 0.5, a + 0.2 + PI, a + 0.2 - PI * 0.5])],
 				["_edict_spill", func(): sc._edict_spill(e, {"pos": O + Vector2(-100, 0), "ang": 1.2, "len": 260.0})],
 				["_glass_spill", func(): sc._glass_spill(e, PackedVector2Array([O + Vector2(0, 40), O + Vector2(-90, 240), O + Vector2(90, 240)]))]]
 		"shaman", "shaman2":
@@ -2428,7 +2618,7 @@ func _spill_check() -> int:
 		var calls: Array = _spill_calls(sc, e)
 		var gs: GDScript = sc.get_script()
 		seen[gs.resource_path] = [gs, seen.get(gs.resource_path, [gs, []])[1] + calls.map(func(c): return c[0])]
-		var names: Array = sc.all_moves(e).map(func(m): return str(m[0])) + ["落击", "三重闪现"]
+		var names: Array = sc.all_moves(e).map(func(m): return str(m[0])) + ["落击", "三重闪现", "决胜·征服", "决胜·敕令", "对决", "落地"]
 		for k in [0, 1, 2]:   # 旋钮 0 / 旋钮 1 / 旋钮 1 但倒在地上
 			if k == 1:
 				Bal.run_over({x_key: x_one})
@@ -2443,6 +2633,8 @@ func _spill_check() -> int:
 						bad.append("%s %s 也出弹 / 排延时 / 动随机流" % ["旋钮 0 时" if k == 0 else "倒在地上时", c[0]])
 				elif g.ebullets.is_empty():
 					bad.append("旋钮 1 时 %s 一颗没出" % c[0])
+				if k == 1 and c.size() > 2:
+					g.rng_enemy.state = st
 				for b in g.ebullets:
 					if float(b.life) > 2.6001 or not str(b.spill).trim_suffix("·回声") in names:
 						bad.append("%s：在场 %.2f 秒（该 ≤2.6）/ 招名 %s 不在招表里" % [c[0], float(b.life), str(b.spill)])
@@ -2508,6 +2700,24 @@ func _spill_check() -> int:
 		if t in ["khan", "lion"]:
 			g.ebullets.clear()
 			bad.append_array(_twin_spill_check(sc, e))
+			Bal.run_over({x_key: 1.0, "boss/twin_form": 1.0, "boss/twin_pose": 1.0, "boss/twin_canon": 1.0})
+			e["decisive"] = true
+			var bw: Array = _brew_run(sc, e)
+			st = g.rng_enemy.state
+			var lw: Array = [_stomp_run(sc, e, false), _stomp_run(sc, e, true)]
+			g.rng_enemy.state = st
+			print("SPILL_STOMP %s 前蹄落地 %d 次，往外直跑中弹 %d 次、站着 %d 次，平均每次 %.1f 颗" % [t, lw[0][0], lw[0][1], lw[1][1], lw[0][2]])
+			if int(lw[0][1]) > 1 or float(lw[1][2]) < 40.0:
+				bad.append("前蹄落地滚开的弹挡住往外直跑的路 / 出得太少：%s" % [lw])
+			e.erase("decisive")
+			Bal.run_over({x_key: x_one})
+			print("SPILL_BREW %s 决胜大招蓄力 %d 次，往外直跑中弹 %d 次，平均每次 %.1f 颗" % ([t] + bw))
+			if int(bw[1]) > 1 or float(bw[2]) < 40.0:
+				bad.append("圈心漫出来的弹挡住往外直跑的路 / 出得太少：%s" % [bw])
+			var dw: Array = [_duel_run(sc, e, false), _duel_run(sc, e, true)]
+			print("SPILL_DUEL %s 对决 %d 次，躲在缺口里往外直跑中弹 %d 次、站着 %d 次，平均每次 %.1f 颗" % [t, dw[0][0], dw[0][1], dw[1][1], dw[0][2]])
+			if int(dw[0][1]) + int(dw[1][1]) > 1 or float(dw[0][2]) < 8.0:
+				bad.append("对决溅出来的弹挡住缺口 / 出得太少：%s" % [dw])
 		if t == "cresson":
 			g.ebullets.clear()
 			bad.append_array(_cresson_spill_check(sc, e))

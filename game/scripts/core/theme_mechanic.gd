@@ -12,6 +12,9 @@ extends RefCounted
 ##   on_world_tick(dt)       game 杂项段：结局箱之后、骑士之前（引航灯标）
 ##   on_arena_freeze(fresh)  run/arena.gd 最终 Boss 场地冻结末尾（缩圈重置阶段、溟痕清掉场地里的）
 ##   draw_floor(w)           render/world 地砖之后、地面薄纱 / 压暗之前（换整片地面：萨米结局四时光之沙；纯画面）
+##   floor_cover() -> float  draw_floor 换的地面盖住了多少：0 = 没换（缺省），0–1 = 正在换，1 = 整片换完。大于 0 时场外的景（萨米的暴风雪、雪原氛围）
+##                           改由这个机制的 draw_storm 画，正在换的那几秒里旧景怎么退场也归它
+##   draw_storm(w, top)      场外的景：top = false 在地面压暗之后、单位之下；true 在单位之上（代替主题自己的场外画法 + 飘雪）；只画
 ##   draw_ground(w)          render/world 溟痕层之后（萨米国度 / Boss 地面件的占位画法；w = world 渲染器，画到 w.g.wcv）
 ##   draw_air(w)             render/world 单位排序层之后、己方放置物 / 子弹 / 敌弹之前（萨米国度空中雾 + 受影响标记：罩在单位身上；敌弹 / 预警在 foe_top 照样在上）
 ##   status_items() -> Array HUD 状态标签片（hud_bars.status_items 末尾追加）：[[文字, 颜色, 进度 0..1 或 -1], …]，缺省空
@@ -56,6 +59,14 @@ func on_arena_freeze(_fresh: bool) -> void:
 
 
 func draw_floor(_w) -> void:
+	pass
+
+
+func floor_cover() -> float:
+	return 0.0
+
+
+func draw_storm(_w, _top: bool) -> void:
 	pass
 
 

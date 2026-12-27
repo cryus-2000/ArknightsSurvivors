@@ -61,7 +61,7 @@ var _mat_on := true
 const ROUND := {"bishop": ["coral_o", "coral_h"], "archon": ["husk_o", "husk_h"], "immortal": ["talon_o", "talon_h"], "path": ["maw_o", "maw_o"]}
 const ROUND_SH := {"twig": ["twig_o", 6.0 / 7.0], "flake": ["flake_o", 0.85]}   # 脚本用 bshape 指定的：[换成谁, 半径乘多少]
 var _round := true
-const _WHITE := {"coral_o": true, "coral_h": true, "husk_o": true, "husk_h": true, "talon_o": true, "talon_h": true, "maw_o": true, "twig_o": true, "flake_o": true}   # 自带白芯：光学层别再往上盖彩色的点
+const _WHITE := {"coral_o": true, "coral_h": true, "husk_o": true, "husk_h": true, "talon_o": true, "talon_h": true, "maw_o": true, "twig_o": true, "flake_o": true, "sand_o": true}   # 自带白芯（sand_o = 路加的时砂，只在 boss/twin_canon 开着时用）：光学层别再往上盖彩色的点
 
 
 ## 主题登记小怪弹：用哪张图集（已经 register 过的）、哪种怪打哪种弹形
@@ -274,7 +274,7 @@ func _mob_mine(b: Dictionary) -> bool:
 ## （伊祖米克、伊莎玛拉的重弹，docs/418 本来写的就是「可见约 24」）。开着时：画出来的半宽盖不住判定才往上抬，盖得住的一格不动；圆弹的重弹（判定 ≥ 23）统一一档 R 12。
 ## 画出来的半宽（世界像素，含描边）= 2 × 整格半径 + 3；菱形是半径 × 0.62。月牙 / 刃片 / 剑气按弧长读，不套这条
 const _COVER := {"orb": 1.0, "bubble": 1.0, "bubble_ring": 1.0, "shell": 1.0, "drop": 1.0, "diamond": 0.62, "icicle": 0.67, "splint": 0.6, "snow": 0.94, "flake": 0.9, "thorn": 0.5, "lump": 0.88, "twig": 0.4, "lava": 0.94,
-	"petal": 0.8, "needle": 0.6, "umbra": 0.9, "cinder": 0.8, "sand": 0.72, "spore": 0.76, "bead": 0.9, "glob": 0.8, "nerve": 0.5, "slug": 0.74, "ink": 0.72, "scale": 0.78, "star": 0.72, "pearl": 1.0, "roe": 1.0, "barb": 0.64, "maw": 0.7, "coral": 0.72, "husk": 0.82, "talon": 0.74,
+	"petal": 0.8, "needle": 0.6, "umbra": 0.9, "cinder": 1.0, "sand": 0.8, "sand_o": 1.0, "spore": 0.76, "bead": 0.9, "glob": 0.8, "nerve": 0.5, "slug": 0.74, "ink": 0.72, "scale": 0.78, "star": 0.72, "pearl": 1.0, "roe": 1.0, "barb": 0.64, "maw": 0.7, "coral": 0.72, "husk": 0.82, "talon": 0.74,
 	"coral_o": 1.0, "husk_o": 1.0, "talon_o": 1.0, "maw_o": 1.0, "twig_o": 1.0, "flake_o": 1.0, "coral_h": 0.92, "husk_h": 0.82, "talon_h": 0.86}
 const HEAVY_R := 12.0
 const _MIN_R := {"diamond": 4.5, "thorn": 5.5, "icicle": 4.5, "splint": 5.0, "needle": 5.0, "barb": 5.5, "maw": 5.0, "coral": 5.0, "husk": 4.0, "talon": 5.0, "twig": 7.0, "star": 4.0, "scale": 4.0, "petal": 4.0, "star4": 5.0, "slug": 4.0}   # 再小就看不出是什么了（美术像素；没列的 3.5）
@@ -362,15 +362,15 @@ const _TOSS := {"lump": true, "snow": true}
 const _FRAMES := {"splash": [4, 0.07], "pop": [3, 0.05]}
 ## 实心东西的弹：没了的时候碎成三小块、掉地、一块块没掉，不是缩小变淡（docs/453）
 const _BREAK := {"snow": true, "lump": true, "splint": true, "icicle": true, "flake": true, "thorn": true, "twig": true, "needle": true, "sand": true, "spore": true,
-	"cinder": true, "lava": true, "petal": true, "slug": true, "crescent": true, "nerve": true, "scale": true, "star": true, "barb": true, "maw": true, "coral": true, "coral_o": true, "coral_h": true, "maw_o": true, "twig_o": true, "flake_o": true}
-const _INTO := {"slug": "cinder", "coral_o": "coral", "coral_h": "coral", "maw_o": "maw", "twig_o": "twig", "flake_o": "flake"}     # 碎成别的样子：实弹撞碎是几粒烫的弹渣，不是三颗小子弹
+	"cinder": true, "lava": true, "petal": true, "slug": true, "crescent": true, "nerve": true, "scale": true, "star": true, "barb": true, "maw": true, "coral": true, "coral_o": true, "coral_h": true, "maw_o": true, "twig_o": true, "flake_o": true, "sand_o": true}
+const _INTO := {"slug": "cinder", "coral_o": "coral", "coral_h": "coral", "maw_o": "maw", "twig_o": "twig", "flake_o": "flake", "sand_o": "sand"}     # 碎成别的样子：实弹撞碎是几粒烫的弹渣，不是三颗小子弹
 const _HOT := {"cinder": true, "lava": true}     # 烧着的：碎了就一路冷下去，发黑
 ## 水做的弹：没了就溅开；泡：破掉（都是 _FRAMES 里那几帧，一颗一次贴图）
 const _WET := {"pearl": "splash", "roe": "splash", "drop": "splash", "bead": "splash", "glob": "splash", "ink": "splash", "bubble": "pop", "bubble_ring": "pop", "husk": "splash", "talon": "splash", "husk_o": "splash", "husk_h": "splash", "talon_o": "splash", "talon_h": "splash"}
 ## 飞着时两格交替的弹形（一秒几格）：花瓣翻面、水珠晃、酸沫一鼓一缩、神经刺上一粒光往前走
 const _PH2 := {"petal": 5.0, "bead": 6.0, "glob": 6.0, "nerve": 6.0, "star": 4.0, "pearl": 4.0}
 ## 边飞边滚、一圈 8 格的弹形
-const _ROLL := {"snow": true, "lump": true, "lava": true, "umbra": true, "cinder": true, "sand": true, "spore": true, "ink": true, "roe": true}
+const _ROLL := {"snow": true, "lump": true, "lava": true, "umbra": true, "cinder": true, "sand": true, "spore": true, "ink": true, "roe": true, "sand_o": true}
 
 
 ## 边飞边滚：往右飞顺着滚，往左飞倒着滚。熔岩滴一圈 8 格；雪团、冻土块是两种块头各滚 4 格（docs/453）——
@@ -433,6 +433,7 @@ const _INK_A := [Vector3(0.25, 0.5, 0.42), Vector3(1.2, 0.26, 0.4), Vector3(2.5,
 const _INK_B := [Vector3(0.8, 0.46, 0.42), Vector3(2.05, 0.28, 0.4), Vector3(3.3, 0.5, 0.42), Vector3(4.95, 0.36, 0.4)]
 ## 时砂是哪几粒：[横, 竖, 多大]（÷ R）
 const _SAND_A := [Vector3(-0.14, 0.12, 0.6), Vector3(0.5, -0.38, 0.4), Vector3(0.5, 0.52, 0.28)]
+const _SAND_G := [Vector3(-0.62, -0.3, 0.4), Vector3(0.66, 0.2, 0.34), Vector3(-0.05, 0.76, 0.26)]   # 圆珠身上嵌的亮砂
 const _SAND_B := [Vector3(0.12, -0.16, 0.56), Vector3(-0.52, 0.34, 0.42), Vector3(0.46, 0.5, 0.3)]
 const _CLUMP_B := [Vector3(-0.2, 0.0, 0.7), Vector3(0.44, 0.16, 0.58), Vector3(-0.42, -0.5, 0.36), Vector3(0.1, 0.62, 0.36)]
 
@@ -618,6 +619,16 @@ static func _shape(sh: String, u: float, v: float, R: float, x: float, y: float,
 			if gap - d < 0.13:
 				e = 0.0
 			return [d * R, e, 0.0, 1.0]
+		"sand_o":
+			# 时砂的圆珠（路加成片的弹）：金砂团成的一颗，白芯正对判定，身上嵌着几块亮砂、背光一牙暗，滚着飞
+			var q := Vector2(x, y) / R
+			var r := q.length()
+			var w := q.rotated(-TAU * (float(ph % 4) / 4.0 + (0.125 if ph >= 4 else 0.0)))
+			var e := 0.0 if r > 0.9 or q.x + q.y > 0.62 else 0.25
+			for o in _SAND_G:
+				if absf(w.x - o.x) + absf(w.y - o.y) < o.z:
+					e = 0.5
+			return [(r - 1.0) * R, 1.0 if r < 0.44 else e, 0.0, 1.0]
 		"spore":
 			# 孢子（伊祖米克和它的子代）：一颗带刺突的囊，刺有长有短；膜是亮的，里头裹着偏在一边的深色的核
 			var q := Vector2(x, y).rotated(-TAU * (ph % 4) / 4.0 - (0.4 if ph >= 4 else 0.0)) / R
@@ -1176,6 +1187,7 @@ const TWIG := {"vine": [Color8(150, 255, 206), Color8(38, 188, 132), Color8(158,
 const NEEDLE := [Color8(255, 255, 255), Color8(206, 238, 255), Color8(116, 206, 250), Color8(46, 74, 106), Color8(14, 20, 34), Color8(6, 12, 24)]
 const CINDER := [Color8(255, 240, 196), Color8(255, 168, 92), Color8(226, 66, 44), Color8(112, 32, 28), Color8(52, 22, 24), Color8(20, 6, 8)]
 const SAND := [Color8(255, 246, 208), Color8(244, 208, 122), Color8(206, 156, 66), Color8(140, 96, 38), Color8(72, 46, 20), Color8(34, 20, 8)]
+const SAND_O := [Color8(255, 255, 255), Color8(246, 212, 130), Color8(244, 208, 122), Color8(206, 156, 66), Color8(140, 96, 38), Color8(34, 20, 8)]   # 圆珠：头一档只给白芯，第二档是外头的光晕，后三档是身子
 const NERVE := [Color8(255, 255, 255), Color8(178, 240, 255), Color8(62, 212, 255), Color8(26, 112, 232), Color8(14, 44, 128), Color8(5, 14, 46)]
 const INK := [Color8(255, 255, 255), Color8(150, 228, 255), Color8(51, 186, 255), Color8(22, 86, 196), Color8(8, 18, 62), Color8(3, 6, 28)]
 ## 伊祖米克的三种：群青底，第二档是伞缘的粉（弹整体还是群青，用户 10-28「弹幕颜色统一」）
@@ -1206,6 +1218,7 @@ func _ramp(t: String, sh: String) -> Array:
 		"needle": return NEEDLE
 		"cinder": return CINDER
 		"sand": return SAND
+		"sand_o": return SAND_O
 		"nerve": return NERVE
 		"ink": return INK
 		"umbra": return UMBRA
@@ -1366,7 +1379,7 @@ func _make(t: String, sh: String, R: float, di: int, ph: int) -> Array:
 
 
 ## ---- 图集（每个 Boss 一张；行式装箱，满了翻倍）
-const SHAPES := ["orb", "bubble", "bubble_ring", "drop", "diamond", "shell", "crescent", "edge", "qi", "dial", "icicle", "snow", "star4", "flake", "thorn", "lump", "twig", "lava", "splint", "petal", "needle", "umbra", "cinder", "sand", "spore", "bead", "glob", "nerve", "slug", "splash", "pop", "ink", "foot", "scale", "star", "pearl", "roe", "barb", "maw", "coral", "husk", "talon", "coral_o", "coral_h", "husk_o", "husk_h", "talon_o", "talon_h", "maw_o", "twig_o", "flake_o"]
+const SHAPES := ["orb", "bubble", "bubble_ring", "drop", "diamond", "shell", "crescent", "edge", "qi", "dial", "icicle", "snow", "star4", "flake", "thorn", "lump", "twig", "lava", "splint", "petal", "needle", "umbra", "cinder", "sand", "spore", "bead", "glob", "nerve", "slug", "splash", "pop", "ink", "foot", "scale", "star", "pearl", "roe", "barb", "maw", "coral", "husk", "talon", "coral_o", "coral_h", "husk_o", "husk_h", "talon_o", "talon_h", "maw_o", "twig_o", "flake_o", "sand_o"]
 func _key(sh: String, R: float, di: int, ph: int, core: bool) -> int:
 	return ((((SHAPES.find(sh) * 1000 + int(round(R * 10.0))) * 32 + di) * 8 + ph) * 2) + (1 if core else 0)   # 整数键（每帧每颗都要查，字符串格式化太慢）
 
@@ -1650,13 +1663,15 @@ func draw(w, pre = null) -> void:
 			var b: Dictionary = bs[i]
 			var gs: float = _grow(b, nowt) if b.has("_bv2t") else -1.0
 			var hold: bool = held and float(b.get("hold", 0.0)) > 0.0
+			var dim := false   # calm 的弹显形期整段压暗
 			if hold and float(b.get("age", 0.0)) < float(b.hold):
-				gs = (gs if gs >= 0.0 else 1.0) * 0.75   # 12-02：显形期（原地排出图案）画小一号、半透明，出发后才是实弹大小
+				dim = b.get("calm", false)
+				gs = (gs if gs >= 0.0 else 1.0) * (1.0 if dim else 0.75)   # 12-02：显形期（原地排出图案）画小一号、半透明，出发后才是实弹大小；calm 的弹本来就小，再缩花纹就糊了，只画半透明
 			var at: Vector2 = (b.pos as Vector2) + (_toss(b, b["_bv2k"][0]) if _TOSS.has(b["_bv2k"][0]) else LIFT)
 			if gs < 0.0:
 				_blit(tex, at, rcs[i])
 			else:
-				_blit_k(tex, at, rcs[i], gs, lerpf(0.45, 1.0, minf(1.0, gs)) * (0.55 if gs <= 0.76 and float(b.get("hold", 0.0)) > 0.0 else 1.0))
+				_blit_k(tex, at, rcs[i], gs, lerpf(0.45, 1.0, minf(1.0, gs)) * (0.55 if dim or (gs <= 0.76 and float(b.get("hold", 0.0)) > 0.0) else 1.0))   # 不压的话，长大时冲到 1.12 倍那一帧会亮一下
 			if cores[i] != null:
 				over.append([b.pos + LIFT, cores[i], gs])
 		if over.size() > 1:
@@ -1701,7 +1716,7 @@ func _prep(t: String, b: Dictionary, kr) -> Array:
 		bk = R * float(_BOX[sh][0] if _BOX.has(sh) else 1.0) * PX * 0.9
 	elif _true_r and R >= 10.0 and _BOX.has(sh):
 		bk = R * float(_BOX[sh][0]) * PX * 0.9
-	kr.append_array([bk, bk <= 0.0 or hot or _directional(sh) or _WHITE.has(sh), not (own and not hot and _bold.has(t))])
+	kr.append_array([bk, bk <= 0.0 or hot or _directional(sh) or _WHITE.has(sh), not (own and not hot and _bold.has(t)) and not b.get("calm", false)])
 	b["_bv2k"] = kr
 	return kr
 
@@ -1895,9 +1910,10 @@ func tail_of(b: Dictionary) -> float:
 	return float(kr[8]) if kr != null and kr.size() > 10 else 0.0
 
 
-## 出不出曳光。只在 tail_of > 0 时问
+## 出不出曳光。只在 tail_of > 0 时问。圆珠停在原地还没起飞时不出：从弹心冒，堆着会盖住白芯
 func pointed(b: Dictionary) -> bool:
-	return b["_bv2k"][9]
+	var kr: Array = b["_bv2k"]
+	return kr[9] and not (_WHITE.has(kr[0]) and (b.get("vel", Vector2.ZERO) as Vector2).length_squared() < 4.0)
 
 
 ## 照不照亮周围（optical 的点光）
@@ -1916,6 +1932,8 @@ func _step_parts(list: Array) -> void:
 			continue   # 小怪弹不撒粒子（数量多；身后的曳光由 optical_particles 统一出）
 		var vel: Vector2 = b.get("vel", Vector2.ZERO)
 		var sp := vel.length()
+		if sp < 2.0 and b.get("_bv2k") != null and _WHITE.has(b["_bv2k"][0]):
+			continue   # 同 pointed：停着的圆珠不撒碎光点
 		var u: Vector2 = vel / sp if sp > 1.0 else Vector2.ZERO
 		var r: float = g.shots.vis_r(b)
 		var fk := dt / 0.05   # 发射率按 20 帧 / 秒标定
@@ -2334,8 +2352,8 @@ func _on_spawn(b: Dictionary, p: Vector2) -> bool:
 		if t == "path" and _hold_own.has(t):
 			return true   # 还在地里没钻出来，裂口由 path_canon 画
 	var a := vel.angle()
-	# 闪光帧：同一处 0.1 秒内只放一个（整圈齐射不叠成白团）
-	var near := false
+	# 闪光帧：同一处 0.1 秒内只放一个（整圈齐射不叠成白团）；calm 的弹成簇落在地上慢慢长出来（hold > 0），不放：一颗一个十字，排开就是一张网格
+	var near: bool = b.get("calm", false) and float(b.get("hold", 0.0)) > 0.0
 	for fl in flashes:
 		if float(fl[3]) < 0.1 and (fl[2] as Vector2).distance_squared_to(p) < 24.0 * 24.0:
 			near = true

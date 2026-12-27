@@ -544,9 +544,10 @@ func update(dt: float) -> void:
 							e["shot_ready"] = false
 							e.cdt = e.cd * (0.82 if e.boss else g.enemy_ranged_cd_mult)   # 捕鳞蓑（docs/57 P5）：远程杂兵开火间隔
 							g.eai.shoot(e, dir)
-		e.kb = e.kb.move_toward(Vector2.ZERO, (float(e.get("dash_decel",900.0)) if e.get("kb_self",false) else 900.0) * edt)
+		e.kb = e.kb.move_toward(Vector2.ZERO, (_dash_dec(e, edt) if e.get("kb_self",false) else 900.0) * edt)
 		if e.get("kb_self", false) and e.kb == Vector2.ZERO:
 			e.kb_self = false
+			e.erase("dash_run")
 		_seg_v[i] = v
 		_seg_on[i] = 1
 		_seg_d[i] = dist
@@ -623,7 +624,7 @@ func update(dt: float) -> void:
 		# ---- 接触伤害
 		# 倒地 / 跪着 / 冻僵的 Boss（still_until）碰到不掉血：破绽就是让人贴上去打的（12-25）
 		# 休眠中的收割者、自爆的狂奔者（V8）没有接触伤害；Boss 登场 2 秒内不造成接触伤害（docs/38 B0 第 6 项：边缘刷出贴脸）
-		if e.dmg > 0.0 and (e.ai == "melee" or D.ENEMIES[e.type].get("contact", false)) and dist < e.r + 12.0 and not e.get("coma", false) and not e.get("dormant", false) and not (e.get("wake_t", 0.0) > 0.0 and D.ENEMIES[e.type].get("wake_no_contact", false)) and not D.ENEMIES[e.type].get("no_contact", false) and not (e.boss and (e.age < 2.0 or float(e.get("still_until", 0.0)) > g.t)) and e.get("air", 0.0) <= 0.0 and not e.get("under", false) and float(e.get("hatch_until", 0.0)) <= g.t:
+		if e.dmg > 0.0 and (e.ai == "melee" or D.ENEMIES[e.type].get("contact", false)) and dist < e.r + 12.0 and not e.get("coma", false) and not e.get("dormant", false) and not (e.get("wake_t", 0.0) > 0.0 and D.ENEMIES[e.type].get("wake_no_contact", false)) and not D.ENEMIES[e.type].get("no_contact", false) and not (e.boss and (e.age < 2.0 or float(e.get("still_until", 0.0)) > g.t)) and e.get("air", 0.0) <= 0.0 and not e.get("under", false) and float(e.get("hatch_until", 0.0)) <= g.t and (not e.has("touch_r") or dist < float(e.touch_r) + 12.0):   # touch_r：碰撞比挨打的半径小（骑着的双王）
 			if D.ENEMIES[e.type].get("morph", false):
 				morph(e)
 				continue
@@ -899,6 +900,17 @@ func densest_point(radius: float, origin: Vector2 = Vector2.INF) -> Vector2:
 			bn = n
 			best = c.pos
 	return best
+
+
+## 自己冲出去的，这一帧按每秒多少减速：dash_run 还没跑完不减，跑完照 dash_decel 刹
+func _dash_dec(e: Dictionary, edt: float) -> float:
+	var dec: float = float(e.get("dash_decel", 900.0))
+	var run: float = float(e.get("dash_run", 0.0))
+	if run <= 0.0:
+		return dec
+	var st: float = (e.kb as Vector2).length() * edt
+	e["dash_run"] = run - st
+	return 0.0 if st <= run else dec * (1.0 - run / st)
 
 
 ## ---- 击退统一入口（docs/101 B7 ②⑥）：所有对敌人的击退冲量都经 apply_kb。失重（安洁莉娜 st.weightless，e.wl_t / e.wl_kb）倍率在这里乘

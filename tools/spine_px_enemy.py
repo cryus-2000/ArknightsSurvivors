@@ -231,9 +231,10 @@ ENEMIES = {
         "acts": {"idle": A("Idle", 10, 3.3333), "move": A("Move_A", 10, 1.3333), "attack": A("Attack", 14, 2.5, False), "death": A("Die", 12, 1.0, False), "wound": A("Die", 1, 0, at=0.1)}},
     "cresson": {"src": "sami_cresson", "name": "无垠回荡克雷松", "tier": "boss", "scale": 0.245, "canvas": 384,
         "acts": {"idle": A("Idle", 6, 4.0), "attack": A("Attack", 8, 3.1667, False), "blink_out": A("Move_Begin", 6, 0.6667, False), "blink_in": A("Move_End", 6, 0.6667, False), "death": A("Die", 10, 6.0, False), "wound": A("Die", 1, 0, at=0.1)}},
-    "khan": {"src": "sami_khan", "name": "哈兰杜汗，大地之鞭", "tier": "boss", "scale": 0.253, "canvas": 448,
+    # 12-28 用户嫌人形 Boss 太大：站着顶到脚 哈兰 70、路加 69 → 58 个美术像素（×0.84，原来 0.253 / 0.26）
+    "khan": {"src": "sami_khan", "name": "哈兰杜汗，大地之鞭", "tier": "boss", "scale": 0.2125, "canvas": 448,
         "acts": {"idle": A("Idle", 6, 1.6667), "move": A("Move", 6, 1.8667), "attack": A("Attack", 8, 2.0333, False), "conquer_begin": A("Skill_Begin", 8, 1.4333, False), "conquer_loop": A("Skill_Loop", 6, 1.0), "conquer_end": A("Skill_End", 8, 2.1, False), "death": A("Die", 8, 2.5, False), "wound": A("Die", 1, 0, at=0.1)}},
-    "lion": {"src": "sami_lion", "name": "路加萨尔古斯，历法之王", "tier": "boss", "scale": 0.26, "canvas": 576,
+    "lion": {"src": "sami_lion", "name": "路加萨尔古斯，历法之王", "tier": "boss", "scale": 0.2184, "canvas": 576,
         "acts": {"idle": A("Idle", 6, 1.5), "move": A("Move", 6, 1.5), "attack": A("Attack", 8, 1.6667, False), "combat": A("Combat", 8, 1.6667, False), "blink_out": A("Skill_1_Begin", 6, 0.7667, False), "blink_in": A("Skill_1_End", 6, 1.0333, False), "edict_begin": A("Skill_2_Begin", 8, 1.3333, False), "edict_loop": A("Skill_2_Loop", 6, 1.0), "edict_end": A("Skill_2_End", 8, 2.5, False), "death": A("Die", 8, 3.0, False), "wound": A("Die", 1, 0, at=0.1)}},
 }
 

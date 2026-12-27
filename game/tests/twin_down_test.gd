@@ -9,14 +9,20 @@ extends Node
 ## 终结技一路（第三轮复核 verify-fixes:M3，_ult_final）：ult._final / budget / hit / _cast_rec 都按类型认两位王是最终 Boss。
 ## 大招途中倒下（第四轮复核 1，_mid_ult / _survivor_walks）：一幕哈兰拖圈途中倒下、二幕双大招互瞄途中路加倒下，剩下那位定格 3 秒进决胜后照样追队长，
 ## 定格前没走完的破绽窗口不带进决胜；倒下那一刻两位在场的弹都散、没翻完的沙漏撤掉（12-22 补弹审查 C4 / C5）。
+## 决胜换形态（用户 12-25，docs/448 §10.10，旋钮 boss/twin_form，_form_swap）：两位各先倒一次，剩下那位在定格 3 秒里骑上坐骑，再倒下换回步行。
+## 对决（docs/448 §10.12，_duel）：靠着圈边打也都往外退；兵器交上之前另一位倒下，这一冲作废。
+## 沙地和场外的沙尘暴（docs/393 §13.6，用户 12-28，_sand）：进场换完归它画，三幕跟着两王合计血量走，倒下认出剩下的是谁，场外提示改说沙尘暴。
 const Game = preload("res://scripts/game.gd")
 const D = preload("res://scripts/data.gd")
 const Meta = preload("res://scripts/core/meta.gd")
 const Bal = preload("res://scripts/core/balance.gd")
+const Art = preload("res://scripts/art.gd")
+const TT = preload("res://scripts/core/theme_text.gd")
 
 const DT := 1.0 / 60.0
 
 var failures := 0
+var _land_n := 0   # 决胜开打时脚下滚开几颗（_step 每帧清弹，清之前数）
 var g
 
 
@@ -104,6 +110,24 @@ func _ready() -> void:
 		g.combat.last_hold_end(li)
 		check(li.dead, "互瞄途中路加倒下")
 		_survivor_walks(kh, wt, "互瞄途中路加倒下，哈兰")
+		check(not str(kh.tex).ends_with("_ride"), "旋钮关着不换形态")
+		kh.hp = 1.0
+		g.combat.last_hold_end(kh)
+	Bal.run_over({"boss/twin_form": 1.0, "boss/twin_pose": 1.0, "boss/twin_canon": 1.0, "boss/spill_x_twin": 1.0})
+	for i in 2:
+		pair = _spawn_pair()
+		check(pair[0] != null and pair[1] != null, "刷出第 %d 对" % (i + 3))
+		if pair[0] != null and pair[1] != null:
+			_form_swap(pair[1 - i], pair[i], [0.1, 0.8][i])
+	pair = _spawn_pair()
+	check(pair[0] != null and pair[1] != null, "刷出第 5 对")
+	if pair[0] != null and pair[1] != null:
+		_duel(pair[0], pair[1])
+	pair = _spawn_pair()
+	check(pair[0] != null and pair[1] != null, "刷出第 6 对")
+	if pair[0] != null and pair[1] != null:
+		_sand(pair[0], pair[1])
+	Bal.run_over({})
 	_end()
 
 
@@ -131,6 +155,7 @@ func _step(secs: float) -> void:
 		g.enemies_sys.build_grid()
 		g.enemies_sys.update(DT)
 		g.tele.update_warns(DT)
+		_land_n += g.ebullets.filter(func(b): return str(b.get("spill", "")) == "落地").size()
 		g.ebullets.clear()
 
 
@@ -165,12 +190,14 @@ func _survivor_walks(e: Dictionary, wt: Vector2, what: String) -> void:
 		g.bai.boss(str(e.type)).shot(e, g.ppos + Vector2(200, 0), 0.0, 50.0, 1, 0.05, {"hold": 1.0, "life": 5.0})
 		g.ebullets.back()["source_id"] = id
 	var bl: Array = g.ebullets.duplicate()
+	var hp0: float = float(e.hp)
 	_step(0.1)
 	check(bl.size() == 2 and bl.all(func(b): return b.life <= 0.0), "%s：倒下时两位在场的弹都散" % what)
 	check(not e.has("hourglass"), "%s：没翻完的沙漏撤掉" % what)
 	check(bool(e.invuln) and not e.get("decisive", false), "%s 先定格（无敌）" % what)
 	_step(3.0)
 	check(bool(e.get("decisive", false)) and not e.invuln, "%s 进决胜" % what)
+	check(is_equal_approx(float(e.hp), hp0) and absf(g.bai.boss(str(e.type)).taken_mult(e) - 1.0) < 0.001, "%s：旋钮关着血不补、受伤照旧 ×1.0" % what)
 	check(float(e.vuln_until) <= g.t and float(e.break_t) <= 0.0, "%s 的破绽窗口不带进决胜（还剩 %.2f / %.2f 秒）" % [what, float(e.vuln_until) - g.t, float(e.break_t)])
 	g.ppos = g.combat.arena_clamp(g.zone_c - (wt - g.zone_c).normalized() * 400.0, 80.0)
 	_step(4.0)
@@ -180,6 +207,236 @@ func _survivor_walks(e: Dictionary, wt: Vector2, what: String) -> void:
 		far = maxf(far, (e.pos as Vector2).distance_to(wt))
 	check(far > 120.0, "%s 决胜里还会走（后 4 秒离接手点最远 %.0f px，队长在 %.0f px 外）" % [what, far, g.ppos.distance_to(wt)])
 	print("%s：后 4 秒离接手点最远 %.0f px" % [what, far])
+
+
+## 决胜换形态：f 倒下、e 留下。1 秒时坐骑在路上、人还站在地上；2.2 秒已经骑着，脚底没挪、还是无敌；3 秒进决胜，招表多出一招；
+## 骑着的每条动作都有帧条可画（没点名动作的招用攻击条，缺了本体会整个不见，12-25）。再被打倒：换回步行那套（跪倒的帧条只有步行的），坐骑自己跑开
+## h0 = 倒下那一刻 e 还剩几成血：骑上去、进决胜都不补（用户 12-26）；骑着受伤 ×FORM_TAKEN
+func _form_swap(f: Dictionary, e: Dictionary, h0: float) -> void:
+	var sc = g.bai.boss(str(e.type))
+	var who := str(e.type)
+	var ride = g.mech("fx").canon.ride
+	for b in [f, e]:
+		sc.mate_of(b)
+	sc._ctl(e).start = g.t - 5.0   # 开场已经演完
+	_step(0.1)
+	var r0: float = e.r
+	_land_n = 0
+	e["demo_hold"] = true   # 不让他自己挑招：后面要看他站定和走路
+	e["ride_t"] = g.t + 99.0
+	e.pos = (f.pos as Vector2) + Vector2(10.0, 8.0)   # 对决撞完常常叠在一起
+	e.hold_pos = e.pos
+	e.hp = float(e.maxhp) * h0
+	g.combat.start_break(e, 4.0)   # 刚被大招圈砸晕，又吃了眩晕：照样站直了送对方一程、骑上去
+	e.stun = 1.0
+	sc._ctl(e).river = {"pts": range(9).map(func(i): return (f.pos as Vector2) + Vector2(50.0 * float(i), 0.0)), "t0": g.t + (-1.0 if who == "khan" else 0.5), "until": g.t + 5.0, "tick": 0.0, "amp": 60.0}   # 流沙河：一次正淌着，一次还在预警
+	f.hp = 1.0
+	g.combat.last_hold_end(f)
+	_step(0.8)
+	check(float(sc._ctl(e).river.until) <= float(sc._ctl(e).fall.t0), "%s：对方倒下，流沙河当场断流" % who)
+	check(float(e.break_t) <= 0.0 and float(e.stun) <= 0.0 and str(g.world._sfx_pose(e).get("name", "")).contains("_command"), "%s：对方倒下时在破绽里，照样举起兵器（%s）" % [who, str(g.world._sfx_pose(e))])
+	check(absf(float(e.hp) / float(e.maxhp) - h0) < 0.001, "%s：坐骑还没叫来，血先不动（%.2f）" % [who, float(e.hp) / float(e.maxhp)])
+	_step(0.2)
+	var foot: Vector2 = sc._soles(e)
+	check(absf(float(e.pos.x) - float(f.pos.x)) >= 140.0, "%s：叠在一起倒下时退开一步（横着隔 %.0f px）" % [who, absf(float(e.pos.x) - float(f.pos.x))])
+	check(bool(f.dead) and str(ride.coming.get("who", "")) == who and str(e.tex) == "e_sami_" + who and is_equal_approx(e.r, r0), "%s：倒下 1 秒时坐骑在路上、人还没骑上去" % who)
+	_step(1.2)
+	e.stun = 0.5
+	check(str(g.world._sfx_pose(e).get("name", "")).contains("_ride_mount"), "%s：被晕着也在上马（%s）" % [who, str(g.world._sfx_pose(e))])
+	check((e.form_warm as Array).size() <= 3, "%s：2.2 秒时骑着的帧条快备完了，还剩 %d 条" % [who, (e.form_warm as Array).size()])
+	check(str(e.tex) == "e_sami_%s_ride" % who and float(e.r) > r0, "%s：2.2 秒已经骑上去（%s，受击半径 %.0f → %.0f）" % [who, str(e.tex), r0, float(e.r)])
+	check((sc._soles(e) as Vector2).distance_to(foot) < 0.5, "%s：骑上去脚底挪了 %.1f px" % [who, (sc._soles(e) as Vector2).distance_to(foot)])
+	check(bool(e.invuln) and not e.get("decisive", false), "%s：骑上去时还在定格（无敌）" % who)
+	check(absf(float(e.hp) / float(e.maxhp) - h0) < 0.001, "%s：骑上去时血 %.2f（倒下时 %.2f，不补）" % [who, float(e.hp) / float(e.maxhp), h0])
+	e["demo_hold"] = false   # 从落地那一帧起放开挑招：第一招该是终局大招，落地站定那半秒里别的一样都不许起
+	var n0: Dictionary = (e.get("cast_n", {}) as Dictionary).duplicate()
+	_step(0.9)
+	check(bool(e.get("decisive", false)) and not e.invuln, "%s 进决胜" % who)
+	check(_land_n >= 20, "%s：前蹄落地，脚下滚开 %d 颗（该 ≥20）" % [who, _land_n])
+	check(absf(sc.taken_mult(e) - sc.FORM_TAKEN) < 0.001 and absf(float(e.hp) / float(e.maxhp) - h0) < 0.001, "%s：骑着受伤 ×%.2f，血 %.2f" % [who, sc.taken_mult(e), float(e.hp) / float(e.maxhp)])
+	check((sc.moves(e) as Array).size() == 4, "%s 骑着的招表 %d 招（该 4）" % [who, (sc.moves(e) as Array).size()])
+	for a in ["", "_move", "_attack"]:
+		check(g.world._lazy_tex(str(e.tex) + a) != null and int(Art.enemy_redraw(str(e.tex) + a).get("frames", 0)) > 1, "%s%s 有帧条" % [str(e.tex), a])
+	# 撞到队长还按步行的大小算：受击半径大了一圈，站在冲锋线外沿的人不该被马身蹭到
+	for q in [[r0 + 15.0, false], [r0 + 9.0, true]]:
+		g.shield = 0
+		g.dodge = 0.0
+		g.hp = g.max_hp
+		g.invuln = 0.0
+		g.ppos = (e.pos as Vector2) + Vector2(q[0], 0.0)
+		g.enemies_sys.build_grid()
+		g.enemies_sys.update(0.001)
+		check((g.hp < g.max_hp) == q[1], "%s：骑着时离 %.0f px，该%s碰到（生命 %.0f / %.0f）" % [who, q[0], "" if q[1] else "不", g.hp, g.max_hp])
+	g.hp = g.max_hp
+	_step(0.6)
+	var cn: Dictionary = e.get("cast_n", {})
+	var new: Array = cn.keys().filter(func(k): return int(cn[k]) > int(n0.get(k, 0)))
+	var up: float = float(e.get("ult", {}).get("t0", 0.0)) - float(sc._ctl(e).decisive_t)
+	check(new == ["决胜·征服" if who == "khan" else "决胜·敕令"] and absf(up - 0.5) < 0.1, "%s：上马以后第一招是终局大招，落地 %.2f 秒起手（起过的：%s）" % [who, up, str(new)])
+	e["demo_hold"] = true
+	_step(5.0)
+	check(not e.has("ult"), "%s：终局大招落完" % who)
+	e.final_t = g.t + 99.0
+	# 站定出招：举着动作那几秒不挪地方（坐骑的腿是站着的），放完接着走
+	_step(1.5)
+	g.ppos = (e.pos as Vector2) + Vector2(300.0, 0.0)
+	sc.pose(e, 0.5, "command" if who == "khan" else "cast", {"hold": 1.0})
+	var p0: Vector2 = e.pos
+	_step(1.4)
+	check((e.pos as Vector2).distance_to(p0) < 1.0, "%s：骑着举动作时滑了 %.0f px" % [who, (e.pos as Vector2).distance_to(p0)])
+	_step(1.6)
+	check((e.pos as Vector2).distance_to(p0) > 40.0, "%s：动作放完接着走（走了 %.0f px）" % [who, (e.pos as Vector2).distance_to(p0)])
+	_mounted_dash(sc, e, who, ride)
+	var r1: float = e.r
+	e.hp = 1.0
+	g.combat.last_hold_end(e)
+	check(bool(e.dead) and str(e.tex) == "e_sami_" + who and str(ride.going.get("who", "")) == who, "%s：再倒下换回步行、坐骑跑开（%s）" % [who, str(e.tex)])
+	print("%s 骑上去：受击半径 %.0f → %.0f" % [who, r0, r1])
+
+
+## 换形态开着时的对决。队长贴着圈边站一圈、两位的连线也转一圈：撞完两位都往外退，不能被圈边夹得往对手那边滑。
+## 兵器交上前一瞬间路加倒下：哈兰的真实位置还在站位上，画面从走到的地方回到那里，不会自己冲到场中砍一刀再闪回来
+func _duel(kh: Dictionary, li: Dictionary) -> void:
+	var sc = g.bai.boss("khan")
+	var fxm = g.mech("fx")
+	var du = fxm.canon.duel
+	for b in [kh, li]:
+		sc.mate_of(b)
+	sc._ctl(kh).start = g.t - 5.0   # 开场已经演完
+	_step(0.1)
+	check(g.zone_frozen, "最终战有圈边")
+	var cp: Vector2 = sc.center(kh)
+	var back := INF
+	var off := 0.0
+	var bend := 0.0
+	var over := 0.0
+	var far := Vector3.ZERO   # 起手时离队长最远：横着、往上（连身子）、往下
+	g.warns.clear()   # 上一段测试留下的
+	for i in 16:
+		for j in 8:
+			g.ppos = g.combat.arena_clamp(cp + Vector2.from_angle(TAU * float(i) / 16.0) * 2000.0, 20.0)
+			var v := Vector2.from_angle(TAU * (float(j) + 0.3) / 8.0) * 120.0
+			kh.pos = cp + v
+			li.pos = cp - v
+			sc._duel(kh, li)
+			for q in du.duels:
+				var o: Vector2 = q.c - q.x
+				back = minf(back, ((q.z as Vector2) - q.c).dot(o.normalized()))
+				off = maxf(off, absf(o.y) / absf(o.x))
+				var b: Vector2 = (q.b as Vector2) - g.ppos
+				far = far.max(Vector3(absf(b.x), 140.0 - b.y, b.y))
+			var ln: Array = g.warns.filter(func(w): return str(w.shape) == "line")
+			check(ln.size() == 2, "两条冲锋线（%d）" % ln.size())
+			bend = maxf(bend, absf(angle_difference(float(ln[0].ang), float(ln[1].ang) + PI)))
+			for w in ln:
+				over = maxf(over, ((w.pos as Vector2) + Vector2.from_angle(float(w.ang)) * float(w.len)).distance_to((du.duels[0].x as Vector2) - (sc._soles(kh) - (kh.pos as Vector2))))
+			g.warns.clear()
+			kh.sq = []
+			li.sq = []
+	check(back > 40.0, "贴着圈边对决，撞完都往外退（最少退 %.0f px）" % back)
+	check(off < 0.3, "两位隔着横着的一段交上兵器（竖着差 ÷ 横着差最多 %.2f）" % off)
+	check(bend < 0.01 and over < 11.0, "两条预警成一条直线（拐 %.1f°），画到交兵的地方为止（多出 %.0f px）" % [rad_to_deg(bend), over])
+	check(far.x < 460.0 and maxf(far.y, far.z) < 344.0, "手机上（可见高 688）两位起手时整个人都在画面里（横着最远 %.0f、往上 %.0f、往下 %.0f）" % [far.x, far.y, far.z])
+	g.ppos = cp
+	kh.pos = cp + Vector2(120, 40)
+	li.pos = cp - Vector2(120, 40)
+	sc._duel(kh, li)
+	_step(1.15)
+	li.hp = 1.0
+	g.combat.last_hold_end(li)
+	_step(0.1)   # 该交上的时刻已经过了
+	du.ground(fxm.canon, fxm, g.world, g.t)
+	check(du.duels.size() == 1 and du.duels[0].has("quit"), "交上之前路加倒下：哈兰这一冲作废")
+	_step(0.15)
+	du.ground(fxm.canon, fxm, g.world, g.t)
+	check(du.duels.is_empty() and (g.world._eoff(kh) as Vector2).length() < 1.0 and (kh.pos as Vector2).distance_to(cp) > 300.0, "哈兰的画面回到站位上")
+	kh.hp = 1.0
+	g.combat.last_hold_end(kh)
+	print("贴着圈边对决：最少往外退 %.0f px；起手时离队长横着最远 %.0f、往上 %.0f、往下 %.0f；两条线拐 %.2f°" % [back, far.x, far.y, far.z, rad_to_deg(bend)])
+
+
+## 沙地：前几秒自西向东换过去（不倒退、不跳），换完以后场外的景归它画、雪墙和飘雪都不画；
+## 第几幕跟着两王合计血量走（12-28 以前读 gates_passed，双王没有血线，正式局里一直停在一幕）；场外那两句跟着改口，新一局改回风雪
+func _sand(kh: Dictionary, li: Dictionary) -> void:
+	var m = g.mech("sand")
+	m._tex = load(m.TEX)
+	check(not m.on and m.floor_cover() == 0.0 and TT.t("zone.out", "").contains("风雪"), "沙地没盖过来之前，场外还是风雪（%s）" % TT.t("zone.out", ""))
+	g.ppos = g.zone_c
+	var was := 0.0
+	var jump := 0.0
+	var secs := 0.0
+	while m.floor_cover() < 1.0 and secs < 6.0:
+		m.vt += DT
+		m._update(DT)
+		secs += DT
+		jump = maxf(jump, m.floor_cover() - was) if m.floor_cover() >= was else INF
+		was = m.floor_cover()
+	check(m.floor_cover() == 1.0 and secs < 4.1 and jump < 0.05, "沙地 %.1f 秒换完，一帧最多换 %.3f" % [secs, jump])
+	check(TT.t("zone.out", "").contains("沙尘暴") and TT.t("zone.status", "") == "沙尘暴", "换完以后场外改说沙尘暴（%s / %s）" % [TT.t("zone.out", ""), TT.t("zone.status", "")])
+	var sc = g.bai.boss("khan")
+	for b in [kh, li]:
+		sc.mate_of(b)
+	sc._ctl(kh).start = g.t - 5.0   # 开场已经演完
+	for q in [[0.9, 0], [0.5, 1], [0.2, 2]]:
+		kh.hp = float(kh.maxhp) * q[0]
+		li.hp = float(li.maxhp) * q[0]
+		_step(0.1)
+		m._update(DT)
+		check(m.phase == q[1], "两王合计剩 %.0f%% 血：沙地该在第 %d 幕，现在第 %d 幕" % [q[0] * 100.0, q[1] + 1, m.phase + 1])
+	kh.hp = 1.0
+	g.combat.last_hold_end(kh)
+	m._update(DT)
+	check(m.phase == 3 and m.winner == "lion", "哈兰倒下：沙地进决胜，剩下的是路加（%d / %s）" % [m.phase, m.winner])
+	li.hp = 1.0
+	g.combat.last_hold_end(li)
+	m._update(DT)
+	check(m.phase == 4 and m.floor_cover() == 1.0, "都倒下：沙地收尾，场外不变回雪")
+	m.get_script().new(g)
+	check(TT.t("zone.out", "").contains("风雪"), "新一局场外改回风雪")
+	print("沙地 %.1f 秒换完，三幕、决胜、收尾都跟上" % secs)
+
+
+## 骑着冲出去：哈兰一路全速、最后一小段才刹，停在预警画到的地方（原来一出手就减速，滑一秒多）；狮子扑出去画面上飞过去
+func _mounted_dash(sc, e: Dictionary, who: String, ride) -> void:
+	g.warns.clear()
+	ride.stamps.clear()
+	e.pos = sc.center(e) + Vector2(-240.0, 0.0)
+	e.hold_pos = e.pos
+	g.ppos = e.pos + Vector2(430.0, 60.0)
+	if who == "khan":
+		sc._vee(e, "")
+	else:
+		sc._leap(e, "")
+	var w: Dictionary = g.warns.filter(func(x): return is_same(x.owner, e))[0]
+	var n := 0
+	while not w.done and n < 120:
+		_step(DT)
+		n += 1
+	var a: Vector2 = w.pos
+	if who != "khan":
+		var far: float = (g.world._eoff(e) as Vector2).length()
+		check((e.pos as Vector2).distance_to(a) > 380.0 and far > 300.0 and not (ride.stamps as Array).is_empty(), "狮子扑出去：判定到了落点，画面还在路上（扑了 %.0f px，还差 %.0f）" % [(e.pos as Vector2).distance_to(a), far])
+		check(absf(sc.LEAP_FLY - ride.FLY) < 0.001, "两边写的飞行时间一样")
+		check(e.has("no_shadow"), "飞着的时候公共那片影子先不画")
+		_step(0.15)
+		ride.settle(g.t)
+		check((g.world._eoff(e) as Vector2).length() < 6.0 and not e.has("no_shadow") and (ride.land as Dictionary).is_empty(), "0.15 秒后画面也到了，影子还回来")
+		return
+	check(not (ride.rush as Dictionary).is_empty(), "哈兰冲出去那一刻身边带起风和沙")
+	var want: float = float(w.len) - float(e.r)
+	var half := 0.0
+	n = 0
+	while e.get("kb_self", false) and n < 120:
+		if half == 0.0 and (e.pos as Vector2).distance_to(a) > want * 0.5:
+			half = (e.kb as Vector2).length()
+		_step(DT)
+		n += 1
+	var got: float = (e.pos as Vector2).distance_to(a)
+	check(absf(got - want) < 14.0, "哈兰骑着冲了 %.0f px，预警画到 %.0f" % [got, want])
+	check(is_equal_approx(half, sc.GAL_V), "冲到一半还是全速（%.0f）" % half)
+	check(absf(float(n) * DT - sc._gal_t(want, float(w.dash_run))) < 0.05, "哈兰冲了 %.2f 秒，算出来 %.2f" % [float(n) * DT, sc._gal_t(want, float(w.dash_run))])
+	check(not e.has("dash_run"), "停下来以后不留着没跑完的路")
+	print("哈兰骑着冲：%.0f px / %.2f 秒" % [got, float(n) * DT])
 
 
 ## 拖圈逐帧走一遍（真的 _start_ult / _tick_ult，60 帧）：追踪段队长站着不动 → 锁定时圈心就在脚下（最坏站位）；锁定 0.1 秒后才起步，

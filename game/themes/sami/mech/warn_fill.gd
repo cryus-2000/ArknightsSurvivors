@@ -122,9 +122,9 @@ func _build(l: Array) -> void:
 		keys.append(q[0])
 
 
-## 从 from 露到 upto，al = 浓度
-func put(cv, tx: Texture2D, upto: float, al: float, from := 0.0) -> void:
+## 从 from 露到 upto，al = 浓度，tint = 染色
+func put(cv, tx: Texture2D, upto: float, al: float, from := 0.0, tint := Color.WHITE) -> void:
 	var n: int = keys.bsearch(upto, false)
 	var i: int = keys.bsearch(from) if from > 0.0 else 0
 	if n > i and al > 0.0:
-		RenderingServer.canvas_item_add_triangle_array(cv.get_canvas_item(), idx if i == 0 and n == keys.size() else idx.slice(i * 6, n * 6), pts, PackedColorArray([Color(1, 1, 1, al)]), uv, PackedInt32Array(), PackedFloat32Array(), tx.get_rid())
+		RenderingServer.canvas_item_add_triangle_array(cv.get_canvas_item(), idx if i == 0 and n == keys.size() else idx.slice(i * 6, n * 6), pts, PackedColorArray([Color(tint, al)]), uv, PackedInt32Array(), PackedFloat32Array(), tx.get_rid())

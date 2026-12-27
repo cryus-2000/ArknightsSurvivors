@@ -609,8 +609,10 @@ func _draw_edges(cv: CanvasItem, vr: Rect2) -> void:
 	cv.draw_polygon(PackedVector2Array([Vector2(x1 - ew, y0), Vector2(x1, y0), Vector2(x1, y1), Vector2(x1 - ew, y1)]), PackedColorArray([c0, c1, c1, c0]))
 
 
+var near_k := 1.0   # 近景雪片还剩几成：萨米结局四换成沙地的那 4 秒里从 1 减到 0（themes/sami/mech/mech_sand.gd）
+
 func _draw_near(cv: CanvasItem, vr: Rect2) -> void:
-	var k: float = _k()
+	var k: float = _k() * near_k
 	var n: int = int(float(cfg.get("near_n", 40)) * k)
 	var par: float = float(cfg.get("near_parallax", 0.45))
 	var nc: Array = cfg.get("near_col", [0.72, 0.78, 0.88])

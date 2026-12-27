@@ -372,6 +372,15 @@ static func draw_storm_ground(wv: W) -> void:
 	_storm_tex(wv, _stex(str(tx.get("far", ""))), 0.75, wd * float(zl.get("far_speed", 70.0)), 0.0, _scr(g, zl.get("fog_col", [1.0, 1.0, 1.02]), 1.0), [[-10.0, 0.0], [50.0, 0.7], [200.0, 0.95]])
 
 
+## 换场外的景时顶层怎么退（萨米结局四：雪地 → 沙地，themes/sami/mech/mech_sand.gd 只在进场那 4 秒里设）：
+## 横坐标比它小 420 的地方已经退完，比它大的还没动。INF = 不退（平时；画法和没有这个数时逐像素一样）
+static var wipe := INF
+
+static func _wipe(pts: PackedVector2Array, cs: PackedColorArray) -> void:
+	for i in pts.size():
+		cs[i].a *= 1.0 - clampf((wipe - pts[i].x) / 420.0, 0.0, 1.0)
+
+
 ## 顶层（单位 / 弹幕之上）：薄纱（圈外单位读得清）+ 近层雪线贴图（快滚）+ 斜飞雪线粒子（圈边由疏到密）
 static func _storm_top(wv: W, _outer_r: float) -> void:
 	var g: Game = wv.g
@@ -443,6 +452,8 @@ static func _storm_flakes(g: Game, c: Vector2, r: float, t: float, org: Vector2,
 		var dens: float = clampf((p.distance_to(c) - r + 180.0) / 220.0, 0.0, 1.0)
 		if _fk_n[k + 3] < dens * dens:
 			var a: float = clampf(0.3 + 0.7 * dens, 0.0, 1.0)
+			if wipe != INF:
+				a *= 1.0 - clampf((wipe - p.x) / 420.0, 0.0, 1.0)
 			var sz: float = _fk_n[k + 4]
 			if j < 300:
 				ci.draw_rect(Rect2(p, Vector2(sz, sz)), Color(white, a * 0.95))
@@ -621,6 +632,8 @@ static func _storm_tex_f(wv: W, tx: Texture2D, c: Vector2, r: float, off: Vector
 		qy += chh
 	if ix.is_empty():
 		return
+	if wipe != INF:
+		_wipe(pts, cs)
 	wv.tb_flush()
 	RenderingServer.canvas_item_add_triangle_array(g.wcv.get_canvas_item(), ix, pts, cs, uvs, PackedInt32Array(), PackedFloat32Array(), tx.get_rid())
 
@@ -717,6 +730,8 @@ static func _storm_ring(wv: W, ci: CanvasItem, stops: Array) -> void:
 			pts.append_array(Transform2D(Vector2(rr, 0.0), Vector2(0.0, rr), c) * _sr_dir)
 			cb.fill(st[1])
 			cs.append_array(cb)
+		if wipe != INF:
+			_wipe(pts, cs)
 		wv.tb_flush()
 		RenderingServer.canvas_item_add_triangle_array(ci.get_canvas_item(), _sr_idx[ns], pts, cs)
 		return

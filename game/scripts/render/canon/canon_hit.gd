@@ -49,11 +49,14 @@ func _grains():
 
 
 ## ---- 光
+## 贴地光的形状种子：只留照出来像一摊的，别的会伸出四五个角，圈一大就读成 X、十字
+const GLOW := [1.9, 1.95, 2.0, 2.1, 6.0, 6.1]
+
 ## 打中的那一下照亮地面：颜色跟着招式走，几步硬边地暗下去
 func light(p: Vector2, r: float, col: Color, life: float) -> void:
 	var gr = _grains()
 	if gr != null:
-		gr.light(p, r, col, life, 0.5 + float(h2(int(p.x), int(p.y)) % 60) / 10.0)
+		gr.light(p, r, col, life, GLOW[h2(int(p.x), int(p.y)) % GLOW.size()])
 
 
 ## 火星：往上崩、落回地上、慢慢变暗。ry = 落点上下散多开
