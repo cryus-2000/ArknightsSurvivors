@@ -69,7 +69,9 @@ func draw_floor(w) -> void:
 	var k: float = _k()
 	var vr: Rect2 = w.view_rect(96.0)
 	# 雪面提白：只罩地面（单位 / 弹幕在上面，不受影响），把雪地抬成高调白雪（11-26 用户：和萨米标题页 / 载入页的白雪配色一致）
-	if bool(cfg.get("bake", false)):
+	if float(cfg.get("shade_a", 0.45)) <= 0.0 and float(cfg.get("light_a", 0.16)) <= 0.0:
+		cv.draw_rect(vr, _col(cfg.get("veil", [0.95, 0.97, 1.0]), float(cfg.get("veil_a", 0.4))))   # 云影画进雪地贴图里了（docs/458 §4）：只剩一层匀的提白，不用逐块算
+	elif bool(cfg.get("bake", false)):
 		_draw_baked(cv, vr)   # 12-01 用户：提白 + 云影 + 雾带一次烘进每块地面的覆盖贴图，运行时只画贴图
 	else:
 		cv.draw_rect(vr, _col(cfg.get("veil", [0.95, 0.97, 1.0]), float(cfg.get("veil_a", 0.4))))

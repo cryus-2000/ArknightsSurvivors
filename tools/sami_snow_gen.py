@@ -11,6 +11,7 @@
   石板：第三、四层压着雪的石板，隔几块有一块刻着枝杈纹            ro3_n_3_1 、 ro3_n_4_8
   冻湖：第五层深青冰面、长裂纹                                      ro3_n_5_2 、 ro3_b_4
 用户 12-26：「萨米地图的石板感也有点强」——成片铺的石板整个去掉，只留零星残片。
+用户 12-28：「像素感是不是有点弱？跟特效和美术风格不太像」——明暗分五档直接画进图里（顶掉盖在上面那层柔边云影），交界是碎块，雪面有短划，雪坎和岸线带一格影子，冰裂纹短而直。
 地面是背景：敌人比雪地暗，所以冻土只比雪暗一档，不能暗到把敌人吃掉。主光左上。
 
 用法：py -3.12 tools/sami_snow_gen.py [预览图路径]
@@ -20,53 +21,67 @@ import numpy as np
 from PIL import Image
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from ds_seabed_gen import N, OUT, SQ, WH, WW, fbm, pn, rank, save, sh, slabs, solid
+from ds_seabed_gen import N, OUT, SQ, WH, WW, cells, chips, crnd, dashes, mosaic, pn, save, sh, slabs, smooth, soft, solid
 
-SNOW = np.array([(132, 144, 166), (140, 152, 174), (148, 160, 182), (156, 167, 189), (163, 174, 195), (178, 188, 207)], np.uint8)      # 沿用雪地地砖的几档
-SOIL = np.array([(94, 99, 113), (108, 111, 124), (117, 120, 132), (126, 129, 141)], np.uint8)
+# 雪：0–1 背阴处的蓝影，2 阴，3 平雪（大半地面），4 亮，5 迎光，6 坎上那一线
+SNOW = np.array([(108, 117, 140), (124, 132, 154), (141, 148, 168), (157, 164, 181), (171, 177, 193), (184, 190, 203), (222, 226, 232)], np.uint8)     # 第 6 档是大片亮雪的上限：再亮就过了高画质的辉光门槛，会套出一圈圈光滑的亮斑
+SOIL = np.array([(88, 97, 116), (106, 112, 127), (120, 124, 136), (134, 137, 147), (150, 153, 162)], np.uint8)
 STONE = [(56, 66, 80), (70, 80, 96), (90, 101, 118), (99, 110, 128), (108, 119, 137), (150, 161, 182)]
 
 
 def bed():
     yy, xx = np.mgrid[0:N, 0:N].astype(np.float64)
-    tone = rank(fbm(1011, (260, 110, 48), sx=1.7))
-    lv = np.digitize(tone, (0.16, 0.84)) + 1                     # 雪面大块的明暗：三档，边界软
-    # 风吹雪坎：往右上斜的长脊，迎光一线亮、背后一条宽宽的淡影，只在几片地方有
-    ph = yy * 10.0 / N + xx * 4.0 / N + (pn(1021, 210) - 0.5) * 2.2 + (pn(1022, 80) - 0.5) * 0.7
-    q = np.floor(ph)
-    fr = ph - q
-    amp = rank(fbm(1031, (210, 90, 36), sx=1.6))
-    gate = np.clip((amp - 0.52) / 0.22, 0, 1)                    # 0 = 平的，1 = 坎最高；两头自然收细
-    im = SNOW[lv].copy()
-    w = 0.16 * gate                                              # 影子多宽（占一道的几成）
-    s1, s2 = fr < w * 0.42, fr < w
-    im[s2 & (gate > 0.05)] = SNOW[np.clip(lv - 1, 0, 5)][s2 & (gate > 0.05)]
-    im[s1 & (gate > 0.25)] = SNOW[np.clip(lv - 2, 0, 5)][s1 & (gate > 0.25)]
-    c = fr > 1 - 0.035 * gate
-    im[c & (gate > 0.12)] = SNOW[np.clip(lv + 1, 0, 5)][c & (gate > 0.12)]
-    c = fr > 1 - 0.014 * gate
-    im[c & (gate > 0.35)] = SNOW[5]
-    # 冻土：雪薄的地方露出来，一摊摊，里头还留着几条雪
-    thin = rank(fbm(1041, (230, 100, 42, 18), sx=1.7)) - gate * 0.10
-    left = pn(1047, 20, sx=2.4) * 0.65 + pn(1048, 9, sx=1.8) * 0.35
-    so = solid(solid((thin > 0.865) & (left < 0.56 + (thin - 0.865) * 2.2)))
-    st = fbm(1051, (46, 20, 9))
-    v = np.where(st > 0.58, 3, np.where(st > 0.40, 2, 1))
-    im[so] = SOIL[v][so]
-    for d, k in ((2, 1), (1, 0)):                                # 左上的雪边比冻土高一点，往里落一线影子
-        e = so & (~sh(so, d) | ~sh(so, 0, d))
+    low = soft(1011, (430, 190, 80), sx=1.4)
+    dens = soft(1013, (180, 70), sx=1.4)
+    c, c2 = cells(1001, 10, 4), cells(1002, 5, 2.4)
+    r1, r2 = crnd(1003, c), crnd(1004, c2)
+    # 平雪：大片一个色；背阴的一片片蓝影、迎光的一片片亮雪都画在这里（原来是盖在上面的柔边云影），交界碎成一块块的
+    v = mosaic(low, c) + (r1 - 0.5) * 0.15 + (r2 - 0.5) * 0.05
+    t = np.digitize(v, (0.13, 0.27, 0.73, 0.88)) + 1             # 1–5
+    im = SNOW[t].copy()
+    for a in (5, 4, 3, 2):
+        m = t >= a
+        im[sh(m & ~sh(m, -1), 1) & ~m & (r2 > 0.45)] = SNOW[a - 2]
+        im[m & ~sh(m, 1) & (r1 > 0.62)] = SNOW[a + 1]
+    dashes(im, t, SNOW, 1007, 3000, dens)
+
+    # 冻土：雪薄的地方露出来，一摊摊。边是碎块，左上的雪沿高一点、往里落两格影子，右下的雪沿迎光；里头留着几条没化的雪
+    thin = soft(1041, (230, 100, 42), sx=1.5)
+    so = smooth(mosaic(thin, c) + (r1 - 0.5) * 0.10 + (r2 - 0.5) * 0.04 > 0.90, 1)
+    so &= ~((r1 > 0.88) & (thin < 0.965))
+    st = mosaic(soft(1051, (46, 20)), c) + (r2 - 0.5) * 0.3
+    sv = np.where(st > 0.72, 3, np.where(st > 0.28, 2, 1))
+    im[so] = SOIL[sv][so]
+    for d, k in ((3, 1), (2, 0), (1, 0)):
+        e = so & (~sh(so, d) | ~sh(so, 0, d)) & ((d < 3) | (r2 > 0.4))
         im[e] = SOIL[k]
-    lit = ~so & (sh(so, 1) | sh(so, 0, 1))                       # 右下的雪边迎光
-    im[lit] = SNOW[5]
-    r = random.Random(61)                                        # 冻土上几颗小石子
-    ys, xs = np.nonzero(so & sh(so, 4) & sh(so, -4) & sh(so, 0, 5) & sh(so, 0, -5))
-    for _ in range(26):
-        i = r.randrange(len(ys)); y, x = ys[i], xs[i]
-        for j in range(r.randint(1, 3)):
-            x1, y1, w1 = (x + r.randint(-7, 7)) % N, (y + r.randint(-4, 4)) % N, r.choice((2, 3, 4))
-            for i2 in range(w1):
-                im[y1, (x1 + i2) % N] = SNOW[2 if i2 < w1 / 2 else 0]
-                im[(y1 + 1) % N, (x1 + i2 + 1) % N] = SOIL[0]
+    lit = ~so & (sh(so, 1) | sh(so, 0, 1))
+    im[lit] = SNOW[np.where(r2 > 0.25, 6, 5)][lit]
+    ins = so & sh(so, 3) & sh(so, 0, 3)
+    dashes(im, np.where(ins, sv, -1), SOIL, 1053, 9000, np.ones((N, N)))
+    chips(im, ins, np.array([(94, 105, 126), (124, 136, 155), (154, 166, 186), (196, 207, 222)], np.uint8), 1055, 700, np.ones((N, N)), 0.5, SOIL[0], 6, -1)
+
+    # 风吹雪坎：一道道斜斜的矮坎，几乎是直的。迎光一线亮、背后几格影子，影子的下沿碎开；几片地方有，长短不一、互相错开
+    ph = yy * 26.0 / N + xx * 7.0 / N + (pn(1021, 300) - 0.5) * 1.5 + (pn(1022, 90) - 0.5) * 0.45
+    q = np.floor(ph)
+    qa = sh(q, 1)
+    qa[0] -= 26
+    crest = q != qa
+    cr = cells(1031, 44, 29)
+    near = so.copy()
+    for d in range(1, 9):
+        near |= sh(so, d) | sh(so, -d) | sh(so, 0, d) | sh(so, 0, -d)
+    on = (mosaic(soft(1033, (210, 90), sx=1.5), cr) + (crnd(1034, cr) - 0.5) * 0.45 > 0.70) & ~near
+    far = np.zeros((N, N), int)                                  # 在坎下面第几格
+    for d in range(8, 0, -1):
+        far[sh(crest & on, d)] = d
+    wide = 1 + (r1 * 6).astype(int)
+    k = (far > 0) & (far <= wide) & ~so
+    im[k] = SNOW[np.clip(t - 1 - (far <= 2), 0, 6)][k]
+    k = crest & on
+    im[k] = SNOW[np.clip(t + np.where(r2 > 0.18, 2, 1), 0, 6)][k]
+    k = sh(k, -1) & (r1 > 0.5)
+    im[k] = SNOW[np.clip(t + 1, 0, 6)][k]
     return Image.fromarray(np.dstack([im, np.full((N, N), 255, np.uint8)]), "RGBA")
 
 
@@ -115,8 +130,8 @@ def _solid(on):
 
 
 LAKE = 288                 # 冻湖一张的边长（美术像素）；湖面约 270×190，占一屏的四成宽
-ICE = [(32, 60, 80), (42, 72, 94), (56, 88, 110), (78, 110, 132)]     # 湖心深 → 岸边浅
-ICE_CR, ICE_CR2 = (118, 148, 168), (22, 46, 64)                          # 裂纹亮线 / 它背光的一侧
+ICE = [(54, 86, 112), (68, 104, 131), (88, 125, 151), (116, 151, 174), (150, 181, 200)]     # 湖心深 → 岸边浅；最后一档只给反光
+ICE_CR, ICE_CR2 = (158, 188, 206), (40, 68, 92)                          # 裂纹亮线 / 它背光的一侧
 
 
 def lake(i):
@@ -149,35 +164,53 @@ def lake(i):
         dist += e
         e = e & np.roll(e, 1, 0) & np.roll(e, -1, 0) & np.roll(e, 1, 1) & np.roll(e, -1, 1)
     dep = 0.5 + np.clip(dist / 80.0, 0, 0.5)
-    v = dist + (nz - 0.5) * 60.0
-    lv = np.where(v > 38, 0, np.where(v > 17, 1, np.where(v > 6, 2, 3)))
-    band = np.sin((xx * 0.55 + yy) / 13.0 + 5.0 * _pnoise(970 + i, 64)[:L, :L]) + (_pnoise(980 + i, 16)[:L, :L] - 0.5) * 1.6
-    lv = np.clip(lv + (_solid(band > 1.02)), 0, 3)      # 斜着的几道冰面反光：亮一档，断断续续
+    c, c2 = cells(1100 + i, 9, 5, L, L), cells(1110 + i, 5, 2.6, L, L)
+    r1, r2 = crnd(1120 + i, c), crnd(1130 + i, c2)
+    v = mosaic(dist + (nz - 0.5) * 60.0, c) + (r1 - 0.5) * 15
+    lv = np.where(v > 40, 0, np.where(v > 18, 1, np.where(v > 5, 2, 3)))         # 深浅交界碎成一块块的
     im = np.zeros((L, L, 4), np.uint8)
-    im[..., :3] = np.array(ICE, np.uint8)[lv]
+    pal = np.array(ICE, np.uint8)
+    im[..., :3] = pal[lv]
+    for a in (1, 2, 3):                                 # 浅的一侧迎光：断续一线亮；深的一侧压一线
+        m1 = lv >= a
+        k = m1 & ~np.roll(m1, 1, 0) & (r2 > 0.55)
+        im[k, :3] = pal[min(4, a + 1)]
+        k = np.roll(m1 & ~np.roll(m1, -1, 0), 1, 0) & ~m1 & (r2 > 0.4)
+        im[k, :3] = pal[max(0, a - 2)]
+    buf = im[..., :3].copy()                            # 斜着的几道冰面反光：一撮撮平行的短斜线
+    for _ in range(26):
+        x0, y0 = r.randrange(L), r.randrange(L)
+        for j in range(r.randint(2, 4)):
+            x, y = x0 + j * r.randint(4, 7), y0 + r.randint(-3, 3)
+            for s in range(r.randint(5, 16)):
+                x1, y1 = x + s, y - s
+                if 0 <= x1 < L - 1 and 0 <= y1 < L:
+                    buf[y1, x1:x1 + 2] = pal[np.clip(lv[y1, x1] + 1, 0, 4)]
+    im[..., :3] = buf
     # 裂纹
     cr = np.zeros((L, L), bool)
     def walk(x, y, ang, n, fork):
         for _ in range(n):
-            ang += r.uniform(-0.55, 0.55)
-            for _ in range(r.randint(7, 17)):
+            ang += r.uniform(-0.38, 0.38)
+            for _ in range(r.randint(11, 24)):
                 x += math.cos(ang); y += math.sin(ang) * 0.72
                 if not (1 <= x < L - 1 and 1 <= y < L - 1) or not on[int(y), int(x)]:
                     return
                 cr[int(y), int(x)] = True
             if fork and r.random() < 0.34:
-                walk(x, y, ang + r.choice((-1, 1)) * r.uniform(0.7, 1.2), 2, False)
+                walk(x, y, ang + r.choice((-1, 1)) * r.uniform(0.8, 1.3), 1, False)
     ys, xs = np.nonzero(on)
-    for c in range(4):
-        x = xs.min() + (xs.max() - xs.min()) * (0.16 + 0.22 * c) + r.uniform(-8, 8)
+    for n in range(4):
+        x = xs.min() + (xs.max() - xs.min()) * (0.16 + 0.22 * n) + r.uniform(-8, 8)
         col = np.nonzero(on[:, int(x)])[0]
-        up = c % 2 == 0
+        up = n % 2 == 0
         walk(x, (col.min() + 2) if up else (col.max() - 2), (1 if up else -1) * r.uniform(0.7, 1.5) + (0 if up else 0.0), 12, True)
     im[np.roll(cr, 1, 0) & on, :3] = ICE_CR2
     im[cr, :3] = ICE_CR
     # 冰上的积雪：横条，靠岸多
     sn = _pnoise(940 + i, 32, 3.0)[:L, :L] * 0.55 + _pnoise(950 + i, 16, 3.0)[:L, :L] * 0.30 + _pnoise(960 + i, 8, 2.0)[:L, :L] * 0.15
-    sw = _solid(sn > 0.42 + (dep - 0.5) * 0.52) & on
+    sw = mosaic(sn - (dep - 0.5) * 0.52, c) + (r1 - 0.5) * 0.10 > 0.43
+    sw = sw & on
     on = on & ~sw                                       # 被雪盖住的地方就是雪地本身（透明），岸线照剩下的冰面重算
     seen = np.zeros((L, L), bool)
     for y0, x0 in zip(*np.nonzero(on)):                 # 去掉零碎的小水洼
@@ -197,14 +230,16 @@ def lake(i):
                 on[y, x] = False
     # 岸：主光左上，上岸和左岸的雪坎往冰上落影子，下岸和右岸的雪坎迎光
     ins = np.zeros((L, L), np.uint8)
-    for d in (3, 2, 1):
-        ins[on & (~np.roll(on, d, 0) | ~np.roll(on, d - 1, 1))] = d
-    for d, k in ((3, 0.90), (2, 0.78), (1, 0.66)):
-        q = ins == d
+    for d in (5, 4, 3, 2, 1):
+        ins[on & (~np.roll(on, d, 0) | ~np.roll(on, d - 1, 1)) & ((d < 4) | (r2 > 0.2 + (d - 3) * 0.25))] = d
+    for lo, hi, k in ((3, 5, 0.80), (1, 2, 0.62)):      # 雪坎落在冰上的影子：两档硬边，外沿碎开
+        q = (ins >= lo) & (ins <= hi)
         im[q, :3] = (im[q, :3] * k).astype(np.uint8)
     im[..., 3] = np.where(on, 255, 0)
     im[~on, :3] = 0
-    im[~on & (np.roll(on, 1, 0) | np.roll(on, 1, 1))] = (178, 188, 207, 255)
+    lip = ~on & (np.roll(on, 1, 0) | np.roll(on, 1, 1))                         # 下岸、右岸的雪坎迎光，外面再垫一格影子，看得出高低
+    im[np.roll(lip, 1, 0) & ~on & ~lip & (r2 > 0.3)] = (*[int(q) for q in SNOW[2]], 255)
+    im[lip] = np.append(SNOW[6], 255)
     return im
 
 

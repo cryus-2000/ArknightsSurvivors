@@ -2,7 +2,7 @@
 """水月的海床（docs/458，旋钮 render/ds_seabed，缺省开）：程序生成，不用外部素材，固定种子、重跑结果一样。
 
 出三张图：
-  ds_bed    768×768，四边能接上，不透明 —— 地面主体：大片平沙，隔一段才有一处波浪边的岩台或洼地，几片沙纹，石头边上长一点苔
+  ds_bed    768×768，四边能接上，不透明 —— 地面主体：大片平沙，隔一段才有一处矮岩台，几片沙纹，石头边上长一点苔
   ds_mat    512×512，四边能接上，透明底 —— 盖在上面的一层：零星几丛贴地的短海草、几撮碎石。和 ds_bed 大小不同，叠起来要走很远才重复
   ds_wreck  5 张 144×144 横排 —— 零星的贴花：半埋的肋骨、半埋的石板残片（游戏里几屏才碰见一处）
 
@@ -12,6 +12,8 @@
   肋骨：第三、四层两侧立着的白色大肋骨                              ro2_n_3_4 、 ro2_n_4_5
   石板：第一、二层伊比利亚铺地的残片                                ro2_n_1_3 、 ro2_n_2_4
 用户 12-26：「海床不要显得太过于拥挤」——岩台、沙纹、苔、海草、碎石都减到原来的两三成，藤壶（成撮的小圆孔）整个去掉。
+用户 12-28：「像素感是不是有点弱？跟特效和美术风格不太像」——不再画平涂色块和圆滑曲线：明暗交界是一级级的碎块，面上是短划颗粒，石头有立面、棱和影子，跟山石、角色一个画法。
+  台面不画石缝（12-26「太像石板路」），台沿只有 6 格高，免得看着像会挡路。
 地面是背景：不比原来的地砖亮多少，彩度交给地图统一压（env_sat 0.4）。主光右上（跟光束一致）。
 
 用法：py -3.12 tools/ds_seabed_gen.py [预览图路径]
@@ -27,9 +29,9 @@ SQ = 0.72                  # 扁度：和地面上的圈一致
 N = 768
 
 # 岩：由深到浅；最后一档只给台沿那一线
-ROCK = np.array([(6, 15, 23), (11, 24, 34), (17, 35, 46), (25, 47, 58), (33, 57, 69), (42, 68, 80), (58, 88, 98)], np.uint8)
+ROCK = np.array([(5, 12, 20), (10, 23, 33), (17, 36, 48), (26, 50, 63), (37, 66, 80), (53, 87, 100), (80, 118, 128)], np.uint8)
 # 沙：比岩石暖一点、灰一点
-SAND = np.array([(14, 32, 40), (20, 41, 50), (26, 50, 59), (32, 58, 67), (39, 67, 76), (50, 80, 88)], np.uint8)
+SAND = np.array([(11, 27, 34), (18, 39, 47), (25, 50, 59), (33, 62, 71), (44, 77, 85), (62, 98, 104)], np.uint8)
 MOSS = np.array([(13, 36, 30), (22, 50, 34), (36, 66, 38), (56, 86, 48)], np.uint8)
 GRASS = np.array([(8, 21, 28), (14, 34, 40), (21, 46, 50), (31, 61, 62), (44, 78, 76)], np.uint8)
 
@@ -95,115 +97,217 @@ def smooth(m, r):
     return a > 0.5
 
 
-STEP = 8                   # 一级岩台几格高
-LEV = 2                    # 几级
+def soft(seed, scales, w=N, h=N, sx=1.0):
+    """能平铺的软噪声，换成 0–1 的名次。白噪声按频率滤出来的，没有格子，边界不会横平竖直。scales = 一层层的团块大小，后一层减半"""
+    fy, fx = np.fft.fftfreq(h)[:, None], np.fft.fftfreq(w)[None, :]
+    out, a = 0.0, 1.0
+    for i, s in enumerate(scales):
+        f = np.sqrt((fx * s * sx) ** 2 + (fy * s * SQ) ** 2)
+        n = np.fft.ifft2(np.fft.fft2(np.random.RandomState(seed + i).randn(h, w)) * np.exp(-((f - 0.55) / 0.28) ** 2)).real
+        out = out + n / n.std() * a
+        a *= 0.5
+    return rank(out)
+
+
+def cells(seed, cw, ch, w=N, h=N, metric=0.35):
+    """能平铺的碎块：抖动格点按最近归属划分，距离以切比雪夫为主，所以边是一级一级的台阶，像手工点出来的像素团块。
+    返回 (每格属于哪块, 块中心 y, 块中心 x, 离块边多远)"""
+    r = np.random.RandomState(seed)
+    nx, ny = max(3, round(w / cw)), max(3, round(h / ch))
+    cw, ch = w / nx, h / ny
+    jx, jy = r.rand(ny, nx), r.rand(ny, nx)
+    yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
+    gx, gy = (xx / cw).astype(int), (yy / ch).astype(int)
+    d1 = np.full((h, w), 9e9, np.float32)
+    d2, idx = d1.copy(), np.zeros((h, w), int)
+    for oy in (-1, 0, 1):
+        for ox in (-1, 0, 1):
+            cx, cy = gx + ox, gy + oy
+            ix, iy = cx % nx, cy % ny
+            dx = np.abs(xx / cw - (cx + 0.15 + 0.7 * jx[iy, ix]))
+            dy = np.abs(yy / ch - (cy + 0.15 + 0.7 * jy[iy, ix]))
+            d = np.maximum(dx, dy) + metric * (dx + dy)
+            n = d < d1
+            d2 = np.where(n, d1, np.minimum(d2, d))
+            d1 = np.where(n, d, d1)
+            idx = np.where(n, iy * nx + ix, idx)
+    k = np.arange(ny * nx)
+    return idx, ((k // nx + 0.5) * ch).astype(int) % h, ((k % nx + 0.5) * cw).astype(int) % w, d2 - d1
+
+
+def mosaic(f, c):
+    """整块取块中心的值：平滑的场变成一块一块的"""
+    return f[c[1], c[2]][c[0]]
+
+
+def crnd(seed, c):
+    """每块一个随机数"""
+    return np.random.RandomState(seed).rand(len(c[1]))[c[0]]
+
+
+def dashes(im, tone, pal, seed, n, dens, lo=0.35):
+    """平地上的颗粒：一小撮一小撮两三格长的短划，比底色深一档或浅一档；浅的底下带一线影子。dens 高的地方多"""
+    r = random.Random(seed)
+    h, w = tone.shape
+
+    def dash(x, y, m, k):
+        for i in range(m):
+            y1, x1 = y % h, (x + i) % w
+            if tone[y1, x1] >= 0:
+                im[y1, x1] = pal[max(0, min(len(pal) - 1, tone[y1, x1] + k))]
+    for _ in range(n):
+        x, y = r.randrange(w), r.randrange(h)
+        if dens[y, x] < lo + r.random() * 0.5:
+            continue
+        k = r.choice((-1, -1, 1))
+        dash(x, y, r.randint(2, 5), k)
+        if r.random() < 0.5:
+            dash(x + r.randint(-3, 3), y + r.choice((-2, 2)), r.randint(1, 4), k)
+        if k == 1:
+            dash(x - 1, y + 1, r.randint(2, 4), -1)
+
+
+def chips(im, free, pal, seed, n, dens, lo, shadow, big=5, light=1):
+    """散石：两到六格一块，迎光一角亮、背光一边暗、脚下一线影子。light = 1 主光右上，-1 左上"""
+    r = random.Random(seed)
+    h, w = free.shape
+    for _ in range(n):
+        cx, cy = r.randrange(w), r.randrange(h)
+        if dens[cy, cx] < lo or not free[cy, cx]:
+            continue
+        for _ in range(r.randint(1, 5)):
+            x, y = cx + r.randint(-13, 13), cy + r.randint(-7, 7)
+            a = r.choice((2, 2, 3, 3, 4, big))
+            b = max(1, round(a * 0.6))
+            if not free[y % h, x % w]:
+                continue
+            for j in range(b):
+                in0, in1 = (1 if j == 0 and a > 2 else 0), (1 if j == b - 1 and a > 3 else 0)
+                for i in range(in0, a - in1):
+                    u = i / max(1, a - 1) if light > 0 else 1 - i / max(1, a - 1)
+                    k = 3 if j == 0 and u >= 0.5 else 2 if j == 0 or u >= 0.6 else 1
+                    im[(y + j) % h, (x + i) % w] = pal[k]
+            for i in range(a):
+                im[(y + b) % h, (x + i - light) % w] = shadow
+
+
+STEP = 6                   # 岩台一级几格高：矮矮一阶，走得上去；再高就像挡路的东西了
+# 岩台：每处几个椭圆并起来 (中心 x, 中心 y, 半宽, 半高)；大的那处有两级
+CRAGS = [[(150, 120, 46, 17), (196, 134, 34, 14)], [(560, 232, 58, 20), (618, 214, 42, 20), (520, 246, 26, 10)], [(330, 402, 30, 11)],
+         [(92, 520, 34, 13), (62, 508, 22, 10)], [(476, 610, 50, 18), (436, 626, 30, 12)], [(712, 660, 26, 10)]]
+CRAG2 = [(596, 214, 36, 13)]
+
+
+def crag(im, m, lift, c, r1, r2, col):
+    """一级岩台：m = 台面往下投到地上的样子，lift = 抬多高。台沿走碎块的边，有棱有角；立面是一根根宽窄高矮不齐的竖棱，和场上的山石一个画法；
+    台面是整块粗石，只在台沿边上亮一道、零星几块深浅，不画石缝（一画就成了石板路）"""
+    up = sh(m, -lift)
+    cr1, cr2, seam = crnd(24, col), crnd(25, col), col[3] < 0.16
+    D = np.zeros((N, N), int)                                    # 在台沿下面第几格
+    for d in range(STEP + 5, 0, -1):
+        D[sh(up, d) & ~up] = d
+    colh = STEP - 1 + (cr1 * 5).astype(int)
+    face = (D > 0) & (D <= colh)
+    foot = (D > 0) & ~face
+    for d in range(16, 0, -1):                                   # 脚下的影子往左下拖，外沿碎成块
+        s = sh(up, STEP + d, -(d + 1) // 2) & ~up & ~face
+        s &= (d < 10) | (r1 > 0.25 + (d - 10) * 0.11)
+        im[s] = np.minimum(im[s], SAND[0] if d < 10 else SAND[1])
+    im[foot] = ROCK[0]
+    tone = 1 + (cr2 > 0.34).astype(int) + (cr2 > 0.74).astype(int) - (D >= colh - 1) - (seam & (D > 1))
+    im[face] = ROCK[np.clip(tone, 0, 6)][face]
+    k = face & (D <= 1 + (cr1 > 0.55))                           # 竖棱的顶：迎光
+    im[k] = ROCK[np.where(cr2 > 0.34, 5, 4)][k]
+    e = np.zeros((N, N), int)                                    # 离台沿几格
+    for d in range(9, -1, -1):
+        e[up & ~sh(up, -(d + 1))] = 10 - d
+    tf = 3 + (mosaic(e, c) + r1 * 5 > 9.2).astype(int) - (r1 < 0.10)
+    im[up] = ROCK[np.clip(tf, 0, 6)][up]
+    q = up & (tf == 4) & ~sh(tf == 4, -1)
+    im[sh(q, 1) & up & (r2 > 0.4)] = ROCK[2]
+    lip = up & ~sh(up, -1)
+    im[lip] = ROCK[np.where(cr1 > 0.30, 6, 5)][lip]
+    rl = up & ~sh(up, 0, -1) & ~lip
+    im[rl & (r2 > 0.3)] = ROCK[5]
+    bk = up & (~sh(up, 1) | ~sh(up, 0, 1)) & ~lip & ~rl
+    im[bk] = ROCK[1]
+    return up, face, foot, lip, cr1
+
+
+def blobs(groups, seed):
+    """椭圆并起来、再用软噪声咬出进出"""
+    yy, xx = np.mgrid[0:N, 0:N]
+    f = np.full((N, N), -9.0)
+    for x, y, a, b in groups:
+        dx, dy = (xx - x + N // 2) % N - N // 2, (yy - y + N // 2) % N - N // 2
+        f = np.maximum(f, 1 - np.sqrt((dx / a) ** 2 + (dy / b) ** 2))
+    return f + (soft(seed, (46, 20)) - 0.5) * 0.7
 
 
 def seabed():
-    H = rank(fbm(11, (380, 180, 80, 30), sx=1.5))
-    lv = np.digitize(H, (0.10, 0.88))                            # 0 洼地（暗），1 平地，2 高出来的岩台
-    silt = rank(fbm(41, (300, 130, 50), sx=1.6))              # 沙：名次高的地方有沙，把岩台盖住
-    tone = fbm(71, (60, 26, 12))
-    fine = pn(77, 7)
-    im = np.zeros((N, N, 3), np.uint8)
-    zlv = np.zeros((N, N), int)                                  # 这一格最后画的是第几级
-    top = np.ones((N, N), bool)                                  # 是台面还是立面
-    base = 1.35 + tone * 1.9
-    idx = np.clip(base, 0, 5)
-    def rockpaint(m, v):
-        im[m] = ROCK[np.clip(np.round(v[m]).astype(int), 0, 6)]
-    rockpaint(np.ones((N, N), bool), np.where(tone > 0.50, 3, 2))
-    cols = pn(83, 9, sx=0.5)                                     # 立面上的竖纹
-    for l in range(1, LEV + 1):
-        m = smooth(lv >= l, 7)
-        up = sh(m, -l * STEP)
-        prev = up.copy()
-        # 台脚：贴着立面最暗，往左下一层层淡出去
-        for d in range(12, 0, -1):
-            s = sh(up, STEP + d, -(d + 1) // 2) & ~up & ~(sh(up, STEP) & ~up)
-            k = 0 if d <= 4 else 1
-            if d > 8:
-                s &= fine > 0.45
-            im[s] = np.minimum(im[s], ROCK[k])
-        for d in range(STEP, 0, -1):                             # 立面：越往下越暗，带竖纹
-            f = sh(up, d) & ~up
-            v = np.where(cols > 0.60, 2, 1) + (1 if d <= 2 else 0) - (1 if d >= STEP - 1 else 0) + (1 if l == LEV else 0)
-            im[f] = ROCK[np.clip(v, 0, 6)][f]
-            top[f] = False
-            zlv[f] = l
-        v = l + 1.75 + (tone > 0.56).astype(float) + ((tone > 0.44) & (fine > 0.80)).astype(float) * 0.0
-        im[up] = ROCK[np.clip(np.floor(v).astype(int), 0, 5)][up]
-        top[up] = True
-        zlv[up] = l
-        lip = up & ~sh(up, -1)                                   # 朝镜头那条棱：受光一线，断断续续
-        im[lip & (cols > 0.28)] = ROCK[min(6, l + 3)]
-        im[lip & (cols <= 0.28)] = ROCK[min(6, l + 2)]
-        rl = up & ~sh(up, 0, -1) & ~lip                          # 右边沿迎光
-        im[rl] = ROCK[min(6, l + 3)]
-        bk = up & (~sh(up, 1) | ~sh(up, 0, 1)) & ~lip & ~rl      # 后沿、左沿：压一档
-        im[bk] = ROCK[l + 1]
-    # 裂纹：沿噪声的等值线走，只留一段段，不成网
-    cr = np.zeros((N, N), bool)
-    for s, t in ((91, 0.5), (95, 0.47)):
-        n = pn(s, 74) * 0.7 + pn(s + 1, 24) * 0.3
-        edge = (n > t) & ~(sh(n, 1) > t) | (n > t) & ~(sh(n, 0, 1) > t)
-        cr |= edge & (pn(s + 2, 60) > 0.80)
-    cr &= top & sh(top, 2) & sh(top, -2)
-    im[sh(cr, 1) & top] = np.minimum(255, im[sh(cr, 1) & top].astype(int) * 1.16).astype(np.uint8)
-    im[cr] = ROCK[0]
+    low = soft(41, (330, 150, 60), sx=1.5)
+    dens = soft(43, (180, 70), sx=1.4)
+    c, c2 = cells(1, 9, 4), cells(2, 5, 2.4)
+    r1, r2 = crnd(3, c), crnd(4, c2)
+    # 平沙：大片一个色，隔一段深一档或浅一档；交界不是一条圆滑的线，是碎成一块块的
+    v = mosaic(low, c) + (r1 - 0.5) * 0.17 + (r2 - 0.5) * 0.06
+    t = np.where(v < 0.17, 1, np.where(v > 0.80, 3, 2))
+    im = SAND[t].copy()
+    for a in (3, 2):                                             # 浅的压着深的：下沿一线影子，上沿断断续续一线亮
+        m = t >= a
+        e = m & ~sh(m, -1)
+        im[sh(e, 1) & ~m & (r2 > 0.22)] = SAND[a - 2]
+        im[m & ~sh(m, 1) & (r1 > 0.60)] = SAND[a + 1]
+    dashes(im, t, SAND, 7, 3000, dens)
 
-    # 沙：漫在低处和台面上，把一部分台沿埋掉。边缘是整齐的一摊摊，外沿一线暗
-    cover = silt + (0.13 * (zlv == 1) - 0.06 * (zlv == 0) - 0.10 * (zlv == 2)) - (~top) * 0.14
-    sd = smooth(smooth(cover > 0.24, 9), 6)
-    lum = 1.3 + tone * 1.9 + (zlv - 1) * 0.55
-    im2 = SAND[np.clip(np.round(lum).astype(int), 0, 4)]
-    # 沙纹：近横向的一道道波峰，跟着水流弯，两头收细、断开；每道 = 一线亮 + 下面一两格暗
+    # 沙纹：几片地方有。一道道短短的波脊，亮一线、底下暗一两格，两头收细、互相错开
     yy, xx = np.mgrid[0:N, 0:N].astype(np.float64)
-    warp = (pn(101, 150) - 0.5) * 5.2 + (pn(102, 62) - 0.5) * 1.7 + (pn(103, 26) - 0.5) * 0.5
-    ph = yy * 54.0 / N + xx * 9.0 / N + warp
-    fr = ph - np.floor(ph)
+    warp = (pn(101, 150) - 0.5) * 5.2 + (pn(102, 62) - 0.5) * 1.7
+    ph = yy * 64.0 / N + xx * 8.0 / N + warp
     q = np.floor(ph)
     qa = sh(q, 1)
-    qa[0] -= 54                                                  # 顶边接的是上一张的底边，相位差正好 54 道
+    qa[0] -= 64                                                  # 顶边接的是上一张的底边，相位差正好 64 道
     crest = q != qa
-    amp = rank(fbm(111, (150, 60, 24), sx=1.4))                  # 哪里纹路深、哪里平
-    brk = pn(113, 20, sx=1.8)
-    on = (amp > 0.74) & (brk > 0.60 - (amp - 0.74) * 1.2)       # 只有几片地方有沙纹，其余是平的
+    amp = soft(111, (170, 70), sx=1.4)
+    cr = cells(113, 13, 6)
+    on = mosaic(amp, cr) + (crnd(114, cr) - 0.5) * 0.34 > 0.86
     c1 = crest & on
-    lumi = np.clip(np.round(lum).astype(int), 0, 4)
-    def bump(m, k):
-        im2[m] = SAND[np.clip(lumi[m] + k, 0, 5)]
-    bump(sh(c1, 3), -1)
-    bump(sh(c1, 2), -1)
-    bump(sh(c1, 1), -1)
-    bump(sh(c1, -1) & (amp > 0.86), 1)
-    bump(c1, 1)
-    im[sd] = im2[sd]
-    e = sd & ~sh(sd, -1)                                         # 沙的下沿：一线亮、底下一格影子
-    im[e] = SAND[4]
-    im[sh(sd, 1) & ~sd] = ROCK[1]
-    im[sd & ~sh(sd, 1)] = SAND[2]
+    for d, k in ((2, -1), (1, -1), (0, 1)):
+        m = sh(c1, d) & (on if d < 2 else sh(on, 0, 2) & on)
+        im[m] = SAND[np.clip(t[m] + k, 0, 5)]
 
-    # 苔：长在石头台沿往里几格、还有石面的洼处；一丛丛，上面亮下面暗
-    lipd = np.zeros((N, N))
-    for l in range(1, LEV + 1):
-        up = sh(smooth(lv >= l, 7), -l * STEP)
-        for d in range(0, 14):
-            b = up & ~sh(up, -(d + 1)) & (zlv == l) & top
-            lipd[b & (lipd == 0)] = 15 - d
-    mz = rank(fbm(131, (170, 70, 30), sx=1.3))
-    mt = pn(135, 9) * 0.6 + pn(136, 5) * 0.4
-    ms = (mz > 0.66) & (lipd > 0) & (lipd / 15.0 * 0.62 + (mz - 0.66) * 0.7 + (mt - 0.5) * 0.9 > 0.46) & ~sd & top
-    ms = solid(ms)
-    mv = np.where(mt > 0.62, 2, np.where(mt > 0.40, 1, 0))
-    im[ms] = MOSS[mv][ms]
-    im[ms & ~sh(ms, 1)] = MOSS[2]
-    im[ms & ~sh(ms, 1) & (mt > 0.55)] = MOSS[3]
-    im[sh(ms, 1) & ~ms & ~sd] = ROCK[0]
-    dr = sh(ms & ~sh(ms, -1), 0)                                 # 从台沿垂下来几格
-    for d in range(1, 5):
-        g = sh(dr, d) & ~top & (pn(139, 4, sx=0.8) > 0.36 + d * 0.09)
-        im[g] = MOSS[max(0, 2 - d // 2)]
+    # 岩台
+    cb, col = cells(21, 13, 7), cells(23, 4.2, 60)
+    f = np.maximum.reduce([blobs(g, 211 + i * 7) for i, g in enumerate(CRAGS)])
+    m1 = smooth(mosaic(f, cb) > 0.06, 1)
+    m2 = smooth(mosaic(blobs(CRAG2, 291), cb) > 0.06, 1) & sh(m1, -4) & sh(m1, 3)
+    up, face, foot, lip, cr1 = crag(im, m1, STEP, c, r1, r2, col)
+    u2, f2, g2, l2, _ = crag(im, m2, STEP * 2, c, r1, r2, col)
+    dashes(im, np.where((up & ~(f2 | g2)) | u2, 3, -1), ROCK, 9, 5200, np.ones((N, N)))
+    rock = up | face | foot | u2 | f2 | g2
+    face, lip = (face & ~u2) | f2, (lip & ~(u2 | f2 | g2)) | l2
+
+    # 碎石：台脚堆着一些，别处零星
+    near = soft(61, (110, 50)) * 0.75
+    for d in range(3, 24, 3):
+        near = np.maximum(near, np.where(sh(up, STEP + d, -d // 2) & ~rock, 1.0 - d * 0.012, 0))
+    chips(im, ~rock, ROCK[[1, 3, 4, 6]], 63, 900, near, 0.715, SAND[0], 6)
+
+    # 苔：贴着台沿往里几格，一丛丛的团块，上面亮下面暗；从台沿垂下来几格
+    ed = np.zeros((N, N))
+    tops = (up & ~(f2 | g2)) | u2
+    for d in range(12, -1, -1):
+        ed[tops & ~sh(tops, -(d + 1))] = 13 - d
+    cm = cells(133, 4, 2.6)
+    mt = crnd(134, cm)
+    ms = tops & (mosaic(soft(131, (150, 60)), cm) > 0.52) & (ed / 13.0 * 0.75 + mt * 0.6 > 0.72)
+    im[ms] = MOSS[np.where(mt > 0.72, 2, np.where(mt > 0.35, 1, 0))][ms]
+    im[ms & ~sh(ms, 1) & (r2 > 0.3)] = MOSS[3]
+    im[sh(ms, 1) & ~ms & tops] = ROCK[1]
+    dr = ms & lip
+    for d in range(1, 7):
+        g = sh(dr, d) & face & (cr1 > 0.18 + d * 0.12)
+        im[g] = MOSS[2 if d < 3 else 1]
 
     return Image.fromarray(np.dstack([im, np.full((N, N), 255, np.uint8)]), "RGBA")
 

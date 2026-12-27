@@ -16,6 +16,7 @@ var theme := {}
 var tex := {}                      # 主题用到的贴图
 var _props_by_name := {}           # 同名条目取主题里第一条，与生成时的遍历顺序一致
 const _NO_PROP: Dictionary = {}    # 只在 big_props 里的大景物使用单帧缺省值
+var big_skin: Dictionary = {}      # 大景物换皮：原贴图名 → 几张同尺寸的新图（只换画面）
 var sort_props: Array = []         # 2.5D：需要与人物前后遮挡的道具 [tex_name, pos, hash]
 var big_cache := {}
 var big_clear_c := Vector2.ZERO    # 清空大景物的圆（主题机制换场地时设，例：萨米结局四时光之沙；big_clear_r = 0 = 不清）
@@ -132,6 +133,7 @@ func load_theme(theme_id: String) -> void:
 		_load(theme.relief.tex)
 	for n in theme.get("beds", []):
 		_load(n)
+	_skin_load()
 	_index_props()
 	for n in theme.get("big_props", {}).get("list", []):
 		_load(n)
@@ -174,6 +176,8 @@ func _merge_opt() -> void:
 			if th3.is_empty():
 				th3 = theme.duplicate()
 			th3.merge(o["set"], true)
+			for n in o.get("merge", {}):                      # 只改大项里的几个键（氛围层 atmos）
+				th3[n] = (th3.get(n, {}) as Dictionary).merged(o["merge"][n], true)
 			for n in o.get("drop", []):                       # 整项不要的（方印章、旧起伏）
 				th3.erase(n)
 			if o.has("props_every"):                          # 小景物种类不变，只是稀一些
@@ -189,6 +193,22 @@ func _merge_opt() -> void:
 		return
 	_gv = [[th3, {}], [theme, {}]]
 	theme = th3
+
+
+## 大景物换皮（地图 json 的 big_skin：原贴图名 → 几张新图，docs/458）。只换画面：摆放、底座和挡路范围仍按 big_props 里的原名、原图宽算；
+## 图不齐或尺寸和原图不一样就不换，免得看到的和挡路的对不上
+func _skin_load() -> void:
+	big_skin = {}
+	var sk: Dictionary = theme.get("big_skin", {})
+	for n in sk:
+		var ok := A.has_override(n)
+		for m in sk[n]:
+			ok = ok and A.has_override(m)
+			if ok:
+				_load(m)
+				ok = tex[m] != null and tex[m].get_size() == A.tex(n).get_size()
+		if ok:
+			big_skin[n] = sk[n]
 
 
 ## 小景物按贴图名建表 + 读贴图
@@ -421,7 +441,7 @@ func draw_ground(vs: Vector2) -> void:
 	# 地形区域块已合成进区块贴图；区块贴图缺失（没有地砖图）时退回逐块画
 	if tex.get(theme.tiles.tex) == null:
 		_draw_patches(vs)
-	if g.optical_on and Bal.v("render/optical_ground", 1.0) > 0.0:
+	if g.optical_on and Bal.v("render/optical_ground", 1.0) > 0.0 and float(theme.get("noise_k", 1.0)) > 0.0:
 		_draw_ground_noise(vs, ppos)
 	sort_props.clear()
 	collect_big_props(vs)
@@ -930,6 +950,9 @@ func draw_sort_prop(pr: Array) -> void:
 	var frames: int = int(d.get("frames", 1))
 	if frames > 1:
 		_spr(pr[0], frames, int(g.t * float(d.get("fps", 2)) + pr[2]) % frames, pr[1], false, true)
+	elif big_skin.has(pr[0]):   # 换了皮的大景物（docs/458）：同尺寸的几张按位置哈希挑一张；光画死在图里，不左右翻
+		var sk: Array = big_skin[pr[0]]
+		_spr(sk[(int(pr[2]) / 7) % sk.size()], 1, 0, pr[1], false, true)
 	else:
 		_spr(pr[0], 1, 0, pr[1], pr[2] % 2 == 0, true)
 

@@ -56,10 +56,11 @@
     {"knob": "sami_snow", "_": "docs/458 萨米 ①：雪地和冻土。苔地 / 雪堆的方块印章、横条起伏不用了，换成大片平雪、长长的风吹雪坎，雪没盖严的地方露出一摊摊冻土；几屏一处从雪里露出一角的石板残片",
      "drop": ["patches", "relief"],
      "decals_add": [{"tex": "sami_slab", "size": 288, "src_px": 144, "kinds": 3, "cell": 1500, "chance": 50, "salt": 9}],
-     "set": {"prop_frames": true, "noise_k": 0.4, "beds": ["sami_bed"]}},
+     "merge": {"atmos": {"shade_a": 0.0, "light_a": 0.0, "fog_a": 0.0, "veil_a": 0.15}, "prop_shadow": {"bake_a": 1.0, "fine": true, "big_k": 0.84, "big_lift": 0.9}},
+     "set": {"prop_frames": true, "noise_k": 0.0, "beds": ["sami_bed"]}},
     {"knob": "sami_lake", "_": "docs/458 萨米 ②：大片冻湖。原来四种小椭圆冰面换成占大半屏的冻湖：岸线弯曲、冰面深青、长裂纹、风吹雪从岸边铺进来",
      "decals_drop": ["sami_ice"],
      "decals_add": [{"tex": "sami_lake", "size": 576, "src_px": 288, "kinds": 3, "cell": 1080, "chance": 62, "salt": 5}],
-     "set": {"prop_frames": true, "noise_k": 0.4}}
+     "set": {"prop_frames": true, "noise_k": 0.0}}
   ]
 }
