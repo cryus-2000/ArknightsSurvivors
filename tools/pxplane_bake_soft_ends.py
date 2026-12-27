@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""四招帧条的重画版（docs/457 §18），盖掉各干员脚本出的同名件，别的件不动：
+"""几招帧条的重画版（docs/457 §18、§19），盖掉各干员脚本出的同名件，别的件不动：
   sz  铃兰三技能尾焰 s3_r*_b / s3_r*_f   —— 一条有尖、有绒边、白尾尖的狐尾，从细长到蓬开，扫完收成一缕
   lm  流明二技能水柱 downpour_e1/e2_up    —— 顶上散成几缕、水头圆鼓、身子透光、落地溅开的水
   su  归溟幽灵鲨一技能光柱 s1col_up       —— 顶上淡出的一束光，先细后亮再散成光缕
   tx  德克萨斯一技能精二剑阵 tx_array_r65_gd —— 三段粗细有变化的弧加几粒源石碎晶，没有放射线
+  hsg 星熊一技能精二裂缝 slam_r75/r95_e2_gd —— 圈照旧，落点几道折着走的裂口，根宽尖细，缝里熔金冷下去
 颜色都取自原来那张帧条。身子半透，亮边和水头是实的。
-用法（仓库根目录）：python tools/pxplane_bake_soft_ends.py [--only sz,lm,su,tx] [--out 目录]，之后 Godot --import 一次。
+用法（仓库根目录）：python tools/pxplane_bake_soft_ends.py [--only sz,lm,su,tx,hsg] [--out 目录]，之后 Godot --import 一次。
 注意：各干员自己的 bake 脚本全量重烘会盖回旧样子，跑完要再跑本脚本。
 """
 import argparse, json, math, os
@@ -336,6 +337,114 @@ def bake_tx():
     return {"tx_array_r65_gd": F}
 
 
+# ---------------------------------------------------------------- 星熊：战意精二的裂缝
+
+GOLD = [hx(c) for c in ("2a1a08", "7a3c0c", "c86a16", "e8861e", "ffb24a")]                         # 缝里的熔金（上屏会亮一档、偏黄，所以取橙金）
+DIRT = [hx(c) for c in ("120f0c", "1a1712", "2e2920", "4a4234", "6e6450")]                         # 暗土
+HSG_AT = (16, 0)                                                                                   # 盾落地的地方：星熊身前
+# 方向（度，0 = 身前）、长（占半径）、根宽、岔口 [(在哪, 往哪边偏几度, 多长)]。前面密、背后疏，长短差一倍多
+HSG_CRACKS = [(-26, 0.74, 7.6, [(0.42, -40, 0.26)]), (14, 0.50, 5.6, [(0.55, 42, 0.18)]), (58, 0.80, 7.4, [(0.36, -44, 0.24), (0.66, 36, 0.16)]),
+              (133, 0.46, 5.0, []), (196, 0.92, 7.0, [(0.40, 40, 0.30), (0.66, -36, 0.16)]), (-88, 0.62, 5.8, [(0.50, 44, 0.20)])]
+
+
+def zigzag(x, y, deg, L, seed):
+    """折着走的一条：一段直、拐一下、再直，左右交替，总方向不变，不会绕圈"""
+    P, s, k, sg = [(x, y)], 0.0, 0, 1 if hf(seed, 3) > 0.5 else -1
+    while s < L:
+        d = min(L - s + 0.01, 5.0 + 8.0 * hf(seed, k, 1))
+        a = math.radians(deg + sg * (12 + 24 * hf(seed, k, 2)))
+        x, y, s = x + d * math.cos(a), y + d * math.sin(a), s + d
+        P.append((x, y))
+        k, sg = k + 1, -sg if hf(seed, k, 4) < 0.85 else sg
+    return P
+
+
+def seg_field(gx, gy, P):
+    """每个格子到折线的距离、落在全长的哪里（0–1）"""
+    D, U = np.full(gx.shape, 1e9), np.zeros(gx.shape)
+    ln = [math.dist(P[i], P[i + 1]) for i in range(len(P) - 1)]
+    T, s = sum(ln), 0.0
+    for (ax, ay), (bx, by), l in zip(P, P[1:], ln):
+        t = np.clip(((gx - ax) * (bx - ax) + (gy - ay) * (by - ay)) / (l * l), 0, 1)
+        d = np.hypot(gx - ax - t * (bx - ax), gy - ay - t * (by - ay))
+        m = d < D
+        D[m], U[m] = d[m], ((s + t * l) / T)[m]
+        s += l
+    return D, U
+
+
+def hsg_frame(base, i, R, ox, oy, F0):
+    f = Fr(base.shape[1], base.shape[0], ox, oy)
+    f.c, f.a = base[:, :, :3].astype(float), base[:, :, 3] / 255.0
+    gx, gy = f.X, f.Y / SY
+    grow = (0.34, 0.78, 1, 1, 1, 1, 1, 1, 1)[i]
+    shut = (0, 0, 0, 0, 0, 0.12, 0.34, 0.60, 0.84)[i]                       # 从尖往回合上
+    al = (1, 1, 1, 1, 1, 1, 0.85, 0.6, 0.32)[i]
+    reach = (0.55, 0.62, 0.66, 0.54, 0.40, 0.24, 0.08, 0, 0)[i]             # 熔金从坑口往外淌多远，冷了往回缩
+    top = (4, 4, 3, 3, 2, 2, 1, 1, 1)[i]
+    thin = 0.72                                                            # 最细也占满一格（竖着一格合地面 1.39），线不断
+    inside = np.hypot(gx, gy) < (R * 0.35 if i == 0 else R)                # 第一帧圈还小，裂缝不冲出圈
+    m_edge, m_in, gold, core = (np.zeros(gx.shape, bool) for _ in range(4))
+    for D, U, w, u0, u1 in F0:
+        u = u0 + U * (u1 - u0)                                             # 岔的位置接着主缝算
+        lim = min(grow, 1 - shut)
+        hw = np.maximum(w * 0.5 * np.clip(1 - u, 0, 1) ** 0.8 * (0.86 + 0.14 * np.sin(u * 31 + w)), thin)
+        on = (u <= lim) & inside
+        m_edge |= on & (D < hw + 1.2) & (u < 0.72)
+        m_in |= on & (D < hw)
+        gold |= on & (D < np.maximum(hw * 0.50 * np.clip((reach - u) * 5, 0, 1) ** 0.5, 0.0)) & (u < reach)
+        core |= on & (D < hw * 0.24) & (u < reach * 0.6)
+    r = np.hypot(gx - HSG_AT[0], gy - HSG_AT[1])
+    th = np.arctan2(gy, gx - HSG_AT[0])
+    pit = 9.0 + 1.7 * np.sin(th * 3 + 0.7) + 1.2 * np.sin(th * 5 + 2.1)     # 盾砸出来的小坑，边不圆
+    pit *= (0.7, 1, 1, 1, 1, 1, 0.95, 0.85, 0.7)[i]
+    m_edge |= r < pit + 1.2
+    m_in |= r < pit
+    f.over(m_edge & ~m_in, DIRT[3], 0.75 * al)                             # 翻起来的土边
+    lip = m_in & ~np.roll(m_in, -1, 0)                                     # 下沿受光
+    f.over(m_in, DIRT[1], 0.86 * al)
+    f.over(lip, DIRT[4], 0.8 * al)
+    f.over(gold & m_in, GOLD[max(1, top - 1)], al)
+    if top >= 2:
+        f.over(core & m_in, GOLD[top], al)
+        f.over((r < pit * 0.46) & m_in, GOLD[max(1, top - 1)], al * (1 if i < 5 else 0.7))
+        f.over((r < pit * 0.24) & m_in, GOLD[top], al)
+    return f
+
+
+def bake_hsg():
+    """圈用精一那张的（两档一样），只换裂缝和坑"""
+    out = {}
+    meta = json.load(open(os.path.join(DATA, "pxp_hoshiguma.json"), encoding="utf-8"))
+    for R in (75, 95):
+        k = "hsg_slam_r%d_e1_gd" % R
+        m = meta[k]
+        im = np.array(Image.open(os.path.join(ART, "pxp_%s.png" % k)).convert("RGBA"))
+        w, h, ox, oy = m["w"], m["h"], m["ox"], m["oy"]
+        Y, X = np.mgrid[0:h, 0:w]
+        gx, gy = (X - ox).astype(float), (Y - oy) / SY
+        F0 = []
+        for n, (dg, ln, wd, br) in enumerate(HSG_CRACKS):
+            c, s = math.cos(math.radians(dg)), math.sin(math.radians(dg))
+            room = -HSG_AT[0] * c + math.sqrt((R * 0.93) ** 2 - (HSG_AT[0] * s) ** 2)          # 不出圈
+            P = zigzag(HSG_AT[0] + 4 * c, 4 * s, dg, min(ln * R, room - 4), n * 7 + 3)
+            F0.append((*seg_field(gx, gy, P), wd * R / 85.0, 0.0, 1.0))
+            for q, (ub, off, bl) in enumerate(br):
+                j = max(1, min(len(P) - 2, int(round(ub * (len(P) - 1)))))
+                u0 = j / (len(P) - 1.0)
+                F0.append((*seg_field(gx, gy, zigzag(P[j][0], P[j][1], dg + off, bl * R, n * 7 + 50 + q)), wd * R / 85.0, u0, 1.0))
+        # 精一那张中间有一块网点坑，先擦掉再画
+        fr = []
+        for i in range(m["n"]):
+            b = im[:, i * w:(i + 1) * w].copy()
+            b[(np.hypot((X - ox - 16) / 11.0, (Y - oy) / (11.0 * SY)) < 1)] = 0
+            fr.append(hsg_frame(b, i, R, ox, oy, F0))
+        for q in fr:                                                       # 透明度收成 5 档，好压缩
+            q.a = np.round(q.a * 5) / 5.0
+        out["hsg_slam_r%d_e2_gd" % R] = fr
+    return out
+
+
 # ---------------------------------------------------------------- 存盘
 
 def save(prefix, meta, key, frames, art):
@@ -366,12 +475,13 @@ def save(prefix, meta, key, frames, art):
     return os.path.getsize(p)
 
 
-JOBS = {"sz": ("suzuran", "sz_", bake_sz), "lm": ("lumen", "lm_", bake_lm), "su": ("specter_unchained", "su_", bake_su), "tx": ("texas", "", bake_tx)}
+JOBS = {"sz": ("suzuran", "sz_", bake_sz), "lm": ("lumen", "lm_", bake_lm), "su": ("specter_unchained", "su_", bake_su), "tx": ("texas", "", bake_tx),
+        "hsg": ("hoshiguma", "", bake_hsg)}
 
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--only", default="sz,lm,su,tx")
+    ap.add_argument("--only", default="sz,lm,su,tx,hsg")
     ap.add_argument("--out", default="", help="只看样子：帧条写到这个目录，不动游戏里的贴图和数据")
     a = ap.parse_args()
     for j in a.only.split(","):
