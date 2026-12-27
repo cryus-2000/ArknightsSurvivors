@@ -132,8 +132,8 @@
 | 古老藤蔓 | `enemy_2053_smgia2` | 全量 | 中期 Boss（变体） | 同纠缠藤蔓（同骨骼） | 525 × 564 | 94 × 88 | 参照 | 小 |
 | 「木裂」埃克提尔尼尔 | `enemy_2055_smlead` | 全量 | 最终 Boss | Idle 3.33、Move_A 1.33、Move_B 0.87（自我泯灭疾奔）、Attack 2.5、Die 1.0 | 359 × 557 | 150 × 97 | 参照 | 中 |
 | 无垠回荡克雷松 | `enemy_2056_smedzi` | 全量 | 最终 Boss | Idle 4.0、Attack 3.17、Move Begin / End 0.67（Loop 0 秒 = 闪现中不可见）、Die 6.0（另有 Die Begin / Loop / End） | 605 × 613 | 150 × 148 | 参照 | 中–大（闪现进出要配特效） |
-| 哈兰杜汗，大地之鞭 | `enemy_2057_smkght` | 全量 | 最终 Boss（双王） | Idle 1.67、Move 1.87、Attack 2.03、Skill Begin 1.43 / Loop 1.0 / End 2.1（征服）、Victory 1.77、Die 2.5 | 810 × 553 | 140 × 205 | 参照 | 大 |
-| 路加萨尔古斯，历法之王 | `enemy_2058_smlion` | 全量 | 最终 Boss（双王） | Idle 1.5、Move 1.5、Attack 1.67、Combat 1.67、Skill_1 Begin / End（瞬身）、Skill_2 Begin / Loop / End（敕令）、Victory 1.0、Die 3.0 | 826 × 539 | 140 × 215 | 参照 | 大 |
+| 哈兰杜汗，大地之鞭 | `enemy_2057_smkght` | 全量 | 最终 Boss（双王） | Idle 1.67、Move 1.87、Attack 2.03、Skill Begin 1.43 / Loop 1.0 / End 2.1（征服）、Victory 1.77、Die 2.5 | 810 × 553 | 140 × 205（12-28 收小：117 × 171） | 参照 | 大 |
+| 路加萨尔古斯，历法之王 | `enemy_2058_smlion` | 全量 | 最终 Boss（双王） | Idle 1.5、Move 1.5、Attack 1.67、Combat 1.67、Skill_1 Begin / End（瞬身）、Skill_2 Begin / Loop / End（敕令）、Victory 1.0、Die 3.0 | 826 × 539 | 140 × 215（12-28 收小：117 × 180） | 参照 | 大 |
 
 合计 31 个对象：样例 11（帧条 10 + 积雪银凇缺 Spine），全量 20（参照已收齐，头像只缺自走车 1 张，torappu 404）。估计工作量：其余 20 只约 11 小时（小 14 × 0.3 + 中 3 × 1 + 中–大 1 × 1.5 + 大 2 × 2），加上 §5 已出的 10 只按选定方式重出约 1 小时，积雪银凇手画约 1 小时。
 
@@ -170,6 +170,7 @@
 - id（萨米数据会话 11-20 确认）：已有 10 只 = shadow / hound / uterer / uterer2 / frostd / snsbr / mhshep / snmage / rockback / uamord；新定 10 只 = icechisel / car / shaman / shaman2 / vine / vine2 / lead / cresson / khan / lion。数据会话说明：凿冰人用户 11-19 定为不用（只用破冰者），自走车算友方物件；六个中期 / 结局 Boss 的数据位由 docs/393 Boss 会话按这些名字建。
 - 结果（@2x 框 / 待机顶到脚）：全部落在 §6「目标 @2x」±2 像素内。最大的是路加萨尔古斯 336×286（画布放到 576，瞬身落地 `blink_in` 才不贴边）、哈兰杜汗 320×316。
 - 待机宽：哈兰杜汗 204、路加萨尔古斯 214，都 ≤ 320。
+- 12-28 两位收小（×0.84，用户嫌人形 Boss 太大）：框路加 282×242、哈兰 268×266，待机顶到脚都是 117，宽 180、171。见 [448](448_sami_boss_gap_1222.md) §10.14。
 - 动作取法：Move_Begin / Loop / End 三段的只取 Loop 作 move；雪怪小队取 Run_Loop。寒霜、自走车原作没有攻击轨，没出 attack。
 - 招式动作：
   - 木裂：rush = Move_B（自我泯灭疾奔）。
