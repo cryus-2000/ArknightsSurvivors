@@ -771,6 +771,7 @@ func _ai_group(key: String) -> void:
 ## --arena=<半径>：真场地（结局 Boss 520，场心 = 原点）；不给 = 2400。给了就同正式局一样每帧清掉散了的弹。中期 Boss 正式局没有圈，不用给（给了就照旧冻结、队长走不出 470）
 ## --walk=stand|along|out|bot：队长走法，180 px/秒（减速照吃）。stand 一直站着；along / out 预警画到身上时先走到最近的干净出口，结算后 1.6 秒沿线（圈 = 切向）跑 / 背着线（圈心）往外直跑，
 ##   没招时照旧绕圈；bot = 测试机器人（master：躲预警、躲弹、会冲刺）
+## --path=<秒>:<x>:<y>,…：队长照这些点匀速走（秒从开录起算，能走出圈），盖过 --walk；--cam=lead：镜头跟队长，同正式局（录场外那一圈用）
 ## --ladder=<k>：跑完比各幕的场内当量，每幕该是上一幕的 k 倍以上，打一行 SAMI_LADDER（用户 12-24「每个阶段都更难」，docs/448 §12.6）
 ## --seed=<n>：换敌人随机流的种子；--rec=<目录>：（开窗口跑）只存计数段的帧 f00000.png …，标题只写 Boss 名和幕名
 ## 出了余波的幕另有一行 SAMI_FREE_SPILL：n = 每招余波颗数；waves / hit = 一共几把（一次出手的余波算一把，不管分几簇、先后几拨；回声另算）、碰到队长的几把（中弹率 rate = 两者之比）；touch = 碰到几颗（含受击无敌里挡掉的）；
@@ -1006,6 +1007,14 @@ func _rec_done() -> void:
 		print("SAMI_REC frames=%d" % _rec_n)
 
 
+## --path：t 秒时该在哪（两点之间匀速，头尾停住）
+func _path_at(path: Array, t: float) -> Vector2:
+	for i in range(1, path.size()):
+		if t < float(path[i][0]):
+			return (path[i - 1][1] as Vector2).lerp(path[i][1], clampf((t - float(path[i - 1][0])) / maxf(0.01, float(path[i][0]) - float(path[i - 1][0])), 0.0, 1.0))
+	return path[-1][1]
+
+
 ## 队长走着时播跑步条、按移动方向转身（只画）。博士跟在队长身后，左右看 g.facing（正式局由 game.gd 按移动写）；
 ## 走法一秒能转向两次，朝一边跑满 0.4 秒才换，免得 ta 老从队长身上穿过去。turn = [正往哪边跑, 从什么时候起]，就地改
 func _lead_look(turn: Array) -> void:
@@ -1032,6 +1041,7 @@ func _free_run(key: String, bs: Array, free_s: float) -> void:
 	var walk := ""
 	var lad_k := 0.0
 	var lad: Array = []
+	var path: Array = []   # --path：[[秒, 位置], …]
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--ladder="):
 			lad_k = float(a.substr(9))
@@ -1047,6 +1057,11 @@ func _free_run(key: String, bs: Array, free_s: float) -> void:
 			g.rng_enemy.seed = 40122 + int(a.substr(7))
 		elif a.begins_with("--rec="):
 			_rec_dir = a.substr(6)
+		elif a.begins_with("--path="):
+			for q in a.substr(7).split(",", false):
+				var qf: PackedStringArray = q.split(":")
+				path.append([float(qf[0]), Vector2(float(qf[1]), float(qf[2]))])
+	var cam_lead: bool = "--cam=lead" in OS.get_cmdline_user_args()
 	var bot = load("res://scripts/core/bot.gd").new(g, "master", 1) if walk == "bot" else null
 	if walk != "":
 		g.speed = WALK_SPD
@@ -1132,7 +1147,9 @@ func _free_run(key: String, bs: Array, free_s: float) -> void:
 			var np: Vector2 = g.ppos + (tang * 0.75 + radial).limit_length(1.0) * 150.0 * DT
 			if walk != "":
 				np = _walk_np(walk, bs, bot, np)
-			if g.zone_frozen and np.length() > 470.0:
+			if not path.is_empty():
+				np = _path_at(path, g.t - t_cnt)
+			elif g.zone_frozen and np.length() > 470.0:
 				np = np.normalized() * 470.0
 			g.ppos = np
 			g.pvel = (g.ppos - prev_p) / DT
@@ -1299,14 +1316,16 @@ func _free_run(key: String, bs: Array, free_s: float) -> void:
 			for op in g.squad.ops:
 				op.pos = g.ppos if op.is_leader else g.ppos + Vector2(-45, 45)
 				op.anim_t += DT
-			if walk != "":
+			if walk != "" or not path.is_empty():
 				_lead_look(turn)
 			g.cam.zoom = base_zoom
 			var mid: Vector2 = g.ppos
 			for b in bs:
 				mid += b.pos
 			var cam_p: Vector2 = (mid / float(bs.size() + 1)).lerp(g.ppos, 0.35).round()
-			if _rec_dir != "" and bs[0].type != "will":   # 同上面按计划演招那边：录像时镜头匀着走，不跟着瞬移一步跳开
+			if cam_lead:
+				cam_p = g.ppos.round()
+			elif _rec_dir != "" and bs[0].type != "will":   # 同上面按计划演招那边：录像时镜头匀着走，不跟着瞬移一步跳开
 				cam_s = cam_p if cam_s == Vector2.INF else cam_s + ((cam_p - cam_s) * 0.18).limit_length(14.0)
 				cam_p = cam_s.round()
 			g.view_override = cam_p

@@ -20,9 +20,14 @@ static func _load() -> void:
 			_d = j
 
 
+## 局里场景变了、同一个位置要换一句时用（键 → 换用的键），由主题机制写、它自己在新一局清掉：
+## 萨米结局四换成沙地以后，场外的「风雪」改说「沙尘暴」（themes/sami/mech/mech_sand.gd）
+static var alias := {}
+
+
 static func t(key: String, dflt: String) -> String:
 	_load()
-	return str(_d.get(key, dflt))
+	return str(_d.get(alias.get(key, key), _d.get(key, dflt)))   # 换用的键在当前主题里没有：退回原来那句
 
 
 static func has(key: String) -> bool:

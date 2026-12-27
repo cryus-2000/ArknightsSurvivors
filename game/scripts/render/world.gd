@@ -537,8 +537,12 @@ func draw_world() -> void:
 		g.wcv.draw_rect(view_rect(0.0), Color(0.16, 0.17, 0.2))   # --clutterdbg=noground（量测）：地面 / 地形道具换成平涂底色
 	else:
 		g.map.draw_ground(g.view_size())
+		_cover = null
 		for m in g.mechs:
 			m.draw_floor(self)   # 主题机制换地面（萨米结局四时光之沙）：紧贴地砖，在薄纱 / 压暗 / 终结技地面层之下
+			if m.floor_cover() > 0.0:
+				_cover = m
+		var env_on: bool = _cover == null or _cover.floor_cover() < 1.0   # 整片换完以后，主题自己的场外画法和雪原氛围都不画了
 		# 后期降噪（render/declutter ground_veil，缺省 0 = 不画）：拥挤时地面盖一层地面平均色的薄纱，压地砖 / 小道具纹理的对比，
 		# 让敌人、弹幕和预警从地上浮出来；在溟痕 / 地面预警 / 掉落之下，灯火照常照在上面
 		var gv: float = Dc.p("ground_veil") * dcrowd
@@ -547,13 +551,16 @@ func draw_world() -> void:
 			g.wcv.draw_rect(view_rect(8.0), Color(gm.r, gm.g, gm.b, gv))
 		if env_dim < 0.999:
 			g.wcv.draw_rect(view_rect(8.0), Color(0.0, 0.0, 0.0, 1.0 - env_dim))   # docs/251 V10：地面 / 地形道具压暗（终结技地面层、干员地面特效、溟痕之后的一切都在这层之上）
-		if atmos != null and not g.map.look_off:
+		if atmos != null and not g.map.look_off and env_on:
 			atmos.draw_floor(self)   # 萨米雪原：云影 / 贴地吹雪（单位之下，docs/396 §12）
 		if ZoneDraw.storm_on(g):
 			var gdim: float = float(g.map.theme.zone_look.get("ground_dim", 0.0))
 			if gdim > 0.0:
 				g.wcv.draw_rect(view_rect(8.0), Color(0.04, 0.05, 0.08, gdim))   # 12-03：最终 Boss 战圈内地面降一档（弹的暗边咬得住地面），主题 zone_look.ground_dim
-			ZoneDraw.draw_storm_ground(self)   # 萨米风雪边界：圈外厚风雪压在单位 / 弹幕之下（docs/396 §6）
+			if env_on:
+				ZoneDraw.draw_storm_ground(self)   # 萨米风雪边界：圈外厚风雪压在单位 / 弹幕之下（docs/396 §6）
+		if _cover != null:
+			_cover.draw_storm(self, false)
 	if g.ult != null:
 		g.ult.draw_world_back(self)   # 终结技地面层帧条（刀痕残痕 / 领域 / 裂纹 / 海嗣水纹）
 	g.squad.draw_ground_fx()   # 干员紧贴地砖的大片地面特效（docs/61 §5.6 layer = ground）：压在溟痕 / 地面预警之下
@@ -605,12 +612,19 @@ func draw_world() -> void:
 	_pk("fx")
 	if not _ft_on:
 		_draw_foe_upper()
-	ZoneDraw.draw_zone(self)
-	_pk("zone")
-	g.map.draw_snow()
-	if atmos != null and not g.map.look_off:
-		atmos.draw_top(self)   # 萨米雪原：近景大雪片
+	if _cover != null:
+		_cover.draw_storm(self, true)   # 换过地面：场外的景和飘雪由它画（萨米结局四：暴风雪 → 沙尘暴）
+		_pk("zone")
+	else:
+		ZoneDraw.draw_zone(self)
+		_pk("zone")
+		g.map.draw_snow()
+		if atmos != null and not g.map.look_off:
+			atmos.draw_top(self)   # 萨米雪原：近景大雪片
 	_pk("snow_tail")
+
+
+var _cover = null   # 正在换 / 换过地面的主题机制（theme_mechanic.floor_cover；没有 = null，走主题自己的场外画法）
 
 
 func _atmos_tick(dt: float) -> void:

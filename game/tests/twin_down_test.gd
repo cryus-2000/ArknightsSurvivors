@@ -11,11 +11,13 @@ extends Node
 ## 定格前没走完的破绽窗口不带进决胜；倒下那一刻两位在场的弹都散、没翻完的沙漏撤掉（12-22 补弹审查 C4 / C5）。
 ## 决胜换形态（用户 12-25，docs/448 §10.10，旋钮 boss/twin_form，_form_swap）：两位各先倒一次，剩下那位在定格 3 秒里骑上坐骑，再倒下换回步行。
 ## 对决（docs/448 §10.12，_duel）：靠着圈边打也都往外退；兵器交上之前另一位倒下，这一冲作废。
+## 沙地和场外的沙尘暴（docs/393 §13.6，用户 12-28，_sand）：进场换完归它画，三幕跟着两王合计血量走，倒下认出剩下的是谁，场外提示改说沙尘暴。
 const Game = preload("res://scripts/game.gd")
 const D = preload("res://scripts/data.gd")
 const Meta = preload("res://scripts/core/meta.gd")
 const Bal = preload("res://scripts/core/balance.gd")
 const Art = preload("res://scripts/art.gd")
+const TT = preload("res://scripts/core/theme_text.gd")
 
 const DT := 1.0 / 60.0
 
@@ -121,6 +123,10 @@ func _ready() -> void:
 	check(pair[0] != null and pair[1] != null, "刷出第 5 对")
 	if pair[0] != null and pair[1] != null:
 		_duel(pair[0], pair[1])
+	pair = _spawn_pair()
+	check(pair[0] != null and pair[1] != null, "刷出第 6 对")
+	if pair[0] != null and pair[1] != null:
+		_sand(pair[0], pair[1])
 	Bal.run_over({})
 	_end()
 
@@ -347,6 +353,47 @@ func _duel(kh: Dictionary, li: Dictionary) -> void:
 	kh.hp = 1.0
 	g.combat.last_hold_end(kh)
 	print("贴着圈边对决：最少往外退 %.0f px；起手时离队长横着最远 %.0f、往上 %.0f、往下 %.0f；两条线拐 %.2f°" % [back, far.x, far.y, far.z, rad_to_deg(bend)])
+
+
+## 沙地：前几秒自西向东换过去（不倒退、不跳），换完以后场外的景归它画、雪墙和飘雪都不画；
+## 第几幕跟着两王合计血量走（12-28 以前读 gates_passed，双王没有血线，正式局里一直停在一幕）；场外那两句跟着改口，新一局改回风雪
+func _sand(kh: Dictionary, li: Dictionary) -> void:
+	var m = g.mech("sand")
+	m._tex = load(m.TEX)
+	check(not m.on and m.floor_cover() == 0.0 and TT.t("zone.out", "").contains("风雪"), "沙地没盖过来之前，场外还是风雪（%s）" % TT.t("zone.out", ""))
+	g.ppos = g.zone_c
+	var was := 0.0
+	var jump := 0.0
+	var secs := 0.0
+	while m.floor_cover() < 1.0 and secs < 6.0:
+		m.vt += DT
+		m._update(DT)
+		secs += DT
+		jump = maxf(jump, m.floor_cover() - was) if m.floor_cover() >= was else INF
+		was = m.floor_cover()
+	check(m.floor_cover() == 1.0 and secs < 4.1 and jump < 0.05, "沙地 %.1f 秒换完，一帧最多换 %.3f" % [secs, jump])
+	check(TT.t("zone.out", "").contains("沙尘暴") and TT.t("zone.status", "") == "沙尘暴", "换完以后场外改说沙尘暴（%s / %s）" % [TT.t("zone.out", ""), TT.t("zone.status", "")])
+	var sc = g.bai.boss("khan")
+	for b in [kh, li]:
+		sc.mate_of(b)
+	sc._ctl(kh).start = g.t - 5.0   # 开场已经演完
+	for q in [[0.9, 0], [0.5, 1], [0.2, 2]]:
+		kh.hp = float(kh.maxhp) * q[0]
+		li.hp = float(li.maxhp) * q[0]
+		_step(0.1)
+		m._update(DT)
+		check(m.phase == q[1], "两王合计剩 %.0f%% 血：沙地该在第 %d 幕，现在第 %d 幕" % [q[0] * 100.0, q[1] + 1, m.phase + 1])
+	kh.hp = 1.0
+	g.combat.last_hold_end(kh)
+	m._update(DT)
+	check(m.phase == 3 and m.winner == "lion", "哈兰倒下：沙地进决胜，剩下的是路加（%d / %s）" % [m.phase, m.winner])
+	li.hp = 1.0
+	g.combat.last_hold_end(li)
+	m._update(DT)
+	check(m.phase == 4 and m.floor_cover() == 1.0, "都倒下：沙地收尾，场外不变回雪")
+	m.get_script().new(g)
+	check(TT.t("zone.out", "").contains("风雪"), "新一局场外改回风雪")
+	print("沙地 %.1f 秒换完，三幕、决胜、收尾都跟上" % secs)
 
 
 ## 骑着冲出去：哈兰一路全速、最后一小段才刹，停在预警画到的地方（原来一出手就减速，滑一秒多）；狮子扑出去画面上飞过去

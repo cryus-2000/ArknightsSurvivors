@@ -3909,6 +3909,7 @@ Boss 在场时大群照常来袭。,We Many attacks as usual when a Boss is pres
 躲进点亮的灯柱光圈，或者冲刺,"Hide in a lit Lamp Pillar Beacon Ring, or Dash",点灯した灯柱の光輪に入るか、ダッシュしてください,불이 켜진 빛기둥 빛무리로 숨거나 대시하세요,,原文键,模型,自译,自译
 灯标 %dm,Beacon %dm,灯標 %dm,등표 %dm,,原文键,模型,自译,自译
 身处黑潮！返回安全区,Inside Black Tide! Back to Safe Zone,黒潮内部！安全圏へ戻れ,흑조 내부! 안전 구역으로 돌아가세요,,原文键,模型,自译,自译
+身处沙尘暴！返回安全区,Inside Sandstorm! Back to Safe Zone,砂嵐の中！安全圏へ戻れ,모래폭풍 속! 안전 구역으로 돌아가세요,,原文键,模型,自译,自译
 黑潮将至  %d,Black Tide in  %d,黒潮到達まで  %d,흑조 도달까지  %d,,原文键,模型,自译,自译
 安全区收缩中,Safe Zone Shrinking,安全圏縮小中,안전 구역 축소 중,,原文键,模型,自译,自译
 按住左半屏拖动移动 · 攻击自动 · 拖动瞄准键改方向,Drag Left Half Screen to Move · Auto Attack · Drag Aim Button to change direction,画面左半分をドラッグして移動・自動攻撃・照準ボタンをドラッグして方向転換,화면 좌측 절반 드래그하여 이동 · 자동 공격 · 조준 버튼 드래그하여 방향 변경,,原文键,模型,自译,自译
@@ -3975,6 +3976,7 @@ Boss 在场时大群照常来袭。,We Many attacks as usual when a Boss is pres
 创口 ×%d,Wound ×%d,創傷 ×%d,상처 ×%d,,原文键,模型,自译,自译
 溟痕 · 减速,Nethersea Brand · Slow,溟痕・減速,명흔 · 감속,,原文键,模型,自译,自译
 黑潮,Black Tide,黒潮,흑조,,原文键,暂定,暂定：暂定（docs/276 §13）,暂定：暂定（docs/276 §14）
+沙尘暴,Sandstorm,砂嵐,모래폭풍,,原文键,模型,自译,自译
 灯火暗淡,Light Dim,灯火幽幽,등불 희미함,,原文键,模型,自译,自译
 破绽 %.1f,Opening %.1f,隙 %.1f,빈틈 %.1f,,原文键,模型,自译,自译
 阶段护盾,Phase Shield,フェーズシールド値,단계 실드,,原文键,模型,自译,自译
