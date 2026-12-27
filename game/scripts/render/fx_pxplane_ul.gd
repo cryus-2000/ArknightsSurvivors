@@ -12,6 +12,7 @@ extends RefCounted
 
 const PxU = preload("res://scripts/render/px_util.gd")   # 共用小工具（docs/286 §2）
 const Bal = preload("res://scripts/core/balance.gd")
+const BatchCanvas = preload("res://scripts/characters/batch_canvas.gd")
 const MI = preload("res://scripts/render/melee_impact.gd")
 const SY := 0.72
 const C := [Color("#070a1e"), Color("#0c1235"), Color("#1b2a66"), Color("#2c4397"), Color("#4463c8"), Color("#7b93e6"), Color("#c0cbf6"), Color("#ffffff")]   # OP.ulpianus 审定 7 阶 + 压底
@@ -27,6 +28,12 @@ const S2_OPEN := 0.9      # S2 起手链环从脚下扩到锚击半径再收回�
 const S2_RING := 24.0     # 常驻链环半径（美术像素，= 48 世界像素，在精二血脉环 30 外面）
 const S2_REACH := 68.0    # 起手链环扩到的半径（生效后的锚击半径 136）
 const TRAIL_COOL := 0.8   # S3 深海拖痕落地后冷却的时长
+const WAVE_H := [12, 15, 19]      # 飞浪（docs/457）浪峰高（美术像素），按精英化
+const WAVE_W := [13, 16, 19]      # 一条判定路两侧各画多宽
+const WAVE_BACK := [6, 8, 11]     # 浪脚往后拖多长
+const WAVE_BR := 0.78             # 路与路之间的浪有多高（1 = 浪峰）：两条路最多隔 24 度，打不到的缝只有约 13 美术像素
+const WAVE_RISE := 0.1            # 从贴地到立起来的时长
+const WAVE_FADE := 4.0 / 15.0     # 推到头以后散成水沫的时长（4 拍）
 const QI_BREAK := 0.17    # 后期冲击波玩法上消失后，原地碎开的时长（总可见约 0.35 秒）
 const ORCA_LEAP := 0.18   # 虎鲸到落点前跃起的时长（落下那一刻 = 玩法落地重击）
 const ORCA_H := 64.0     # 弧顶离地（世界像素）
@@ -322,6 +329,9 @@ static func sort_items(r, o, out: Array) -> void:
 				out.append(oi)
 	if o.vg.is_empty() or not o.vg.has("qi"):
 		return
+	if Bal.v("fx/ul_wave", 1.0) > 0.0:
+		_wave_sort(r, o, out)
+		return
 	for q in o.vg.qi:
 		var p: Vector2 = r._qpos(q)
 		out.append({"ulrt": "qi", "q": q, "gp": p, "skey": p.y + 1.0, "oid": str(o.id), "tier": r.tier(o)})
@@ -340,6 +350,8 @@ static func sort_items(r, o, out: Array) -> void:
 
 static func draw_rt(r, ci, it: Dictionary) -> void:
 	match str(it.ulrt):
+		"wave":
+			_draw_wave(r, ci, it)
 		"qi":
 			_draw_qi(r, ci, it)
 		"bub":
@@ -536,6 +548,250 @@ static func _draw_link(r, o, it: Dictionary) -> void:
 	if age < 0.7:
 		chain(r, o.cv, fp, tp + Vector2(0, -6), 2, 1, false)
 		SU._hw_draw_anchor(o, tp + Vector2(0, -6), d, 1.0)
+
+
+## 飞浪（docs/457，用户 12-25 定稿；fx/ul_wave 0 = 换回原来一道一片的 _draw_qi）：一次出手的几道冲击波画成一道连着的薄浪。
+## 判定还是那几条窄路（vis_growth.qi），画面只读：浪峰对准打得到的几条路，路与路之间矮一截连着；
+## 哪一路先打满数量没了，那一段先矮下去；全没了以后原地散成水沫。
+## 水身取自摊平的浪纹贴图 ul_wave（tools/pxplane_bake_ulpianus.wave_atlas），沿弧线一列一列贴，同一张图、同一批
+static func _wave_sort(r, o, out: Array) -> void:
+	var now: float = r.g.t
+	var fresh := {}
+	for q in o.vg.qi:
+		var w = q.get("_ulw")   # 画面专用键（玩法不读）：[这一道浪, 它是第几路]
+		if w == null:
+			var key: int = int(round((now - float(q.t)) * 60.0))
+			var it = fresh.get(key)
+			if it == null:
+				var a0: float = (q.v as Vector2).angle()
+				it = {"ulrt": "wave", "t0": now, "life": 3.0, "ly": "up", "oid": str(o.id), "k": "", "o0": r._snap(q.o0), "a0": a0, "R": 0.0,
+					"gp": q.p, "gy": q.p.y, "tier": r.tier(o), "sd": int(_h(q.p.x * 0.31 + q.p.y) * 997.0), "la": PackedFloat32Array(), "ls": PackedFloat32Array()}
+				fresh[key] = it
+			w = [it, it.la.size()]
+			q["_ulw"] = w
+			it.la.append(wrapf((q.v as Vector2).angle() - float(it.a0), -PI, PI))
+			it.ls.append(now)
+		w[0].ls[w[1]] = now
+		w[0].R = maxf(float(w[0].R), (q.p as Vector2).distance_to(w[0].o0) / r.g.PX)
+	for it in fresh.values():
+		r._push(it)
+		out.append(it)
+		var R = load("res://scripts/render/fx_recipe.gd").of(r.g)
+		R._light(o, _wave_mid(r, it) + Vector2(0, -8), 120.0, 0.55, 0.15, R.pal(o).get("light", C[5]))   # 出手一盏照地光
+	for it in out:
+		if str(it.get("ulrt", "")) == "wave":
+			var m: Vector2 = _wave_mid(r, it)
+			it.gp = m
+			it.gy = m.y + 1.0
+			it.skey = m.y + 1.0
+
+
+## 浪正中那一点（世界坐标）
+static func _wave_mid(r, it: Dictionary) -> Vector2:
+	var lo := 0.0
+	var hi := 0.0
+	for a in it.la:
+		lo = minf(lo, a)
+		hi = maxf(hi, a)
+	return it.o0 + Vector2.from_angle(float(it.a0) + (lo + hi) * 0.5) * float(it.R) * r.g.PX
+
+
+static func _draw_wave(r, ci, it: Dictionary) -> void:
+	var g = r.g
+	var now: float = g.t
+	var la: PackedFloat32Array = it.la
+	var ls: PackedFloat32Array = it.ls
+	var last := 0.0
+	var lo := 0.0
+	var hi := 0.0
+	for i in la.size():
+		last = maxf(last, ls[i])
+		lo = minf(lo, la[i])
+		hi = maxf(hi, la[i])
+	var gone: float = now - last
+	if gone > WAVE_FADE:
+		it["life"] = 0.0
+		return
+	var tier: int = int(it.tier)
+	var mid: Vector2 = _wave_mid(r, it)
+	if gone >= 0.015 and not it.get("lit", false):   # 推到头那一下再亮一盏
+		it["lit"] = true
+		var FR = load("res://scripts/render/fx_recipe.gd").of(g)
+		var op = r._op(str(it.oid))
+		if op != null:
+			FR._light(op, mid + Vector2(0, -8), 110.0, 0.5, 0.12, FR.pal(op).get("light", C[5]))
+	var m: Dictionary = r._meta("ul_wave")
+	var tx: Texture2D = r._tex("ul_wave")
+	if m.is_empty() or tx == null:
+		return
+	var px: float = g.PX
+	var R: float = maxf(8.0, roundf(float(it.R)))
+	var ext: float = R * (hi - lo) + float(WAVE_W[tier]) * 2.0 + 40.0
+	if not r._strip_in_view(ci, Rect2(mid - Vector2.ONE * ext * px, Vector2.ONE * ext * 2.0 * px)):
+		return
+	var nc = r._nc(ci)
+	if nc == null:
+		nc = ci
+	var P: Array = r._pal(ci, C)
+	var mod: Color = ci.pal([Color.WHITE])[0] if ci is BatchCanvas else Color.WHITE
+	var up: float = clampf(ceilf((now - float(it.t0) + 0.045) / WAVE_RISE * 4.0) / 4.0, 0.0, 1.0)
+	var beat: int = -1 if gone < 0.015 else int(gone * 15.0)   # 散的时候一拍一换
+	var fi: int = int(floor((now - float(it.t0)) * 7.5)) % int(m.live) if beat < 0 else mini(int(m.live) + beat, int(m.n) - 1)
+	var amp := PackedFloat32Array()
+	for t in ls:   # 先没的那一路矮下去
+		amp.append(maxf(0.0, 1.0 - roundf((last - t) * 30.0) / 4.0))
+	var key: Array = [R, up, beat, fi, amp]
+	if it.get("ck") != key:   # 画面没变的帧重用上一帧排好的格子
+		it["ck"] = key
+		_wave_lay(it, m, R, float(WAVE_H[tier]) * up * (1.0 - 0.1 * float(beat + 1)), float(WAVE_BACK[tier]) * up, float(WAVE_W[tier]), lo, hi, amp, fi, beat, px)
+	if it.side:   # 贴图的横轴 → 往下，竖轴（浪尖 → 浪脚）→ 往后
+		nc.draw_set_transform_matrix(Transform2D(Vector2(0, 1), Vector2(-float(it.sg), 0), Vector2.ZERO))
+	var a: Array = it.runs
+	for i in range(0, a.size(), 2):
+		nc.draw_texture_rect_region(tx, a[i], a[i + 1], mod)
+	for q in it.caps:
+		nc.draw_rect(q, P[6])
+	if it.side:
+		nc.draw_set_transform_matrix(Transform2D.IDENTITY)
+	for p in it.glow:
+		r._glow(p, C[6])
+	var wa: float = float(WAVE_W[tier]) / R
+	_wave_drops(nc, it, P, Vector2i((it.o0 as Vector2 / px).round()), R, float(it.a0), lo - wa * 0.6, hi + wa * 0.6, float(WAVE_H[tier]), now - float(it.t0), 8 + 4 * tier, px)
+
+
+static var _wv_lump := PackedFloat32Array()   # 浪高的起伏，跟着浪纹贴图的横坐标走（128 格一圈）
+static var _wv_env := PackedFloat32Array()    # 整道月牙的轮廓：两头收尖
+
+
+## 排格子：沿弧一列一列（往左右推的浪一行一行）定浪尖、长度、取贴图哪一段，相邻一样的并成一块。结果记在 it 上：runs（目标、来源成对）/ caps / glow
+static func _wave_lay(it: Dictionary, m: Dictionary, R: float, H: float, back: float, W: float, lo: float, hi: float, amp: PackedFloat32Array, fi: int, beat: int, px: float) -> void:
+	var U: int = int(m.w)
+	if _wv_env.is_empty():
+		for i in U:
+			var x: float = float(i) * 7.0 / float(U)
+			var f: float = x - floorf(x)
+			_wv_lump.append(0.95 + 0.26 * lerpf(_h(floorf(x)), _h(fmod(floorf(x) + 1.0, 7.0)), f * f * (3.0 - 2.0 * f)))
+		for i in 66:
+			_wv_env.append(pow(sin(PI * minf(1.0, float(i) / 64.0)), 0.62))
+	var la: PackedFloat32Array = it.la
+	var rows: Array = m.rows
+	var a0: float = float(it.a0)
+	var sd: int = int(it.sd)
+	var am: float = a0 + (lo + hi) * 0.5
+	var wa: float = W / R
+	var side: bool = absf(cos(am)) > 0.72   # 往左右推：按行贴（贴图转 90°，浪尖朝前）；其余按列贴（浪尖朝上）
+	var c := Vector2i((it.o0 as Vector2 / px).round())
+	var sg: float
+	var b0: float
+	var b1: float
+	if side:
+		sg = 1.0 if cos(am) >= 0.0 else -1.0
+		b0 = sin(a0 + lo - wa) * R
+		b1 = sin(a0 + hi + wa) * R
+	else:
+		sg = 1.0 if sin(am) >= 0.0 else -1.0
+		b0 = cos(a0 + lo - wa) * R
+		b1 = cos(a0 + hi + wa) * R
+	b0 = clampf(b0, -R * 0.98, R * 0.98)
+	b1 = clampf(b1, -R * 0.98, R * 0.98)
+	var i0: int = int(ceilf(minf(b0, b1)))
+	var i1: int = int(floorf(maxf(b0, b1)))
+	var lift: int = int(roundf(H * 0.35)) if side else 0
+	var ox: float = float(c.y - lift) * px if side else float(c.x) * px       # 贴图横轴那一向的原点
+	var oy: float = -sg * float(c.x) * px if side else float(c.y) * px        # 贴图竖轴那一向的原点
+	var es: float = -px if side else px
+	var es0: float = 64.0 / (hi - lo + 2.0 * wa)
+	var runs: Array = []
+	var caps: Array = []      # 相邻两列差得多时，浪尖补成连着的一条
+	var glow := PackedVector2Array()
+	const NONE := 1 << 20
+	var pe := NONE            # 上一列的浪尖
+	var rx := 0               # 攒着的一段：起点、宽、浪尖、长、贴图横坐标
+	var rn := 0
+	var re := 0
+	var rl := 0
+	var ru := 0
+	for i in range(i0, i1 + 2):
+		var e := NONE
+		var L := 0
+		var u := 0
+		if i <= i1:
+			var k: float = float(i) / R
+			var s: float = sqrt(maxf(0.0, 1.0 - k * k)) * sg
+			var rel: float = wrapf((atan2(k, s) if side else atan2(s, k)) - a0, -PI, PI)
+			u = posmod(int(roundf(rel * 100.0)) + sd, U)
+			var b := 0.0
+			for j in la.size():
+				var t: float = (rel - la[j]) / wa
+				if t > -1.0 and t < 1.0:
+					b = maxf(b, amp[j] * (1.0 - t * t))
+			b = (WAVE_BR + (1.0 - WAVE_BR) * b) * _wv_env[clampi(int(roundf((rel - lo + wa) * es0)), 0, 64)]
+			var hh: float = H * b * _wv_lump[u]
+			var bb: float = minf(1.0, b * 1.15)
+			var h0: int
+			if side:
+				h0 = int(roundf(hh * 0.3))
+				e = int(roundf(s * sg * R)) + h0          # 浪尖离圆心多远（朝前为正）
+				L = h0 + int(roundf((hh * 0.35 + back) * bb))
+			else:
+				h0 = int(roundf(hh))
+				e = int(roundf(s * R)) - h0
+				L = h0 + int(roundf(back * bb * (0.6 - 0.4 * s)))
+			L = mini(L, int(rows[-1]))
+			if L < 2:
+				e = NONE
+		if rn > 0 and (e != re or L != rl or u != ru + rn):
+			var y0 := 0
+			for h in rows:
+				if int(h) >= rl:
+					break
+				y0 += int(h)
+			runs.append(Rect2(ox + float(rx) * px, oy + float(re) * es, float(rn) * px, float(rl) * px))
+			runs.append(Rect2(float(fi * U + ru), float(y0), float(rn), float(rl)))
+			rn = 0
+		if e == NONE:
+			pe = e
+			continue
+		if rn == 0:
+			rx = i
+			re = e
+			rl = L
+			ru = u
+		rn += 1
+		if pe != NONE and absi(e - pe) > 1 and (beat < 2 or (i & 1) == 0):   # 陡的地方：矮的那一列往上补
+			var n: int = absi(e - pe) - 1
+			var at: int = i if (e < pe) == side else i - 1
+			caps.append(Rect2(ox + float(at) * px, oy + float(maxi(e, pe)) * es, px, float(n) * px) if side else Rect2(ox + float(at) * px, oy + float(mini(e, pe) + 1) * px, px, float(n) * px))
+		if beat < 0 and i % 5 == 0 and L > 8:
+			glow.append(Vector2(float(c.x) + sg * float(e), float(c.y + i - lift)) * px if side else Vector2(float(c.x + i), float(c.y + e)) * px)
+		pe = e
+	it["side"] = side
+	it["sg"] = sg
+	it["runs"] = runs
+	it["caps"] = caps
+	it["glow"] = glow
+
+
+## 浪尖甩出去的水点（往前抛、落地就没）和浪过去以后留在地上的几点白沫；只按时刻算，不存状态、不抽随机数
+static func _wave_drops(nc, it: Dictionary, P: Array, c: Vector2i, R: float, a0: float, lo: float, hi: float, H: float, age: float, n: int, px: float) -> void:
+	var sd: float = float(it.sd)
+	for i in n:
+		var t: float = age - 0.05 - 0.30 * _h(sd + float(i) * 3.1)
+		if t < 0.0 or t > 0.24:
+			continue
+		var a: float = a0 + lerpf(lo, hi, _h(sd + float(i) * 7.7))
+		var z: float = H * 0.6 + 40.0 * t - 330.0 * t * t
+		if z <= 0.0:
+			continue
+		var p := Vector2(c) + Vector2.from_angle(a) * (R + 3.0 + 55.0 * t * (0.6 + 0.8 * _h(sd + float(i) * 1.9))) - Vector2(0, z)
+		nc.draw_rect(Rect2(p.round() * px, Vector2(px, px)), P[7] if t < 0.12 else P[6])
+	for i in n:
+		var t: float = age - 0.08 - 0.20 * _h(sd + float(i) * 5.3)
+		if t < 0.0 or t > 0.26:
+			continue
+		var a: float = a0 + lerpf(lo, hi, _h(sd + float(i) * 2.3))
+		var p := Vector2(c) + Vector2.from_angle(a) * (R - 7.0 - 9.0 * _h(sd + float(i) * 4.1))
+		nc.draw_rect(Rect2(p.round() * px, Vector2(px * (1.0 + float(i % 3)), px)), P[5] if t < 0.13 else P[4])
 
 
 ## 后期冲击波（锚类）：贴地往前推的一道低浪——浪身厚（沿前进方向 5–7 格）、前脸亮、背坡暗，中间高两头低，浪顶一线白（进发光层），

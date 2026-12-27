@@ -3,7 +3,7 @@
 ## 意象：钩索、锚、海流。普攻每一下都是掷钩 → 落地水刺 → 绷紧 → 拖回（地上一道 V 字拖痕）→ 到位拍水；
 ##   精一「锚定」：到位处地上一枚锚印（眩晕期间）；精二（质变）：水团芯换深渊紫、落点再炸开一小冠深渊紫水花，到位「冲撞」一圈贴地细涟漪。
 ## S1 大洋裂断 = 重钩（两格粗链）+ 一大冠水花炸开 + 沿钩线两侧像拉链一样掀起翻卷的浪（「裂断」，运行时逐格画）、塌成贴地白沫；
-## S2 掌握怒海 = 起手倾斜水环升起 + 脚下浪沫圈（持续）+ 每次掷钩身边海水往里倒卷；S3 碎漩狂舞 = 龙卷水墙（用户认可的龙卷版转平面：远半圈 / 近半圈分开排序）。
+## S2 掌握怒海 = 起手倾斜水环升起 + 脚下浪沫圈（持续）+ 每次掷钩身边海水往里倒卷；S3 碎漩狂舞 = 一整圈连着的薄水幕，浪尖上两股细水线往上绕（远半圈 / 近半圈分开排序；12-26 改样子，圈的大小 = 伤害范围，tools/pxplane_bake_gladiia_s3.py，docs/457 §10）。
 ## 连携（技能连携 v2「聚拢」）= 几道链同时甩出把怪拖向区域 + 四周海水往中心倒卷、汇成一柱。
 ## 帧条：game/art/fx/pxp/pxp_gl_*.png + data/pxp_gladiia.json（tools/pxplane_bake_gladiia.py）；运行时线状件（链、钩头、拖痕、裂断暗沟、沉底锁链）逐美术像素画。
 extends RefCounted
@@ -442,7 +442,7 @@ static func over(r, o) -> void:
 static func sort_items(r, o, out: Array) -> void:
 	var g = r.g
 	for f in o.fields:
-		if not f.get("pxp", false):
+		if not f.get("pxp", false) or f.get("visual_done", false):   # 收拢已经开始（gl_s3end）：大圈不再画，不然会和收拢的小圈叠着、到最后一跳才突然没
 			continue
 		var born: float = g.t - float(f.t)
 		var dz: float = S3_R * 2.0 * SY
@@ -450,8 +450,9 @@ static func sort_items(r, o, out: Array) -> void:
 			out.append({"k": "gl_s3open_bk", "t0": born, "gp": r._snap(f.pos), "flip": false, "sk": -dz})
 			out.append({"k": "gl_s3open_up", "t0": born, "gp": r._snap(f.pos), "flip": false, "sk": dz})
 		else:
-			out.append({"k": "gl_s3loop_bk", "t0": 0.0, "gp": r._snap(f.pos), "flip": false, "loop": true, "sk": -dz})
-			out.append({"k": "gl_s3loop_up", "t0": 0.0, "gp": r._snap(f.pos), "flip": false, "loop": true, "sk": dz})
+			var lt: float = born + 5.0 / 15.0   # 接在起势 5 拍后面转，浪头不跳位置
+			out.append({"k": "gl_s3loop_bk", "t0": lt, "gp": r._snap(f.pos), "flip": false, "loop": true, "sk": -dz})
+			out.append({"k": "gl_s3loop_up", "t0": lt, "gp": r._snap(f.pos), "flip": false, "loop": true, "sk": dz})
 
 
 static func draw_rt(r, ci, it: Dictionary) -> void:

@@ -6,6 +6,7 @@ extends RefCounted
 
 const Bal = preload("res://scripts/core/balance.gd")
 const Link = preload("res://scripts/run/skill_link.gd")
+const Fxr = preload("res://scripts/render/fx_recipe.gd")   # 合击里用干员自己的刀光 / 落剑 / 弹道（docs/457 §18）：由 fx_pxplane 画，只画
 
 const HUNT_MAX := 3
 const DIM := Color(0.5, 0.53, 0.56)   # 羁绊未成立（搭档不在队）的灰显色
@@ -259,6 +260,16 @@ static func _col(u, p) -> Color:
 	return Link._lc(u, p) if p != null else Color.WHITE
 
 
+## 合击的长刀光（ult_draw 的 "slash"）：用本人技能的那套颜色，暗 → 芯四阶
+const SLASH := {"texas": [Color("#5a2808"), Color("#e2781c"), Color("#ffdc9c"), Color.WHITE], "lappland": [Color("#2b2542"), Color("#7b70b4"), Color("#dcd6ff"), Color.WHITE],
+	"specter_unchained": [Color("#0d1832"), Color("#3a77c2"), Color("#c4e2fa"), Color.WHITE]}
+
+
+static func _slash(u, p, a: Vector2, b: Vector2, w: float, bow: float, teeth := 0.0) -> void:
+	u.shape({"kind": "slash", "a": a, "b": b, "w": w, "bow": bow, "teeth": teeth, "cols": SLASH[str(p.id)], "life": 5.0 / 15.0})
+	u.light((a + b) * 0.5, 150.0, SLASH[str(p.id)][1], 0.2)
+
+
 ## 进场或原地：非队长冲到 to（dur 秒，期间无敌）；队长不动，画一道从脚下射向 to 的刃光。返回起点
 static func _go(u, p, to: Vector2, dur: float, col: Color) -> Vector2:
 	var fp: Vector2 = p.pos
@@ -350,29 +361,41 @@ static func _penguin(u, a: Dictionary, t: float) -> bool:
 			ex.play_vis_anim("attack")
 		if _ok(tx):
 			tx.play_vis_anim("skill")
+			if Fxr.owns(tx):   # 六柄源石剑：和一技能同一套落剑，插地那一拍（出手后第 2 拍）对准结算
+				var bl: Array = []
+				for i in pts.size():
+					bl.append({"p": pts[i], "d": maxf(0.0, 0.16 + 0.045 * i - 2.0 / 15.0), "a": 0.0, "fl": i % 2 == 1})
+				Fxr.ev(tx, "tx_rain", {"bl": bl, "c": c, "echo": true})
+	var pxe: bool = _ok(ex) and Fxr.owns(ex)
+	var pxt: bool = _ok(tx) and Fxr.owns(tx)
 	var shots: int = mini(8, int(t / 0.035) + 1)
 	while int(a.k) < shots and _ok(ex):
 		var k: int = int(a.k)
 		var aim: Vector2 = c + Vector2.from_angle(k * 2.39996) * R * (0.2 + 0.08 * (k % 4))
 		var d: Vector2 = (aim - ex.pos).normalized() if aim != ex.pos else Vector2.RIGHT
 		var b: Vector2 = aim + d * 250.0
-		u.shape({"kind": "line", "a": ex.pos + Vector2(0, -20), "b": b, "w": 3.0, "col": ce.lerp(Color.WHITE, 0.35), "life": 0.09})
-		u.spark(ex.pos + Vector2(0, -20) + d * 14.0, ce, 1, 6.0)
-		for e in u.in_band(ex.pos, b, 14.0):
+		var band: Array = u.in_band(ex.pos, b, 14.0)
+		if pxe:   # 同「穿透扫射」的长曳光 + 枪口焰
+			Fxr.ev(ex, "exu_link", {"fp": ex.pos + Vector2(0, -20), "tp": b, "i": k, "es": band.slice(0, 2)})
+		else:
+			u.shape({"kind": "line", "a": ex.pos + Vector2(0, -20), "b": b, "w": 3.0, "col": ce.lerp(Color.WHITE, 0.35), "life": 0.09})
+			u.spark(ex.pos + Vector2(0, -20) + d * 14.0, ce, 1, 6.0)
+		for e in band:
 			_hit(ex, e, "急件专送", 0.35)
 		a.k = k + 1
 	var pts2: Array = a.pts
 	for i in pts2.size():
 		var land: float = 0.16 + 0.045 * i
 		var key := "s%d" % i
-		if t >= land - 0.1 and _once(a, key + "f"):
+		if not pxt and t >= land - 0.1 and _once(a, key + "f"):
 			u.strip("fx_ult_texas_sword_front", pts2[i], {"o": Vector2(32, 224), "sc": 1.0, "seg": [0, 4], "col": ct.lerp(ce, 0.35)})
 			u.shape({"kind": "line", "a": pts2[i] + Vector2(0, -150), "b": pts2[i], "w": 3.0, "col": ce, "life": 0.1})   # 剑身带能天使曳光
 		if t >= land and _once(a, key):
 			var p: Vector2 = pts2[i]
-			u.shape({"kind": "ring", "c": p, "r": 50.0, "r1": 14.0, "w": 4.0, "col": ct.lerp(Color.WHITE, 0.3), "life": 0.2})
-			u.shape({"kind": "circle", "c": p, "r": 26.0, "col": ce, "fill": 0.75, "life": 0.08})
-			u.light(p, 90.0, ct, 0.2)
+			if not pxt:
+				u.shape({"kind": "ring", "c": p, "r": 50.0, "r1": 14.0, "w": 4.0, "col": ct.lerp(Color.WHITE, 0.3), "life": 0.2})
+				u.shape({"kind": "circle", "c": p, "r": 26.0, "col": ce, "fill": 0.75, "life": 0.08})
+				u.light(p, 90.0, ct, 0.2)
 			var who = tx if _ok(tx) else ex
 			for e in u.in_circle(p, 46.0):
 				_hit(who, e, "急件专送", 0.9)
@@ -401,27 +424,24 @@ static func _rival(u, a: Dictionary, t: float) -> bool:
 			ld._set_face(1.0 if tp.x >= ld.pos.x else -1.0, true)
 			ld.play_vis_anim("attack")
 	var c: Vector2 = a.c
-	var cm: Color = _col(u, mv)
-	var cl: Color = _col(u, ld)
+	var lift := Vector2(0, -20)   # 刀光在腰高
+	if _ok(ld) and t >= 0.07 and _once(a, "s1"):   # 队长那一刀先出，搭档那一刀在结算那一下压上来，叠成 X
+		_slash(u, ld, c - Vector2(a.d2) * L * 0.5 + lift, c + Vector2(a.d2) * L * 0.5 + lift, 26.0, 0.045)
 	if t < 0.14:
-		if _ok(ld):   # 队长的剑气在路上
-			var q: Vector2 = Vector2(ld.pos).lerp(c, t / 0.14)
-			u.shape({"kind": "blade", "a": q - Vector2(a.d2) * 40.0, "b": q + Vector2(a.d2) * 40.0, "w": 6.0, "col": Color.WHITE, "glow": cl, "life": 0.04})
 		return false
 	if _once(a, "cut"):
-		for pr in [[mv, a.d1, cm], [ld, a.d2, cl]]:
+		if _ok(mv):
+			_slash(u, mv, c - Vector2(a.d1) * L * 0.5 + lift, c + Vector2(a.d1) * L * 0.5 + lift, 26.0, -0.045)
+		for pr in [[mv, a.d1], [ld, a.d2]]:
 			var who = pr[0]
 			if not _ok(who):
 				continue
 			var d: Vector2 = pr[1]
-			var col: Color = pr[2]
-			u.shape({"kind": "band", "a": c - d * L * 0.5, "b": c + d * L * 0.5, "w": W, "col": col, "fill": 0.8, "life": 0.18})
-			u.shape({"kind": "blade", "a": c - d * L * 0.5, "b": c + d * L * 0.5, "w": 6.0, "col": Color.WHITE, "glow": col, "grow": 0.03, "life": 0.45})
 			for e in u.in_band(c - d * L * 0.5, c + d * L * 0.5, W * 0.5):
 				_hit(who, e, "旧怨交锋", 1.5)
 				if str(who.id) == "lappland":
 					u.g.enemies_sys.silence(e, u.g.t + (0.5 if e.elite else 1.0))
-		Link._merge_flash(u, c, cm.lerp(Color.WHITE, 0.4), cl, 40.0)
+		Link._merge_flash(u, c, _col(u, mv).lerp(Color.WHITE, 0.4), _col(u, ld), 40.0)
 	return t >= 0.6
 
 
@@ -495,6 +515,10 @@ static func _tide(u, a: Dictionary, t: float) -> bool:
 	var r: float = float(a.r)
 	var cg := Color(0.35, 0.85, 0.95)   # 歌蕾蒂娅的钩索色（同 skill_link.HOOK）
 	var cs: Color = _col(u, sp)
+	var pxg: bool = _ok(gl) and Fxr.owns(gl)
+	var pxs: bool = _ok(sp) and Fxr.owns(sp)
+	if pxs:
+		cs = Color("#5fb0ee")   # 她现在技能用的深海蓝（docs/268），不用干员卡上的红：红色只给危险预警
 	if _once(a, "go"):
 		var outs: Array = []
 		for e in u.in_circle(c, r + 210.0):
@@ -505,29 +529,42 @@ static func _tide(u, a: Dictionary, t: float) -> bool:
 		if _ok(gl):
 			gl._set_face(1.0 if c.x >= gl.pos.x else -1.0, true)
 			gl.play_vis_anim("skill")
+			if pxg and not a.outs.is_empty():
+				Fxr.ev(gl, "gl_lthrow", {"pull": a.outs, "c": c, "r": 90.0})   # 她的钩链
 	if t < 0.3:
 		for e in a.outs:
 			if not e.dead and _ok(gl):
-				u.shape({"kind": "line", "a": gl.pos + Vector2(0, -20), "b": e.pos, "w": 2.0, "col": cg, "life": 0.04})
+				if not pxg:
+					u.shape({"kind": "line", "a": gl.pos + Vector2(0, -20), "b": e.pos, "w": 2.0, "col": cg, "life": 0.04})
 				gl.nudge(e, (c - e.pos) * 0.16)
 		return false
 	if _once(a, "land"):
 		for e in a.outs:
 			if not e.dead and _ok(gl):
 				_hit(gl, e, "引潮夺命", 0.5)
-		u.shape({"kind": "ring", "c": c, "r": 90.0, "r1": 20.0, "w": 5.0, "col": cg, "life": 0.3})
+		if pxg:
+			Fxr.ev(gl, "gl_lland", {"c": c, "r": 90.0, "pull": a.outs})
+		else:
+			u.shape({"kind": "ring", "c": c, "r": 90.0, "r1": 20.0, "w": 5.0, "col": cg, "life": 0.3})
 		if _ok(sp):
 			var d: Vector2 = (c - sp.pos).normalized() if c != sp.pos else Vector2.RIGHT
 			a["sd"] = d
-			_go(u, sp, c - d * 20.0, 0.12, cs)
+			var sfp: Vector2 = _go(u, sp, c - d * 20.0, 0.12, cs)
+			if pxs and not sp.is_leader:
+				Fxr.ev(sp, "su_lgo", {"fp": sfp, "tp": c - d * 20.0, "T": 0.12})
 	if t >= 0.45 and _once(a, "cut"):
 		var d2: Vector2 = a.get("sd", Vector2.RIGHT)
 		var nv: Vector2 = d2.orthogonal()
-		u.shape({"kind": "band", "a": c - nv * 120.0, "b": c + nv * 120.0, "w": 60.0, "col": cs, "fill": 0.75, "life": 0.18})
-		u.shape({"kind": "blade", "a": c - nv * 130.0, "b": c + nv * 130.0, "w": 7.0, "col": Color(1.0, 0.86, 0.84), "glow": cs, "grow": 0.03, "life": 0.5})
-		u.grain("fluid", c, Vector2.UP, Color(0.5, 0.05, 0.08), 10)
+		var hit: Array = u.in_circle(c, 110.0)
+		if pxs:   # 带锯齿的长刀光 + 她的鲨鳍水痕
+			Fxr.ev(sp, "su_lcut", {"fp": c - nv * 130.0, "tp": c + nv * 130.0, "es": hit, "nl": true})
+			_slash(u, sp, c - nv * 145.0 + Vector2(0, -16), c + nv * 145.0 + Vector2(0, -16), 24.0, 0.08, 7.0)
+		else:
+			u.shape({"kind": "band", "a": c - nv * 120.0, "b": c + nv * 120.0, "w": 60.0, "col": cs, "fill": 0.75, "life": 0.18})
+			u.shape({"kind": "blade", "a": c - nv * 130.0, "b": c + nv * 130.0, "w": 7.0, "col": Color(1.0, 0.86, 0.84), "glow": cs, "grow": 0.03, "life": 0.5})
+			u.grain("fluid", c, Vector2.UP, Color(0.5, 0.05, 0.08), 10)
 		if _ok(sp):
-			for e in u.in_circle(c, 110.0):
+			for e in hit:
 				_hit(sp, e, "引潮夺命", 1.6)
 		Link._merge_flash(u, c, cg.lerp(Color.WHITE, 0.4), cs, 40.0)
 	return t >= 0.85

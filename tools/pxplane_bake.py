@@ -441,6 +441,8 @@ def main():
     reg = json.load(open(OUT_META, encoding="utf-8")) if os.path.exists(OUT_META) else {}
     if not a.only:   # 全量重烘：清掉旧件，只留不由本脚本生成的（推进之王狮头 sg_lion_*，tools/pxplane_lion.py）
         reg = {k: v for k, v in reg.items() if k.startswith("sg_lion_")}
+        if a.op == "siege":
+            print("注意：锤弧 / 落点 / 碎颅击 / 冲击波 / 震地已改由 tools/pxplane_bake_siege.py 出，跑完要再跑它（docs/457 §9）")
     with ThreadPoolExecutor(a.jobs) as ex:
         rs = list(ex.map(lambda x: render(*x), vs))
     for key, d, dur, lp in rs:

@@ -321,11 +321,11 @@ func check_ring_mesh() -> void:
 	var n := 0
 	for kind in SK.SK_BEATS:
 		for f in int(SK.SK_BEATS[kind]):
-			for i in 15 if kind == "wave" else 3:   # 声浪还有几种样式：海嗣、酒红细浪、大声浪、只留粗的
+			for i in 9 if kind == "wave" else 3:   # 声浪还有两种样式：大声浪、只留粗的
 				var t: int = i % 3
 				var it := {"skr": kind, "c": Vector2(118, -46), "r": 236.0, "tier": t, "t0": px.g.t - float(f) / 15.0}
-				it.merge([{}, {"sea": true}, {"rose": true, "thin": true}, {"big": true}, {}][i / 3])
-				px._sk_lt = i / 3 == 4
+				it.merge([{}, {"big": true}, {}][i / 3])
+				px._sk_lt = i / 3 == 2
 				var sd: Array = SK.SK_SEED.get(kind, [0.0, 1])   # 断口花样落在存的那几种里，两种画法才是同一个图形（上面的时刻就是这么挑的）
 				ok(int(it.t0 * float(sd[0])) % int(sd[1]) < SK.SK_SEEDS, "%s beat %d uses a stored pattern" % [kind, f])
 				var res: Array = []
@@ -342,7 +342,7 @@ func check_ring_mesh() -> void:
 				ok(str(res[0][2]) == str(res[1][2]), "%s beat %d tier %d: same glow points" % [kind, f, t])
 				n += 1
 	px._sk_lt = false
-	ok(n == 198, "every ring kind, beat, tier and style compared: %d" % n)
+	ok(n == 162, "every ring kind, beat, tier and style compared: %d" % n)
 	for bit in [2, 4]:   # 开发对照用的其它旧写法置位时也逐点画，免得拿存好的网格去比
 		px.g.opt_old = bit
 		cv.got = []
@@ -373,7 +373,7 @@ func check_ring_mesh() -> void:
 		calls.append([_join(cv.got if old == 1 else cv.put), cv.put.size()])
 	ok(calls[0][1] == 0 and calls[1][1] == 2, "song rings are two stored meshes: %d" % calls[1][1])
 	_turned(calls[0][0], calls[1][0], "song")
-	# 红光柱、水柱、音符：同色格子合成一块，每格叠的颜色和逐格画的一样，发光点也一样
+	# 水柱、音符：同色格子合成一块，每格叠的颜色和逐格画的一样，发光点也一样
 	for f in 8:
 		for w in [3, 5, 9, 11]:
 			for h in [6.0, 30.0, 96.0]:
@@ -383,10 +383,9 @@ func check_ring_mesh() -> void:
 					px.g.glow_next = []
 					px._emit_n = 0
 					var cells := RectCells.new()
-					SK._sk_pillar(px, cells, Vector2(40, 200), w, h, f)
 					SK._sk_column(px, cells, Vector2(140, 200), w, h, SK.SK_B, f)
 					res2.append([cells.at, str(px.g.glow_next), cells.n])
-				ok(res2[0][0] == res2[1][0] and res2[0][1] == res2[1][1] and res2[1][2] <= res2[0][2], "light pillar width %d height %d beat %d covers the same cells" % [w, h, f])
+				ok(res2[0][0] == res2[1][0] and res2[0][1] == res2[1][1] and res2[1][2] <= res2[0][2], "water column width %d height %d beat %d covers the same cells" % [w, h, f])
 	for f in 2:
 		for t in [0, 2]:
 			var glow: Array = []
@@ -818,7 +817,7 @@ func check_suzuran_ring() -> void:
 			two.append(cv)
 		built[sz._ring_m] = true
 		ok(two[0].n > 60 and two[0].meshes == 0 and two[1].meshes == 1 and two[0].n == two[1].n and _cells_off(two[0].at, two[1].at) == 0, "light ring beat %d: same cells (%d vs %d)" % [i, two[0].n, two[1].n])
-	ok(built.size() >= 34 and built.size() <= 40, "light ring rebuilt only when it changes: %d of 48 beats" % built.size())
+	ok(built.size() >= 22 and built.size() <= 26, "light ring rebuilt only when it changes: %d of 48 beats" % built.size())
 	_cells_done(px, g, node)
 
 

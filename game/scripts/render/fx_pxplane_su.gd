@@ -124,7 +124,7 @@ static func ev(r, o, kind: String, d: Dictionary, raw: bool, t: int, R, p: Dicti
 			var s2 := _st(r)
 			var fp: Vector2 = d.get("fp", o.pos)
 			var tp: Vector2 = d.get("tp", o.pos)
-			s2.cuts.append({"fp": fp, "tp": tp, "t0": g.t, "oid": id})
+			s2.cuts.append({"fp": fp, "tp": tp, "t0": g.t, "oid": id, "nl": d.get("nl", false)})   # nl：只要地上的水痕，斩线由合击的长刀光画（docs/457 §18）
 			if s2.cuts.size() > 6:
 				s2.cuts.pop_front()
 			if r.mode() == 1:   # docs/429 第 5 项：斩线火星和水滴颗粒删掉（连携留替身 + 斩线 + 鲨鳍水痕）
@@ -335,7 +335,7 @@ static func _draw_cuts(r, o, cv) -> void:
 	var s := _st(r)
 	s.cuts = s.cuts.filter(func(c): return g.t - float(c.t0) < 1.0)
 	for c in s.cuts:
-		if str(c.oid) != id:
+		if str(c.oid) != id or c.get("nl", false):
 			continue
 		var f: int = r.frame_of(float(c.t0))
 		if f < 0 or f > 2:

@@ -227,13 +227,14 @@ def siege_scenes(lib):
         if style == "s3":
             s.add("sg_arc_s3_up_d%d" % d, tk, (0, 0), fl)
         elif style == "s1":
-            s.add("sg_arc_s1_e%d_up_d%d" % (t, d), tk, (0, 0), fl)
+            s.add("sg_arc_s1_e%d_up_d%d" % (max(t, 1), d), tk, (0, 0), fl)
         else:
-            s.add("sg_arc_r%d_e%d_up_d%d" % (R, t, d), tk, (0, 0), fl)
+            s.add("sg_arc_r%d_e%d_up_d%d" % (R, max(t, 1), d), tk, (0, 0), fl)
         lx, ly = _land(R if style == "atk" else 56 if style != "atk" else R, ang)
         lp = (lx, ly)
         if style == "s3":
             s.add("sg_s3_up", tk, lp)
+            s.add("sg_s3_pit_gd", tk, lp)
             s.add("sg_s3_gd_d%d" % d, tk, lp, fl)
         else:
             s.pair("sg_imp_%s_e%d" % (style, t), tk, lp)
@@ -293,26 +294,32 @@ def siege_scenes(lib):
         s = base(26, E_RIGHT)
         s.tier = t
         leap(s, 1, (0, 0), (40, 0))
-        s.pair("sg_slam_r55_e%d" % t, 7, (40, 0))
+        s.add("sg_slam_r55_e%d_up" % t, 7, (40, 0))
+        s.add("sg_slam_r55_e1_gd", 7, (40, 0))
         cols.append(("S2「跃空锤」 精英 %d" % t, s))
     out["s2"] = (cols, 26, (34, -16))
     # S2 分支
     s = base(32, E_RIGHT + [[110, 10, -1], [120, 0, -1], [104, 22, -1]])
     s.tier = 2
     leap(s, 1, (0, 0), (34, 0))
-    s.pair("sg_slam_r55_e2", 7, (34, 0))
+    s.add("sg_slam_r55_e2_up", 7, (34, 0))
+    s.add("sg_slam_r55_e1_gd", 7, (34, 0))
     leap(s, 8, (34, 0), (79, 8), T=6, h=26)
-    s.pair("sg_slam_r55_e2", 14, (79, 8))
+    s.add("sg_slam_r55_e2_up", 14, (79, 8))
+    s.add("sg_slam_r55_e1_gd", 14, (79, 8))
     s2 = base(32, E_RIGHT + [[110, 10, -1], [120, 0, -1], [104, 22, -1]])
     s2.tier = 2
     leap(s2, 1, (0, 0), (34, 0))
-    s2.pair("sg_slam_r55_e2", 7, (34, 0))
+    s2.add("sg_slam_r55_e2_up", 7, (34, 0))
+    s2.add("sg_slam_r55_e1_gd", 7, (34, 0))
     s2.add("sg_crk_l90_gd_d0", 8, (34, 0))
     s3 = base(32, E_RIGHT)
     s3.tier = 2
     leap(s3, 1, (0, 0), (34, 0))
-    s3.pair("sg_slam_r55_e2", 7, (34, 0))
-    s3.pair("sg_rift_r70_e2", 19, (34, 0))
+    s3.add("sg_slam_r55_e2_up", 7, (34, 0))
+    s3.add("sg_slam_r55_e1_gd", 7, (34, 0))
+    s3.add("sg_rift_r70_e2_up", 19, (34, 0))
+    s3.add("sg_rift_r70_e1_gd", 19, (34, 0))
     out["s2_branch"] = ([("分支「再跃」：落地再跃第二下", s), ("「再跃」她当队长：原地砸出地裂", s2), ("路线「再跃·裂地」：0.8 秒后再震一圈", s3)], 32, (40, -10))
     # S3 碎颅击
     s = base(34, E_RIGHT + E_UP)
@@ -331,8 +338,8 @@ def siege_scenes(lib):
         def gp(tk, t0=t0, x0=x0):
             a = (tk - t0) / 15.0
             return (x0 + (600 * a - 500 * a * a) / PX, 0)
-        s.add("sg_wave_s24_e%d_up_d0" % t, t0, gp)
-        s.add("sg_wave_s24_e%d_gd_d0" % t, t0, gp)
+        s.add("sg_wave_s24_e%d_up_d0" % max(t, 1), t0, gp)
+        s.add("sg_wave_s24_e1_gd_d0", t0, gp)
         cols.append(("后期剑气（锤击冲击波，2 道合一）精英 %d" % t, s))
     out["qi"] = (cols, 26, (70, -6))
     # 成长节点：震地 / 狮吼
