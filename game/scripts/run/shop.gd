@@ -238,6 +238,11 @@ func open() -> void:
 	g.shop_ui.build(true)
 
 
+## 机器人买不买得：结局线物件只有走那条线的才买（docs/410 §5）
+func bot_can_buy(it: Dictionary) -> bool:
+	return can_buy(it) and (not it.get("line", false) or g.endg.bot_wants_line())
+
+
 func buy(i: int) -> void:
 	if g.state != g.S.SHOP or i < 0 or i >= g.shop_items.size():
 		return

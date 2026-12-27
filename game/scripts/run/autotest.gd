@@ -339,6 +339,8 @@ func bot_pick() -> int:
 		return 0
 	if g.choice_kind == "mech" and g.mech(str(g.choices[0].get("mech", ""))) != null:
 		return g.mech(str(g.choices[0].get("mech", ""))).choice_bot()   # 主题机制面板（萨米密文板）
+	if g.choice_kind in ["cross", "event"] and g.endg.route != "" and g.endg.deck_cfg.has("bot_routes"):
+		return g.endg.bot_choice()   # 萨米指定了 --route：翻节点卡和事件按结局路线走（docs/410 §5）；水月的批跑口径不变
 	if g.choice_kind == "swap":
 		return g.progression.auto_swap_pick()   # 更换队友画面（bot/swap 缺省 0 = 不替换）
 	if g.choice_kind == "branch":
@@ -1006,7 +1008,7 @@ func step() -> void:
 		if lane_i >= 0:
 			g.shop_sys.buy(lane_i)
 		for i in (g.shop_items.size() if lane_i < 0 else 0):
-			if g.shop_sys.can_buy(g.shop_items[i]):
+			if g.shop_sys.bot_can_buy(g.shop_items[i]):
 				g.shop_sys.buy(i)
 				break
 		if shop_visits == 1 and DisplayServer.get_name() != "headless" and g.mode != g.Mode.BALANCE:

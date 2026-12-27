@@ -100,12 +100,12 @@ func step(delta: float) -> void:
 					g.shop_sys.buy(li)
 				else:
 					for i in g.shop_items.size():
-						if g.shop_sys.can_buy(g.shop_items[i]):
+						if g.shop_sys.bot_can_buy(g.shop_items[i]):
 							g.shop_sys.buy(i)
 							break
 				var any := false
 				for it in g.shop_items:
-					if g.shop_sys.can_buy(it):
+					if g.shop_sys.bot_can_buy(it):
 						any = true
 						break
 				if _shop_n % 3 == 0 or not any:

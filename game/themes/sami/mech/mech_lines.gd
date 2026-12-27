@@ -91,7 +91,7 @@ func start() -> void:
 		for q in w.foes:
 			n += int(q[1])
 	mir = {"t0": g.t, "end": g.t + lim, "lim": lim, "c": g.ppos, "n": n, "foes": [], "wave": 0, "wind": 0, "wind_t": g.t + float(M.get("wind_every", 15.0)),
-		"tick": g.t + float(M.get("intro", 4.0)), "cov": [], "lee": false, "storm": false}
+		"short": lim / float(M.get("t", 90.0)), "tick": g.t + float(M.get("intro", 4.0)), "cov": [], "lee": false, "storm": false}
 	g.spawner.side_fight = true
 	g.endg.hold = true
 	_plan_covers()
@@ -136,7 +136,7 @@ func _tick_mirage() -> void:
 		_props_in(_front(age / intro, true), age >= intro)
 	# 敌人分批从画面外过来
 	var waves: Array = M.get("waves", [])
-	while int(mir.wave) < waves.size() and age >= float(waves[int(mir.wave)].t):
+	while int(mir.wave) < waves.size() and age >= float(waves[int(mir.wave)].t) * float(mir.short):
 		_spawn_wave(waves[int(mir.wave)])
 		mir.wave = int(mir.wave) + 1
 	var alive := 0
@@ -187,7 +187,7 @@ func _spawn_wave(w: Dictionary) -> void:
 			e["squad"] = true      # 红色描边 + 屏外箭头：要全部找到（同紧急作战的小队）
 			e.cross_elite = true
 			e.dormant = false
-			e.hp *= float(q[2]) * float(M.get("hp", 1.0))
+			e.hp *= float(q[2]) * float(M.get("hp", 1.0)) * float(mir.short)   # 开得晚、时间短：出怪更快、血也按比例减
 			e.maxhp = e.hp
 			e.dmg *= float(M.get("dmg", 1.0))
 			e["rush"] = float(M.get("rush", 3.0))
@@ -397,4 +397,4 @@ func status_items() -> Array:
 func report() -> Dictionary:
 	if mir.is_empty():
 		return {}
-	return {"mirage": [snappedf(float(mir.t0), 0.1), snappedf(float(mir.get("over", g.t)) - float(mir.t0), 0.1), bool(mir.get("win", false))]}
+	return {"mirage": [snappedf(float(mir.t0), 0.1), snappedf(float(mir.get("over", g.t)) - float(mir.t0), 0.1), bool(mir.get("win", false)), int(mir.get("left", mir.n))]}
