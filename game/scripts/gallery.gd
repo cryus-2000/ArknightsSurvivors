@@ -987,6 +987,10 @@ func _gui_input(event: InputEvent) -> void:
 			ev_scroll = clampf(ev_scroll - event.relative.y / maxf(dk, 0.01), 0.0, ev_scroll_max)
 			queue_redraw()
 			return
+		if tx_max > 0.0 and (event.button_mask & MOUSE_BUTTON_MASK_LEFT) and tx_r.has_point(_design(event.position)):
+			tx_scroll = clampf(tx_scroll - event.relative.y / maxf(dk, 0.01), 0.0, tx_max)
+			queue_redraw()
+			return
 		if (event.button_mask & MOUSE_BUTTON_MASK_LEFT) and _skill_page() and sk_scroll_max > 0.0 and sk_list_r.has_point(press_p):
 			sk_scroll = clampf(sk_scroll - event.relative.y / maxf(dk, 0.01), 0.0, sk_scroll_max)
 			if _design(event.position).distance_to(press_p) > 8.0:
@@ -1002,6 +1006,11 @@ func _gui_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.pressed:
 		if (event.button_index == MOUSE_BUTTON_WHEEL_DOWN or event.button_index == MOUSE_BUTTON_WHEEL_UP) and tab == TAB_EVENT and ev_list_r.has_point(_design(event.position)):
 			ev_scroll = clampf(ev_scroll + (40.0 if event.button_index == MOUSE_BUTTON_WHEEL_DOWN else -40.0), 0.0, ev_scroll_max)
+			queue_redraw()
+			accept_event()
+			return
+		if (event.button_index == MOUSE_BUTTON_WHEEL_DOWN or event.button_index == MOUSE_BUTTON_WHEEL_UP) and tx_max > 0.0 and tx_r.has_point(_design(event.position)):
+			tx_scroll = clampf(tx_scroll + (40.0 if event.button_index == MOUSE_BUTTON_WHEEL_DOWN else -40.0), 0.0, tx_max)
 			queue_redraw()
 			accept_event()
 			return
@@ -1594,21 +1603,41 @@ func _draw_demo(ci: CanvasItem, e: Dictionary, f: Dictionary) -> void:
 		var kind: String = rows[ri][0]
 		var cx := dr.end.x - 8.0
 		var items: Array = rows[ri][1]
+		var bf := font   # 外文：按译文量宽，整排放不下就缩字 / 换窄体（docs/276 §16.7）
+		if UI.Loc.on():
+			fs = 10 if phone() else 11
+			var pick := [UI.slim(font, fs - 2), fs - 2]
+			for q in [[font, fs], [font, fs - 1], [UI.slim(font, fs), fs], [UI.slim(font, fs - 1), fs - 1]]:
+				var tot := -4.0
+				for it in items:
+					tot += q[0].get_string_size(UI.Loc.s(it[0]), HORIZONTAL_ALIGNMENT_LEFT, -1, q[1]).x + 22.0
+				if tot <= dr.size.x - 16.0:
+					pick = q
+					break
+			bf = pick[0]
+			fs = pick[1]
 		for ii in range(items.size() - 1, -1, -1):
 			var lbl: String = items[ii][0]
 			var v: int = items[ii][1]
-			var w: float = font.get_string_size(lbl, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x + 18.0
+			var w: float = bf.get_string_size(lbl if not UI.Loc.on() else UI.Loc.s(lbl), HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x + 18.0
 			cx -= w
 			var cr := Rect2(Vector2(cx, dr.position.y + 8 + ri * 25), Vector2(w, 20))
 			var on: bool = enemy_demo_mode == v if kind == "enemy_phase" else ((demo_stage == v) if kind == "stage" else (demo_mode == v and kind == "mode"))
 			var locked_skill: bool = kind == "mode" and v >= 0 and v <= 2 and v > demo_stage
 			var playing: bool = kind == "mode" and demo_mode == -1 and v == cur and demo_game != null and not demo_game.demo_basic
 			UI.para(ci, cr, 6, UI.C_D_INK if on else UI.C_D_PANEL, Color(0, 0, 0, 0) if on else (UI.C_ACC if playing else UI.fa(UI.C_D_INK, 0.55)))
-			UI.text_at(ci, font, cr.get_center(), lbl, fs, UI.C_D_INV if on else (UI.fa(UI.C_D_SUB, 0.6) if locked_skill else UI.C_D_INK), "mm")
+			UI.text_at(ci, bf, cr.get_center(), lbl, fs, UI.C_D_INV if on else (UI.fa(UI.C_D_SUB, 0.6) if locked_skill else UI.C_D_INK), "mm")
 			demo_hits.append([cr, "demo", [kind, v]])
 			cx -= 4.0
 	var by := dr.end.y - 40.0
 	ci.draw_rect(Rect2(dr.position.x + 1, by - 4, dr.size.x - 2, 43), Color(0, 0, 0, 0.55))
+	if UI.Loc.on() and demo_game != null and str(demo_game.demo_label) != "":
+		var n1 := UI.Loc.s("%s · 攻击演示" % e.name)
+		var n2 := UI.Loc.s(str(demo_game.demo_label))
+		if font.get_string_size(n1, HORIZONTAL_ALIGNMENT_LEFT, -1, 12 if phone() else 13).x + font.get_string_size(n2, HORIZONTAL_ALIGNMENT_LEFT, -1, 11 if phone() else 12).x + 14.0 > dr.size.x - 20.0:
+			UI.at_w(ci, font, Vector2(dr.position.x + 10, by - 1), n1, 12 if phone() else 13, UI.C_D_INK, dr.size.x - 20.0)   # 外文长：名字一行、招式名一行（不再写英文小字，名字本身就是外文）
+			UI.at_w(ci, font, Vector2(dr.position.x + 10, by + 17), n2, 11 if phone() else 12, UI.C_ACC, dr.size.x - 20.0)
+			return
 	UI.code(ci, font, Vector2(dr.position.x + 10, by), "%s  //  %s" % [str(e.en), "ATTACK DEMO"], 7 if phone() else 8, UI.C_D_SUB)
 	UI.text_at(ci, font, Vector2(dr.position.x + 10, by + 11), "%s · 攻击演示" % e.name, 12 if phone() else 13, UI.C_D_INK)
 	if demo_game != null:
@@ -1686,17 +1715,34 @@ func _draw_top(ph: bool, vr: Rect2) -> void:
 			unl += 1
 	if ph:
 		UI.hazard(self, Rect2(96, 0, 14, 30), ht)
-		UI.text_at(self, font, Vector2(10, 15), UI.Loc.s("图鉴") if UI.Loc.en() else "图鉴 · " + str(TABS[tab].cn), 13, UI.C_HZ, "lm", true)   # 英文「Archive · Operator」压进斜纹，只留 Archive（页签里有当前页）
+		var cap: String = UI.Loc.s("图鉴") if UI.Loc.en() else "图鉴 · " + str(TABS[tab].cn)
+		if UI.Loc.on() and font.get_string_size(UI.Loc.s(cap), HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x > 84.0:
+			cap = UI.Loc.s("图鉴")   # 日 / 韩文页名长也会压进斜纹：同英文，只留「图鉴」
+		UI.text_at(self, font, Vector2(10, 15), cap, 13, UI.C_HZ, "lm", true)   # 英文「Archive · Operator」压进斜纹，只留 Archive（页签里有当前页）
+		var tn: Array = TABS.map(func(q): return UI.Loc.s(str(q.cn)))
+		var tc: Array = UI.tab_cols(font, tn, 11, 376.0, 14.0, 8) if UI.Loc.on() else []   # 外文：各页签按字宽分格，总宽不变（docs/276 §16.7）
+		if UI.Loc.on() and not tc[3]:   # 全名放不下才用短版
+			tn = TABS.map(func(q): return UI.Loc.short(str(q.cn)))
+			tc = UI.tab_cols(font, tn, 11, 376.0, 14.0, 8)
 		for i in TABS.size():
 			var r := Rect2(116 + i * 47, 5, 45, 21)   # 8 个页签（10-30 加「事件」）：步距 50 → 47，最后一格止于 490，不压右侧面板（504 起）
+			if UI.Loc.on():
+				r.position.x = 116.0 + tc[2][i]
+				r.size.x = tc[2][i + 1] - tc[2][i] - 2.0
 			var on := i == tab
 			UI.para(self, r, 6, UI.C_ACC if on else UI.C_D_PANEL, Color(0, 0, 0, 0) if on else UI.fa(UI.C_D_INK, 0.8))
-			var tf := UI.fit_line(font, UI.Loc.s(str(TABS[i].cn)), 11, 39.0, 8)   # 英文 Operator / Ending 比两个汉字宽：缩字号塞进 45 宽的斜格
-			UI.text_at(self, font, r.get_center() + Vector2(0, 1), tf[0], tf[1], UI.C_HZ if on else UI.C_D_INK, "mm")
+			var tf := UI.fit_line(font, UI.Loc.short(str(TABS[i].cn)), 11, 39.0, 8)   # 英文 Operator / Ending 比两个汉字宽：缩字号塞进 45 宽的斜格
+			if UI.Loc.on():
+				UI.text_at(self, tc[0], r.get_center() + Vector2(0, 1), tn[i], tc[1], UI.C_HZ if on else UI.C_D_INK, "mm")
+			else:
+				UI.text_at(self, font, r.get_center() + Vector2(0, 1), tf[0], tf[1], UI.C_HZ if on else UI.C_D_INK, "mm")
 			hits.append([r.grow(2.0), "cat", i])
 		var br := Rect2(W - 52 - _ir, 6, 42, 20)
 		UI.para(self, br, 6, UI.C_L_INK)
-		UI.text_at(self, font, br.get_center() + Vector2(0, 1), Pad.hint("ESC", "Ⓑ", "返回"), 10, UI.C_L_INV, "mm")
+		if UI.Loc.on():
+			UI.at_w(self, font, br.get_center() + Vector2(0, 1), Pad.hint("ESC", "Ⓑ", "返回"), 10, UI.C_L_INV, 32.0, "mm")
+		else:
+			UI.text_at(self, font, br.get_center() + Vector2(0, 1), Pad.hint("ESC", "Ⓑ", "返回"), 10, UI.C_L_INV, "mm")
 		hits.append([br.grow(6.0), "back", 0])
 		return
 	draw_rect(Rect2(120, 0, vr.end.x - 120.0, 48), UI.C_D_PANEL)
@@ -1709,14 +1755,22 @@ func _draw_top(ph: bool, vr: Rect2) -> void:
 		var r := Rect2(x, 8, 100, 34)
 		var on := i == tab
 		UI.para(self, r, 10, UI.C_ACC if on else Color(0, 0, 0, 0), Color(0, 0, 0, 0) if on else UI.C_D_INK)
-		UI.text_at(self, font, Vector2(x + 22, 10), str(TABS[i].cn), 13, UI.C_HZ if on else UI.C_D_INK, "la", on)
+		if UI.Loc.on():   # 外文：右边是斜边，字长了就缩，不压边（日文「オペレーター」；docs/276 §16.7）
+			var tf := UI.word_fit(font, UI.Loc.s(str(TABS[i].cn)), 13, 70.0)
+			UI.text_at(self, tf[0], Vector2(x + 22, 10), str(TABS[i].cn), tf[1], UI.C_HZ if on else UI.C_D_INK, "la", on)
+		else:
+			UI.text_at(self, font, Vector2(x + 22, 10), str(TABS[i].cn), 13, UI.C_HZ if on else UI.C_D_INK, "la", on)
 		UI.code(self, font, Vector2(x + 20, 28), str(TABS[i].en), 7, UI.C_HZ if on else UI.C_D_SUB)
 		hits.append([r, "cat", i])
 	UI.code(self, font, Vector2(W - 128, 20), "%d / %d" % [unl, total], 9, UI.C_D_SUB, "ra")
 	var back := Rect2(W - 112, 10, 96, 28)
 	UI.para(self, back, 8, Color(0, 0, 0, 0), UI.C_D_INK)
 	var bk := "" if Pad.using else "ESC"   # 11-01 巡检：键名不夹在按钮文字里（同 10-31 TA H7），左内侧按键牌、字往右让
-	UI.text_at(self, font, back.get_center() + Vector2(UI.key_shift(bk, 14.0), 1), Pad.hint("返回", "返回  Ⓑ", "返回"), 12, UI.C_D_INK, "mm")
+	var bx: float = back.position.x + 12.0 + UI.key_w(self, font, bk, 9) + 4.0
+	if UI.Loc.on() and UI.key_shift(bk, 1.0) > 0.0:   # 外文：字放在按键牌右边剩下的地方（韩文「돌아가기」原来压着 ESC 牌）
+		UI.at_w(self, font, Vector2((bx + back.end.x - 7.0) * 0.5, back.get_center().y + 1.0), "返回", 12, UI.C_D_INK, back.end.x - 7.0 - bx, "mm")
+	else:
+		UI.text_at(self, font, back.get_center() + Vector2(UI.key_shift(bk, 14.0), 1), Pad.hint("返回", "返回  Ⓑ", "返回"), 12, UI.C_D_INK, "mm")
 	UI.btn_key(self, font, back, bk, UI.C_D_INK, 9, 12.0)
 	hits.append([back.grow(4.0), "back", 0])
 
@@ -1857,7 +1911,10 @@ func _card(r: Rect2, e: Dictionary, i: int, a: float, flash: float, ph: bool) ->
 	var lift := _lift(i)
 	var hv: float = hover.get(i, 0.0)
 	var ph_lift := phone()   # 手机卡间只有 14：抬起 10 → 4、上沿黄线 7 → 5，留在缝里不压上一行
-	r.position.y -= roundf((4.0 if ph_lift else 10.0) * lift + 4.0 * hv)
+	var rise := Vector3(4.0 if ph_lift else 10.0, 4.0, 5.0 if ph_lift else 7.0)   # 选中抬起、悬停抬起、黄线离卡顶
+	if UI.Loc.on() and not (ph_lift and tab == 0):   # 外文名字有往下伸的字母、会折两行：抬起和黄线都留在卡间的空隙里（电脑 10 / 8，手机 6），不盖上面那张卡的名字
+		rise = Vector3(2.0, 0.0, 4.0) if ph_lift else Vector3(3.0, 1.0, 4.0)
+	r.position.y -= roundf(rise.x * lift + rise.y * hv)
 	var locked: bool = e.get("locked", false)
 	var op: bool = e.has("op")
 	var selv := lift > 0.5
@@ -1865,6 +1922,12 @@ func _card(r: Rect2, e: Dictionary, i: int, a: float, flash: float, ph: bool) ->
 		draw_rect(Rect2(r.position + Vector2(4, 4), r.size), Color(0, 0, 0, 0.85 * a * minf(1.0, lift)))
 	draw_rect(r, UI.fa(UI.C_D_PANEL if selv else UI.C_D_CARD, a))
 	draw_rect(Rect2(r.position.x + 1, r.position.y + 1, r.size.x - 2, 4), UI.fa(UI.C_D_SUB if locked else _band_col(e), a))
+	var nf := {}   # 外文名字长：折行写全，名字条往上长 up，图让到条的上方（docs/276 §16.7）
+	var up := 0.0
+	if UI.Loc.on():
+		nf = _card_name("???" if locked else str(e.name), 11 if ph else 12, r.size.x - 6.0)
+		if nf.lines.size() > 1:
+			up = nf.lines.size() * (nf.size + 1.0) + 7.0 - 21.0
 	if e.has("od") and tab == 0:
 		var od := _od(e)
 		if locked:
@@ -1872,13 +1935,21 @@ func _card(r: Rect2, e: Dictionary, i: int, a: float, flash: float, ph: bool) ->
 			od2.tex = _white_of(od.get("tex"))
 			UI.card_art(self, r, od2, 0, UI.fa(Color(0.3, 0.31, 0.35), a), 24.0)
 		else:
-			UI.card_art(self, r, od, 0, Color(1, 1, 1, a), 24.0)
+			UI.card_art(self, _op_up(r, od, up), od, 0, Color(1, 1, 1, a), 24.0)
 	else:
-		_tile_art(r, e, a)
+		_tile_art(r, e, a, up)
 	var nb := Rect2(r.position.x + 1, r.end.y - 22, r.size.x - 2, 21)
-	draw_rect(nb, UI.fa(UI.C_D_INK, a))
-	var fl := UI.fit_line(font, "???" if locked else str(e.name), 11 if ph else 12, r.size.x - 8.0, 8)
-	UI.text_at(self, font, nb.get_center(), fl[0], fl[1], UI.fa(UI.C_D_INV, a), "mm")
+	if UI.Loc.on():
+		var nlh: float = nf.size + 1.0
+		var two: bool = nf.lines.size() > 1
+		nb = Rect2(nb.position.x, nb.position.y - up, nb.size.x, nb.size.y + up)
+		draw_rect(nb, UI.fa(UI.C_D_INK, a))
+		for li in nf.lines.size():   # 多行时底下多留 2：选中的黄条不压末行
+			UI.text_at(self, nf.font, Vector2(nb.get_center().x, nb.get_center().y - (1.0 if two else 0.0) + (li - (nf.lines.size() - 1) * 0.5) * nlh), nf.lines[li], nf.size, UI.fa(UI.C_D_INV, a), "mm")
+	else:
+		draw_rect(nb, UI.fa(UI.C_D_INK, a))
+		var fl := UI.fit_line(font, "???" if locked else str(e.name), 11 if ph else 12, r.size.x - 8.0, 8)
+		UI.text_at(self, font, nb.get_center(), fl[0], fl[1], UI.fa(UI.C_D_INV, a), "mm")
 	if op:
 		UI.class_box(self, r.position + Vector2(4, 8), 14 if ph else 16, str(e.cls), false, UI.C_D_INK, UI.C_D_INV, a)
 		for k in int(e.get("elite", 0)):
@@ -1888,15 +1959,49 @@ func _card(r: Rect2, e: Dictionary, i: int, a: float, flash: float, ph: bool) ->
 	if hl > 0.01:
 		var e2 := UI.ease_out(minf(hl, 1.0))
 		draw_rect(Rect2(r.position.x, r.end.y - 4, r.size.x * e2, 4), UI.fa(UI.C_ACC, a))
-		draw_rect(Rect2(r.position.x - 4, r.position.y - (5.0 if ph_lift else 7.0), (r.size.x + 8) * e2, 2), UI.fa(UI.C_ACC, a))
+		draw_rect(Rect2(r.position.x - 4, r.position.y - rise.z, (r.size.x + 8) * e2, 2), UI.fa(UI.C_ACC, a))
 	if flash > 0.0:
 		draw_rect(r, Color(1, 1, 1, 0.3 * flash))
 
 
-## 非干员格子：第一个形态的第 0 帧，按格子缩放（≥ 2 倍取整数倍），裁进卡框；未解锁画暗剪影
-func _tile_art(r: Rect2, e: Dictionary, a: float) -> void:
+## 外文的卡片名：先两行（字号不小于 9），再三行，最长的名字四行（手机上的 Derivative Terminal - Supercharged Mod）；都写全，只在词间断
+func _card_name(s: String, size: int, w: float) -> Dictionary:
+	var f := UI.rows_any(font, s, size, w, 2, 9)
+	if f.fit and not f.get("cut", false):
+		return f
+	var f3 := UI.rows_any(font, s, size, w, 3, 8)
+	if not f.fit and not f3.fit:   # 固定 8 号，写满名字条；连字号跟着前一个词放不下时，让它起头一行
+		var f4 := UI.rows_px(font, s, 8, w + 4.0, 4, 8, true, true)
+		return f4 if f4.fit else UI.rows_px(font, UI.Loc.s(s).replace(" - ", "\n- "), 8, w + 4.0, 4, 8, true, true)
+	return f if f.fit and (f3.get("cut", false) or not f3.fit) else f3   # 日文两行要拆词、三行不用：写三行
+
+
+## 外文：列表行标题里的名字放进 room：先一行，手机放不下折两行（在 hh 高的标题区里居中），都写全（docs/276 §16.7）
+func _head_name(s: String, x: float, y: float, dy: float, size: int, room: float, hh: float, ph: bool, col: Color) -> void:
+	var one := UI.word_fit(font, UI.Loc.s(s), size, room, 9)
+	if not ph or one[2] <= room and one[1] >= size - 2:
+		UI.at_w(self, font, Vector2(x, y + dy), s, size, col, room)
+		return
+	var f := UI.rows_any(font, s, size - 1, room, 2, 9)
+	var lh: float = f.size + 1.5
+	for i in f.lines.size():
+		UI.text_at(self, f.font, Vector2(x, y + hh * 0.5 + (i - (f.lines.size() - 1) * 0.5) * lh), f.lines[i], f.size, col, "lm")
+
+
+## 外文名字折行时，干员小像同倍率上移 up，最多移到头顶离上沿色条 2（docs/276 §16.7）
+func _op_up(r: Rect2, od: Dictionary, up: float) -> Rect2:
+	var tx: Texture2D = od.get("tex")
+	if tx != null and up > 0.0:
+		var fw: float = tx.get_width() / float(maxi(1, int(od.get("frames", 1))))
+		var d := UI.card_place(r, fw, tx.get_height(), od.get("hires", 1.0), UI.card_bb(od, tx), 24.0, float(od.get("ds", 1.0)))
+		r.position.y -= clampf(d.position.y - r.position.y - 7.0, 0.0, up)
+	return r
+
+
+## 非干员格子：第一个形态的第 0 帧，按格子缩放（≥ 2 倍取整数倍），裁进卡框；未解锁画暗剪影。up：外文名字条长高的部分，图缩在条的上方
+func _tile_art(r: Rect2, e: Dictionary, a: float, up := 0.0) -> void:
 	if tab == TAB_EVENT:
-		var area := Rect2(r.position.x + 2, r.position.y + 5, r.size.x - 4, r.size.y - 5 - 22)
+		var area := Rect2(r.position.x + 2, r.position.y + 5, r.size.x - 4, r.size.y - 5 - 22 - up)
 		_ev_blit(self, e, area, a, true)
 		return
 	var f: Dictionary = e.forms[0] if not e.forms.is_empty() else {}
@@ -1905,6 +2010,8 @@ func _tile_art(r: Rect2, e: Dictionary, a: float) -> void:
 		return
 	var bb := _fbb(f)
 	var area := Rect2(r.position.x + 5, r.position.y + 9, r.size.x - 10, r.size.y - 9 - 26)
+	if up > 0.0:
+		area = Rect2(area.position.x, r.position.y + 7, area.size.x, r.size.y - 7 - 25 - up)
 	var hi: float = A.hires_of(tx)   # @2x 帧条（docs/94 重画）按美术像素取整数倍，和 1x 同尺寸
 	var k: float = minf(area.size.x / bb.size.x, area.size.y / bb.size.y) * hi
 	if k >= 2.0:
@@ -1932,10 +2039,32 @@ func _draw_name(e: Dictionary, ph: bool, demo: bool) -> void:
 	var na := _name_a()
 	var frac := _name_frac()
 	var no := vlist.find(sel) + 1
-	UI.code(self, font, Vector2(x, y0), "No.%02d  //  %s" % [no, str(e.cls) if op else str(e.tag)], 7 if ph else 9, UI.C_D_SUB)
+	var nr := {}   # 外文手机：标本图从 x ≈ 325 起，名字一行放不下就折两行往上长（docs/276 §16.7）
+	var one: Array = []
+	if ph and UI.Loc.on() and not locked:
+		one = UI.word_fit(font, UI.Loc.s(str(e.name)), 28, 166.0, 20)
+		if one[2] > 166.0:
+			nr = UI.rows_any(font, str(e.name), 21, 166.0, 2, 12)
+	var up: float = 0.0 if nr.is_empty() else nr.lines.size() * (nr.size + 3.0) - 34.0
+	var kind := str(e.cls) if op else str(e.tag)
+	if kind == "Boss":   # 「No.05  //  Boss」整串没有汉字，查表时不拆段，先单独译（docs/276 §16.8）
+		kind = UI.Loc.s(kind)
+	UI.code(self, font, Vector2(x, y0 - maxf(0.0, up)), "No.%02d  //  %s" % [no, kind], 7 if ph else 9, UI.C_D_SUB)
 	if na > 0.0:
 		var fl := UI.fit_line(font, "???" if locked else str(e.name), 28 if ph else 44, 310.0 if ph else 400.0, 16)
-		UI.text_at(self, font, Vector2(x - 2, y0 + (10 if ph else 14)), fl[0], fl[1], UI.fa(UI.C_D_INK, na), "la", true)
+		var nfo := font
+		if not one.is_empty():
+			nfo = one[0]
+			fl = [UI.Loc.s(str(e.name)), one[1]]
+		elif UI.Loc.on() and not locked and fl[0] != UI.Loc.s(str(e.name)):   # 外文：缩到底还放不下就换压缩字，不截断
+			var wf := UI.word_fit(font, UI.Loc.s(str(e.name)), 28 if ph else 44, 310.0 if ph else 400.0, 14)
+			nfo = wf[0]
+			fl = [UI.Loc.s(str(e.name)), wf[1]]
+		if nr.is_empty():
+			UI.text_at(self, nfo, Vector2(x - 2, y0 + (10 if ph else 14)), fl[0], fl[1], UI.fa(UI.C_D_INK, na), "la", true)
+		else:
+			for li in nr.lines.size():
+				UI.text_at(self, nr.font, Vector2(x - 1, y0 + 10.0 - up + li * (nr.size + 3.0)), nr.lines[li], nr.size, UI.fa(UI.C_D_INK, na), "la", true)
 		var en_s: String = "UNKNOWN" if locked else str(e.en)
 		en_s = en_s.substr(0, int(round(en_s.length() * clampf(frac, 0.0, 1.0))))
 		var es := 10 if ph else 13
@@ -1954,11 +2083,22 @@ func _draw_name(e: Dictionary, ph: bool, demo: bool) -> void:
 		tx += bs + 8.0
 	var xmax: float = 466.0 if ph else 860.0
 	var n := 0
+	var csz := 10 if ph else 11
+	if UI.Loc.on():   # 外文：按画出来的译文量宽，一排放不下先缩一两号
+		for sz in range(csz, csz - 3, -1):
+			csz = sz
+			var tot := 0.0
+			for tg in e.get("chips", []).slice(0, 2 if ph else 99):
+				tot += font.get_string_size(UI.Loc.short(str(tg)), HORIZONTAL_ALIGNMENT_LEFT, -1, sz).x + 22.0
+			if tx + tot - 6.0 <= xmax:
+				break
 	for tg in e.get("chips", []):
 		var tw: float = font.get_string_size(str(tg), HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x + 22.0
+		if UI.Loc.on():
+			tw = font.get_string_size(UI.Loc.short(str(tg)), HORIZONTAL_ALIGNMENT_LEFT, -1, csz).x + 16.0
 		if tx + tw > xmax or (ph and n >= 2):
 			break
-		tx += UI.ctag(self, font, Vector2(tx, ty + (0 if ph else 1)), str(tg), 10 if ph else 11, true, na)
+		tx += UI.ctag(self, font, Vector2(tx, ty + (0 if ph else 1)), str(tg), csz, true, na)
 		n += 1
 	if op and not ph:
 		var pf: Dictionary = lore.get(str(e.id), {}).get("profile", {})
@@ -2001,6 +2141,7 @@ func _draw_panel(e: Dictionary, ph: bool) -> void:
 	var px := _panel_x()
 	var oa := _open_a()
 	var odx := _open_dx()
+	tx_max = 0.0
 	_xf(odx)
 	if not e.has("op") or e.get("locked", false):
 		_draw_data(e, ph, px, oa, odx)
@@ -2044,6 +2185,9 @@ func _c_profile(e: Dictionary, box: Rect2, ph: bool, am: float, odx: float, moti
 	var a := _rowm(0, am, odx, motion)
 	var paras: Array = _op_profile(str(e.id), e.op, ph)
 	var y := box.position.y
+	if UI.Loc.on():
+		_profile_loc(paras, box, ph, am, odx, motion)
+		return
 	for pi in paras.size():
 		a = _rowm(pi, am, odx, motion)
 		var s: String = paras[pi]
@@ -2062,6 +2206,64 @@ func _c_profile(e: Dictionary, box: Rect2, ph: bool, am: float, odx: float, moti
 		var share := left if pi == paras.size() - 1 else left * (0.7 if pi == 0 else 0.5)
 		var f := UI.fit(font, s, box.size.x, share, [13, 12, 11] if not ph else [12, 11, 10])
 		y += UI.draw_fit(self, font, Vector2(box.position.x, y), f, UI.fa(UI.C_L_INK, a)) + 10.0
+
+
+## 外文的长说明（docs/276 §16.7）：手机上最小字号也写不下时写全，整段上下拖着看，右边一条细滚动条
+var tx_key := ""
+var tx_scroll := 0.0
+var tx_max := 0.0
+var tx_r := Rect2()
+
+
+## rows = [[高, 画法(顶边 y)]…]，从上往下排进 box；写不下就滚，只画完整落在框里的行（没有裁剪层，整行出入）。key 变了（换条目、换页）回到最上面
+func _scroll_rows(key: String, rows: Array, box: Rect2, a: float) -> void:
+	if key != tx_key:
+		tx_key = key
+		tx_scroll = 0.0
+	tx_max = maxf(0.0, rows.reduce(func(h, r): return h + float(r[0]), 0.0) - box.size.y)
+	tx_scroll = clampf(tx_scroll, 0.0, tx_max)
+	tx_r = box.grow(6.0)
+	var y := box.position.y - tx_scroll
+	for r in rows:
+		if r[1] is Callable and y >= box.position.y - 1.0 and y + float(r[0]) <= box.end.y + 1.0:
+			r[1].call(y)
+		y += float(r[0])
+	if tx_max > 0.0:
+		var tr := Rect2(box.end.x + 4.0, box.position.y, 2.0, box.size.y)
+		draw_rect(tr, UI.fa(UI.C_L_INK, 0.15 * a))
+		var th: float = tr.size.y * tr.size.y / (tr.size.y + tx_max)
+		draw_rect(Rect2(tr.position.x - 1.0, tr.position.y + (tr.size.y - th) * tx_scroll / tx_max, 4.0, th), UI.fa(UI.C_L_INK, 0.6 * a))
+
+
+## 外文的档案几段：用同一个字号，取全部写得下的最大一档（收行距、窄体依次试）；最小一档也写不下就按它写全，整页拖着看
+func _profile_loc(paras: Array, box: Rect2, ph: bool, am: float, odx: float, motion: bool) -> void:
+	var body: Array = paras.map(func(s): return UI.Loc.s(str(s).trim_prefix("【本作定位】")))
+	var heads: Array = range(paras.size()).map(func(i): return "ROLE  //  本作定位" if str(paras[i]).begins_with("【本作定位】") else (("PROFILE" if ph else "PROFILE  //  档案") if i == 0 else ""))   # 各段上面的小标题
+	var room := box.size.y - 14.0 * heads.filter(func(h): return h != "").size() - 10.0 * (paras.size() - 1)
+	var sizes: Array = [12, 11, 10] if ph else [13, 12, 11, 10]
+	var ft: Array = []
+	for q in [[false, 0.0], [false, -1.0], [true, -1.0], [true, -2.0], [false, 0.0]]:
+		for sz in sizes:
+			var f: Font = UI.slim(font, UI.fs(sz)) if q[0] else font
+			ft = body.map(func(b):
+				var r := UI.fit(f, b, box.size.x, 9999.0, [sz], q[1])
+				r.font = f
+				return r)
+			if ft.reduce(func(h, r): return h + float(r.h), 0.0) <= room:
+				break
+		if ft.reduce(func(h, r): return h + float(r.h), 0.0) <= room:
+			break
+	var rows: Array = []
+	for i in paras.size():
+		if heads[i] != "":
+			rows.append([14.0, func(y): UI.code(self, font, Vector2(box.position.x, y), heads[i], 7 if ph else 8, UI.fa(UI.C_L_SUB, _rowm(i, am, odx, motion)))])
+		var fi: Dictionary = ft[i]
+		var asc: float = fi.font.get_ascent(fi.size)
+		for ln in fi.lines:
+			rows.append([fi.lh, func(y): draw_string(fi.font, Vector2(box.position.x, y + asc), ln, HORIZONTAL_ALIGNMENT_LEFT, -1, fi.size, UI.fa(UI.C_L_INK, _rowm(i, am, odx, motion)))])
+		if i < paras.size() - 1:
+			rows.append([10.0, null])
+	_scroll_rows("profile|%d|%d" % [tab, sel], rows, box, _rowm(0, am, odx, motion))
 
 
 ## 数值表缓存（条目字典里存一份；InitialStats 读 doctor.json）
@@ -2095,19 +2297,30 @@ func _c_stats(e: Dictionary, box: Rect2, ph: bool, am: float, odx: float, motion
 			a = _rowm(1 + i / 2, am, odx, motion)
 		var cx := x0 + (i % 2) * cw
 		var cy := y + (i / 2) * lh
-		var lbl := UI.fit_line(font, InitialStats.label_text(r), 9, cw - UI.en_width(font, str(r.en), 8, 2.0) - 12.0, 7)
-		var ew := UI.code(self, font, Vector2(cx, cy), str(r.en), 8, UI.fa(UI.C_L_SUB, a))
-		UI.text_at(self, font, Vector2(cx + ew + 4, cy - 2), lbl[0], lbl[1], UI.fa(UI.C_L_SUB, a))
-		var fl := UI.fit_line(font, InitialStats.value_text(r), vs, cw - 10.0, 10)
-		UI.text_at(self, font, Vector2(cx, cy + 12), fl[0], fl[1], UI.fa(UI.C_L_INK, a), "la", fl[1] >= 18)
+		if UI.Loc.on():   # 外文（docs/276 §16.7）：英文标签和英文小字说的是同一个词，只留标签；日 / 韩文两样放不下时也只留标签
+			var lt := UI.Loc.s(InitialStats.label_text(r))
+			var cwd: float = UI.en_width(font, str(r.en), 8, 2.0) + 4.0
+			if UI.Loc.en() or UI.word_fit(font, lt, 9, cw - 8.0 - cwd, 8)[2] > cw - 8.0 - cwd:
+				cwd = 0.0
+			else:
+				UI.code(self, font, Vector2(cx, cy), str(r.en), 8, UI.fa(UI.C_L_SUB, a))
+			UI.at_w(self, font, Vector2(cx + cwd, cy - 2), lt, 9, UI.fa(UI.C_L_SUB, a), cw - 8.0 - cwd, "la", 7)   # 7 = 原来的下限
+			var vf := UI.word_fit(font, UI.Loc.s(InitialStats.value_text(r)), vs, cw - 10.0)
+			UI.text_at(self, vf[0], Vector2(cx, cy + (9 if ph else 12)), UI.Loc.s(InitialStats.value_text(r)), vf[1], UI.fa(UI.C_L_INK, a), "la", vf[1] >= 18)
+		else:
+			var lbl := UI.fit_line(font, InitialStats.label_text(r), 9, cw - UI.en_width(font, str(r.en), 8, 2.0) - 12.0, 7)
+			var ew := UI.code(self, font, Vector2(cx, cy), str(r.en), 8, UI.fa(UI.C_L_SUB, a))
+			UI.text_at(self, font, Vector2(cx + ew + 4, cy - 2), lbl[0], lbl[1], UI.fa(UI.C_L_SUB, a))
+			var fl := UI.fit_line(font, InitialStats.value_text(r), vs, cw - 10.0, 10)
+			UI.text_at(self, font, Vector2(cx, cy + 12), fl[0], fl[1], UI.fa(UI.C_L_INK, a), "la", fl[1] >= 18)
 		if i % 2 == 1 or i == all.size() - 1:
 			draw_line(Vector2(x0, cy + lh - 6.0), Vector2(box.end.x, cy + lh - 6.0), UI.fa(UI.C_L_INK, 0.18 * a), 1.0)
 	y += ceili(all.size() / 2.0) * lh + 2.0
 	a = _rowm(2 + ceili(all.size() / 2.0), am, odx, motion)
 	var cx2 := x0
 	for c in sh.tags:
-		var cwid: float = font.get_string_size(str(c), HORIZONTAL_ALIGNMENT_LEFT, -1, 10 if ph else 11).x + 22.0
-		if cx2 + cwid > box.end.x:
+		var cwid: float = font.get_string_size(str(c) if not UI.Loc.on() else UI.Loc.short(str(c)), HORIZONTAL_ALIGNMENT_LEFT, -1, 10 if ph else 11).x + 22.0
+		if cx2 + cwid - (0.0 if not UI.Loc.on() else 6.0) > box.end.x:
 			cx2 = x0
 			y += 24.0
 		cx2 += UI.ctag(self, font, Vector2(cx2, y), str(c), 10 if ph else 11, false, a)
@@ -2145,10 +2358,11 @@ func _skill_rows(cd: Dictionary) -> Array:
 		var ul: Dictionary = ue.get("ult", {})
 		var lk: Dictionary = ue.get("link", {})
 		var un := "ult_note_aim" if Bal.vi("ult/aim", 0) > 0 and ut.has("ult_note_aim") else "ult_note"
-		# 英文版（docs/276 §10）：说明和提示各自查表，再用英文标点拼（整串拼好再查是查不到的）
+		# 外文（docs/276 §10）：说明和提示各自查表，再用本语言的句号拼（整串拼好再查是查不到的）；译文自己带的句号先去掉（§16.9）
 		var L10 = UI.Loc
-		var dot := ".\n" if L10.en() else "。\n"
-		var ds := func(t: String) -> String: return L10.s(t).trim_suffix(".") if L10.en() else L10.s(t)   # 英文句末自带句号，拼接前去掉
+		var stop := "." if L10.en() or L10.ko() else "。"
+		var dot := stop + "\n"
+		var ds := func(t: String) -> String: return L10.s(t).trim_suffix("。").trim_suffix(".") if L10.on() else t
 		rows.append(["ULTIMATE  //  终结技", str(ul.get("name", "")), str(ul.get("en", "")), "", "", "终结技", true,
 			ds.call(str(ul.get("desc", ""))) + dot + PlayKeys.fill(L10.s(str(ut.get(un + tu, ut.get(un, "")))))])
 		var l2: Dictionary = ue.get("link_v2", {})
@@ -2158,7 +2372,7 @@ func _skill_rows(cd: Dictionary) -> Array:
 				lb[k] = Bal.v("ult/" + k, {"link_irene_amp": 0.2, "link_kaltsit_heal": 0.03, "link_lumen_lamp": 10.0, "link_skalter_atk": 1.2}[k])
 			rows.append(["LINK  //  连携", str(l2.get("name", "")), str(l2.get("en", "")), "", "", str(l2.get("kind", "连携")), false,
 				Character.fill_line(ds.call(str(l2.get("desc", ""))), lb) + dot
-					+ L10.s(str(ut.get("link_note_v2", ""))).replace("{gap}", Character.text_fmt(Bal.v("link/v2_gap", 60.0), 0)) + ("." if L10.en() else "。")])
+					+ ds.call(str(ut.get("link_note_v2", ""))).replace("{gap}", Character.text_fmt(Bal.v("link/v2_gap", 60.0), 0)) + stop])
 		else:
 			rows.append(["LINK  //  连携技", str(lk.get("name", "")), str(lk.get("en", "")), "", "", "连携", false,
 				(ds.call(str(lk.get("desc", ""))) + dot + ("Trigger: %s. %s" if L10.en() else "触发：%s。%s") % [ds.call(str(lk.get("trigger", ""))), L10.s(str(ut.get("link_note" + tu, "")))])])
@@ -2213,7 +2427,7 @@ func _c_skills(e: Dictionary, box: Rect2, ph: bool, am: float, odx: float, motio
 			shown = "%.1f" % (v * cnt)
 		else:
 			shown = "%d" % int(round(v * cnt))
-		UI.stat_big(self, font, Vector2(x0 + j * cw, y), defs[j][1], defs[j][2], shown, 16 if ph else 20, UI.C_L_INK, UI.C_L_SUB, a)
+		UI.stat_big(self, font, Vector2(x0 + j * cw, y), defs[j][1], defs[j][2], shown, 16 if ph else 20, UI.C_L_INK, UI.C_L_SUB, a, cw - 3.0)
 	if not defs.is_empty():
 		y += 38.0 if ph else 46.0
 	# 桌面行多（加了终结技 / 连携技）时标题区压紧：不写英文名，说明多出一到两行
@@ -2311,10 +2525,11 @@ func _sk_head(r: Array, rr: Rect2, ph: bool, tight: bool, a: float) -> void:
 	var tx0 := ib.end.x + 8.0
 	var right := rr.end.x - 8.0
 	if r[4] != "":
-		var spw := UI.text_at(self, font, Vector2(right, y + (2 if ph or tight else 4)), r[4], 16 if ph or tight else 20, UI.fa(UI.C_L_INK, a), "ra", true)
-		UI.code(self, font, Vector2(right, y + (20 if ph else (21 if tight else 29))), "SP", 7, UI.fa(UI.C_L_SUB, a), "ra")
+		var o := UI.Loc.on()   # 外文：SP 往左让开右下角的小三角，手机上数字和 SP 都往上提，不压行框和黄线（docs/276 §16.7）
+		var spw := UI.text_at(self, font, Vector2(right, y + ((-2 if o else 2) if ph else (2 if tight else 4))), r[4], 16 if ph or tight else 20, UI.fa(UI.C_L_INK, a), "ra", true)
+		UI.code(self, font, Vector2(right - (9.0 if o else 0.0), y + ((15 if o else 20) if ph else (21 if tight else 29))), "SP", 7, UI.fa(UI.C_L_SUB, a), "ra")
 		right -= maxf(spw, 14.0) + 8.0
-	var tgw := font.get_string_size(r[5], HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x + 22.0
+	var tgw := font.get_string_size(r[5] if not UI.Loc.on() else UI.Loc.s(str(r[5])), HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x + (14.0 if UI.Loc.on() and ph else 22.0)   # 外文在手机上收标签的留白，让给左边的名字
 	var tg := Rect2(right - tgw, y + (5 if ph else 8), tgw, 18)
 	UI.para(self, tg, 6, UI.fa(UI.C_ACC, a) if r[6] else Color(0, 0, 0, 0), Color(0, 0, 0, 0) if r[6] else UI.fa(UI.C_L_INK, a))
 	UI.text_at(self, font, tg.get_center() + Vector2(0, 1), r[5], 10, UI.fa(UI.C_HZ if r[6] else UI.C_L_INK, a), "mm")
@@ -2326,7 +2541,10 @@ func _sk_head(r: Array, rr: Rect2, ph: bool, tight: bool, a: float) -> void:
 		kcw = UI.cond(font).get_string_size(uk, HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x + 18.0
 		UI.keycap(self, font, Vector2(tg.position.x - kcw, tg.position.y + 1.0), uk, UI.fa(UI.C_L_INK, a), 10)
 	var nf := UI.fit_line(font, r[1], 12 if ph else 14, tg.position.x - tx0 - 6.0 - kcw, 9)
-	UI.text_at(self, font, Vector2(tx0, y + (8 if ph else (12 if tight else 15))), nf[0], nf[1], UI.fa(UI.C_L_INK, a))   # 紧凑行（>5 行）上提 3：展开时名字底不压黄线（11-08）
+	if UI.Loc.on():
+		_head_name(str(r[1]), tx0, y, 8.0 if ph else (12.0 if tight else 15.0), 12 if ph else 14, tg.position.x - tx0 - (2.0 if ph else 6.0) - kcw, 24.0, ph, UI.fa(UI.C_L_INK, a))   # 24 = 黄线以上的高
+	else:
+		UI.text_at(self, font, Vector2(tx0, y + (8 if ph else (12 if tight else 15))), nf[0], nf[1], UI.fa(UI.C_L_INK, a))   # 紧凑行（>5 行）上提 3：展开时名字底不压黄线（11-08）
 	if not ph and not tight and r[2] != "":
 		UI.code(self, font, Vector2(tx0 + 1, y + 33), r[2], 7, UI.fa(UI.C_L_SUB, a))
 
@@ -2336,7 +2554,11 @@ func _sk_chevron(rr: Rect2, opened: bool, a: float) -> void:
 	if rr.size.y < 16.0:
 		return
 	var c := Vector2(rr.end.x - 9.0, rr.end.y - 6.0)
-	var pts := PackedVector2Array([c + Vector2(-4, 2), c + Vector2(4, 2), c + Vector2(0, -2)]) if opened else PackedVector2Array([c + Vector2(-4, -2), c + Vector2(4, -2), c + Vector2(0, 2)])
+	var k := 4.0
+	if opened and UI.Loc.on():   # 外文说明长，展开后滚着看时末行会排到三角底下：三角收进右边的空白（docs/276 §16.7）
+		k = 2.8 if phone() else 4.0
+		c.x = rr.end.x - (4.5 if phone() else 6.5)
+	var pts := PackedVector2Array([c + Vector2(-k, 2), c + Vector2(k, 2), c + Vector2(0, -2)]) if opened else PackedVector2Array([c + Vector2(-4, -2), c + Vector2(4, -2), c + Vector2(0, 2)])
 	draw_colored_polygon(pts, UI.fa(UI.C_L_INK if opened else UI.C_L_SUB, a))
 
 
@@ -2405,6 +2627,11 @@ func _c_growth(e: Dictionary, box: Rect2, ph: bool, am: float, odx: float, motio
 	var hh := 28.0 if ph else 40.0
 	var gap := 4.0 if ph else 8.0
 	var bottom := box.end.y - (0.0 if ph else 18.0)
+	var ftxt := "成长卡按此顺序出现；成长节点各带攻击 +%d%%，精英化强化普攻" % int(round(Character.NODE_ATK * 100.0))
+	var ff := {}
+	if UI.Loc.on() and not ph:   # 外文页脚长：折两行，列表跟着短一行
+		ff = UI.rows_any(font, ftxt, 10, box.end.x - x0, 2, 9)
+		bottom -= (ff.lines.size() - 1) * 13.0
 	var items: Array = []
 	var hl: Array = []
 	var icons: Array = []
@@ -2440,15 +2667,23 @@ func _c_growth(e: Dictionary, box: Rect2, ph: bool, am: float, odx: float, motio
 			draw_texture_rect(itx, ib.grow(-2.0), false, Color(1, 1, 1, a))
 		var tx0 := ib.end.x + 8.0
 		var lbl := ("精英化" if el else "成长")
-		var lw := UI.text_at(self, font, Vector2(rr.end.x - 8, yy + (9 if ph else 12)), lbl, 10, UI.fa(UI.C_L_SUB, a), "ra")
+		var lr: float = 17.0 if ph and UI.Loc.on() else 8.0   # 手机行矮，右下角的小三角压着「成长」的尾字：外文往左让开（docs/276 §16.7）
+		var lw := UI.text_at(self, font, Vector2(rr.end.x - lr, yy + (9 if ph else 12)), lbl, 10, UI.fa(UI.C_L_SUB, a), "ra")
 		if not ph:
 			UI.code(self, font, Vector2(tx0, yy + 3), "NODE %02d" % (i + 1), 7, UI.fa(UI.C_L_SUB, a))
 		var nf := UI.fit_line(font, str(nd.get("name", "")), 12 if ph else 13, rr.end.x - 16.0 - lw - tx0, 9)
+		if UI.Loc.on():
+			_head_name(str(nd.get("name", "")), tx0, yy, 8.0 if ph else 14.0, 12 if ph else 13, rr.end.x - 8.0 - lr - lw - tx0, 24.0, ph, UI.fa(UI.C_L_INK, a))
+			return
 		UI.text_at(self, font, Vector2(tx0, yy + (8 if ph else 14)), nf[0], nf[1], UI.fa(UI.C_L_INK, a))
 	_exp_list(items, hl, Rect2(cx0, y, w, bottom - y), hh, gap, ph, [], am, odx, motion, 0, head)
 	if not ph:
 		var a2 := _rowm(nodes.size(), am, odx, motion)
-		var foot := UI.fit_line(font, "成长卡按此顺序出现；成长节点各带攻击 +%d%%，精英化强化普攻" % int(round(Character.NODE_ATK * 100.0)), 10, box.end.x - x0, 8)
+		if not ff.is_empty():
+			for li in ff.lines.size():
+				UI.text_at(self, ff.font, Vector2(x0, box.end.y - 12.0 - (ff.lines.size() - 1 - li) * 13.0), ff.lines[li], ff.size, UI.fa(UI.C_L_SUB, a2))
+			return
+		var foot := UI.fit_line(font, ftxt, 10, box.end.x - x0, 8)
 		UI.text_at(self, font, Vector2(x0, box.end.y - 12), foot[0], foot[1], UI.fa(UI.C_L_SUB, a2))
 
 
@@ -2547,11 +2782,23 @@ func _row_desc(d: String, rr: Rect2, hh: float, ph: bool, a: float) -> void:
 	if ph and room < 24.0:
 		if room < 8.0:
 			return
+		if UI.Loc.on():
+			w -= 8.0   # 行尾的「…」不碰右下角的小三角
 		var fl := UI.fit_line(font, d.replace("\n", " "), 10, w, 10)
 		UI.text_at(self, font, Vector2(x, top - 2), fl[0], fl[1], UI.fa(UI.C_L_SUB, a))
 		return
 	var f := UI.fit(font, d, w, room, [12, 11, 10] if not ph else [11, 10])
 	UI.draw_fit(self, font, Vector2(x, top - 2), f, UI.fa(UI.C_L_SUB if ph else UI.C_L_INK, a))
+
+
+## 手机：名字右边的小标。外文藏品名长，会和「藏品 · 稀有度」叠在一起：放不下就只写稀有度，再放不下就不写（下面一行有等级）；中文照旧
+func _side_tag(tag: String, room: float) -> String:
+	if not UI.Loc.on() or not tag.begins_with("藏品 · "):
+		return tag
+	for t2 in [tag, tag.trim_prefix("藏品 · ")]:
+		if font.get_string_size(UI.Loc.s(t2), HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x <= room:
+			return t2
+	return ""
 
 
 ## 非干员（和博士 / 未解锁）的数据面板：类别代码 + 标签行 + 大数字属性 + 标签片 + 说明
@@ -2567,9 +2814,18 @@ func _draw_data(e: Dictionary, ph: bool, px: Vector2, oa: float, odx: float) -> 
 	UI.code(self, font, Vector2(x0, y), fs if ph and _ir > 0.0 else "%s FILE  //  %s" % [str(TABS[tab].en), fs], 7 if ph else 8, UI.fa(UI.C_L_SUB, a))   # 同 OPERATOR FILE：「返回」为胶囊左挪时只留短名
 	y += 20.0 if ph else 16.0
 	var tag: String = str(e.get("tag", ""))
-	UI.text_at(self, font, Vector2(x0, y), ("???" if locked else str(e.name)) if ph else tag, 15 if ph else 17, UI.fa(UI.C_L_INK, a), "la", true)
-	if ph and not locked:
-		UI.text_at(self, font, Vector2(px.y, y + 4), tag, 10, UI.fa(UI.C_L_SUB, a), "ra")
+	if UI.Loc.on():   # 外文名字长：折两行写全，右边的小标放得下才写（docs/276 §16.7）
+		var hf := UI.rows_any(font, ("???" if locked else str(e.name)) if ph else tag, 15 if ph else 17, w, 2, 10)
+		for li in hf.lines.size():
+			UI.text_at(self, hf.font, Vector2(x0, y + li * (hf.size + 3.0)), hf.lines[li], hf.size, UI.fa(UI.C_L_INK, a), "la", true)
+		if ph and not locked and hf.lines.size() == 1:
+			var st := _side_tag(tag, w - hf.w - 10.0)
+			if font.get_string_size(UI.Loc.s(st), HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x <= w - hf.w - 10.0:
+				UI.text_at(self, font, Vector2(px.y, y + 4), st, 10, UI.fa(UI.C_L_SUB, a), "ra")
+		y += (hf.lines.size() - 1) * (hf.size + 3.0)
+	var nw := 0.0 if UI.Loc.on() else UI.text_at(self, font, Vector2(x0, y), ("???" if locked else str(e.name)) if ph else tag, 15 if ph else 17, UI.fa(UI.C_L_INK, a), "la", true)
+	if ph and not locked and not UI.Loc.on():
+		UI.text_at(self, font, Vector2(px.y, y + 4), _side_tag(tag, w - nw - 10.0), 10, UI.fa(UI.C_L_SUB, a), "ra")
 	y += 26.0 if ph else 30.0
 	draw_line(Vector2(x0, y), Vector2(px.y, y), UI.fa(UI.C_L_INK, a), 2.0)
 	y += 10.0
@@ -2589,7 +2845,7 @@ func _draw_data(e: Dictionary, ph: bool, px: Vector2, oa: float, odx: float) -> 
 		var val := str(s[1])
 		var en_s: String = STAT_EN.get(lbl, "DATA")
 		var vs := 15 if ph else 18
-		var long: bool = font.get_string_size(val, HORIZONTAL_ALIGNMENT_LEFT, -1, vs).x > cw - 8.0
+		var long: bool = font.get_string_size(val if not UI.Loc.on() else UI.Loc.s(val), HORIZONTAL_ALIGNMENT_LEFT, -1, vs).x > cw - 8.0
 		if long and col == 1:
 			col = 0
 			y += 36.0 if ph else 42.0
@@ -2599,7 +2855,7 @@ func _draw_data(e: Dictionary, ph: bool, px: Vector2, oa: float, odx: float) -> 
 			var ff := UI.fit(font, val, w, 34.0, [13, 12, 11])
 			y += 12.0 + UI.draw_fit(self, font, Vector2(x0, y + 12), ff, UI.fa(UI.C_L_INK, a)) + 6.0
 			continue
-		UI.stat_big(self, font, Vector2(x0 + col * cw, y), lbl, en_s, val, vs, UI.C_L_INK, UI.C_L_SUB, a)
+		UI.stat_big(self, font, Vector2(x0 + col * cw, y), lbl, en_s, val, vs, UI.C_L_INK, UI.C_L_SUB, a, cw - 3.0)
 		col += 1
 		if col == 2:
 			col = 0
@@ -2610,7 +2866,7 @@ func _draw_data(e: Dictionary, ph: bool, px: Vector2, oa: float, odx: float) -> 
 	var chips: Array = e.get("chips", [])
 	if not chips.is_empty():
 		for c in chips:
-			var cwid: float = font.get_string_size(str(c), HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x + 22.0
+			var cwid: float = font.get_string_size(str(c), HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x + 22.0 if not UI.Loc.on() else font.get_string_size(UI.Loc.short(str(c)), HORIZONTAL_ALIGNMENT_LEFT, -1, 10 if ph else 11).x + 16.0
 			if cx + cwid > px.y:
 				cx = x0
 				y += 24.0
@@ -2618,7 +2874,17 @@ func _draw_data(e: Dictionary, ph: bool, px: Vector2, oa: float, odx: float) -> 
 		y += 28.0
 	draw_line(Vector2(x0, y), Vector2(px.y, y), UI.fa(UI.C_L_INK, 0.3 * a), 1.0)
 	y += 8.0
-	var f := UI.fit(font, str(e.get("desc", "")), w, (352.0 if ph else 688.0) - y, [13, 12, 11, 10] if not ph else [11, 10, 9])
+	var szs: Array = [13, 12, 11, 10] if not ph else [11, 10, 9]
+	if UI.Loc.on():
+		var box := Rect2(x0, y, w, (352.0 if ph else 688.0) - y)
+		var pf := UI.fit_para(font, str(e.get("desc", "")), w, box.size.y, szs)
+		if not pf.whole:   # 最小字号也写不全：按 10 号写全，拖着看
+			pf = UI.fit(font, str(e.get("desc", "")), w, 9999.0, [10])
+			pf.font = font
+		var asc: float = pf.font.get_ascent(pf.size)
+		_scroll_rows("data|%d|%d|%d" % [tab, sel, form], Array(pf.lines).map(func(ln): return [pf.lh, func(ly): draw_string(pf.font, Vector2(x0, ly + asc), ln, HORIZONTAL_ALIGNMENT_LEFT, -1, pf.size, UI.fa(UI.C_L_INK, a))]), box, a)
+		return
+	var f := UI.fit(font, str(e.get("desc", "")), w, (352.0 if ph else 688.0) - y, szs)
 	UI.draw_fit(self, font, Vector2(x0, y), f, UI.fa(UI.C_L_INK, a))
 
 
@@ -2629,6 +2895,9 @@ func _draw_hint(ph: bool) -> void:
 	var s := Pad.hint("Q / E 分类 · 方向键选择%s· Z / X 动作 · ENTER 页签 · ESC 返回" % ("（最左再 ← 进职业轨）" if tab == 0 else " "), "LB / RB 分类 · 十字键选择 · Ⓧ / Ⓨ 动作 · Ⓐ 页签 · Ⓑ 返回")
 	if _skill_page():   # 技能 / 成长页：↑↓ 逐行展开说明（点行也可以）
 		s = Pad.hint("Q / E 分类 · ←→ 选择 · ↑↓ 展开说明 · Z / X 动作 · ENTER 页签 · ESC 返回", "LB / RB 分类 · 十字键 ←→ 选择 · ↑↓ 展开说明 · Ⓐ 页签 · Ⓑ 返回")
+	if UI.Loc.on():   # 外文长：换压缩字写全
+		UI.at_w(self, font, Vector2(24, 694), s, 11, UI.C_D_SUB, 404.0)
+		return
 	var fl := UI.fit_line(font, s, 11, 404.0, 9)
 	UI.text_at(self, font, Vector2(24, 694), fl[0], fl[1], UI.C_D_SUB)
 
@@ -2704,12 +2973,12 @@ func _ev_detail(e: Dictionary, ph: bool, x0: float, w: float, y: float, a: float
 	var cw := w / 2.0
 	var i := 0
 	for s in e.get("stats", []):
-		UI.stat_big(self, font, Vector2(x0 + i * cw, y), str(s[0]), STAT_EN.get(str(s[0]), "DATA"), str(s[1]), 15 if ph else 18, UI.C_L_INK, UI.C_L_SUB, a)
+		UI.stat_big(self, font, Vector2(x0 + i * cw, y), str(s[0]), STAT_EN.get(str(s[0]), "DATA"), str(s[1]), 15 if ph else 18, UI.C_L_INK, UI.C_L_SUB, a, cw - 3.0)
 		i += 1
 	y += 36.0 if ph else 42.0
 	draw_line(Vector2(x0, y), Vector2(x0 + w, y), UI.fa(UI.C_L_INK, 0.3 * a), 1.0)
 	y += 8.0
-	var tf := UI.fit(font, str(e.get("desc", "")), w, 44.0 if ph else 72.0, [13, 12, 11] if not ph else [11, 10])
+	var tf := UI.fit(font, str(e.get("desc", "")), w, 44.0 if ph else 72.0, [13, 12, 11] if not ph else [11, 10]) if not UI.Loc.on() else UI.fit(font, str(e.get("desc", "")), w, 112.0 if ph else 130.0, [13, 12, 11, 10] if not ph else [11, 10, 9, 8])   # 外文长：多给几行，下面的选项列表本来就能滚
 	y += UI.draw_fit(self, font, Vector2(x0, y), tf, UI.fa(UI.C_L_INK, a)) + (8.0 if ph else 12.0)
 	UI.code(self, font, Vector2(x0, y), "OPTIONS", 7 if ph else 8, UI.fa(UI.C_L_SUB, a))
 	UI.text_at(self, font, Vector2(x0 + UI.en_width(font, "OPTIONS", 7 if ph else 8) + 6, y - 2), "选项", 9, UI.fa(UI.C_L_SUB, a))
@@ -2718,6 +2987,9 @@ func _ev_detail(e: Dictionary, ph: bool, x0: float, w: float, y: float, a: float
 	ev_list_r = Rect2(x0 - 6.0, y, w + 12.0, bottom - y)
 	var rh: float = 40.0 if ph else 50.0
 	var opts: Array = e.get("ev", {}).get("opts", [])
+	if UI.Loc.on():
+		_ev_opts_loc(opts, ph, x0, w, y, bottom, a)
+		return
 	ev_scroll_max = maxf(0.0, opts.size() * rh - (bottom - y))
 	ev_scroll = clampf(ev_scroll, 0.0, ev_scroll_max)
 	for k in opts.size():
@@ -2746,6 +3018,55 @@ func _ev_detail(e: Dictionary, ph: bool, x0: float, w: float, y: float, a: float
 		var th: float = track.size.y * track.size.y / (track.size.y + ev_scroll_max)
 		draw_rect(Rect2(track.position.x - 1.0, y + (track.size.y - th) * ev_scroll / ev_scroll_max, 4.0, th), UI.fa(UI.C_L_INK, 0.6 * a))
 
+
+
+## 外文的选项列表（docs/276 §16.7）：选项名、效果说明都折行写全，每条按行数定高，整列滚动
+func _ev_opts_loc(opts: Array, ph: bool, x0: float, w: float, y: float, bottom: float, a: float) -> void:
+	var its: Array = []
+	var tot := 0.0
+	for o in opts:
+		var seen: bool = EventBook.opt_seen(str(o.key)) or Cfg.unlock_all
+		var n: int = EventBook.pick_n(str(o.key))
+		var nf := UI.rows_any(font, str(o.label) if seen else "???", 13 if ph else 14, w - 22.0 - (40.0 if n > 0 else 0.0), 2, 9)
+		var df := UI.fit(font, str(o.desc), w - 22.0, 1e6, [10 if ph else 11]) if seen else {}
+		var h: float = nf.lines.size() * (nf.size + 3.0) + (float(df.h) if not df.is_empty() else 0.0) + 10.0
+		its.append([o, seen, n, nf, df, h])
+		tot += h
+	ev_scroll_max = maxf(0.0, tot - (bottom - y))
+	ev_scroll = clampf(ev_scroll, 0.0, ev_scroll_max)
+	var ry: float = y - ev_scroll
+	for it in its:
+		var y0 := ry
+		ry += it[5]
+		if y0 < y - 1.0 and y0 + it[5] - 6.0 <= y or y0 > bottom:
+			continue
+		var seen: bool = it[1]
+		var n: int = it[2]
+		var nf: Dictionary = it[3]
+		if y0 >= y - 1.0 and y0 + 20.0 <= bottom:
+			var bx := Rect2(x0, y0 + 3.0, 14.0, 14.0)
+			draw_rect(bx, UI.fa(UI.C_L_INK, a), false, 1.5)
+			if n > 0:
+				draw_rect(bx.grow(-1.0), UI.fa(UI.C_ACC, a))
+				draw_polyline(PackedVector2Array([bx.position + Vector2(3, 7), bx.position + Vector2(6, 10), bx.position + Vector2(11, 3)]), UI.fa(UI.C_HZ, a), 2.0)
+				UI.text_at(self, font, Vector2(x0 + w, y0 + 3.0), "×%d" % n, 11 if ph else 12, UI.fa(UI.C_L_INK, a), "ra")
+		var ly := y0 + 1.0
+		for li in nf.lines.size():   # 只画完整落在列表区里的行（没有裁剪层，滚动时整行出入）
+			if ly >= y - 1.0 and ly + nf.size + 3.0 <= bottom + 1.0:
+				UI.text_at(self, nf.font, Vector2(x0 + 22.0, ly), nf.lines[li], nf.size, UI.fa(UI.C_L_INK if seen else UI.C_L_SUB, a), "la", seen)
+			ly += nf.size + 3.0
+		if not it[4].is_empty():
+			ly += 1.0
+			var asc := font.get_ascent(it[4].size)
+			for ln in it[4].lines:
+				if ly >= y - 1.0 and ly + it[4].lh <= bottom + 1.0:
+					draw_string(font, Vector2(x0 + 22.0, ly + asc), ln, HORIZONTAL_ALIGNMENT_LEFT, -1, it[4].size, UI.fa(UI.C_L_SUB, a))
+				ly += it[4].lh
+	if ev_scroll_max > 0.0:
+		var track := Rect2(x0 + w + 4.0, y, 2.0, bottom - y)
+		draw_rect(track, UI.fa(UI.C_L_INK, 0.15 * a))
+		var th: float = track.size.y * track.size.y / (track.size.y + ev_scroll_max)
+		draw_rect(Rect2(track.position.x - 1.0, y + (track.size.y - th) * ev_scroll / ev_scroll_max, 4.0, th), UI.fa(UI.C_L_INK, 0.6 * a))
 
 
 # ---------------------------------------------------------------- 入场：「档案解密」（screens/prts_intro.gd，11-05 用户「参考莱茵生命风格的动效」，短版 0.8 秒）

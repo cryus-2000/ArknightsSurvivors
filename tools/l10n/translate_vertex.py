@@ -34,6 +34,7 @@ Rules:
 - "you" = the Doctor/player. Generic operator (relics, generic rules) = "the Operator"/"they". But inside one operator's own text (item has "op"), 她/他/自身 refers to THAT operator: use "she"/"he"/"herself"/"himself" (male operators: Mizuki, Logos, Lumen, Ulpianus; all others female; Mon3tr is "it").
 - Game statuses (Title Case, never paraphrase): 停顿 = Halt (stops movement briefly; NOT Slow), 减速 = Slow, 悬浮 = Levitate, 失重 = Weightless, 眩晕 = Stun, 束缚 = Bind, 冻结 = Freeze, 照亮 = Illuminated. Ordinary words like "move", "attack", "movement speed" stay lowercase.
 - Operator lore/profile text: third person, past tense for history, factual. Enemy/Boss files (lore of enemies, intro.line, intro.sub, gallery, desc): PRESENT tense like the official enemy handbook, field observation, short sentences, end on a concrete image.
+- 释放 / 施放 a skill or ultimate = "cast" ("auto-cast", "release to cast"), never "released": "release" is letting go of the key. Shockwaves, pulses, barrages are "released" / "emitted".
 - 大群 = "We Many" (no article: "the will of We Many"). 蓄力 as an action = "charges up" (the status keyword Charged only when it is a named status). 一次探索 / 每次探索 = "a run" / "per run".
 - Boss subtitle format "最终 · X" -> "Final · X" (keep the middle dot).
 - Names already translated (MUST reuse exactly when the Chinese name appears, e.g. inside 「」): {known}
@@ -259,8 +260,8 @@ FIXES = [(r"Ishar[-‐]mla", "Ishar'mla"), (r"\b[Tt]he We Many\b", "We Many"), (
          (r"\bTide-?[Hh]unting Knight\b", "Tide-Hunt Knight"), (r"\bTidehunt Knight\b", "Tide-Hunt Knight"),
          (r"\bBasic attack", "Normal attack"), (r"\bbasic attack", "normal attack"), (r"Movement Speed", "movement speed"),
          (r"; Unlocks", "; unlocks"),
-         # 恐鱼：官方英文统一叫 Seaborn（箱形恐鱼 = Chest Seaborn）
-         (r"\bterrorfish\b", "Seaborn"), (r"\b[Tt]errors?\b(?! of)", "Seaborn"),
+         # 恐鱼：官方英文是 Sea Terror，只有箱形恐鱼叫 Chest Seaborn（docs/276 §16）。12-25 前这里把 Terror 一律换成 Seaborn，官方写法反而成了 Sea Seaborn
+         (r"\b[Tt]errorfish\b", "Sea Terror"),
          (r"\bnot Move\b", "not move"), (r"\b(sturdy|swift|robust|fast) Melee\b", r"\1 melee"), (r"\bRanged entity\b", "ranged entity"),
          (r"Defier of Death or (a )?Repeller of Death", "Archon or Immortal"), (r"\ba Archon\b", "an Archon"),
          # docs/276 §4 禁用词

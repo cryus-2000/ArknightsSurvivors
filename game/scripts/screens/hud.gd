@@ -546,7 +546,10 @@ func _draw_under(vs: Vector2, ct: Transform2D) -> void:
 		if not low_hp and not zone_out:
 			edge_glow(vs, Color(0.45, 0.1, 0.7, 0.8 * g.in_mire), 130.0)
 		if g.in_mire > 0.5 and g.state == Game.S.PLAY:
-			UI.text(g.hud, g.font, Vector2(0, vs.y * 0.5 + 84), "陷入溟痕：减速、持续受伤、累积神经损伤", 16, Color(0.85, 0.55, 1.0, g.in_mire), HORIZONTAL_ALIGNMENT_CENTER, vs.x, 4)
+			if UI.Loc.on():   # 外文长，手机上右头会碰到指挥键：按两边按键之间的空当缩（docs/276 §16.7）
+				UI.text_w(g.hud, g.font, Vector2(vs.x / 2.0, vs.y * 0.5 + 84), "陷入溟痕：减速、持续受伤、累积神经损伤", 16, Color(0.85, 0.55, 1.0, g.in_mire), banners._free_w(vs, vs.y * 0.5 + 62, vs.y * 0.5 + 92), HORIZONTAL_ALIGNMENT_CENTER, 4)
+			else:
+				UI.text(g.hud, g.font, Vector2(0, vs.y * 0.5 + 84), "陷入溟痕：减速、持续受伤、累积神经损伤", 16, Color(0.85, 0.55, 1.0, g.in_mire), HORIZONTAL_ALIGNMENT_CENTER, vs.x, 4)
 	# Boss 换幕 / 倒下的全屏闪（world.watch_bosses）
 	if g.world.scr_flash > 0.0:
 		var fk: float = g.world.scr_flash / g.world.scr_flash_max
@@ -739,8 +742,13 @@ func draw_tooltip(vs: Vector2, cr: Rect2, title: String, sub: String, desc: Stri
 	var ph: bool = Cfg.phone_ui()
 	var w := 460.0 if ph else 340.0
 	# 说明按像素宽度折行（旧版按 26 个字硬切，13 号字会超出框）；太长先缩字号，整屏都放不下才截断
-	var fd := UI.fit(g.font, desc, w - 28.0, vs.y - 24.0 - 74.0, [18, 17, 16] if ph else [13, 12, 11], 3.0)
-	var h := (76.0 if ph else 66.0) + float(fd.h) + 12.0
+	var tr := {}
+	var th := 0.0   # 标题比一行多占的高
+	if UI.Loc.on():   # 外文标题长：折到三行写全，下面的字跟着往下让（docs/276 §16.7）
+		tr = UI.fit_rows(g.font, title, 20 if ph else 16, w - (62.0 if icon != "" and g.tex.get(icon) != null else 14.0) - 12.0, 3, 12)
+		th = (tr.lines.size() - 1) * float(tr.lh)
+	var fd := UI.fit(g.font, desc, w - 28.0, vs.y - 24.0 - 74.0 - th, [18, 17, 16] if ph else [13, 12, 11], 3.0)
+	var h := (76.0 if ph else 66.0) + float(fd.h) + 12.0 + th
 	var pos := Vector2(clampf(cr.position.x, 12.0, vs.x - w - 12.0), cr.end.y + 8)
 	if pos.y + h > vs.y - 12.0:
 		pos.y = cr.position.y - h - 8
@@ -753,9 +761,13 @@ func draw_tooltip(vs: Vector2, cr: Rect2, title: String, sub: String, desc: Stri
 	if ic != null:
 		ci.draw_texture_rect(ic, Rect2(pos + Vector2(12, 12), Vector2(40, 40)), false)
 		tx0 = 62.0
-	UI.text_fit(ci, g.font, pos + Vector2(tx0, 30 if ph else 28), title, 20 if ph else 16, Color.WHITE, w - tx0 - 12.0, 12)
-	UI.text_fit(ci, g.font, pos + Vector2(tx0, 54 if ph else 48), sub, 15 if ph else 12, col, w - tx0 - 12.0, 10)
-	UI.draw_fit(ci, g.font, pos + Vector2(14, 72 if ph else 62), fd, Color(0.85, 0.92, 0.95))
+	if not tr.is_empty():
+		UI.draw_rows(ci, g.font, pos + Vector2(tx0, 30 if ph else 28), tr, Color.WHITE)
+		UI.text_w(ci, g.font, pos + Vector2(tx0, (54 if ph else 48) + th), sub, 15 if ph else 12, col, w - tx0 - 12.0, HORIZONTAL_ALIGNMENT_LEFT)
+	else:
+		UI.text_fit(ci, g.font, pos + Vector2(tx0, 30 if ph else 28), title, 20 if ph else 16, Color.WHITE, w - tx0 - 12.0, 12)
+		UI.text_fit(ci, g.font, pos + Vector2(tx0, 54 if ph else 48), sub, 15 if ph else 12, col, w - tx0 - 12.0, 10)
+	UI.draw_fit(ci, g.font, pos + Vector2(14, (72 if ph else 62) + th), fd, Color(0.85, 0.92, 0.95))
 
 
 ## 精英标识（docs/48 P1 / 全局 ⑤）：原来只靠金色描边和脚下 alpha 0.12 的光晕，被灯光压暗、和友方金色撞色，

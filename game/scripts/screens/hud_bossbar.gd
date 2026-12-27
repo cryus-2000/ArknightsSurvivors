@@ -31,6 +31,7 @@ const OUT_T := 0.8
 var _st := {}     # id -> 动效状态
 var _seen := {}   # 上一帧画过的 id -> 视图（消失时转击败动效）
 var _out: Array = []   # [视图, 开始时刻]
+var out_low := 0.0   # 外文：「… 已击败」几行下面第一个空字行的基线；没有这种行时 0（docs/276 §16.7）
 
 
 func _init(hud) -> void:
@@ -88,11 +89,18 @@ func draw_views(rows: Array, x: float, y: float, w: float) -> float:
 			_seen.erase(id)
 			_st.erase(id)
 	var keep: Array = []
+	out_low = 0.0
+	var low := yy + 14.0   # 外文：血条行下面第一个空着的字行（docs/276 §16.7）
 	for o in _out:
 		var k: float = (t - float(o[1])) / OUT_T
 		if k < 1.0:
-			_draw_outro(o[0], Rect2(x, y + float(o[2]), w, ROW_H), k)
+			var ty: float = y + float(o[2]) + 14.0
+			if UI.Loc.on():   # 「… 已击败」译出来长：不压还活着的那一行，两只一起倒时上下排开
+				ty = maxf(ty, low)
+				low = ty + UI.fs(13) + 5.0
+			_draw_outro(o[0], Rect2(x, y + float(o[2]), w, ROW_H), k, ty)
 			keep.append(o)
+			out_low = low
 	_out = keep
 	return yy - y
 
@@ -272,7 +280,11 @@ func _status(v: Dictionary, r: Rect2, a: float) -> void:
 	if tg.is_empty():
 		return
 	var c: Color = tg[1]
-	UI.text(g.hud, g.font, Vector2(r.end.x - 300.0, r.position.y + 13.0), str(tg[0]), 11, Color(c.r, c.g, c.b, c.a * a), HORIZONTAL_ALIGNMENT_RIGHT, 300, 2)
+	var col := Color(c.r, c.g, c.b, c.a * a)
+	if UI.Loc.on():   # 外文有的一句比 300 宽，引擎会丢掉末尾的字：缩字放进去（docs/276 §16.9）
+		UI.text_w(g.hud, g.font, Vector2(r.end.x, r.position.y + 13.0), str(tg[0]), 11, UI.small_ink(col, 11), 300.0, HORIZONTAL_ALIGNMENT_RIGHT, 2)
+		return
+	UI.text(g.hud, g.font, Vector2(r.end.x - 300.0, r.position.y + 13.0), str(tg[0]), 11, col, HORIZONTAL_ALIGNMENT_RIGHT, 300, 2)
 
 
 ## 两端主色角括号
@@ -302,8 +314,8 @@ func _extras(v: Dictionary, br: Rect2, a: float) -> void:
 			UI.diamond(ci, Vector2(br.position.x + 4.0 + q * 9.0, br.position.y - 8.0), 3.0, Color(0.55, 1.0, 0.95, a) if lit else Color(1, 1, 1, 0.08 * a), Color(0.6, 1.0, 1.0, (0.8 if lit else 0.3) * a))
 
 
-## 击败：条碎成 8 段往下落、淡出；名字一起淡
-func _draw_outro(v: Dictionary, r: Rect2, k: float) -> void:
+## 击败：条碎成 8 段往下落、淡出；名字一起淡（ty = 名字那行的基线）
+func _draw_outro(v: Dictionary, r: Rect2, k: float, ty: float) -> void:
 	var ci = g.hud
 	var col: Color = theme_col(v.type)
 	var y: float = r.position.y + 20.0
@@ -320,7 +332,7 @@ func _draw_outro(v: Dictionary, r: Rect2, k: float) -> void:
 		var hh := Vector2(0, 3.0).rotated(rot)
 		ci.draw_colored_polygon(PackedVector2Array([c - hw - hh, c + hw - hh, c + hw + hh, c - hw + hh]), Color(col.r, col.g, col.b, 1.0 - k))
 	var fk: float = 1.0 - k
-	UI.text(ci, g.font, Vector2(r.position.x, y - 6.0), v.name + "  ·  已击败", 13, Color(1, 1, 1, fk), HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 2)
+	UI.text(ci, g.font, Vector2(r.position.x, ty), v.name + "  ·  已击败", 13, Color(1, 1, 1, fk), HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 2)
 
 
 # ---------------------------------------------------------------- 纹样

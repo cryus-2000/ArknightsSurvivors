@@ -287,7 +287,11 @@ func top_center(vs: Vector2) -> void:
 	var ph: bool = Cfg.phone_ui()
 	var bs: float = 20.0 if ph else 26.0
 	var nb: float = 36.0 if ph else 40.0
-	shade(Rect2(cx - 170, 4, 340, 74 if not ph else 52), 0.26)
+	var line_s := ""   # 手机外文：下面那行「海域 · 威胁 · 难度」按译文量宽，暗带跟着放宽（docs/276 §16.7）
+	if ph and UI.Loc.on():
+		line_s = "Boss 演练  ·  不记录通关进度" if g.trial.active else D.THREAT[g.threat].name + "  ·  " + "威胁 %s" % ["Ⅰ", "Ⅱ", "Ⅲ", "Ⅳ", "Ⅴ", "Ⅵ"][g.threat] + (("  ·  %s" % D.tier_name(g.tier)) if g.tier > 0 else "")
+	var half: float = maxf(170.0, minf(250.0, twidth(line_s, 10) / 2.0 + 20.0)) if line_s != "" else 170.0
+	shade(Rect2(cx - half, 4, half * 2.0, 74 if not ph else 52), 0.26)
 	cap(Vector2(cx - 18, 15), "KILLS", 6.5, UI.SUB, 1.6, 2)
 	big(Vector2(cx - 18, nb), str(g.kills), bs, UI.TEXT, 2)
 	g.hud.draw_rect(Rect2(cx - 0.5, 8, 1, nb - 6), LINE)
@@ -297,6 +301,9 @@ func top_center(vs: Vector2) -> void:
 	var fname: String = "Boss 演练" if g.trial.active else tr.name
 	var fen: String = "TRIAL" if g.trial.active else String(tr.get("en", ""))
 	var thr: String = "不记录通关进度" if g.trial.active else ("威胁 %s" % ["Ⅰ", "Ⅱ", "Ⅲ", "Ⅳ", "Ⅴ", "Ⅵ"][g.threat]) + (("  ·  %s" % D.tier_name(g.tier)) if g.tier > 0 else "")
+	if line_s != "":
+		UI.text_w(g.hud, g.font, Vector2(cx, nb + 21), line_s, 10, UI.SUB, half * 2.0 - 20.0, HORIZONTAL_ALIGNMENT_CENTER, 2)
+		return
 	if ph:
 		txt(Vector2(cx - 150, nb + 21), fname + "  ·  " + thr, 10, UI.SUB, HORIZONTAL_ALIGNMENT_CENTER, 300)
 		return
@@ -348,6 +355,23 @@ func plates(vs: Vector2) -> Dictionary:
 	return out
 
 
+## 外文的右上读数小标：全名（缩字 / 压缩字）进得了 66 就写全名，不行用短写。返回 [字体, 字号, 文字, 宽]
+func _rt_label(zh: String) -> Array:
+	var hi: int = UI._ks(g.hud, 11)
+	for s in [UI.Loc.s(zh), UI.Loc.short(zh)]:
+		var f := UI.word_fit(g.font, s, hi, 66.0, ceili(hi * 0.85))
+		if f[2] <= 66.0:
+			return [f[0], f[1], s, f[2]]
+	var s2: String = UI.Loc.short(zh)
+	return [g.font, hi, s2, g.font.get_string_size(s2, HORIZONTAL_ALIGNMENT_LEFT, -1, hi).x]
+
+
+func _rt_draw(l: Array, pos: Vector2, col: Color) -> void:
+	col = UI.small_ink(col, 11)
+	g.hud.draw_string(l[0], pos + Vector2(1, 1), l[2], HORIZONTAL_ALIGNMENT_LEFT, -1, l[1], SHADOW)
+	g.hud.draw_string(l[0], pos, l[2], HORIZONTAL_ALIGNMENT_LEFT, -1, l[1], col)
+
+
 var rt_box := Rect2()   # 藏品 + 源石锭那一行上次画到哪（屏外指示收拾时让开它；这一层有缓存，不一定每帧重画）
 
 
@@ -375,16 +399,24 @@ func right_top(vs: Vector2) -> void:
 	var nw: float = UI.latin().get_string_size(str(n), HORIZONTAL_ALIGNMENT_LEFT, -1, bf).x
 	# 桌面至少让出「RELICS」小标签的宽（约 38）：11-12 截图开局 0 件藏品时标签伸进「PAUSE」，拼成「RELICSPAUSE」
 	var rx: float = x - 8.0 - maxf(nw, 26.0 if tch else 40.0)
-	shade(Rect2(rx - 70, 4, vs.x - rx + 66, 58 if tch else 44), 0.26)
-	if tch:
-		txt(Vector2(rx, RY + 8), "藏品", 11, UI.SUB)
+	var l1: Array = _rt_label("藏品") if tch and UI.Loc.on() else []   # 外文标签比两个字宽：两个读数按标签的宽往左让（docs/276 §16.7）
+	var l2: Array = _rt_label("源石锭") if not l1.is_empty() else []
+	if not l1.is_empty():
+		rx = x - 8.0 - maxf(nw, l1[3])
+	shade(Rect2(rx - (70.0 if l1.is_empty() else l2[3] + 30.0), 4, vs.x - rx + (66.0 if l1.is_empty() else l2[3] + 26.0), 58 if tch else 44), 0.26)
+	if not l1.is_empty():
+		_rt_draw(l1, Vector2(rx, RY + 8), UI.SUB)
+	elif tch:
+		txt(Vector2(rx, RY + 8), UI.Loc.short("藏品"), 11, UI.SUB)
 	else:
 		cap(Vector2(rx, RY + 9), "RELICS", 6.5)
 	big(Vector2(rx, RY + (40 if tch else 34)), str(n), bf)
 	# 源石锭
 	var iw: float = UI.latin().get_string_size(str(g.ingots), HORIZONTAL_ALIGNMENT_LEFT, -1, bf).x
-	var ix: float = rx - 20.0 - maxf(iw, 40.0)
-	if tch:
+	var ix: float = rx - 20.0 - maxf(iw, 40.0 if l2.is_empty() else l2[3])
+	if not l2.is_empty():
+		_rt_draw(l2, Vector2(ix, RY + 8), UI.GREEN)
+	elif tch:
 		txt(Vector2(ix, RY + 8), UI.Loc.short("源石锭"), 11, UI.GREEN)
 	else:
 		cap(Vector2(ix, RY + 9), "INGOT", 6.5, UI.GREEN)
@@ -408,6 +440,10 @@ func right_top(vs: Vector2) -> void:
 			var cs: int = int(round(15.0 * r.size.y / PLATE_T.y)) if k == "speed" else UI._ks(g.hud, int(round(13.0 * r.size.y / PLATE_T.y)))
 			var cn_t: String = UI.Loc.short(cn)   # 定宽牌：译文用短版，按译文量宽居中（日文「ステータス」放不下）
 			var cw: float = cf.get_string_size(cn_t, HORIZONTAL_ALIGNMENT_LEFT, -1, cs).x
+			if UI.Loc.on() and k != "speed" and cw > r.size.x - 6.0:   # 短写还是放不下：缩进牌里（韩文「일시정지」）
+				var pf := UI.word_fit(cf, cn_t, cs, r.size.x - 6.0, UI.fs(10))
+				g.hud.draw_string(pf[0], Vector2(r.get_center().x - pf[2] / 2.0, r.get_center().y + pf[1] * 0.36), cn_t, HORIZONTAL_ALIGNMENT_LEFT, -1, pf[1], inkc)
+				continue
 			g.hud.draw_string(cf, Vector2(r.get_center().x - cw / 2.0, r.get_center().y + cs * 0.36), cn_t, HORIZONTAL_ALIGNMENT_LEFT, -1, cs, inkc)
 			continue
 		cap(Vector2(r.position.x, r.position.y - 5), {"speed": "SPEED", "pause": "PAUSE", "stats": "INFO"}[k], 5.5)

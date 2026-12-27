@@ -268,8 +268,12 @@ func _draw_panel(r: Rect2, L: Dictionary, a: float) -> void:
 	draw_rect(Rect2(r.position, Vector2(r.size.x, 3)), Color(UI.CYAN.r, UI.CYAN.g, UI.CYAN.b, a))
 	var x0 := r.position.x + 20.0
 	UI.text(self, font, Vector2(x0, r.position.y + 32), "触屏按键布局", 20, Color(UI.TEXT.r, UI.TEXT.g, UI.TEXT.b, a))
-	UI.en(self, font, Vector2(x0 + 132, r.position.y + 30), "TOUCH LAYOUT", 10, Color(UI.CYAN.r, UI.CYAN.g, UI.CYAN.b, a), 2.5)
-	UI.text(self, font, Vector2(x0, r.position.y + 56), "拖动按键调整位置；选中按键后调整大小", 13, Color(UI.SUB.r, UI.SUB.g, UI.SUB.b, a))
+	if not UI.Loc.en():   # 英文标题已经是同一句话，不再写一遍；日 / 韩文接在译文后面（docs/276 §16.7）
+		UI.en(self, font, Vector2(x0 + (132.0 if not UI.Loc.on() else maxf(132.0, UI.tw(font, "触屏按键布局", 20) + 14.0)), r.position.y + 30), "TOUCH LAYOUT", 10, Color(UI.CYAN.r, UI.CYAN.g, UI.CYAN.b, a), 2.5)
+	if UI.Loc.on():
+		UI.text_w(self, font, Vector2(x0, r.position.y + 56), "拖动按键调整位置；选中按键后调整大小", 13, Color(UI.SUB.r, UI.SUB.g, UI.SUB.b, a), r.size.x - 40.0 - (110.0 if sel == "atk" else 0.0), HORIZONTAL_ALIGNMENT_LEFT)
+	else:
+		UI.text(self, font, Vector2(x0, r.position.y + 56), "拖动按键调整位置；选中按键后调整大小", 13, Color(UI.SUB.r, UI.SUB.g, UI.SUB.b, a))
 	btn_rects.clear()
 	if sel == "atk":
 		# 瞄准键可隐藏：普攻永远自动，不用瞄准键也能玩
@@ -277,11 +281,14 @@ func _draw_panel(r: Rect2, L: Dictionary, a: float) -> void:
 		btn_rects["hide"] = hr
 		draw_rect(hr, Color(1, 1, 1, 0.06 * a))
 		draw_rect(hr, Color(1.0, 0.72, 0.4, 0.6 * a), false, 1.0)
-		UI.text(self, font, hr.position + Vector2(0, 21), "显示此键" if atk_off() else "隐藏此键", 14, Color(UI.TEXT.r, UI.TEXT.g, UI.TEXT.b, a), HORIZONTAL_ALIGNMENT_CENTER, hr.size.x)
+		_mid(Rect2(hr.position, Vector2(hr.size.x, 21)), "显示此键" if atk_off() else "隐藏此键", 14, Color(UI.TEXT.r, UI.TEXT.g, UI.TEXT.b, a))
 	# 大小：选中按键名 + − / 滑块 / + / 百分比
 	var e: Dictionary = L[sel]
 	var y := r.position.y + 76.0
-	UI.text(self, font, Vector2(x0, y + 22), TouchLayout.NAMES[sel], 16, Color(UI.CYAN.r, UI.CYAN.g, UI.CYAN.b, a))
+	if UI.Loc.on():
+		UI.text_w(self, font, Vector2(x0, y + 22), TouchLayout.NAMES[sel], 16, Color(UI.CYAN.r, UI.CYAN.g, UI.CYAN.b, a), 86.0, HORIZONTAL_ALIGNMENT_LEFT)
+	else:
+		UI.text(self, font, Vector2(x0, y + 22), TouchLayout.NAMES[sel], 16, Color(UI.CYAN.r, UI.CYAN.g, UI.CYAN.b, a))
 	var bx := x0 + 92.0
 	btn_rects["minus"] = Rect2(bx, y, 40, 32)
 	slider_rect = Rect2(bx + 52, y + 12, 180, 8)
@@ -320,9 +327,17 @@ func _draw_panel(r: Rect2, L: Dictionary, a: float) -> void:
 			# 开关小方块：开 = 实心
 			var bxr := Rect2(br.position + Vector2(9, 13), Vector2(12, 12))
 			draw_rect(bxr, Color(UI.CYAN.r, UI.CYAN.g, UI.CYAN.b, a), lon, 1.5)
-			UI.text(self, font, br.position + Vector2(14, 25), acts[i][1], 15, Color(UI.CYAN.r, UI.CYAN.g, UI.CYAN.b, a) if lon else Color(UI.TEXT.r, UI.TEXT.g, UI.TEXT.b, a), HORIZONTAL_ALIGNMENT_CENTER, br.size.x - 14)
+			_mid(Rect2(br.position + Vector2(14, 0) + (Vector2(8, 0) if UI.Loc.on() else Vector2.ZERO), Vector2(br.size.x - (14.0 if not UI.Loc.on() else 22.0), 25)), acts[i][1], 15, Color(UI.CYAN.r, UI.CYAN.g, UI.CYAN.b, a) if lon else Color(UI.TEXT.r, UI.TEXT.g, UI.TEXT.b, a))
 			continue
-		UI.text(self, font, br.position + Vector2(0, 25), acts[i][1], 16, Color(UI.CYAN.r, UI.CYAN.g, UI.CYAN.b, a) if main else Color(UI.TEXT.r, UI.TEXT.g, UI.TEXT.b, a), HORIZONTAL_ALIGNMENT_CENTER, br.size.x)
+		_mid(Rect2(br.position, Vector2(br.size.x, 25)), acts[i][1], 16, Color(UI.CYAN.r, UI.CYAN.g, UI.CYAN.b, a) if main else Color(UI.TEXT.r, UI.TEXT.g, UI.TEXT.b, a))
+
+
+## 在 r 里居中写一行，基线 = r 的下沿；外文放不下缩字 / 换压缩字（docs/276 §16.7），中文照旧
+func _mid(r: Rect2, s: String, fs: int, col: Color) -> void:
+	if UI.Loc.on():
+		UI.text_w(self, font, Vector2(r.get_center().x, r.end.y), s, fs, col, r.size.x - 8.0)
+	else:
+		UI.text(self, font, Vector2(r.position.x, r.end.y), s, fs, col, HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
 
 
 ## 画一个按键：外形尽量和局内一致（touch.gd），选中时青色粗环 + 外框虚线
@@ -349,13 +364,21 @@ func _draw_key(k: String, e: Dictionary, on: bool, drag: bool) -> void:
 			draw_arc(c, r, 0.0, TAU, 40, Color(1.0, 0.72, 0.4, (1.0 if on else 0.6) * (0.5 if off else 1.0)) if k == "atk" else ring, 3.0 if on else 2.0)
 			var glyph: String = {"dash": "冲刺", "skill": "技能", "atk": "瞄准", "pause": "Ⅱ", "stats": "≡", "cmd": "指挥"}.get(k, "")
 			var fs: int = int(round((18.0 if k in ["dash", "skill", "atk"] else (13.0 if k == "cmd" else 20.0)) * clampf(s, 0.8, 1.3)))
-			UI.text(self, font, c + Vector2(-40, fs * 0.4), glyph, fs, Color(UI.TEXT.r, UI.TEXT.g, UI.TEXT.b, 0.45 if off else 1.0), HORIZONTAL_ALIGNMENT_CENTER, 80)
+			if UI.Loc.on():
+				UI.text_w(self, font, c + Vector2(0, fs * 0.4), glyph, fs, Color(UI.TEXT.r, UI.TEXT.g, UI.TEXT.b, 0.45 if off else 1.0), minf(r * 1.9 - 4.0, 80.0) if k != "cmd" else r * 1.9 - 4.0)
+			else:
+				UI.text(self, font, c + Vector2(-40, fs * 0.4), glyph, fs, Color(UI.TEXT.r, UI.TEXT.g, UI.TEXT.b, 0.45 if off else 1.0), HORIZONTAL_ALIGNMENT_CENTER, 80)
 			if off:
 				UI.text(self, font, c + Vector2(-50, r + 16.0), "已隐藏", 13, UI.SUB, HORIZONTAL_ALIGNMENT_CENTER, 100)
 	# 名称标签（控件下方；冲刺 / 技能 / 攻击的名字已经写在圆里）
-	if k in ["stick", "pause", "stats", "speed", "cmd"]:
+	if k in ["stick", "pause", "stats", "speed", "cmd"] and not (k == "cmd" and UI.Loc.on()):   # 外文「指挥」已写在圆里，下面不再写一遍，免得和冲刺键相压
 		var bx: Rect2 = TouchLayout.bounds(k, s)
-		UI.text(self, font, c + Vector2(-50, bx.end.y + 2.0 if k != "stick" else r + 16.0), TouchLayout.NAMES[k], 13, UI.SUB, HORIZONTAL_ALIGNMENT_CENTER, 100)
+		if UI.Loc.on() and k in ["pause", "stats", "speed"]:   # 这三个键竖着挨得紧，名字写在下面会压到下一个键（docs/276 §16.7）：外文写到旁边空着的一侧
+			var lw := UI.tw(font, TouchLayout.NAMES[k], 13)
+			var at_right: bool = c.x + bx.end.x + 6.0 + lw < size.x - 6.0
+			UI.text(self, font, c + Vector2(bx.end.x + 6.0 if at_right else bx.position.x - 6.0 - lw, 5.0), TouchLayout.NAMES[k], 13, UI.SUB)
+		else:
+			UI.text(self, font, c + Vector2(-50, bx.end.y + 2.0 if k != "stick" else r + 16.0), TouchLayout.NAMES[k], 13, UI.SUB, HORIZONTAL_ALIGNMENT_CENTER, 100)
 	if on:
 		var bx2: Rect2 = TouchLayout.bounds(k, s)
 		bx2.position += c

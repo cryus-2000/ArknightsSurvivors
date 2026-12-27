@@ -221,7 +221,7 @@ func _layout_body() -> void:
 
 func _label(parent: Control, value: String, pts: int, color: Color) -> Label:
 	var label := Label.new()
-	label.text = value
+	label.text = UI.Loc.s(value)   # Label 不会自己查译文（UI.text 那一套才会），拼好的整句在这里查；中文原样
 	label.add_theme_font_override("font", font)
 	label.add_theme_font_size_override("font_size", UI.fs(pts))
 	label.add_theme_color_override("font_color", color)
@@ -297,7 +297,8 @@ func _fill_rows() -> void:
 	if not slow.is_empty():
 		_heading("最慢 %d 秒" % slow.size())
 		for span in slow:
-			_label(rows, PerfReport.slow_line(span), pts, UI.TEXT)
+			var tags: Array = span[3] if span.size() > 3 else []   # 标记先各自译好再拼，整串「A、B」查不到；复制出去的报告仍是中文
+			_label(rows, PerfReport.slow_line([span[0], span[1], span[2], [] if tags.is_empty() else [UI.Loc.list(tags)]]), pts, UI.TEXT)
 	_heading("运行环境")
 	_label(rows, PerfReport.quality_line(r), pts, UI.TEXT)
 	if r.has("q0"):

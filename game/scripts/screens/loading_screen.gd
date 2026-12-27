@@ -207,6 +207,15 @@ func _draw() -> void:
 	if not Cfg.reduce_motion:
 		ta *= clampf(tip_t / UM.T2, 0.0, 1.0) * clampf((TIP_EVERY - tip_t) / UM.T2, 0.0, 1.0)
 	var tip: String = Tips.tips()[tip_i]
+	if UI.Loc.on():   # 外文长一倍：先译再量宽居中，一行放不下折两行（docs/276 §16.7）
+		var tf: Dictionary = UI.rows_px(font, tip, UI._ks(self, 14), vs.x * 0.86 - 52.0, 2, UI._ks(self, 11))
+		var bx := vs.x / 2.0 - (float(tf.w) + 52.0) / 2.0
+		var by := vs.y * 0.935 - (float(tf.lh) * 0.5 if tf.lines.size() > 1 else 0.0)
+		UI.en(self, font, Vector2(bx, by), "TIPS", 12, Color(UI.CYAN.r, UI.CYAN.g, UI.CYAN.b, ta), 2.0)
+		UI.draw_rows(self, font, Vector2(bx + 52.0, by), tf, Color(0.66, 0.76, 0.79, ta))
+		if out_t >= 0.0:
+			draw_rect(Rect2(Vector2.ZERO, vs), Color(0, 0.01, 0.03, OUT_DIM * clampf(out_t / OUT_LEN, 0.0, 1.0)))
+		return
 	var tw: float = font.get_string_size(tip, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x + 52.0
 	var tx := vs.x / 2.0 - tw / 2.0
 	var ty := vs.y * 0.935

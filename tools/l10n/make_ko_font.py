@@ -2,7 +2,7 @@
 从 Noto Sans KR Bold（SIL OFL 1.1，github.com/notofonts/noto-cjk Sans/SubsetOTF/KR，与 ui.ttf 同族同字重）只取「韩文文本用到、发行包 ui.ttf 子集与 ui_fallback.otf 都没有」的字。
 放在 game/l10n/ 下：B站 Toy 包整个不带 l10n（export_web --toy），只有 itch 包有。loc.gd 切到韩文时才 load、挂到 ui.ttf / serif.ttf 的 fallbacks 末尾。
 
-  python tools/l10n/make_ko_font.py [NotoSansKR-Bold.otf 路径]     # 生成（缺省 build/fonts_src/NotoSansKR-Bold.otf）
+  python tools/l10n/make_ko_font.py [NotoSansKR-Bold.otf 路径]     # 生成（缺省 build/fonts_src/NotoSansKR-Bold.otf；也可以给整套的 NotoSansCJK-Bold.ttc）
   python tools/l10n/make_ko_font.py --check                         # 只查：韩文文本里有没有三种字体都没有的字（release_slim 快检也调 missing()）
 韩文文本 = 各 CSV 的 ko 列 + 脚本里韩文分支的字面量（含韩文音节的字面量）。新译文用到新字后重跑一次。
 """
@@ -56,8 +56,9 @@ def missing(game=GAME):
 
 
 def build(src):
-    import release_slim
+    import make_ja_font, release_slim
     from fontTools.ttLib import TTFont
+    src = make_ja_font.face(src, "Noto Sans CJK KR Bold")
     need = ko_text() - _have()
     cm = TTFont(src).getBestCmap()
     gap = sorted(c for c in need if ord(c) not in cm)

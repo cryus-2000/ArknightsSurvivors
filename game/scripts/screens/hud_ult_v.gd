@@ -539,7 +539,10 @@ func _draw_touch_v2(vs: Vector2) -> void:
 	lock_overlay(c, r + 4.0, 1.0)
 	var ink := Color(0.055, 0.063, 0.07)
 	var lab: String = "连携终结技" if u._up() else "终结技"
-	UI.text(g.hud, g.font, c + Vector2(-50.0, 3.0), lab, 13, ink if full else UI.TEXT, HORIZONTAL_ALIGNMENT_CENTER, 100.0)
+	if UI.Loc.on():
+		UI.text_w(g.hud, g.font, c + Vector2(0, 3.0), lab, 13, ink if full else UI.TEXT, r * 1.9 - 4.0)
+	else:
+		UI.text(g.hud, g.font, c + Vector2(-50.0, 3.0), lab, 13, ink if full else UI.TEXT, HORIZONTAL_ALIGNMENT_CENTER, 100.0)
 	u.h.v2.cap(c + Vector2(0, 15.0), "ULT · READY" if full else "ULT  %d%%" % int(round(ek * 100.0)), 5.5, Color(0.31, 0.31, 0.31) if full else UI.SUB, 1.0, 1)
 
 

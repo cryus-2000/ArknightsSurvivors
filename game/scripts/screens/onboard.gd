@@ -932,17 +932,19 @@ func _draw_end(vs: Vector2) -> void:
 	for i in subt.size():
 		UI.text(hud, font, Vector2(pr.position.x + 32.0, y + 34.0 + i * 20.0), subt[i], 13, _ca(G3, e))
 	var bw: float = minf(w - 64.0, 220.0)
+	if UI.Loc.on() and not touch:   # 外文按钮字长：按字宽放宽，不压右端的按键提示
+		bw = minf(w - 64.0, maxf(bw, UI.tw(font, str(c.get("button", "开始作战")), 18) + 2.0 * (UI.tw(font, Pad.hint("Enter", "Ⓐ"), 12) + 22.0)))
 	end_rect = Rect2(Vector2(pr.position.x + (w - bw) / 2.0, pr.end.y - 24.0 - bh), Vector2(bw, bh))
 	var pulse: float = 0.75 + 0.25 * sin(end_t * 4.0)
 	hud.draw_rect(end_rect, Color(UI.CYAN.r, UI.CYAN.g, UI.CYAN.b, 0.16 * e))
 	hud.draw_rect(end_rect, _ca(UI.CYAN, pulse * e), false, 1.5)
 	var label: String = str(c.get("button", "开始作战"))
 	var lfs: int = 18
-	var lw: float = font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, UI.fs(lfs)).x
+	var lw: float = font.get_string_size(UI.Loc.s(label), HORIZONTAL_ALIGNMENT_LEFT, -1, UI.fs(lfs)).x
 	hud.draw_string(font, end_rect.get_center() + Vector2(-lw / 2.0, UI.fs(lfs) * 0.36), UI.Loc.s(label), HORIZONTAL_ALIGNMENT_LEFT, -1, UI.fs(lfs), _ca(W3, e))
 	if not touch:
 		var kh: String = Pad.hint("Enter", "Ⓐ")
-		var kw: float = font.get_string_size(kh, HORIZONTAL_ALIGNMENT_LEFT, -1, UI.fs(12)).x
+		var kw: float = font.get_string_size(UI.Loc.s(kh), HORIZONTAL_ALIGNMENT_LEFT, -1, UI.fs(12)).x
 		hud.draw_string(font, Vector2(end_rect.end.x - kw - 10.0, end_rect.get_center().y + UI.fs(12) * 0.36), UI.Loc.s(kh), HORIZONTAL_ALIGNMENT_LEFT, -1, UI.fs(12), _ca(G3, e))
 
 
@@ -997,6 +999,7 @@ func _toast_tick(dt: float) -> void:
 		Sfx.play("ui_move", -10.0)
 
 
+const TOAST_TITLE := 0.36   # 外文标题宽过整条的这个比例时单独占一行
 ## 小字提示矩形（测试读）：左上角，与教程卡同一角（教程卡在时不弹，同一时刻只有一个）
 func toast_rect(vs: Vector2) -> Rect2:
 	if toast.is_empty():
@@ -1005,7 +1008,13 @@ func toast_rect(vs: Vector2) -> Rect2:
 	var font: Font = g.font
 	var tfs: int = 14 if touch else 13
 	var w_max: float = minf(vs.x - 32.0, 460.0 if touch else 440.0)
-	var tw: float = font.get_string_size(str(toast.title), HORIZONTAL_ALIGNMENT_LEFT, -1, UI.fs(tfs)).x + 14.0
+	var tw: float = font.get_string_size(UI.Loc.s(str(toast.title)), HORIZONTAL_ALIGNMENT_LEFT, -1, UI.fs(tfs)).x + 14.0
+	if UI.Loc.on() and tw > w_max * TOAST_TITLE:   # 外文标题长：标题自己占一行，正文在下面排满整宽
+		var ls: PackedStringArray = UI.wrap_lines(font, str(toast.text), tfs, w_max - 24.0)
+		var lw := tw - 14.0
+		for ln in ls:
+			lw = maxf(lw, font.get_string_size(ln, HORIZONTAL_ALIGNMENT_LEFT, -1, UI.fs(tfs)).x)
+		return Rect2(_corner(touch), Vector2(minf(w_max, 24.0 + lw), 12.0 + (ls.size() + 1) * (font.get_height(UI.fs(tfs)) + 3.0)))
 	var lines: PackedStringArray = UI.wrap_lines(font, str(toast.text), tfs, w_max - 24.0 - tw)
 	var lh: float = font.get_height(UI.fs(tfs)) + 3.0
 	var tx_w := 0.0
@@ -1032,15 +1041,19 @@ func _draw_toast(vs: Vector2) -> void:
 	r.position.x -= (1.0 - Demos._e(clampf(toast_t / 0.25, 0.0, 1.0))) * 30.0
 	hud.draw_rect(r, Color(0.008, 0.012, 0.018, 0.72 * a))
 	hud.draw_rect(Rect2(r.position, Vector2(2.0, r.size.y)), _ca(UI.GOLD, a))
-	var tw: float = font.get_string_size(str(toast.title), HORIZONTAL_ALIGNMENT_LEFT, -1, UI.fs(tfs)).x + 14.0
-	var lines: PackedStringArray = UI.wrap_lines(font, str(toast.text), tfs, r.size.x - 24.0 - tw)
+	var tw: float = font.get_string_size(UI.Loc.s(str(toast.title)), HORIZONTAL_ALIGNMENT_LEFT, -1, UI.fs(tfs)).x + 14.0
 	var lh: float = font.get_height(UI.fs(tfs)) + 3.0
+	var ty := 0.0   # 正文第一行比标题低多少
+	if UI.Loc.on() and tw > minf(vs.x - 32.0, 460.0 if touch else 440.0) * TOAST_TITLE:
+		tw = 0.0
+		ty = lh
+	var lines: PackedStringArray = UI.wrap_lines(font, str(toast.text), tfs, r.size.x - 24.0 - tw)
 	var asc: float = font.get_ascent(UI.fs(tfs))
 	var x0: float = r.position.x + 12.0
 	var y0: float = r.position.y + 6.0 + asc
 	hud.draw_string(UI.name_font(font), Vector2(x0, y0), UI.Loc.s(str(toast.title)), HORIZONTAL_ALIGNMENT_LEFT, -1, UI.fs(tfs), _ca(UI.GOLD, a))
 	for i in lines.size():
-		hud.draw_string(font, Vector2(x0 + tw, y0 + i * lh), UI.Loc.s(lines[i]), HORIZONTAL_ALIGNMENT_LEFT, -1, UI.fs(tfs), _ca(W3, 0.92 * a))
+		hud.draw_string(font, Vector2(x0 + tw, y0 + ty + i * lh), UI.Loc.s(lines[i]), HORIZONTAL_ALIGNMENT_LEFT, -1, UI.fs(tfs), _ca(W3, 0.92 * a))
 
 
 func _open_ask() -> void:
@@ -1330,8 +1343,17 @@ func _brackets(r: Rect2, a: float) -> void:
 
 
 ## 节标题（同属性面板 _v3_head）：中文标题（Heavy）+ 右侧灰英文小签，下面一道细线 + 左端白短条
-func _head_v3(p: Vector2, w: float, cn: String, en: String, fs: int, cfs: float, a: float, cap_max := -1.0) -> void:
+func _head_v3(p: Vector2, w: float, cn: String, en: String, fs: int, cfs: float, a: float, cap_max := -1.0, rows := {}) -> void:
 	var v2 = g.hud_view.v2
+	if not rows.is_empty():   # 外文标题折了行（_title_loc）：细线跟着往下，英文小签只在一行时画
+		UI.draw_rows(g.hud, UI.name_font(g.font), p + Vector2(1, 1 + float(rows.dy)), rows, Color(v2.SHADOW, v2.SHADOW.a * a))
+		UI.draw_rows(g.hud, UI.name_font(g.font), p + Vector2(0, float(rows.dy)), rows, _ca(W3, a))
+		if rows.lines.size() == 1 and _cap_w(en, cfs, 1.6) <= (cap_max if cap_max >= 0.0 else w) - rows.w - 10.0:
+			v2.cap(Vector2(p.x + rows.w + 10.0, p.y - 1.0), en, cfs, _ca(G3, a), 1.6)
+		p.y += float(rows.th)
+		g.hud.draw_rect(Rect2(p.x, p.y + 8.0, w, 1), Color(1, 1, 1, 0.2 * a))
+		g.hud.draw_rect(Rect2(p.x, p.y + 7.5, 18, 2), _ca(W3, a))
+		return
 	v2.txt(p, cn, fs, _ca(W3, a), HORIZONTAL_ALIGNMENT_LEFT, -1.0, UI.name_font(g.font))
 	if en != "" and cap_max >= 0.0 and _cap_w(en, cfs, 1.6) > cap_max - v2.twidth(cn, fs) - 10.0:
 		en = ""   # 右上角有「跳过」：英文小签放不下就不画（手机卡窄）
@@ -1339,6 +1361,19 @@ func _head_v3(p: Vector2, w: float, cn: String, en: String, fs: int, cfs: float,
 		v2.cap(Vector2(p.x + v2.twidth(cn, fs) + 10.0, p.y - 1.0), en, cfs, _ca(G3, a), 1.6)
 	g.hud.draw_rect(Rect2(p.x, p.y + 8.0, w, 1), Color(1, 1, 1, 0.2 * a))
 	g.hud.draw_rect(Rect2(p.x, p.y + 7.5, 18, 2), _ca(W3, a))
+
+
+## 外文卡片标题（docs/276 §16.7）：先放在「跳过」键左边（room，最多两行），放不下就从「跳过」键下面起用整栏的宽（full，最多三行）。
+## 返回 rows_px 的结果 + dy（整体下移）、th（比一行标题多占的高）
+func _title_loc(cn: String, fs: int, room: float, full: float, drop: float) -> Dictionary:
+	var f: Font = UI.name_font(g.font)
+	var r := UI.fit_rows(f, cn, fs, room, 2, int(ceil(fs * 0.85))).duplicate()
+	r.dy = 0.0
+	if not r.fit or r.get("cut", false):   # cut：日文「移動」两个字各占一行，也算放不下
+		r = UI.fit_rows(f, cn, fs, full, 3, 13).duplicate()
+		r.dy = drop if room < full else 0.0
+	r.th = (r.lines.size() - 1) * float(r.lh) + float(r.dy)
+	return r
 
 
 ## hud_v2.cap 的宽度（同一套逐字量法）
@@ -1375,8 +1410,40 @@ func _card_v3(id: String, frame: Rect2, t: float, a: float, done_k: float, live:
 	var lines: PackedStringArray = UI.wrap_lines(font, text_of(id, touch), fsz, tx_w)
 	var lh: float = font.get_height(UI.fs(fsz)) + 3.0
 	var head_h: float = 46.0 if touch else 42.0
-	var text_h: float = head_h + lines.size() * lh + 30.0
+	var skip_s: String = "跳过演示" if drill else "跳过"
+	var sfs: int = 13 if touch else 12
+	var skw: float = (58.0 if touch else 46.0) + (28.0 if drill else 0.0)   # 「跳过」键的宽
+	var trw := {}
+	var hrw := {}
+	if UI.Loc.on():   # 外文：标题 / 提示折行，卡跟着加高；「跳过」键按译文放宽
+		skw = maxf(skw, v2.twidth(skip_s, sfs) + 16.0)
+		var has_skip: bool = live and not big and not (forced and drill)
+		trw = _title_loc(str(c.get("title", "")), tfs, tx_w - (skw + 10.0 if has_skip and not stacked else 0.0), tx_w, 31.0 if touch else 22.0)
+		head_h += float(trw.th)
+		if live and not big and _hint_of(id) != "":
+			hrw = UI.fit_rows(font, _hint_of(id), 13, tx_w - 14.0, 2)
+	var below := PackedStringArray()   # 外文正文长：演示框旁边排不下的几行接到框下面，用整张卡的宽，卡不往屏幕外长（docs/276 §16.7）
+	var by := 0.0                      # 框下面那段的顶边（相对卡片顶边）
+	if UI.Loc.on() and not stacked and not big and head_h + lines.size() * lh + 30.0 > dh + pad:
+		var n1: int = clampi(int(floor((dh + 10.0 - head_h) / lh)), 0, lines.size())
+		var src: String = UI.Loc.s(text_of(id, touch))
+		var at := 0
+		for i in n1:
+			var q: int = src.find(lines[i], at)
+			if q < 0:
+				at = -1
+				break
+			at = q + lines[i].length()
+		if at >= 0 and lines.size() - n1 > 1:
+			below = UI.wrap_px(font, src.substr(at).strip_edges(), UI.fs(fsz), w - pad * 2.0)
+			lines = lines.slice(0, n1)
+			by = maxf(pad - 2.0 + head_h + n1 * lh, pad + dh + 8.0)
+	if not below.is_empty() and live and _hint_of(id) != "":
+		hrw = UI.fit_rows(font, _hint_of(id), 13, w - pad * 2.0 - 14.0, 2)
+	var text_h: float = head_h + lines.size() * lh + 30.0 + ((hrw.lines.size() - 1) * float(hrw.lh) if not hrw.is_empty() else 0.0)
 	var h: float = (pad + dh + 12.0 + text_h) if stacked else maxf(dh + pad * 2.0, text_h + pad)
+	if not below.is_empty():
+		h = by + below.size() * lh + 32.0 + ((hrw.lines.size() - 1) * float(hrw.lh) if not hrw.is_empty() else 0.0)
 	var pr := Rect2(frame.position, Vector2(w, h))
 	hud.draw_rect(pr, Color(0.008, 0.012, 0.018, 0.92 * a))
 	_brackets(pr, a)
@@ -1389,21 +1456,32 @@ func _card_v3(id: String, frame: Rect2, t: float, a: float, done_k: float, live:
 	var en: String = ("TUTORIAL  %d / %d" % [basic.find(id) + 1, basic.size()]) if (drill and basic.has(id) and not big) else (("TUTORIAL  ·  %s" % c.get("en", "")) if id == "drill_end" else ("NEW  ·  %s" % c.get("en", "")))
 	var sk_w: float = 0.0
 	if live and not big and not (forced and drill):
-		sk_w = (58.0 if touch else 46.0) + (28.0 if drill else 0.0) + 12.0
-	_head_v3(tp + Vector2(0, 20.0 if touch else 18.0), tx_w if stacked else (pr.end.x - pad - tp.x), str(c.get("title", "")), en, tfs, cfs, a, (pr.end.x - 10.0 - sk_w - tp.x) if sk_w > 0.0 else -1.0)
+		sk_w = skw + 12.0
+	_head_v3(tp + Vector2(0, 20.0 if touch else 18.0), tx_w if stacked else (pr.end.x - pad - tp.x), str(c.get("title", "")), en, tfs, cfs, a, (pr.end.x - 10.0 - sk_w - tp.x) if sk_w > 0.0 else -1.0, trw)
 	var asc: float = font.get_ascent(UI.fs(fsz))
 	for i in lines.size():
 		hud.draw_string(font, Vector2(tp.x, tp.y + head_h + asc + i * lh), UI.Loc.s(lines[i]), HORIZONTAL_ALIGNMENT_LEFT, -1, UI.fs(fsz), _ca(W3, 0.9 * a))
+	for i in below.size():
+		hud.draw_string(font, Vector2(pr.position.x + pad, pr.position.y + by + asc + i * lh), below[i], HORIZONTAL_ALIGNMENT_LEFT, -1, UI.fs(fsz), _ca(W3, 0.9 * a))
 	# 做完条件 / 进度
 	var hy: float = tp.y + head_h + lines.size() * lh + 10.0
+	if not below.is_empty():
+		hy = pr.position.y + by + below.size() * lh + 10.0
+		tp.x = pr.position.x + pad
+		tx_w = w - pad * 2.0
 	var hint: String = _hint_of(id)
 	if live and not big:
 		if hint != "":
 			var pulse: float = 0.6 + 0.4 * sin(t * 5.0)
 			hud.draw_rect(Rect2(Vector2(tp.x, hy + 3.0), Vector2(6, 6)), _ca(UI.CYAN, pulse * a))   # 方点（指挥台没有圆点）
-			UI.text(hud, font, Vector2(tp.x + 14.0, hy + 13.0), hint, 13, _ca(UI.CYAN, a))
+			if not hrw.is_empty():
+				UI.draw_rows(hud, font, Vector2(tp.x + 14.0, hy + 13.0), hrw, _ca(UI.CYAN, a))
+			else:
+				UI.text(hud, font, Vector2(tp.x + 14.0, hy + 13.0), hint, 13, _ca(UI.CYAN, a))
 			if id == "move":
 				var bw: float = minf(120.0, tx_w - 110.0)
+				if not hrw.is_empty():
+					bw = clampf(tx_w - 14.0 - hrw.w - 12.0, 24.0, 120.0)
 				_hair_v3(tp.x + tx_w - bw, hy + 7.0, bw, moved / MOVE_NEED, UI.CYAN, a)
 		else:
 			var left: float = clampf(1.0 - cur_t / INFO_SECS, 0.0, 1.0)
@@ -1411,13 +1489,11 @@ func _card_v3(id: String, frame: Rect2, t: float, a: float, done_k: float, live:
 		# 跳过（只跳这一张）；第一次进游戏的演示局不给
 		if forced and drill:
 			return pr
-		var skip_s: String = "跳过演示" if drill else "跳过"
 		var sw: float = sk_w - 12.0
 		var sh: float = 30.0 if touch else 22.0
 		skip_rect = Rect2(Vector2(pr.end.x - sw - 10.0, pr.position.y + 8.0), Vector2(sw, sh))
 		hud.draw_rect(skip_rect, Color(0.02, 0.03, 0.05, 0.92 * a))   # 同属性面板等级牌：深底 + 35% 白框
 		hud.draw_rect(skip_rect, Color(1, 1, 1, 0.35 * a), false, 1.0)
-		var sfs: int = 13 if touch else 12
 		v2.txt(Vector2(skip_rect.position.x, skip_rect.get_center().y + UI.fs(sfs) * 0.36), skip_s, sfs, _ca(G3, a), HORIZONTAL_ALIGNMENT_CENTER, skip_rect.size.x)
 	# 做完：打勾（青方块 + 勾，同指挥台「可用」色）
 	if done_k > 0.0:
@@ -1439,12 +1515,20 @@ func _draw_ask_v3(vs: Vector2) -> void:
 	hud.draw_rect(Rect2(Vector2.ZERO, vs), Color(0.008, 0.012, 0.018, 0.72 * e))
 	var w: float = minf(vs.x - 32.0, 560.0)
 	var oh: float = 64.0 if touch else 56.0
+	var subs: Array = []   # 外文说明长：折两行，每个选项加高（docs/276 §16.7）
+	if UI.Loc.on():
+		subs = opts.map(func(o): return UI.fit_rows(font, str(o[1]), 12, w - 64.0 - (50.0 if not touch else 18.0) - 10.0, 2))
+		if subs.any(func(f): return f.lines.size() > 1):
+			oh += 10.0
 	var h: float = 150.0 + opts.size() * (oh + 10.0) + 20.0
 	var pr := Rect2(Vector2((vs.x - w) / 2.0, (vs.y - h) / 2.0 + (1.0 - e) * 24.0), Vector2(w, h))
 	hud.draw_rect(pr, Color(0.008, 0.012, 0.018, 0.96 * e))
 	_brackets(pr, e)
 	_head_v3(pr.position + Vector2(32, 60), w - 64.0, str(ask.get("title", "")), str(ask.get("en", "")), 24 if touch else 22, 7.5 if touch else 6.5, e)
-	UI.text(hud, font, pr.position + Vector2(32, 106), str(ask.get("q", "")), 17, _ca(W3, 0.85 * e))
+	if UI.Loc.on():
+		UI.text_w(hud, font, pr.position + Vector2(32, 106), str(ask.get("q", "")), 17, _ca(W3, 0.85 * e), w - 64.0, HORIZONTAL_ALIGNMENT_LEFT)
+	else:
+		UI.text(hud, font, pr.position + Vector2(32, 106), str(ask.get("q", "")), 17, _ca(W3, 0.85 * e))
 	ask_rects = []
 	for i in opts.size():
 		var r := Rect2(pr.position + Vector2(32, 134 + i * (oh + 10.0)), Vector2(w - 64.0, oh))
@@ -1462,6 +1546,11 @@ func _draw_ask_v3(vs: Vector2) -> void:
 		if not touch:
 			UI.keycap(hud, font, r.position + Vector2(14, oh / 2.0 - 18.0), str(i + 1), _ca(UI.CYAN, e) if hot else fg, 11)
 		var x0: float = 50.0 if not touch else 18.0
+		if not subs.is_empty():
+			var two: float = (subs[i].lines.size() - 1) * float(subs[i].lh) / 2.0
+			UI.text_w(hud, font, r.position + Vector2(x0, oh / 2.0 - 3.0 - two), str(opts[i][0]), 18, fg, r.size.x - x0 - 10.0, HORIZONTAL_ALIGNMENT_LEFT)
+			UI.draw_rows(hud, font, r.position + Vector2(x0, oh / 2.0 + 17.0 - two), subs[i], sub)
+			continue
 		UI.text(hud, font, r.position + Vector2(x0, oh / 2.0 - 3.0), str(opts[i][0]), 18, fg)
 		UI.text(hud, font, r.position + Vector2(x0, oh / 2.0 + 17.0), str(opts[i][1]), 12, sub)
 

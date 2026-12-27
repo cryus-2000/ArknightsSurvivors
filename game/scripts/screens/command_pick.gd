@@ -513,6 +513,12 @@ func _draw_tap(hud: CanvasItem, font: Font, ct: Transform2D, vs: Vector2, e: flo
 	var tip: String = ("点空白处或「取消」退出" if mode == "focus" else "点「取消」或「指挥」键退出") + " · 选点每秒 −3% 作战时限"
 	var w: float = minf(vs.x - 40.0, 600.0 if ph else 560.0)
 	var h: float = 96.0 if ph else 88.0
+	var rows := []   # 外文：状态、操作两行放不下时各自折两行，信息板跟着加高（docs/276 §16.7）；中文为空
+	if UI.Loc.on():
+		var tw2: float = w - 142.0 - (122.0 if mode == "focus" and not cs.is_empty() else 0.0)   # 同下面的 tw
+		rows = [UI.fit_rows(font, stt, 16 if ph else 14, tw2, 2, 13 if ph else 12), UI.fit_rows(font, tip, 13 if ph else 11, tw2, 2)]
+		for f in rows:
+			h += (f.lines.size() - 1) * float(f.lh)
 	var r := Rect2(Vector2(round((vs.x - w) / 2.0), round(vs.y * (0.72 if ph else 0.75))), Vector2(w, h))
 	_plate(hud, r, e)
 	var bw: float = 84.0
@@ -523,10 +529,10 @@ func _draw_tap(hud: CanvasItem, font: Font, ct: Transform2D, vs: Vector2, e: flo
 	UI.ctext(hud, font, r.position + Vector2(34, 16), "PRTS // " + code, 9, Color(W.C_DIAL.r, W.C_DIAL.g, W.C_DIAL.b, 0.6 * e), HORIZONTAL_ALIGNMENT_LEFT, tw)
 	UI.text(hud, font, r.position + Vector2(34, 39), title, 19 if ph else 17, Color(W.C_ACC.r, W.C_ACC.g, W.C_ACC.b, e), HORIZONTAL_ALIGNMENT_LEFT, tw)
 	var sc: Color = Color(W.C_WARN.r, W.C_WARN.g, W.C_WARN.b, e) if warn else (Color(PRE_COL.r, PRE_COL.g, PRE_COL.b, e) if pre_set else Color(1, 1, 1, e))
-	var sf: Dictionary = UI.fit(font, stt, tw, 20.0, [16 if ph else 14, 15 if ph else 13, 13 if ph else 12])
+	var sf: Dictionary = rows[0] if rows.size() > 0 else UI.fit(font, stt, tw, 20.0, [16 if ph else 14, 15 if ph else 13, 13 if ph else 12])
 	UI.draw_fit(hud, font, r.position + Vector2(34, 46), sf, sc)
-	var tf: Dictionary = UI.fit(font, tip, tw, 16.0, [13 if ph else 11, 12 if ph else 10, 11 if ph else 10])
-	UI.draw_fit(hud, font, r.position + Vector2(34, h - 24.0), tf, Color(UI.SUB.r, UI.SUB.g, UI.SUB.b, e))
+	var tf: Dictionary = rows[1] if rows.size() > 1 else UI.fit(font, tip, tw, 16.0, [13 if ph else 11, 12 if ph else 10, 11 if ph else 10])
+	UI.draw_fit(hud, font, r.position + Vector2(34, h - 24.0 - (tf.lines.size() - 1) * float(tf.lh)), tf, Color(UI.SUB.r, UI.SUB.g, UI.SUB.b, e))
 	_small_btn(hud, font, _cancel_r, "取消", W.C_DIAL, e)
 	if _near_r.has_area():
 		_small_btn(hud, font, _near_r, "最近目标", W.C_WARN, e)
@@ -538,6 +544,9 @@ func _draw_tap(hud: CanvasItem, font: Font, ct: Transform2D, vs: Vector2, e: flo
 func _small_btn(hud: CanvasItem, font: Font, r: Rect2, s: String, col: Color, e: float) -> void:
 	hud.draw_rect(r, Color(0.04, 0.06, 0.08, 0.9 * e))
 	hud.draw_rect(r, Color(col.r, col.g, col.b, 0.85 * e), false, 1.5)
+	if UI.Loc.on():
+		UI.text_w(hud, font, Vector2(r.get_center().x, r.position.y + r.size.y * 0.5 + 5.5), s, 16 if Cfg.phone_ui() else 15, Color(1, 1, 1, e), r.size.x - 10.0)
+		return
 	UI.text(hud, font, Vector2(r.position.x, r.position.y + r.size.y * 0.5 + 5.5), s, 16 if Cfg.phone_ui() else 15, Color(1, 1, 1, e), HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
 
 
@@ -654,8 +663,11 @@ func _draw_boss_marks(hud: CanvasItem, ct: Transform2D) -> void:
 		# 深色衬底再画亮色角（特效堆里也读得出来）
 		_corners(hud, sp, r, Color(0, 0, 0, 0.6), 4.5)
 		_corners(hud, sp, r, col, 2.4)
-		var tl: Vector2 = _mark_at(b, sp, r, maxf(38.0, 5.0 + UI.cwidth(g.font, "BOSS", 11)))
-		hud.draw_rect(Rect2(tl, Vector2(38, 14)), Color(W.C_PLATE.r, W.C_PLATE.g, W.C_PLATE.b, 0.85))
+		var pw := 38.0
+		if UI.Loc.on():   # 触屏字大一号，底板跟着字宽（docs/276 §16.7）
+			pw = maxf(38.0, 8.0 + UI.cwidth(g.font, "BOSS", 11))
+		var tl: Vector2 = _mark_at(b, sp, r, maxf(pw, 5.0 + UI.cwidth(g.font, "BOSS", 11)))
+		hud.draw_rect(Rect2(tl, Vector2(pw, 14)), Color(W.C_PLATE.r, W.C_PLATE.g, W.C_PLATE.b, 0.85))
 		hud.draw_rect(Rect2(tl, Vector2(2, 14)), col)
 		UI.ctext(hud, g.font, tl + Vector2(5, 11), "BOSS", 11, col, HORIZONTAL_ALIGNMENT_LEFT, 60)
 

@@ -391,6 +391,10 @@ func _t(pos: Vector2, s: String, size: int, col: Color, align := 0, max_w := -1.
 	size = UI.fs(size)   # 手机局内正文放大（UI.fk）；下面量字与画字都用放大后的字号
 	s = UI.Loc.s(s)   # 先翻再量（右对齐 / 居中按译文宽度；日文「所要時間」比「用时」宽，原来压到数字上）
 	var w: float = g.font.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+	if max_w > 0.0 and w > max_w and UI.Loc.on():   # 外文：先缩到 85%，再换压缩字，不伸出格子（docs/276 §16.7）
+		var f := UI.word_fit(g.font, s, size, max_w, 10)
+		_ci().draw_string(f[0], Vector2(roundf(pos.x - (f[2] * 0.5 if align == 1 else (f[2] if align == 2 else 0.0))), roundf(pos.y + f[1] * 0.36)), s, HORIZONTAL_ALIGNMENT_LEFT, -1, f[1], col)
+		return f[2]
 	if max_w > 0.0 and w > max_w:
 		while size > 10 and g.font.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x > max_w:
 			size -= 1
@@ -400,9 +404,38 @@ func _t(pos: Vector2, s: String, size: int, col: Color, align := 0, max_w := -1.
 	return w
 
 
+## 外文用：放不下就折行（最多 rows 行，只在词间断；docs/276 §16.7），pos.y 是整块的竖直中线。max_h：格子高，两行放不进就缩小一点。返回最宽一行
+func _t2(pos: Vector2, s: String, size: int, col: Color, max_w: float, rows := 2, min_px := 10, max_h := 0.0) -> float:
+	col = UI.small_ink(col, size)
+	var z: int = UI.fs(size)
+	var f := UI.rows_any(g.font, s, z, max_w, rows, min_px)
+	while max_h > 0.0 and f.lines.size() > 1 and z > min_px + 1 and (f.lines.size() - 1) * float(f.lh) + f.size * 0.88 > max_h:
+		z = mini(z, f.size) - 1
+		f = UI.rows_any(g.font, s, z, max_w, rows, min_px)
+	if max_h > 0.0 and f.lines.size() > 1 and f.size > min_px and (f.lines.size() - 1) * float(f.lh) + f.size * 0.95 > max_h:   # 还差一号
+		var f2 := UI.rows_px(g.font, s, min_px, max_w, rows, min_px, true)
+		if f2.fit and not f2.get("cut", false):
+			f = f2.duplicate()
+			f.font = f2.get("font", g.font)
+	if max_h > 0.0 and f.lines.size() > 1:   # 字已经最小了还高出格子：收紧行距
+		f.lh = clampf((max_h - f.size * 0.95) / (f.lines.size() - 1), f.size * 1.02, float(f.lh))
+	UI.draw_rows(_ci(), f.font, Vector2(roundf(pos.x), roundf(pos.y - (f.lines.size() - 1) * float(f.lh) * 0.5 + f.size * 0.36)), f, col)
+	return f.w
+
+
+## 一段字按 _t 画出来有多宽
+func _tw(s: String, size: int) -> float:
+	return g.font.get_string_size(UI.Loc.s(s), HORIZONTAL_ALIGNMENT_LEFT, -1, UI.fs(size)).x
+
+
 ## 像素字（数字 / 英文）：k = 逻辑倍数
 func _p(pos: Vector2, s: String, k: float, col: Color, align := 0, track := 1) -> float:
 	return TUI.ptext(_ci(), _c, pos, s, k * (0.7 if _ph else 1.0), col, track, align)
+
+
+## 像素数字的宽（和 _p 同一个倍数）
+func _pw(s: String, k: float) -> float:
+	return TUI.ptext_w(_c, s, k * (0.7 if _ph else 1.0))
 
 
 func _grid(r: Rect2) -> Dictionary:
@@ -445,6 +478,23 @@ const VK_PH := 2.6    # 手机（_p 里再 × 0.7 ≈ 1.8）
 ## 标签 + 右对齐数值的一行（数值一律像素字同一倍数：等宽、个位对齐）
 func _kv(x0: float, x1: float, y: float, rh: float, i: int, label: String, val: String, a := 1.0) -> void:
 	_row_bg(Rect2(x0, y, x1 - x0, rh), i, false, a)
+	if UI.Loc.on():   # 外文标签长：标签写在数值左边剩下的地方，手机上最小 14 号；数目大写不下就折两行，再不行标签在上、数值在下（docs/276 §16.7）
+		var vk := VK if not _ph else VK_PH
+		var room: float = x1 - x0 - 30.0 - _pw(val, vk)
+		var lo := 10 if not _ph else 14
+		var mid := y + rh * 0.5
+		var two := {}
+		if float(UI.word_fit(g.font, UI.Loc.s(label), UI.fs(15 if not _ph else 17), room, lo)[2]) > room:
+			two = UI.rows_px(g.font, label, UI.fs(13), room, 2, lo)
+		if two.is_empty():
+			_t(Vector2(x0 + 10, mid), label, 15 if not _ph else 17, _fa(HH.MUTE, a), 0, room)
+		elif two.fit and not two.get("cut", false):   # cut：日文要拆词才折得下，也上下排
+			_t2(Vector2(x0 + 10, mid), label, 13, _fa(HH.MUTE, a), room, 2, lo, rh - 2.0)
+		else:
+			_t(Vector2(x0 + 10, y + rh * 0.24), label, 11, _fa(HH.MUTE, a), 0, x1 - x0 - 20.0)
+			mid = y + rh * 0.74
+		_p(Vector2(x1 - 10, mid), val, vk, _fa(HH.LIGHT, a), 2)
+		return
 	_t(Vector2(x0 + 10, y + rh * 0.5), label, 15 if not _ph else 17, _fa(HH.MUTE, a))   # 手机正文 ≥ 17（docs/37 最小字号）
 	_p(Vector2(x1 - 10, y + rh * 0.5), val, VK if not _ph else VK_PH, _fa(HH.LIGHT, a), 2)
 
@@ -607,6 +657,14 @@ func _button(r: Rect2, label: String, keyname: String, act: String, hov: bool) -
 	cells.append([r.grow(6.0 if _ph else 0.0), act, null])
 
 
+## 外文按钮字长：右边不动、往左放宽到写得下（底栏中间是空的；docs/276 §16.7）
+func _btn_grow(r: Rect2, label: String, keyname: String) -> Rect2:
+	if not UI.Loc.on():
+		return r
+	var w := maxf(r.size.x, ceilf(HH.ghost_w(_ci(), g.font, label, "" if (Pad.touch and not Pad.using) else keyname, r.size.y)))
+	return Rect2(r.end.x - w, r.position.y, w, r.size.y)
+
+
 func _mouse() -> Vector2:
 	return g.hud.get_local_mouse_position() - _fo
 
@@ -746,10 +804,15 @@ func _draw_overview(vs: Vector2) -> void:
 		var names := ["编队", "藏品", "数据", "承伤"]
 		var ty := top + 108.0
 		tab = mini(tab, _ntabs() - 1)
+		var tbw := 92.0
+		if UI.Loc.on():   # 外文：页签放宽到写得下全名（docs/276 §16.7）
+			for nm in names:
+				tbw = maxf(tbw, UI.tw(g.font, nm, 15) + 26.0)
 		for i in _ntabs():
-			var trr := Rect2(M + i * 100.0, ty, 92.0, 36.0)
+			var trr := Rect2(M + i * (tbw + 8.0), ty, tbw, 36.0)
 			var rr := _tile(trr, 2, tab == i)
-			_t(rr.get_center(), names[i], 15, HH.LIGHT if tab == i else HH.MUTE, 1)
+			var tl := 2.0 if UI.Loc.on() else 0.0   # 外文字满：往右让开左边的亮条
+			_t(rr.get_center() + Vector2(tl, 0.0), names[i], 15, HH.LIGHT if tab == i else HH.MUTE, 1, trr.size.x - 6.0 - tl * 3.0)   # 仍放不下就缩字
 			cells.append([trr.grow_individual(0, 6, 0, 6), "tab", i])
 		var body := Rect2(M, ty + 46.0, vs.x - M * 2.0, bot - ty - 46.0)
 		match tab:
@@ -775,10 +838,11 @@ func _draw_overview(vs: Vector2) -> void:
 		_stats(Rect2(rx, gb2 + 14.0, rr2.size.x, bot - gb2 - 14.0), t, 0)
 		_relic_popup(rr2.end.x, gb2)
 	var br := Rect2(vs.x - M - (190.0 if not _ph else 170.0), vs.y - (52.0 if not _ph else 56.0), 190.0 if not _ph else 170.0, 34.0 if not _ph else 44.0)
+	br = _btn_grow(br, back_label, "ESC" if not Pad.using else "B")
 	_button(br, back_label, "ESC" if not Pad.using else "B", "back", _hovered(br))
 	if not _ph:
 		if has_taken():
-			var tb := Rect2(br.position.x - 172.0, br.position.y, 160.0, br.size.y)
+			var tb := _btn_grow(Rect2(br.position.x - 172.0, br.position.y, 160.0, br.size.y), "承伤来源", "V")
 			_button(tb, "承伤来源", "V", "taken", _hovered(tb))
 		_hints(Vector2(M, br.get_center().y), [["↑ ↓", "选干员"], ["← →", "编队 / 藏品"], ["ENTER" if not Pad.using else "A", "干员详情"]])
 
@@ -813,8 +877,11 @@ func _banner(r: Rect2) -> void:
 	elif not won and not quit:
 		var kd: Dictionary = model.get("killer", {})
 		if not kd.is_empty():
-			sub = "击倒者：" + str(kd.get("name", "")) + ((" · " + str(kd.cause)) if str(kd.get("cause", "")) != "" else "")
+			sub = "击倒者：" + RunStats.killer_name(kd) + ((" · " + str(kd.cause)) if str(kd.get("cause", "")) != "" else "")
 	sub += ("  ·  " if sub != "" else "") + "探索用时 " + fmt_t(float(model.get("t", 0.0))) + "  ·  " + str(model.get("tier_name", ""))
+	if UI.Loc.on() and _tw(sub, 14 if not _ph else 12) > r.size.x:
+		_t2(Vector2(x0, r.end.y - 13.0), sub, 14 if not _ph else 12, HH.LIGHT2, r.size.x)
+		return
 	_t(Vector2(x0, r.end.y - (10.0 if not _ph else 8.0)), sub, 14 if not _ph else 12, HH.LIGHT2, 0, r.size.x)
 
 
@@ -841,6 +908,7 @@ func _leader_card(r: Rect2) -> void:
 	_ci().draw_rect(Rect2(tx, roundf(y), x1 - tx, 1), Color(1, 1, 1, 0.08))
 	var won: bool = str(model.get("result", "")) == "win"
 	var kd: Dictionary = model.get("final_boss", {}) if won else model.get("killer", {})
+	var kn: String = RunStats.killer_name(kd)
 	var row_y := y + 4.0
 	var row_h := rr.end.y - 6.0 - row_y
 	if kd.is_empty():
@@ -859,9 +927,23 @@ func _leader_card(r: Rect2) -> void:
 	var lx := ab.end.x + 10.0
 	var cy := ab.get_center().y
 	var two: bool = side >= 40.0
+	var why: String = UI.Loc.s(str(kd.get("cause", ""))) if not won else ""
+	if UI.Loc.on() and why != "" and _tw(kn, 15 if two else 13) + 10.0 + _tw(why, 12) > x1 - lx - (0.0 if two else maxf(52.0, _tw("击倒者", 12) + 8.0)):
+		# 死因长（合约超时那句）：名字挪到标签右边，死因独占下面，一行放不下折两行（docs/276 §16.7）
+		var wf := UI.rows_any(g.font, why, UI.fs(12), x1 - lx, 2, UI.fs(10))
+		var wh: float = (wf.lines.size() - 1) * float(wf.lh)
+		var top: float = cy - 10.0 - wh * 0.5
+		var lab_w := _t(Vector2(lx, top), "击倒者", 12, SB.MAG)
+		_t(Vector2(lx + lab_w + 8.0, top), kn, 15 if two else 13, HH.LIGHT, 0, x1 - lx - lab_w - 8.0)
+		UI.draw_rows(_ci(), wf.font, Vector2(lx, roundf(top + 20.0 + wf.size * 0.36)), wf, Color(0.85, 0.6, 1.0))
+		return
 	_t(Vector2(lx, cy - (10.0 if two else 0.0)), "击破最终 Boss" if won else "击倒者", 12, HH.MUTE if won else SB.MAG)
 	var nm_x := lx if two else lx + 52.0
-	_t(Vector2(nm_x, cy + (10.0 if two else 0.0)), str(kd.get("name", "")), 15 if two else 13, HH.LIGHT, 0, x1 - nm_x - 60.0)
+	var nm_w := x1 - nm_x - 60.0
+	if UI.Loc.on():   # 死因、标签按译文量宽，名字缩在中间
+		nm_x = lx if two else lx + maxf(52.0, _tw("击破最终 Boss" if won else "击倒者", 12) + 8.0)
+		nm_w = x1 - nm_x - (_tw(str(kd.cause), 12) + 10.0 if not won and str(kd.get("cause", "")) != "" else 0.0)
+	_t(Vector2(nm_x, cy + (10.0 if two else 0.0)), kn, 15 if two else 13, HH.LIGHT, 0, nm_w)
 	if not won and str(kd.get("cause", "")) != "":
 		_t(Vector2(x1, cy + (10.0 if two else 0.0)), str(kd.cause), 12, Color(0.85, 0.6, 1.0), 2)
 
@@ -901,7 +983,10 @@ func _squad_list(r: Rect2, t: float, title: bool) -> void:
 		_portrait(str(row.key), pb, kmax_l, true)   # 每人按自己的包围盒放到同一高度（10-12 制作人：共用倍数会被最宽的帧条拖小）
 		var nx := pb.end.x + 8.0
 		var cy := rr.get_center().y
-		_t(Vector2(nx, cy), str(row.name), 14 if rr.size.y >= 40.0 else 13, ink, 0, 110.0)
+		if UI.Loc.on() and rr.size.y >= 34.0:   # 外文长名折两行，不压占比条
+			_t2(Vector2(nx, cy), UI.Loc.s(str(row.name)), 14 if rr.size.y >= 40.0 else 13, ink, 110.0, 2, 10, rr.size.y - 2.0)
+		else:
+			_t(Vector2(nx, cy), UI.Loc.short(str(row.name)), 14 if rr.size.y >= 40.0 else 13, ink, 0, 110.0)
 		var bx := nx + 120.0
 		var bw := rr.end.x - 72.0 - bx
 		var fill := _bar_k(t, i)
@@ -997,6 +1082,9 @@ func _relic_popup(x_max: float, _grid_bottom: float) -> void:
 	if zone != 0 or _pop_anchor.size.x <= 0.0 or relics().is_empty():
 		return
 	var it: Dictionary = relics()[rel]
+	if UI.Loc.on():
+		_relic_popup_loc(it, x_max)
+		return
 	var w := 340.0 if not _ph else 380.0
 	var lines: PackedStringArray = UI.wrap_lines(g.font, str(it.desc), 12, w - 28.0)
 	var nl := mini(lines.size(), 3)
@@ -1018,6 +1106,29 @@ func _relic_popup(x_max: float, _grid_bottom: float) -> void:
 		if li == 2 and lines.size() > 3:
 			ln = ln.substr(0, maxi(0, ln.length() - 1)) + "…"
 		_t(Vector2(pr.position.x + 14, pr.position.y + 40 + li * plh), ln, 12, HH.MUTE)
+
+
+## 外文的藏品说明（docs/276 §16.7）：标签另起一行，说明写全（超过 7 行缩字），下面放不下就翻到图标上方
+func _relic_popup_loc(it: Dictionary, x_max: float) -> void:
+	var w := 420.0 if not _ph else 480.0
+	var f := UI.fit(g.font, str(it.desc), w - 28.0, 7.0 * (UI.fs(12) + 5.0), [12, 11, 10])
+	if not f.fit:   # 最小一档还放不下：框再高几行，写全
+		f = UI.fit(g.font, str(it.desc), w - 28.0, 1e6, [10])
+	var h := 62.0 + float(f.h)
+	var x := clampf(_pop_anchor.position.x, 16.0, x_max - w)
+	var below: bool = _pop_anchor.end.y + 8.0 + h <= Cfg.safe_frame(g.hud.get_viewport_rect().size / Cfg.ui_k).size.y - 8.0
+	var y := _pop_anchor.end.y + 8.0 if below else maxf(8.0, _pop_anchor.position.y - 8.0 - h)
+	var pr := _panel(Rect2(x, y, w, h), 2, 0.98)
+	var ax := clampf(_pop_anchor.get_center().x, pr.position.x + 12.0, pr.end.x - 12.0)
+	var ay := pr.position.y if below else pr.end.y
+	_ci().draw_colored_polygon(PackedVector2Array([Vector2(ax - 6, ay), Vector2(ax, ay + (-6.0 if below else 6.0)), Vector2(ax + 6, ay)]), _acc)
+	_t(Vector2(pr.position.x + 14, pr.position.y + 18), str(it.name), 15, HH.LIGHT, 0, w - 28.0)
+	var tag := str(it.rarity)
+	if int(it.max) > 1:
+		tag = "Lv.%d / %d · %s" % [int(it.lv), int(it.max), tag]
+	var rc: Color = SB.MAG if str(it.rarity) == "遭诅古物" else (UI.VIOLET if str(it.rarity) == "升华" else HH.MUTE)
+	_t(Vector2(pr.position.x + 14, pr.position.y + 37), tag + " · " + str(it.cat), 11, rc, 0, w - 28.0)
+	UI.draw_fit(_ci(), g.font, pr.position + Vector2(14, 50), f, UI.small_ink(HH.MUTE, 12))
 
 
 ## 数据：数据格（同结算 A：左缘色条 + 小标签 + 大数值 + 小注），按宽排 3–4 列、行高撑满（44–64）；还放不下才滚动。
@@ -1058,6 +1169,9 @@ func _stats(r: Rect2, t: float, cols_in: int) -> void:
 		var dx := 18.0 * (1.0 - e)
 		var a := e
 		_ci().draw_rect(Rect2(cx + dx, cy + 4.0, 3, rh - 10.0), _fa(_acc if i < 4 else HH.DARK3, a))
+		if UI.Loc.on():
+			_stat_cell_loc(Rect2(cx + 12.0 + dx, cy, cw - 16.0, rh), s, big, a)
+			continue
 		_t(Vector2(cx + 12 + dx, cy + 12.0), str(s.label), 12, _fa(HH.MUTE, a), 0, cw - 16.0)
 		var v: float = float(s.v)
 		var txt: String
@@ -1072,13 +1186,41 @@ func _stats(r: Rect2, t: float, cols_in: int) -> void:
 				txt = fmt_n(v)
 		var vw := _t(Vector2(cx + 12 + dx, cy + 12.0 + (rh - 18.0) * 0.5 + 2.0), txt, big if str(s.fmt) != "txt" else 14, _fa(HH.LIGHT, a), 0, cw - 16.0)
 		if s.has("sub") and str(s.sub) != "":
-			var sub := str(s.sub)
+			var sub := UI.Loc.s(str(s.sub))   # 先译再量再截：截断过的中文查不到译文，会原样露出来
 			var sw := cw - vw - 30.0
 			while sub.length() > 1 and g.font.get_string_size(sub, HORIZONTAL_ALIGNMENT_LEFT, -1, UI.fs(11)).x > sw:
 				sub = sub.substr(0, sub.length() - 2) + "…"   # 放不下就截断，不压到右边一格
 			_t(Vector2(cx + 18 + dx + vw, cy + 12.0 + (rh - 18.0) * 0.5 + 4.0), sub, 11, _fa(HH.MUTE, a))
 	if max_scroll > 0:
 		_p(Vector2(x0 + r.size.x, y), "%d-%d / %d" % [stat_scroll * cols + 1, mini((stat_scroll + vis_rows) * cols, st.size()), st.size()], 1.0, HH.MUTE, 2)
+
+
+## 外文的一格数据：小注（「每秒 / 最高单次的来源 / 羁绊名」）接在数值右边写得下就照中文排，写不下就落到数值下面单占一行（docs/276 §16.7）
+func _stat_cell_loc(r: Rect2, s: Dictionary, big: int, a: float) -> void:
+	var v: float = float(s.v)
+	var txt: String = {"t": fmt_t(v), "pct": "%d%%" % int(round(v)), "txt": str(s.get("txt", ""))}.get(str(s.fmt), fmt_n(v))
+	var vs: int = big if str(s.fmt) != "txt" else 14
+	var sub := UI.Loc.s(str(s.get("sub", "")))
+	var vy := r.position.y + 12.0 + (r.size.y - 18.0) * 0.5 + 2.0
+	var room := r.size.x - _tw(txt, vs) - 6.0
+	if sub == "" or UI.word_fit(g.font, sub, UI.fs(11), room, 10)[2] <= room:
+		_t(Vector2(r.position.x, r.position.y + 12.0), str(s.label), 12, _fa(HH.MUTE, a), 0, r.size.x)
+		var vw := _t(Vector2(r.position.x, vy), txt, vs, _fa(HH.LIGHT, a), 0, r.size.x)
+		if sub != "":
+			_t(Vector2(r.position.x + 6.0 + vw, vy + 2.0), sub, 11, _fa(HH.MUTE, a), 0, room)
+		return
+	var k := clampf((r.size.y - 44.0) / 20.0, 0.0, 1.0)   # 行高 44 → 64：三行跟着松开
+	if UI.word_fit(g.font, sub, UI.fs(11), r.size.x - 6.0)[2] > r.size.x - 6.0:   # 小注一行还写不下：行高够就折两行，不够就折在数值右边
+		var low := r.size.y < 60.0
+		var vz := mini(vs, 18)
+		var lw: float = 0.0 if not low else _tw(txt, vz) + 6.0
+		_t(Vector2(r.position.x, r.position.y + 10.0), str(s.label), 12, _fa(HH.MUTE, a), 0, r.size.x)
+		_t(Vector2(r.position.x, r.position.y + (28.0 if low else 26.0)), txt, vz, _fa(HH.LIGHT, a), 0, r.size.x)
+		_t2(Vector2(r.position.x + lw, r.position.y + (29.0 if low else 47.0)), sub, 11, _fa(HH.MUTE, a), r.size.x - lw - (0.0 if low else 6.0))
+		return
+	_t(Vector2(r.position.x, r.position.y + lerpf(10.0, 12.0, k)), str(s.label), 12, _fa(HH.MUTE, a), 0, r.size.x)
+	_t(Vector2(r.position.x, r.position.y + lerpf(23.0, 31.0, k)), txt, mini(vs, int(lerpf(14.0, 19.0, k))), _fa(HH.LIGHT, a), 0, r.size.x)
+	_t(Vector2(r.position.x, r.position.y + lerpf(36.0, 50.0, k)), sub, 11 if k > 0.3 else 10, _fa(HH.MUTE, a), 0, r.size.x - 6.0)
 
 
 # ------------------------------------------------------------------ 详情
@@ -1122,6 +1264,7 @@ func _draw_detail(vs: Vector2) -> void:
 	if leader:
 		_survival(Rect2(x1 - sw, top, sw, bot - top), t)
 	var br := Rect2(vs.x - M - (160.0 if not _ph else 150.0), vs.y - (52.0 if not _ph else 56.0), 160.0 if not _ph else 150.0, 34.0 if not _ph else 44.0)
+	br = _btn_grow(br, "返回总览", "ESC" if not Pad.using else "B")
 	_button(br, "返回总览", "ESC" if not Pad.using else "B", "back", _hovered(br))
 	if not _ph:
 		_hints(Vector2(M, br.get_center().y), [["← →" if not Pad.using else "LB RB", "换干员"]])
@@ -1188,7 +1331,10 @@ func _sources(r: Rect2, row: Dictionary, t: float) -> void:
 		var cy := y + rh * 0.4
 		var vk := VK if not _ph else VK_PH
 		_p(Vector2(x0 + 12, cy), "-" if other else "%02d" % (k + 1), vk, _acc if k == 0 else HH.MUTE, 0)
-		_t(Vector2(c_nm, cy), str(s.name), 17 if not _ph else 17, HH.MUTE if other else HH.LIGHT, 0, c_val - c_nm - 110.0)
+		var nroom := 110.0
+		if UI.Loc.on():   # 外文名字长，会写满：七位数时多让一点
+			nroom = maxf(nroom, _pw(fmt_n(float(s.v)), vk) + 14.0)
+		_t(Vector2(c_nm, cy), str(s.name), 17 if not _ph else 17, HH.MUTE if other else HH.LIGHT, 0, c_val - c_nm - nroom)
 		_p(Vector2(c_val, cy), fmt_n(float(s.v)), vk, HH.MUTE, 2)
 		_p(Vector2(c_pct, cy), "%d%%" % int(s.pct), vk, _acc if k == 0 else HH.LIGHT, 2)
 		var e := 1.0 if UM.rm() else UM.out_cubic((t - k * 0.1) / 0.55)   # 来源条依次长出，单条 0.55 秒；所有条同一基准（第一名 = 满）
@@ -1217,10 +1363,17 @@ func _survival(r: Rect2, t: float) -> void:
 	# 回复来源前 3：缩进一格的子行，条同一基准
 	var hmax: float = float(hl[0].v) if not hl.is_empty() else 1.0
 	var e := 1.0 if UM.rm() else UM.out_cubic(t / UM.T3)
+	var bw := x1 - x0 - 190.0
+	if UI.Loc.on():   # 条的右端按最长的数让：五位数起原来会压到数字（中文照旧，docs/276 §16.7）
+		for sv in hl.slice(0, 3):
+			bw = minf(bw, x1 - x0 - 128.0 - _pw(fmt_n(float(sv.v)), 1.5 if not _ph else 2.0))
 	for sv in hl.slice(0, 3):
 		var sh := lh * 0.8
-		_t(Vector2(x0 + 22, y + sh * 0.5), str(sv.name), 13 if not _ph else 15, HH.MUTE, 0, 84.0)
-		_bar(Rect2(x0 + 110, y + sh * 0.5 - 2, x1 - x0 - 190, 4), [[1.0, UI.GREEN]], e * float(sv.v) / hmax)
+		if UI.Loc.on():   # 外文长名折两行，不压右边的条，也不碰上下的分隔线
+			_t2(Vector2(x0 + 22, y + sh * 0.5), str(sv.name), 13 if not _ph else 15, HH.MUTE, 84.0, 2 if sh >= 26.0 else 1, 10, sh - 2.0)
+		else:
+			_t(Vector2(x0 + 22, y + sh * 0.5), str(sv.name), 13 if not _ph else 15, HH.MUTE, 0, 84.0)
+		_bar(Rect2(x0 + 110, y + sh * 0.5 - 2, bw, 4), [[1.0, UI.GREEN]], e * float(sv.v) / hmax)
 		_p(Vector2(x1 - 10, y + sh * 0.5), fmt_n(float(sv.v)), 1.5 if not _ph else 2.0, HH.MUTE, 2)
 		y += sh
 	_ci().draw_rect(Rect2(x0, y, x1 - x0, 1), HH.DARK3)
@@ -1249,6 +1402,7 @@ func _draw_taken(vs: Vector2) -> void:
 	var bot := vs.y - (72.0 if not _ph else 66.0)
 	_taken_list(Rect2(M, top, minf(vs.x - M * 2.0, 900.0), bot - top), t, true)
 	var br := Rect2(vs.x - M - (160.0 if not _ph else 150.0), vs.y - (52.0 if not _ph else 56.0), 160.0 if not _ph else 150.0, 34.0 if not _ph else 44.0)
+	br = _btn_grow(br, "返回总览", "ESC" if not Pad.using else "B")
 	_button(br, "返回总览", "ESC" if not Pad.using else "B", "back", _hovered(br))
 
 
@@ -1274,6 +1428,9 @@ func _taken_list(r: Rect2, t: float, title: bool) -> void:
 	var gap := 6.0
 	var rh: float = clampf((r.end.y - y - foot + gap) / rl.size(), 40.0, 72.0 if not _ph else 56.0)
 	var vmax: float = maxf(1.0, float(rl[0].v))
+	var num_w := 0.0   # 外文：数值列按最长的数值和占比往左让，不相压（中文手机上四位数会压住占比，docs/276 §16.7）
+	if UI.Loc.on():
+		num_w = 24.0 + rl.reduce(func(q, rw): return maxf(q, _pw(fmt_n(float(rw.v)), 2.6 if _ph else 1.5)), 0.0) + rl.reduce(func(q, rw): return maxf(q, _pw("%d%%" % int(rw.pct), 2.9 if _ph else 2.0)), 0.0)
 	for k in rl.size():
 		var row: Dictionary = rl[k]
 		var cr := Rect2(x0, y + k * rh, x1 - x0, rh - gap)
@@ -1289,20 +1446,25 @@ func _taken_list(r: Rect2, t: float, title: bool) -> void:
 		var ab := Rect2(cr.position.x + (40.0 if not _ph else 34.0), cr.position.y + 4.0, side, side)
 		_taken_icon(ab, row, a)
 		var nx := ab.end.x + 12.0
-		var vx := x1 - (150.0 if not _ph else 112.0)
+		var vx := x1 - maxf(150.0 if not _ph else 112.0, num_w)
 		var two: bool = cr.size.y >= 44.0
-		var nw := _t(Vector2(nx, cy - (8.0 if two else 0.0)), str(row.name), 15 if not _ph else 13, _fa(HH.LIGHT, a), 0, vx - nx - 120.0)
 		# 标签：击倒者 / Boss / 环境
 		var tags: Array = []
 		if kil:
-			tags.append(["击倒者", SB.MAG])
+			tags.append([UI.Loc.k("run_stats.final_blow", "击倒者"), SB.MAG])   # 贴在敌人名字后面，外文和「击倒者：某某」那个标签不是同一个词（docs/276 §16.9）
 		if bool(row.get("boss", false)):
 			tags.append(["Boss", _acc])
 		elif str(row.get("env", "")) != "":
 			tags.append(["环境", HH.MUTE])
+		var nmax := vx - nx - 120.0
+		if UI.Loc.on():   # 外文标签长：名字让开所有标签
+			nmax = vx - nx - 24.0
+			for tg in tags:
+				nmax -= _tw(str(tg[0]), 11) + 18.0
+		var nw := _t(Vector2(nx, cy - (8.0 if two else 0.0)), str(row.name), 15 if not _ph else 13, _fa(HH.LIGHT, a), 0, nmax)
 		var tx := nx + nw + 10.0
 		for tg in tags:
-			var tw2: float = g.font.get_string_size(str(tg[0]), HORIZONTAL_ALIGNMENT_LEFT, -1, UI.fs(11)).x + 12.0
+			var tw2: float = _tw(str(tg[0]), 11) + 12.0
 			var tr2 := Rect2(tx, cy - (8.0 if two else 0.0) - 9.0, tw2, 18.0)
 			_ci().draw_rect(tr2, _fa(Color(tg[1], 0.16), a))
 			_ci().draw_rect(tr2, _fa(Color(tg[1], 0.8), a), false, 1.0)
@@ -1342,4 +1504,4 @@ func _taken_icon(ab: Rect2, row: Dictionary, a: float) -> void:
 		var src2: Rect2 = fr2[1]
 		_fit(tx1, src2, Rect2(Vector2.ZERO, src2.size), 1.0, ab.grow(-3.0), 3.0, a)
 		return
-	_t(ab.get_center(), (UI.Loc.s(str(row.name)).substr(0, 1) if UI.Loc.en() else str(ENV_GLYPH.get(env, str(row.name).substr(0, 1)))), 18 if not _ph else 15, _fa(HH.MUTE, a), 1)
+	_t(ab.get_center(), (UI.Loc.s(str(row.name)).substr(0, 1) if UI.Loc.en() else str(ENV_GLYPH.get(env, str(row.name).substr(0, 1)))), 18 if not _ph else 15, _fa(HH.MUTE, a), 1, ab.size.x - 4.0 if UI.Loc.on() else -1.0)

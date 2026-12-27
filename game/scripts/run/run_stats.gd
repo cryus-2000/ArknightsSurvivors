@@ -181,6 +181,12 @@ static func killer_info(k: Dictionary) -> Dictionary:
 	return {}
 
 
+## 击倒者的显示名。合约超时那个名字和条目「限时击破」同字，接在「击倒者」后面要读成原因，外文单独一个键；中文就是原名（docs/276 §16.9）
+static func killer_name(kd: Dictionary, none := "") -> String:
+	var n := str(kd.get("name", none))
+	return Loc.k("run_stats.time_limit", n) if str(kd.get("env", "")) == "limit" else n
+
+
 ## 承伤来源键 → 敌人类型（画头像用；黑潮、侵蚀等环境来源返回空串）
 static func taken_type(k: String) -> String:
 	for p in TAKEN_PREFIX:
@@ -347,7 +353,9 @@ static func model(raw: Dictionary) -> Dictionary:
 	stats.append({"label": "藏品", "v": float(relic_list.size()), "fmt": "n"})
 	var bonds: Array = raw.get("bonds", [])
 	if not bonds.is_empty():   # 本局成立的羁绊（docs/217 §7）
-		stats.append({"label": "羁绊成立", "v": float(bonds.size()), "fmt": "txt", "txt": "%d 条" % bonds.size(), "sub": "、".join(bonds.map(func(x): return str(x).get_slice("·", 0))) if bonds.size() > 1 else str(bonds[0]).get_slice("·", 0)})
+		var bn: Array = bonds.map(func(x): return str(x).get_slice("·", 0))
+		var whole := "、".join(bn)   # 整串在译表里有的先用（「深海猎人 ×3」这类短写），没有的各自译了再拼；中文就是整串
+		stats.append({"label": "羁绊成立", "v": float(bonds.size()), "fmt": "txt", "txt": "%d 条" % bonds.size(), "sub": whole if Loc.hit(whole) != "" else Loc.list(bn)})
 	if bool(fu.get("on", false)):
 		stats.append({"label": "源石锭熔铸", "v": float(fu.get("pct", 0.0)) * 100.0, "fmt": "txt", "txt": "全队伤害 +%s%%" % str(snappedf(float(fu.get("pct", 0.0)) * 100.0, 0.1)).trim_suffix(".0")})
 	return {"relic_list": relic_list, "killer": raw.get("killer", {}), "final_boss": raw.get("final_boss", {}), "stats": stats,

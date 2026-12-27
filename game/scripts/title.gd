@@ -902,6 +902,14 @@ func _draw_cc_hint(vs: Vector2) -> void:
 	var a := minf(1.0, minf(e / 0.15, (1.6 - e) / 0.15))
 	var s := "危机合约在通关一次常规难度后开放"
 	var fs := 16
+	if UI.Loc.on():   # 外文长：右端离「开始行动」留 12，放不下折两行，往上长（docs/276 §16.7）
+		var f := UI.rows_any(font, s, fs, vs.x - 736.0, 2)
+		var up: float = (f.lines.size() - 1) * float(f.lh)
+		var r1 := Rect2((vs.x - f.w - 40.0) * 0.5, vs.y - 96.0 - Cfg.safe_insets()[3] - up, f.w + 40.0, 34.0 + up)
+		draw_rect(r1, Color(0.07, 0.07, 0.078, 0.9 * a))
+		draw_rect(Rect2(r1.position, Vector2(4, r1.size.y)), Color(0.925, 0.29, 0.275, a))
+		UI.draw_rows(self, f.font, r1.position + Vector2(22.0, 23.0), f, Color(1, 1, 1, a))
+		return
 	var w: float = font.get_string_size(UI.Loc.s(s), HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x + 40.0
 	var r := Rect2((vs.x - w) * 0.5, vs.y - 96.0 - Cfg.safe_insets()[3], w, 34.0)
 	draw_rect(r, Color(0.07, 0.07, 0.078, 0.9 * a))
@@ -1131,12 +1139,13 @@ func _draw_main() -> void:
 	# 测试版提示（右上，暗底衬板）
 	if Cfg.unlock_all:
 		# 对内发布包名册按新玩家走（测寻访），只有图鉴 / 难度 / 结局全开
-		var tb_txt: String = "测试版 · 图鉴与难度全开（不写入存档）" if Cfg.internal_roster() else "测试版 · 已全部解锁（不写入存档）"
+		var tb_txt: String = UI.Loc.s("测试版 · 图鉴与难度全开（不写入存档）" if Cfg.internal_roster() else "测试版 · 已全部解锁（不写入存档）")   # 先译再量，衬板按译文宽
 		var tbw: float = font.get_string_size(tb_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
 		var tr: float = vs.x - 30 - Cfg.safe_insets()[2]
 		draw_rect(Rect2(tr - tbw - 12, 13, tbw + 24, 24), Color(0.02, 0.03, 0.05, 0.85))
 		draw_rect(Rect2(tr - tbw - 12, 13, 3, 24), UI.GOLD)
-		UI.text(self, font, Vector2(tr - 300, 30), tb_txt, 12, UI.GOLD, HORIZONTAL_ALIGNMENT_RIGHT, 300)
+		var tbr: float = maxf(300.0, tbw + 2.0)
+		UI.text(self, font, Vector2(tr - tbr, 30), tb_txt, 12, UI.GOLD, HORIZONTAL_ALIGNMENT_RIGHT, tbr)
 	# 菜单（深海水母版，docs/67 §13）：版式按当前尺寸 / 安全区算，命中区就是终态位置（docs/62 §2.5）
 	item_rects.clear()
 	item_rects.resize(ITEMS.size())
@@ -1237,14 +1246,14 @@ func _draw_first_guide() -> void:
 	draw_colored_polygon(PackedVector2Array([Vector2(ax, ay), Vector2(ax + 14.0, ay - 9.0), Vector2(ax + 14.0, ay + 9.0)]), _fa(C, a))
 	var tx := ax + 22.0
 	var fs := 15 if not menu_lay.compact else 13
-	var tip := "新手寻访：十连招募 10 名干员"
+	var tip: String = UI.Loc.s("新手寻访：十连招募 10 名干员")   # 先译再量，底板按译文宽
 	var tw: float = font.get_string_size(tip, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 	draw_rect(Rect2(tx - 6.0, ay - 15.0, tw + 14.0, 30.0), Color(0.02, 0.05, 0.07, 0.82 * a))
 	draw_rect(Rect2(tx - 6.0, ay - 15.0, 3.0, 30.0), _fa(C, a))
 	UI.text(self, font, Vector2(tx + 2.0, ay + fs * 0.36), tip, fs, _fa(Color(0.914, 0.941, 0.953), a))
 	var d: Rect2 = item_rects[0] if item_rects.size() > 0 else Rect2()
 	if d.size.x > 0.0:
-		var lock := "完成新手寻访后开放"
+		var lock: String = UI.Loc.s("完成新手寻访后开放")
 		var lw: float = font.get_string_size(lock, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
 		var ly: float = d.position.y - 8.0 if menu_lay.compact else d.end.y + 16.0   # 紧凑版式集结出发贴底：提示写在上方
 		UI.text(self, font, Vector2(d.get_center().x - lw / 2.0, ly), lock, 12, _fa(Color(0.635, 0.725, 0.784), _item_a(0)))
@@ -1432,7 +1441,7 @@ func _draw_guide(vs: Vector2) -> void:
 	var ins: Array = Cfg.hud_ins()
 	var wt: float = clampf(vs.x * 0.3, 300.0, 420.0) + il
 	HS.left_panel(self, vs, wt, wt - 70.0, 0.0)
-	HS.title_block(self, font, Vector2(48 + il, vs.y * 0.2), "01", "操 作", "操作说明", "GUIDE", 1.0, 64)
+	HS.title_block(self, font, Vector2(48 + il, vs.y * 0.2), "01", "操 作", "操作说明", "GUIDE", 1.0, 64, HS.INK, HS.INK2, wt - il - 84.0)
 	HS.hr_mark(self, font, Vector2(48 + il, vs.y - 120), 1.0, HS.INK2, ["RHODES ISLAND", "OPERATION", "MANUAL"])
 	var touch: bool = Pad.touch_ui()
 	var rows: Array = _guide_rows(touch)
@@ -1450,13 +1459,24 @@ func _draw_guide(vs: Vector2) -> void:
 		var y: float = top + 22.0 + i * step
 		draw_line(Vector2(x0, y + step - 6.0), Vector2(x1, y + step - 6.0), Color(1, 1, 1, 0.08), 1.0)
 		UI.diamond(self, Vector2(x0 + 4, y + step / 2.0 - 3.0), 3.5, HS.CYB)
+		if UI.Loc.on():   # 外文：每列缩进自己的格子，不压右边一列（docs/276 §16.7）
+			var nf := UI.word_fit(font, UI.Loc.s(rows[i][0]), 19, kx - x0 - 30.0)
+			UI.text_at(self, nf[0], Vector2(x0 + 18, y + step / 2.0 - 3.0), rows[i][0], nf[1], UI.TEXT, "lm", true)
+			UI.at_w(self, font, Vector2(kx, y + step / 2.0 - 3.0), rows[i][1], 18, HS.CYB, (x1 if touch or rows[i][2] == "" else px - 14.0) - kx, "lm")
+			if not touch and rows[i][2] != "":
+				UI.at_w(self, font, Vector2(px, y + step / 2.0 - 3.0), rows[i][2], 18, Color8(200, 210, 222), x1 - px, "lm")
+			continue
 		UI.text_at(self, font, Vector2(x0 + 18, y + step / 2.0 - 3.0), rows[i][0], 19, UI.TEXT, "lm", true)
 		UI.text_at(self, font, Vector2(kx, y + step / 2.0 - 3.0), rows[i][1], 18, HS.CYB, "lm")
 		if not touch and rows[i][2] != "":
 			UI.text_at(self, font, Vector2(px, y + step / 2.0 - 3.0), rows[i][2], 18, Color8(200, 210, 222), "lm")
 	var bb: float = float(ins[3]) * 0.6
 	HS.bottom_bar(self, vs, 52.0 + bb)
-	UI.text_at(self, font, Vector2(x0, vs.y - 26.0 - bb), preload("res://scripts/core/theme_text.gd").t("title.guide_foot", "编队、灯火、溟痕、指挥、藏品、商人：见开局指南"), 14, HS.MUTE, "lm")
+	var gft: String = preload("res://scripts/core/theme_text.gd").t("title.guide_foot", "编队、灯火、溟痕、指挥、藏品、商人：见开局指南")
+	if UI.Loc.on():   # 外文：缩进「返回」键左边，不钻到键底下
+		UI.at_w(self, font, Vector2(x0, vs.y - 26.0 - bb), gft, 14, HS.MUTE, vs.x - 196.0 - float(ins[2]) - x0 - 14.0, "lm")
+	else:
+		UI.text_at(self, font, Vector2(x0, vs.y - 26.0 - bb), gft, 14, HS.MUTE, "lm")
 	HS.ghost_btn(self, font, Rect2(vs.x - 196 - float(ins[2]), vs.y - 44 - bb, 168, 36), "返回", Pad.hint("Esc", "Ⓑ", ""))
 
 
@@ -1601,7 +1621,10 @@ func _draw_credits(vs: Vector2) -> void:
 	var tsz := 56
 	if UI.Loc.on():   # 英文「Credits and Disclaimer」（日文同样按左栏宽缩）比四个汉字长得多：缩到左栏宽以内（11-12 预审：压进右侧正文）
 		var tt := UI.Loc.s(title)
-		while tsz > 24 and font.get_string_size(tt, HORIZONTAL_ALIGNMENT_LEFT, -1, UI.fs(tsz)).x * 1.12 > wt - 100.0:
+		var z0: int = UI.fs(tsz)
+		var w0: float = font.get_string_size(tt, HORIZONTAL_ALIGNMENT_LEFT, -1, z0).x
+		var room: float = (wt - 100.0) / 1.12
+		while tsz > 24 and (w0 > UI._as_w(z0, UI.fs(tsz), room, tt.length()) or font.get_string_size(tt, HORIZONTAL_ALIGNMENT_LEFT, -1, UI.fs(tsz)).x > room):   # 先按 56 号估，肯定放不下的字号不量（docs/276 §16.7）
 			tsz -= 2
 	HS.title_block(self, font, Vector2(48 + il, vs.y * 0.2), "02", "致 谢", title, "CREDITS", 1.0, tsz)
 	HS.hr_mark(self, font, Vector2(48 + il, vs.y - 120), 1.0, HS.INK2, ["ARKNIGHTS", "FAN GAME", "NON-COMMERCIAL"])
@@ -1649,8 +1672,12 @@ func _draw_credits(vs: Vector2) -> void:
 	if back_hot:
 		HS.para(self, cr_back, Color(1, 1, 1, 0.12))
 	var fw: float = cr_back.position.x - 24 - (r.position.x + 36)
-	var ft := UI.fit_line(font, credits_data.get("footer", ""), 15, fw, 12)
-	UI.text(self, font, Vector2(r.position.x + 36, fy + 32), ft[0], ft[1], UI.SUB)
+	if UI.Loc.on():   # 外文：一行放不下折两行，邮箱后面那半句不截（docs/276 §16.7）
+		var ff := UI.fit_rows(font, credits_data.get("footer", ""), 15, fw, 2)
+		UI.draw_rows(self, font, Vector2(r.position.x + 36, fy + 32 - (ff.lines.size() - 1) * float(ff.lh) * 0.6), ff, UI.SUB)
+	else:
+		var ft := UI.fit_line(font, credits_data.get("footer", ""), 15, fw, 12)
+		UI.text(self, font, Vector2(r.position.x + 36, fy + 32), ft[0], ft[1], UI.SUB)
 	var hint := Pad.hint("滚轮 / ↑↓ / PgUp PgDn 滚动 · 拖动右侧滚动条", "十字键 / 左摇杆 滚动 · LB / RB 翻页", "上下滑动查看全部")
 	UI.text_fit(self, font, Vector2(r.position.x + 36, fy + 54), hint, 13, Color(UI.SUB.r, UI.SUB.g, UI.SUB.b, 0.75), fw, 11)
 
@@ -1667,7 +1694,10 @@ func _draw_credits_body() -> void:
 			UI.diamond(cr_view, Vector2(ox + 44, y + 12), 4.0, HS.CYB)
 			UI.draw_fit(cr_view, font, Vector2(ox + CREDITS_LX, y), row.label, HS.CYB)
 			var th: float = UI.draw_fit(cr_view, font, Vector2(ox + tx, y + 2), row.text, UI.TEXT)
-			if row.link != "":
+			if row.has("links"):
+				for li in row.links.size():
+					UI.text_fit(cr_view, font, Vector2(ox + tx, y + 2 + th + 4 + font.get_ascent(14) + li * (font.get_height(14) + 1.0)), row.links[li], 14, Color(0.5, 0.75, 0.85), cr_vr.size.x - tx - 40.0, 11)
+			elif row.link != "":
 				UI.text_fit(cr_view, font, Vector2(ox + tx, y + 2 + th + 4 + font.get_ascent(14)), row.link, 14, Color(0.5, 0.75, 0.85), cr_vr.size.x - tx - 40.0, 11)
 		y += row.h
 	# 上下边缘渐隐：提示那头还有内容
@@ -1697,10 +1727,22 @@ func _credits_layout(secs: Array, fs: int, tw: float) -> Dictionary:
 		var lab := UI.fit(font, sec[0], CREDITS_LW, font.get_height(19), [19, 18, 17])
 		if not lab.fit:
 			var half: float = font.get_string_size(sec[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x / 2.0 + 18.0
-			lab = UI.fit(font, sec[0], minf(CREDITS_LW, half), 2.0 * font.get_height(18), [18, 17])
+			lab = UI.fit(font, sec[0], minf(CREDITS_LW, half), 2.0 * font.get_height(18), [18, 17]) if not UI.Loc.on() else UI.fit(font, sec[0], CREDITS_LW, 3.0 * font.get_height(18), [19, 18, 17, 16])   # 外文按整栏宽折行
 		var txt := UI.fit(font, sec[1], tw, 9999.0, [fs], 3.0)   # UI.fit 自带防孤字；行距加 3
 		var link: String = sec[2] if sec.size() > 2 else ""
 		var rh: float = maxf(float(lab.h), float(txt.h) + (6.0 + font.get_height(14) if link != "" else 0.0)) + gap
+		if UI.Loc.on() and link != "":   # 外文：一行写不下的网址按「·」分行写全（中文照旧一行）
+			var ls: Array = [""]
+			for u in link.split("  ·  "):
+				var t: String = u if ls[-1] == "" else ls[-1] + "  ·  " + u
+				if ls[-1] != "" and font.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x > tw - 24.0:
+					ls.append(u)
+				else:
+					ls[-1] = t
+			rh = maxf(float(lab.h), float(txt.h) + 6.0 + font.get_height(14) * ls.size() + ls.size() - 1.0) + gap
+			rows.append({"label": lab, "text": txt, "link": link, "links": ls, "h": rh})
+			total += rh
+			continue
 		rows.append({"label": lab, "text": txt, "link": link, "h": rh})
 		total += rh
 	return {"rows": rows, "h": total}

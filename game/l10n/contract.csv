@@ -4,7 +4,7 @@ contract.gd.screens.contract_data.002,Build,構築,빌드,构筑,人改,自译,�
 contract.gd.screens.contract_data.004,Theme,テーマ,테마,主题,人改,自译,自译,自译
 contract.gd.screens.contract_data.005,Limited Intel,情報制限,정보 제한,情报受限,人改,自译,自译,自译
 contract.gd.screens.contract_data.006,1 fewer option on level up,レベルアップ時の選択肢-1,레벨 업 시 옵션 1개 감소,升级时少一个选项,人改,自译,自译,自译
-contract.gd.screens.contract_data.007,1 fewer option on level up and Relic selection,レベルアップ時と秘宝選択時の選択肢-1,레벨 업 및 소장품 선택 시 옵션 1개 감소,升级与藏品选择都少一个选项,人改,自译,自译,自译
+contract.gd.screens.contract_data.007,1 fewer option on level up and Collectible selection,レベルアップ時と秘宝選択時の選択肢-1,레벨 업 및 소장품 선택 시 옵션 1개 감소,升级与藏品选择都少一个选项,人改,自译；藏品照官方 Collectible（docs/276 §3.5、§16）,自译,自译
 contract.gd.screens.contract_data.008,Crystal Loss,結晶散逸,결정 소실,结晶散逸,人改,自译,自译,自译
 contract.gd.screens.contract_data.009,EXP crystals that leave the screen dissipate,画面外に出た経験値結晶は散逸する,화면을 벗어난 경험치 결정은 사라짐,离开画面的经验结晶会散逸,人改,自译,自译,自译
 contract.gd.screens.contract_data.010,Specialization Limit,特化制限,마스터리 제한,专精限制,人改,自译,自译,自译
@@ -22,7 +22,7 @@ contract.gd.screens.contract_data.022,"Dash can store only 1 charge, recovering 
 contract.gd.screens.contract_data.023,Medical Shortage,医療不足,의료 부족,医疗短缺,人改,自译,自译,自译
 contract.gd.screens.contract_data.024,HP recovery and healing drops -45%,HP回復と回復アイテムのドロップ-45%,HP 회복 및 회복 아이템 드롭 -45%,生命回复与回血掉落 -45%,人改,自译,自译,自译
 contract.gd.screens.contract_data.025,Low Supplies,物資欠乏,물자 부족,物资匮乏,人改,自译,自译,自译
-contract.gd.screens.contract_data.026,Elites no longer drop Relics,エリートが秘宝をドロップしなくなる,엘리트가 더 이상 소장품을 드롭하지 않음,精英不再掉落藏品,人改,自译,自译,自译
+contract.gd.screens.contract_data.026,Elites no longer drop Collectibles,エリートが秘宝をドロップしなくなる,엘리트가 더 이상 소장품을 드롭하지 않음,精英不再掉落藏品,人改,自译；藏品照官方 Collectible（docs/276 §3.5、§16）,自译,自译
 contract.gd.screens.contract_data.027,Roster Ban,編成禁止令,편성 금지령,编制禁令,人改,自译,自译,自译
 contract.gd.screens.contract_data.028,Supporters no longer appear in recruitment; max 1 Medic,招集に補助オペレーターが出現しなくなる。医療オペレーターは最大1名,모집에 서포터가 더 이상 등장하지 않음; 메딕 최대 1명,招募不再出现辅助干员；医疗干员最多 1 名,人改,自译,自译,自译
 contract.gd.screens.contract_data.029,Supporters no longer appear in recruitment; max 1 Medic; HP recovery and healing drops -30%,招集に補助オペレーターが出現しなくなる。医療オペレーターは最大1名。HP回復と回復アイテムのドロップ-30%,모집에 서포터가 더 이상 등장하지 않음; 메딕 최대 1명; HP 회복 및 회복 아이템 드롭 -30%,招募不再出现辅助干员；医疗干员最多 1 名；生命回复与回血掉落 -30%,人改,自译,自译,自译
@@ -51,7 +51,7 @@ contract.gd.screens.contract_data.051,A quarter of normal enemies are replaced b
 contract.gd.screens.contract_data.052,60% of normal enemies are replaced by Enhanced Foes,通常の敵の6割が強化個体になる,일반 적의 60%가 강화 개체로 교체됨,六成普通敌人换成强化个体,人改,自译,自译,自译
 contract.gd.screens.contract_data.053,Originium Zone: Inertia,環境：倦怠感持続,오리지늄 환경: 관성,源石环境：惰性,官方,官方：危机合约条目名（arknights.wiki.gg 各期 Contracts 页，按效果对上）,官方：危機契約の契約名（日服攻略站，两处写法一致，按效果对上）,官方：위기 협약 조항명（韩服 wiki / 攻略视频，按效果对上）
 contract.gd.screens.contract_data.054,Inertia,倦怠感持続,관성,惰性,官方,官方：危机合约条目名（arknights.wiki.gg 各期 Contracts 页，按效果对上）,官方：危機契約の契約名（日服攻略站，两处写法一致，按效果对上）,官方：위기 협약 조항명（韩服 wiki / 攻略视频，按效果对上）
-contract.gd.screens.contract_data.055,"Enemies with affixes, Frost, Bind, and Wound all appear early, from 5:00",オプション付きの敵、コキュートス、バインド、創傷がすべて5:00に前倒しされる,"옵션이 붙은 적과 프로스트, 속박, 상처가 모두 5:00으로 앞당겨짐",带词条的敌人与寒霜、束缚、创口都提前到 5:00,人改,自译,自译,自译
+contract.gd.screens.contract_data.055,"Enemies with affixes, Frost, Bind, and Wound all appear early, from 5:00",オプション付きの敵、フロスト、バインド、創傷がすべて5:00に前倒しされる,"옵션이 붙은 적과 프로스트, 속박, 상처가 모두 5:00으로 앞당겨짐",带词条的敌人与寒霜、束缚、创口都提前到 5:00,人改,自译,自译；寒霜是叠层冻人的减益，コキュートス 是冥河的专名，看不出是霜（docs/276 §16.9）,自译
 contract.gd.screens.contract_data.056,"In addition, duration of control effects on the Leader +30%",さらに、リーダーが受ける行動阻害の時間+30%,추가로 리더가 받는 제어 효과 시간 +30%,另加队长受到的控制时间 +30%,人改,自译,自译,自译
 contract.gd.screens.contract_data.057,"Enemies with affixes appear early, from 5:00; appearance chance capped at 35%",オプション付きの敵の出現が5:00に前倒しされ、出現確率上限35%,"옵션이 붙은 적의 등장이 5:00으로 앞당겨지고, 등장 확률 상한 35%",带词条的敌人提前到 5:00 出现，出现概率上限 35%,人改,自译,自译,自译
 contract.gd.screens.contract_data.058,Originium Residue,源石残留,오리지늄 잔류물,源石残留,人改,自译,自译,自译
@@ -162,7 +162,7 @@ contract.menu,Contingency,危機契約,위기 협약,危机合约,人改,短写�
 主题,Theme,テーマ,테마,,原文键,人改,自译,自译
 情报受限,Limited Intel,情報制限,정보 제한,,原文键,人改,自译,自译
 升级时少一个选项,1 fewer option on level up,レベルアップ時の選択肢-1,레벨 업 시 옵션 1개 감소,,原文键,人改,自译,自译
-升级与藏品选择都少一个选项,1 fewer option on level up and Relic selection,レベルアップ時と秘宝選択時の選択肢-1,레벨 업 및 소장품 선택 시 옵션 1개 감소,,原文键,人改,自译,自译
+升级与藏品选择都少一个选项,1 fewer option on level up and Collectible selection,レベルアップ時と秘宝選択時の選択肢-1,레벨 업 및 소장품 선택 시 옵션 1개 감소,,原文键,人改,自译,自译
 结晶散逸,Crystal Loss,結晶散逸,결정 소실,,原文键,人改,自译,自译
 离开画面的经验结晶会散逸,EXP crystals that leave the screen dissipate,画面外に出た経験値結晶は散逸する,화면을 벗어난 경험치 결정은 사라짐,,原文键,人改,自译,自译
 专精限制,Specialization Limit,特化制限,마스터리 제한,,原文键,人改,自译,自译
@@ -180,7 +180,7 @@ contract.menu,Contingency,危機契約,위기 협약,危机合约,人改,短写�
 医疗短缺,Medical Shortage,医療不足,의료 부족,,原文键,人改,自译,自译
 生命回复与回血掉落 -45%,HP recovery and healing drops -45%,HP回復と回復アイテムのドロップ-45%,HP 회복 및 회복 아이템 드롭 -45%,,原文键,人改,自译,自译
 物资匮乏,Low Supplies,物資欠乏,물자 부족,,原文键,人改,自译,自译
-精英不再掉落藏品,Elites no longer drop Relics,エリートが秘宝をドロップしなくなる,엘리트가 더 이상 소장품을 드롭하지 않음,,原文键,人改,自译,自译
+精英不再掉落藏品,Elites no longer drop Collectibles,エリートが秘宝をドロップしなくなる,엘리트가 더 이상 소장품을 드롭하지 않음,,原文键,人改,自译,自译
 编制禁令,Roster Ban,編成禁止令,편성 금지령,,原文键,人改,自译,自译
 招募不再出现辅助干员；医疗干员最多 1 名,Supporters no longer appear in recruitment; max 1 Medic,招集に補助オペレーターが出現しなくなる。医療オペレーターは最大1名,모집에 서포터가 더 이상 등장하지 않음; 메딕 최대 1명,,原文键,人改,自译,自译
 招募不再出现辅助干员；医疗干员最多 1 名；生命回复与回血掉落 -30%,Supporters no longer appear in recruitment; max 1 Medic; HP recovery and healing drops -30%,招集に補助オペレーターが出現しなくなる。医療オペレーターは最大1名。HP回復と回復アイテムのドロップ-30%,모집에 서포터가 더 이상 등장하지 않음; 메딕 최대 1명; HP 회복 및 회복 아이템 드롭 -30%,,原文键,人改,自译,自译
@@ -209,7 +209,7 @@ contract.menu,Contingency,危機契約,위기 협약,危机合约,人改,短写�
 六成普通敌人换成强化个体,60% of normal enemies are replaced by Enhanced Foes,通常の敵の6割が強化個体になる,일반 적의 60%가 강화 개체로 교체됨,,原文键,人改,自译,自译
 源石环境：惰性,Originium Zone: Inertia,環境：倦怠感持続,오리지늄 환경: 관성,,原文键,官方,官方：危機契約の契約名（日服攻略站，两处写法一致，按效果对上）,官方：위기 협약 조항명（韩服 wiki / 攻略视频，按效果对上）
 惰性,Inertia,倦怠感持続,관성,,原文键,官方,官方：危機契約の契約名（日服攻略站，两处写法一致，按效果对上）,官方：위기 협약 조항명（韩服 wiki / 攻略视频，按效果对上）
-带词条的敌人与寒霜、束缚、创口都提前到 5:00,"Enemies with affixes, Frost, Bind, and Wound all appear early, from 5:00",オプション付きの敵、コキュートス、バインド、創傷がすべて5:00に前倒しされる,"옵션이 붙은 적과 프로스트, 속박, 상처가 모두 5:00으로 앞당겨짐",,原文键,人改,自译,自译
+带词条的敌人与寒霜、束缚、创口都提前到 5:00,"Enemies with affixes, Frost, Bind, and Wound all appear early, from 5:00",オプション付きの敵、フロスト、バインド、創傷がすべて5:00に前倒しされる,"옵션이 붙은 적과 프로스트, 속박, 상처가 모두 5:00으로 앞당겨짐",,原文键,人改,自译；寒霜是叠层冻人的减益，コキュートス 是冥河的专名，看不出是霜（docs/276 §16.9）,自译
 另加队长受到的控制时间 +30%,"In addition, duration of control effects on the Leader +30%",さらに、リーダーが受ける行動阻害の時間+30%,추가로 리더가 받는 제어 효과 시간 +30%,,原文键,人改,自译,自译
 带词条的敌人提前到 5:00 出现，出现概率上限 35%,"Enemies with affixes appear early, from 5:00; appearance chance capped at 35%",オプション付きの敵の出現が5:00に前倒しされ、出現確率上限35%,"옵션이 붙은 적의 등장이 5:00으로 앞당겨지고, 등장 확률 상한 35%",,原文键,人改,自译,自译
 源石残留,Originium Residue,源石残留,오리지늄 잔류물,,原文键,人改,自译,自译

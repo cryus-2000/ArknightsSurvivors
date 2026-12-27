@@ -399,6 +399,9 @@ func _draw() -> void:
 		var on: bool = (i == 1) == pad_page
 		draw_rect(r, UI.CYAN if on else Color(0.04, 0.09, 0.12, 0.9))
 		draw_rect(r, UI.CYAN if on else Color("3b4652"), false, 1.0)
+		if UI.Loc.on():
+			UI.text_w(self, font, Vector2(r.get_center().x, r.get_center().y + 6.0), ["键鼠", "手柄"][i], 16 if tl else 14, Color("131820") if on else UI.TEXT, r.size.x - 10.0)
+			continue
 		UI.text(self, font, Vector2(r.position.x, r.get_center().y + 6.0), ["键鼠", "手柄"][i], 16 if tl else 14, Color("131820") if on else UI.TEXT, HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
 	if not tl:
 		UI.text(self, font, Vector2(pr.end.x - 24.0 - tw * 2.0 - 8.0 - 90.0, pr.position.y + 40.0), "Q / E" if not Pad.using else "LB / RB", 11, UI.SUB, HORIZONTAL_ALIGNMENT_RIGHT, 80)
@@ -475,7 +478,10 @@ func _draw() -> void:
 	else:
 		hint = "点格子后按下新按键"
 	var extra: String = "网页版不能绑定浏览器保留键（F5、F11、F12、Ctrl、Alt 等）" if OS.has_feature("web") and not pad_page else "改键在局内立即生效"
-	UI.text(self, font, Vector2(x0, hint_y + 14.0), UI.Loc.s(hint) + "  ·  " + UI.Loc.s(extra), 12 if not tl else 14, UI.SUB)
+	if UI.Loc.on():   # 外文长（网页版手机那句会伸出面板）：量过再画（docs/276 §16.7）
+		UI.text_w(self, font, Vector2(x0, hint_y + 14.0), UI.Loc.s(hint) + "  ·  " + UI.Loc.s(extra), 12 if not tl else 14, UI.SUB, pr.size.x - 48.0, HORIZONTAL_ALIGNMENT_LEFT)
+	else:
+		UI.text(self, font, Vector2(x0, hint_y + 14.0), UI.Loc.s(hint) + "  ·  " + UI.Loc.s(extra), 12 if not tl else 14, UI.SUB)
 	draw_line(Vector2(pr.position.x, by - 10.0), Vector2(pr.end.x, by - 10.0), Color("3b4652"), 1.0)
 	var n: int = rs.size()
 	var rw: float = minf(200.0, pr.size.x * 0.3)

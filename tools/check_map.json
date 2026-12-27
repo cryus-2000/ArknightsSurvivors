@@ -199,6 +199,8 @@
     "touch_command",
     "event_touch_layout",
     "shop_touch_layout",
+    "detail_tap",
+    "zh_ui110",
     "toy_support",
     "web_focus",
     "time_scale_combo",
@@ -207,6 +209,8 @@
     "ui_smoke_ja",
     "ui_smoke_ko",
     "l10n",
+    "l10n_fonts",
+    "l10n_fonts_touch",
     "lifecycle_cycle",
     "flow_sweep",
     "keybind"

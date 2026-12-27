@@ -127,7 +127,8 @@ func update(dt: float) -> void:
 		var i: int = card.get_index()
 		var sold: bool = card.has_meta("item") and card.get_meta("item").get("sold", false)
 		var hot: bool = (g.panel_ui.card_hot(card as Button, i) or g.panel_ui.card_on(card as Button, i)) and not sold   # 悬停 / 焦点 / 已选中都抬起
-		var lift: float = lerpf(card.get_meta("lift"), (-8.0 if ev else -10.0) if hot else 0.0, clampf(dt * 18.0, 0.0, 1.0))
+		var up: float = -8.0 if ev else (-6.0 if ((UI.Loc.on() and Cfg.phone_ui()) or g.panel_ui.squeezed()) and not shop else -10.0)   # 手机外文、中文界面放大时少抬一点，不碰上面那行副标题（docs/276 §16.7）
+		var lift: float = lerpf(card.get_meta("lift"), up if hot else 0.0, clampf(dt * 18.0, 0.0, 1.0))
 		card.set_meta("lift", lift)
 		if ev:
 			# 事件选项条（第二批前保留旧动效）：从右侧 80 px 滑入（easeOutBack），悬停时向左探出一点
@@ -204,7 +205,7 @@ func begin(card: Button, i: int) -> bool:
 			text_a = clampf((t - s0 - RC_LAND) / 0.2, 0.0, 1.0)
 			var sh := (t - s0 - RC_LAND) / 0.08
 			if sh > 0.0 and sh < 1.0:
-				card.draw_set_transform(Vector2(roundf(2.0 * sin(sh * PI * 3.0) * (1.0 - sh)), 0.0))
+				card.draw_set_transform(Vector2(roundf(2.0 * sin(sh * PI * 3.0) * (1.0 - sh)), 0.0) + g.panel_ui.nudge())
 	return false
 
 
@@ -268,7 +269,7 @@ func draw_deploy(card: Button, i: int, feet: Vector2) -> void:
 		var e := UM.out_cubic(rg)
 		card.draw_set_transform(feet, 0.0, Vector2(1.0, 0.32))
 		card.draw_arc(Vector2.ZERO, lerpf(22.0, 84.0, e), 0.0, TAU, 40, Color(col.r, col.g, col.b, 0.9 * (1.0 - rg)), 2.0)
-		card.draw_set_transform(Vector2.ZERO)
+		card.draw_set_transform(g.panel_ui.nudge())
 
 
 ## 升级卡背：深色底 + 青色菱形徽 + LEVEL UP 小字

@@ -14,6 +14,9 @@ var op_pick: OptionButton
 var growth_pick: OptionButton
 var phase_pick: OptionButton
 var safe_pick: CheckBox
+var picks: Array[OptionButton] = []   # 上面五行，换语言 / 换队长后一起重新量（_fit_pick）
+var row_names: Array[Label] = []      # 五行左边的名称，同一个宽度（_relang）
+var note: Label
 var panel: PanelContainer
 var scroll: ScrollContainer
 var action_buttons: Array[Button] = []
@@ -68,8 +71,7 @@ func _ready() -> void:
 	rule.color = Color(1, 1, 1, 0.16)
 	rule.custom_minimum_size = Vector2(0, 1)
 	box.add_child(rule)
-	var note := Label.new()
-	note.text = UI.Loc.words(UI.Loc.s("直接进入真实 Boss 战；不写入通关、难度或图鉴进度。"))   # 韩文按词断行（docs/276 §14）；其他语言同原来由 Label 自动翻译
+	note = Label.new()
 	note.add_theme_font_size_override("font_size", 15)
 	note.add_theme_color_override("font_color", UI.SUB)
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -117,6 +119,7 @@ func _ready() -> void:
 		action_buttons.append(b)
 		b.pressed.connect(_start if label == "开始演练" else close)
 		buttons.add_child(b)
+	_relang()
 	_resize_panel()
 	_sync_squad()
 	hide()
@@ -132,6 +135,8 @@ func _sync_squad() -> void:
 		if op_ids.has(op):
 			op_pick.select(op_ids.find(op))   # 置灰的两行显示分队的开局干员与完整成长
 		growth_pick.select(2)
+		_fit_pick(op_pick)
+		_fit_pick(growth_pick)
 func _resize_panel() -> void:
 	if is_instance_valid(panel):
 		panel.custom_minimum_size.x = clampf(size.x - 64.0, 320.0, 660.0)
@@ -141,6 +146,7 @@ func _select_row(box: VBoxContainer, label: String) -> OptionButton:
 	text.text = label
 	text.custom_minimum_size.x = 96
 	text.add_theme_color_override("font_color", UI.SUB)
+	row_names.append(text)
 	row.add_child(text)
 	var pick := OptionButton.new()
 	pick.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -148,6 +154,9 @@ func _select_row(box: VBoxContainer, label: String) -> OptionButton:
 	pick.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	pick.custom_minimum_size.y = 38
 	_style_pick(pick)
+	picks.append(pick)
+	pick.resized.connect(_fit_pick.bind(pick))   # 中文也接着：菜单只建一次，换成外文以后靠它量
+	pick.item_selected.connect(func(_i): _fit_pick(pick))
 	row.add_child(_arrow("‹", pick, -1))
 	row.add_child(pick)
 	row.add_child(_arrow("›", pick, 1))
@@ -159,11 +168,28 @@ func _select_row(box: VBoxContainer, label: String) -> OptionButton:
 	return pick
 
 
+## 外文：选中的那一项放不下时缩字号，再换窄体，不截成「…」（docs/276 §16.7）；换回中文时把缩过的字号撤掉
+func _fit_pick(pick: OptionButton) -> void:
+	if pick.has_theme_font_size_override("font_size"):
+		pick.remove_theme_font_override("font")
+		pick.remove_theme_font_size_override("font_size")
+	if not UI.Loc.on() or pick.selected < 0:
+		return
+	var arrow: Texture2D = pick.get_theme_icon("arrow")
+	var room: float = pick.size.x - 26.0 - ((arrow.get_width() + pick.get_theme_constant("h_separation")) if arrow != null else 0)
+	if room < 24.0:
+		return   # 还没排版：排好时 resized 会再来一次
+	var f := UI.word_fit(pick.get_theme_font("font"), pick.tr(pick.get_item_text(pick.selected)), pick.get_theme_font_size("font_size"), room)
+	pick.add_theme_font_override("font", f[0])
+	pick.add_theme_font_size_override("font_size", f[1])
+
+
 ## ‹ / › 逐项切换（置灰的行不动）；分队行切换后同步队长 / 成长两行
 func _step(pick: OptionButton, d: int) -> void:
 	if pick.disabled or pick.item_count == 0:
 		return
 	pick.select((pick.selected + d + pick.item_count) % pick.item_count)
+	_fit_pick(pick)
 	if pick == squad_pick:
 		_sync_squad()
 func _arrow(t: String, pick: OptionButton, d: int) -> Button:
@@ -214,8 +240,22 @@ func open() -> void:
 	if not Cfg.can_boss_trial():
 		return
 	show()
+	for i in boss_groups.size():   # 两只一组的名字是拼出来的，译表里没有整条：逐个译好再拼
+		if (boss_groups[i] as Array).size() > 1:
+			boss_pick.set_item_text(i, " + ".join((boss_groups[i] as Array).map(func(id): return UI.Loc.s(str(D.ENEMIES[id].name)))))
 	op_pick.select(maxi(0, op_ids.find(Cfg.character_id)))
+	_relang()
 	boss_pick.grab_focus()
+## 菜单只在进标题时建一次：每次打开按当前语言重写说明、重新量各行（select() 不发 item_selected）
+func _relang() -> void:
+	note.text = UI.Loc.words(UI.Loc.s("直接进入真实 Boss 战；不写入通关、难度或图鉴进度。"))   # 韩文按词断行（docs/276 §14）；其他语言同原来由 Label 自动翻译
+	var nw := 96.0   # 名称栏取五行里最宽的：外文有两行比 96 宽，那两行的箭头和选项框会往右错开（docs/276 §16.9）
+	for n in row_names:
+		nw = maxf(nw, n.get_minimum_size().x)
+	for n in row_names:
+		n.custom_minimum_size.x = nw
+	for p in picks:
+		_fit_pick(p)
 func close() -> void:
 	hide()
 	closed.emit()

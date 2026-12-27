@@ -835,14 +835,82 @@ func _draw_view() -> void:
 
 func _txt(ci: CanvasItem, p: Vector2, s: String, sz: int, col: Color, anchor := "ma", bold := false) -> float:
 	# 深色描边：压在连线和背景上也看得清
+	s = UI.Loc.s(s)   # 先译再量（docs/276 §16.7）
 	var w := font.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, sz).x
 	var x := p.x - (w / 2.0 if anchor[0] == "m" else (w if anchor[0] == "r" else 0.0))
 	var y := p.y + font.get_ascent(sz)
-	ci.draw_string_outline(font, Vector2(x, y), UI.Loc.s(s), HORIZONTAL_ALIGNMENT_LEFT, -1, sz, 4, Color(0.02, 0.05, 0.08, 0.85))
-	ci.draw_string(font, Vector2(x, y), UI.Loc.s(s), HORIZONTAL_ALIGNMENT_LEFT, -1, sz, col)
+	ci.draw_string_outline(font, Vector2(x, y), s, HORIZONTAL_ALIGNMENT_LEFT, -1, sz, 4, Color(0.02, 0.05, 0.08, 0.85))
+	ci.draw_string(font, Vector2(x, y), s, HORIZONTAL_ALIGNMENT_LEFT, -1, sz, col)
 	if bold:
-		ci.draw_string_outline(font, Vector2(x, y), UI.Loc.s(s), HORIZONTAL_ALIGNMENT_LEFT, -1, sz, 1, col)
+		ci.draw_string_outline(font, Vector2(x, y), s, HORIZONTAL_ALIGNMENT_LEFT, -1, sz, 1, col)
 	return w
+
+
+## 外文：顶栏下的按钮、操作提示、卡片和「收起」键占的地方，星名标注让开它们（docs/276 §16.7）
+func _busy() -> Array:
+	var rb := _top_btns()
+	var hs: int = 15 if Cfg.phone_ui() else 12
+	var out: Array = [rb[0], rb[1], Rect2(24.0 + Cfg.edge_l(), 82.0, font.get_string_size(UI.Loc.s(_hint_text()), HORIZONTAL_ALIGNMENT_LEFT, -1, hs).x, hs + 6.0), Rect2(0, 0, vs.x, 62)]
+	if card_rect.size.x > 0.0:
+		var cr := card_rect   # 卡还在滑入时按它停下的位置算
+		if Cfg.phone_ui():
+			cr.position.y = vs.y - 12.0 - float(Cfg.hud_ins()[3]) * 0.6 - SHEET_H
+		else:
+			cr.position.x = 24.0 + Cfg.edge_l()
+		out.append(cr)
+		out.append(Rect2(cr.end.x - 108.0, cr.position.y - 42.0, 108.0, 36.0))
+	elif _tab_at.size.x > 0.0:
+		out.append(_tab_at)
+	return out
+
+
+## 外文：候选位置里挑第一个不出屏、也不压 used 的；先找连星都不压的，没有再退一步；都不行返回 null
+func _spot(cands: Array, sz: Vector2, used: Array):
+	for stars in [true, false]:
+		for p in cands:
+			var r := Rect2(p, sz)
+			var ok: bool = r.position.x >= 4.0 and r.end.x <= vs.x - 4.0 and r.position.y >= 4.0 and r.end.y <= vs.y - 4.0
+			if ok and not used.any(func(u): return r.intersects(u)) and not (stars and _rings.any(func(u): return r.intersects(u))):
+				return p
+	return null
+
+
+## 外文：每颗星的名牌摆在哪（id → 占的矩形，docs/276 §16.7）。名字长，按布局给的那一边摆会互相压、压到按钮：
+## 选中的先占，再放长名字，最后放编号；都让开按钮 / 提示 / 卡片和前面放下的名牌。旁边的节点找不到空地就不写（点一下能看到全名）。
+## 坐标按镜头停下来的位置算（_pan = 离停下还差多少），镜头移动时名牌跟着星走，不会边走边换边
+var _lab_at := {}
+var _pan := Vector2.ZERO
+var _rings: Array = []   # 每颗星的圈占的格子（同样按停下来的位置）
+var _tab_at := Rect2()   # 收起后左下「详情」标签的位置
+func _star_spots(labs: Array, h: float) -> Dictionary:
+	var used := _busy()
+	var out := {}
+	var scr := Rect2(Vector2.ZERO, vs)
+	for turn in 3:
+		for l in labs:
+			if (0 if l.sel else (1 if l.nw > 30.0 else 2)) != turn:
+				continue
+			var d: Vector2 = l.d
+			var r: float = l.r
+			var w: float = l.w
+			var lx: float = clampf(d.x - w / 2.0, 6.0, maxf(6.0, vs.x - w - 6.0))
+			var rx := d.x + r + 6.0
+			var ex := d.x - r - 6.0 - w
+			var c: Array = [l.np]
+			if scr.has_point(d):   # 星在屏幕外：只留布局给的位置，别把名字单独钉在屏幕边上
+				c.append_array([Vector2(rx, d.y - 9.0), Vector2(ex, d.y - 9.0), Vector2(d.x - w / 2.0, d.y + r + 4.0), Vector2(d.x - w / 2.0, d.y - r - 26.0),
+					Vector2(rx, d.y + 6.0), Vector2(rx, d.y - 24.0), Vector2(ex, d.y + 6.0), Vector2(ex, d.y - 24.0),
+					Vector2(lx, d.y + r + 4.0), Vector2(lx, d.y - r - 26.0), Vector2(lx, d.y + r + 26.0), Vector2(lx, d.y - r - 48.0)])
+			var p = _spot(c, Vector2(w, h), used)
+			if p == null:
+				p = l.np
+				if turn == 0 and scr.has_point(d):   # 选中的一定要写：至少整块留在屏幕里
+					p = Vector2(clampf(p.x, 4.0, maxf(4.0, vs.x - w - 4.0)), clampf(p.y, 4.0, maxf(4.0, vs.y - h - 4.0)))
+				elif scr.intersects(Rect2(p, Vector2(w, h))):
+					continue
+			out[l.id] = Rect2(p, Vector2(w, h))
+			used.append(out[l.id])
+	return out
 
 
 ## 星旁的字：带罗马数字的线只写数字（线名标在星座旁），多程信息处理那条每颗名字不同，写全名
@@ -855,6 +923,15 @@ func _draw_labels(ci: CanvasItem) -> void:
 	var sid := _sel_id()
 	var c := TUI.ctx(ci)
 	# 星座旁的线名（星图标注），下面一行像素小字「已塑造 / 总数」
+	var used: Array = []
+	if UI.Loc.on():   # 外文名字长：先算好星名各占哪里，线名再找不压它们的地方
+		_pan = cam_px - ((cam if drag == 2 else _cam_goal()) / pxu).round() * pxu
+		_rings.clear()
+		for id in pos:
+			var rr: float = (rk if _is_key(id) else rn) * pxu * 0.9
+			_rings.append(Rect2(_to_view(pos[id]) + _pan - Vector2(rr, rr), Vector2(rr, rr) * 2.0))
+		used = _busy()
+		used.append_array(_draw_stars(ci, sid, c, false))
 	var cs: Dictionary = lay.get("consts", {})
 	for ch in chains:
 		var pre := _pre(ch[0])
@@ -868,9 +945,32 @@ func _draw_labels(ci: CanvasItem) -> void:
 		for id in ch:
 			if Cfg.meta_shape.get(id, false):
 				done += 1
+		if UI.Loc.on():
+			var cw: float = font.get_string_size(UI.Loc.s(str(cs[pre].name)), HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
+			d += _pan
+			var cx: float = d.x - cw / 2.0
+			if cx > -cw and cx < vs.x:   # 线名会被屏幕边切掉一截的：整个挪回屏幕里
+				cx = clampf(cx, 6.0, maxf(6.0, vs.x - cw - 6.0))
+			var cands: Array = []
+			for dy in [-10.0, -26.0, -42.0, 22.0, 38.0, -58.0, 54.0, -74.0, 70.0]:
+				for dx in [0.0, -40.0, 40.0, -80.0, 80.0]:
+					cands.append(Vector2(cx + dx, d.y + dy))
+			var at = _spot(cands, Vector2(cw, 32.0), used)
+			if at == null:
+				at = Vector2(d.x - cw / 2.0, d.y - 10.0)
+				if Rect2(Vector2.ZERO, vs).intersects(Rect2(at, Vector2(cw, 32.0))):
+					continue   # 四周都占满了：这条线的名字先不写
+			used.append(Rect2(at, Vector2(cw, 32.0)))
+			d = Vector2(at.x + cw / 2.0, at.y + 10.0) - _pan
 		_txt(ci, d + Vector2(0, -10.0), str(cs[pre].name), 13, Color(0.66, 0.78, 0.92, (0.95 if done > 0 else 0.62) * g))
 		var ps := "%d/%d" % [done, ch.size()]
 		TUI.ptext(ci, c, d + Vector2(-TUI.ptext_w(c, ps, 1.0) / 2.0, 13.0), ps, 1.0, Color(T_SUB, 0.75 * g))
+	_draw_stars(ci, sid, c, true)
+
+
+## 星名 + 消耗。draw = false 时只算各占哪里（外文用：先摆好名牌，线名再让开它们）
+func _draw_stars(ci: CanvasItem, sid: String, c, draw: bool) -> Array:
+	var labs: Array = []
 	# 星名 + 消耗：按布局 lside 摆在星的 右 / 左 / 下 / 上（layout.py 选的避开连线的那边）
 	# 手机（11-01 docs/211 D4）：整页缩到约 0.84，13 号编号只剩 10 像素、满屏编号也挤——只写选中节点和同一条线上相邻的节点，字号抬到 16
 	var ph: bool = Cfg.phone_ui()
@@ -885,10 +985,10 @@ func _draw_labels(ci: CanvasItem) -> void:
 			if ph and not (ci_ == sel.x and absi(k_ - sel.y) <= 1):
 				continue
 			var g := _appear(id)
-			if g <= 0.0:
+			if draw and g <= 0.0:
 				continue
 			var d := _to_view(pos[id])
-			if d.x < -80.0 or d.x > vs.x + 80.0 or d.y < -40.0 or d.y > vs.y + 40.0:
+			if draw and (d.x < -80.0 or d.x > vs.x + 80.0 or d.y < -40.0 or d.y > vs.y + 40.0):
 				continue
 			var r := (rk if _is_key(id) else rn) * pxu
 			var st := _state(id)
@@ -906,6 +1006,13 @@ func _draw_labels(ci: CanvasItem) -> void:
 					np = Vector2(d.x - w / 2.0, d.y + r + 4.0)
 				"t":
 					np = Vector2(d.x - w / 2.0, d.y - r - 22.0)
+			if UI.Loc.on():
+				if not draw:
+					labs.append({"id": id, "sel": sel_on, "np": np + _pan, "d": d + _pan, "r": r, "nw": nw, "w": w})
+					continue
+				if not _lab_at.has(id):
+					continue
+				np = _lab_at[id].position - _pan
 			if sel_on:   # 选中：黄色名牌写全名
 				HS.para(ci, Rect2(np.x, np.y - 1.0, nw, 21.0 if not ph else 25.0), HS.YEL)
 				UI.text_at(ci, font, Vector2(np.x + nw / 2.0, np.y + (9.5 if not ph else 11.5)), nm, fs_s, HS.INK, "mm", true)
@@ -916,6 +1023,30 @@ func _draw_labels(ci: CanvasItem) -> void:
 				var cx := np.x + nw + 6.0
 				TUI.pdiamond(ci, c, Vector2(cx + 2.0, np.y + 9.0), 2, TUI.cell(c, 1.0), UI.fa(cc, g))
 				TUI.ptext(ci, c, Vector2(cx + 8.0, np.y + 9.0), cost, pk, UI.fa(cc, g))
+	if not draw:
+		_lab_at = _star_spots(labs, 25.0 if ph else 21.0)
+	return _lab_at.values()
+
+
+## 右上「推荐」「全部重置」两枚按钮
+func _top_btns() -> Array:
+	var ir2: float = Cfg.edge_r(vs, 74.0, 108.0)
+	var bw := 168.0
+	var rw := 116.0
+	if UI.Loc.on():   # 外文字长：左边有空地，按钮往左放宽（docs/276 §16.7）
+		var tch: bool = Pad.touch
+		rw = maxf(rw, HS.ghost_w(view, font, "推荐", "" if tch else "R", 34.0, int(17 * 0.86)))
+		for q in ["再按确认重置", "全部重置"]:
+			bw = maxf(bw, HS.ghost_w(view, font, q, "" if tch else "X", 34.0, int(17 * 0.86)))
+	var r2 := Rect2(vs.x - 20 - bw - ir2, 74, bw, 34)
+	return [Rect2(r2.position.x - 14 - rw, 74, rw, 34), r2]
+
+
+func _hint_text() -> String:
+	var pan := _pannable()
+	if Pad.touch:
+		return "点节点看详情 · 点空白收起" + (" · 拖动平移" if pan else "")
+	return Pad.hint("方向键 选择  ·  ENTER 塑造  ·  Z 详情" + ("  ·  拖动 平移" if pan else ""), "十字键 选择  ·  Ⓐ 塑造  ·  Ⓧ 详情", "")
 
 
 func _draw_chrome(ci: CanvasItem) -> void:
@@ -928,14 +1059,16 @@ func _draw_chrome(ci: CanvasItem) -> void:
 		ci.draw_rect(Rect2(0, 60.0 + i * 6.0, vs.x, 6.0), Color(0.012, 0.02, 0.035, 0.92 * pow(1.0 - i / 12.0, 0.7)))
 	var il: float = Cfg.edge_l()   # 触屏安全区：灵动岛 / 圆角让左右，右上胶囊让到它左边（桌面 0）
 	var ir: float = Cfg.edge_r(vs, 0.0, 62.0)
-	var ir2: float = Cfg.edge_r(vs, 74.0, 108.0)
 	HS.topbar(ci, font, vs, ["COGNITION", "SHAPING"], "认知塑造", 1.0, "", "", il, ir)
 	# 生机细胞 + 已塑造
 	var rx := vs.x - 470.0 - ir
 	ci.draw_texture_rect(Icons.tex("cell"), Rect2(rx, 17, 22, 22), false, C_SAP)
 	# 大数字只写当前持有；累计获得挪到标签行（11-07 用户看到「50 / 累计 50」问「为什么这个还有上限」：斜杠读起来像满了，肉鸽不设数量上限）
 	var lw := UI.text_at(ci, font, Vector2(rx + 30, 10), "生机细胞", 11, T_SUB)
-	UI.text_at(ci, font, Vector2(rx + 38 + lw, 10), "累计获得 %d" % Meta.earned_total(), 11, UI.fa(T_SUB, 0.8))
+	if UI.Loc.on():
+		UI.at_w(ci, font, Vector2(rx + 38 + lw, 10), "累计获得 %d" % Meta.earned_total(), 11, UI.fa(T_SUB, 0.8), 140.0 - lw)
+	else:
+		UI.text_at(ci, font, Vector2(rx + 38 + lw, 10), "累计获得 %d" % Meta.earned_total(), 11, UI.fa(T_SUB, 0.8))
 	UI.text_at(ci, font, Vector2(rx + 30, 24), str(Meta.available()), 24, UI.TEXT, "la", true)
 	UI.text_at(ci, font, Vector2(rx + 186, 10), "已塑造", 11, T_SUB)
 	UI.text_at(ci, font, Vector2(rx + 186, 26), "%d / %d" % [done, Meta.nodes().size()], 20, UI.TEXT, "la", true)
@@ -947,9 +1080,9 @@ func _draw_chrome(ci: CanvasItem) -> void:
 	UI.btn_key(ci, font, back, bk, UI.SUB, 10, back.size.y * HS.SKEW + 10.0)   # 10-31 TA H7
 	buttons.append([back, "back"])
 	# 推荐 / 全部重置
-	var bw := 168.0
-	var r2 := Rect2(vs.x - 20 - bw - ir2, 74, bw, 34)
-	var r1 := Rect2(r2.position.x - 14 - 116, 74, 116, 34)
+	var rb := _top_btns()
+	var r1: Rect2 = rb[0]
+	var r2: Rect2 = rb[1]
 	var tch: bool = Pad.touch
 	HS.ghost_btn(ci, font, r1, "推荐", "" if tch else "R", 0.86)
 	if reset_armed:
@@ -958,13 +1091,7 @@ func _draw_chrome(ci: CanvasItem) -> void:
 	buttons.append([r1, "rec"])
 	buttons.append([r2, "reset"])
 	# 操作提示（顶栏下左）
-	var pan := _pannable()
-	var hint: String
-	if tch:
-		hint = "点节点看详情 · 点空白收起" + (" · 拖动平移" if pan else "")
-	else:
-		hint = Pad.hint("方向键 选择  ·  ENTER 塑造  ·  Z 详情" + ("  ·  拖动 平移" if pan else ""), "十字键 选择  ·  Ⓐ 塑造  ·  Ⓧ 详情", "")
-	UI.text_at(ci, font, Vector2(24 + il, 84), hint, 15 if Cfg.phone_ui() else 12, UI.fa(T_SUB, 0.85))   # D4：手机 12 号只剩 10 像素
+	UI.text_at(ci, font, Vector2(24 + il, 84), _hint_text(), 15 if Cfg.phone_ui() else 12, UI.fa(T_SUB, 0.85))   # D4：手机 12 号只剩 10 像素
 
 
 ## 详情卡。桌面：左下浅色档案卡（左黄条、右上切角、「NODE // 认知节点」、组色标签、名称、效果大字、质变、本线进度、状态、塑造按钮），
@@ -1018,7 +1145,10 @@ func _draw_card_tab(ci: CanvasItem, id: String) -> void:
 	var s1 := "%s · %s" % [str(nd.name), "已塑造" if _state(id) == "on" else "%d 生机细胞" % int(nd.cost)]
 	var key := "" if Pad.using else Pad.hint("Z", "Ⓧ", "")   # 10-31 TA H7：键名用按键牌，不混写
 	var w := UI.cwidth(font, s1, 13) + UI.cwidth(font, "详情", 15) + (UI.cwidth(font, key, 12) + 22.0 if key != "" else 0.0) + 52.0
+	if UI.Loc.on():   # 外文：底板按画出来的字宽（上面量的是压缩字）
+		w = font.get_string_size(UI.Loc.s(s1), HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x + font.get_string_size(UI.Loc.s("详情"), HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x + (UI.cwidth(font, key, 12) + 22.0 if key != "" else 0.0) + 52.0
 	var r := Rect2((16.0 if Cfg.phone_ui() else 24.0) + Cfg.edge_l(), vs.y - (12.0 if Cfg.phone_ui() else 20.0) - 34.0 - float(Cfg.hud_ins()[3]) * 0.6, w, 34.0)
+	_tab_at = r
 	HS.para(ci, r, Color(0, 0, 0, 0.55), UI.fa(UI.TEXT, 0.85), 1.5)
 	ci.draw_rect(Rect2(r.position.x + 8.0, r.position.y + 7.0, 4.0, r.size.y - 14.0), HS.YEL)
 	var x := r.position.x + 20.0
@@ -1029,8 +1159,76 @@ func _draw_card_tab(ci: CanvasItem, id: String) -> void:
 	buttons.append([r, "card"])
 
 
+## 外文的卡片正文（docs/276 §16.7）：组标签和「第几节」占第一行，名称另起一行写全；正文按词折行，标签、合计、状态放不下折两行
+func _card_body_loc(ci: CanvasItem, o: Vector2, w: float, id: String, draw: bool) -> float:
+	var nd: Dictionary = Meta.nodes()[id]
+	var ch: Array = chains[clampi(sel.x, 0, chains.size() - 1)]
+	var g: int = GROUP_OF.get(_pre(id), 0)
+	var x := o.x + 22.0
+	var y := o.y + 14.0
+	var tw := w - 44.0
+	if draw:
+		var gt: String = GROUPS[g][0]
+		var gr := Rect2(x - 2.0, y, font.get_string_size(UI.Loc.s(gt), HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x + 20.0, 18.0)
+		HS.para(ci, gr, HS.INK)
+		UI.text_at(ci, font, gr.get_center(), gt, 12, GROUPS[g][2], "mm", true)
+		UI.text_at(ci, font, Vector2(o.x + w - 30.0, y + 9.0), "%d / %d" % [ch.find(id) + 1, ch.size()], 14, HS.INK2, "rm", true)
+	y += 24.0
+	y = _rows(ci, UI.rows_any(font, str(nd.name), 24, tw, 2, 15), Vector2(x - 2.0, y), HS.INK, draw) + 4.0
+	var desc := str(nd.desc)
+	var head := desc.get_slice("。", 0)
+	var rest := desc.substr(head.length() + 1) if desc.contains("。") else ""
+	if _re_head == null:
+		_re_head = RegEx.create_from_string("^(.*?)\\s*([+\\-][0-9.]+%?)$")
+	var m := _re_head.search(head)
+	if m != null:
+		if draw:
+			UI.at_w(ci, font, Vector2(x, y), m.get_string(1), 14, HS.INK, tw)
+			UI.text_at(ci, font, Vector2(x - 2.0, y + 16.0), m.get_string(2), 30, HS.RIB, "la", true)
+		y += 52.0
+	else:
+		y = _para(ci, Vector2(x, y), head, 15, HS.INK, tw, draw) + 4.0
+	if RULE_TAG.has(id):   # 标签自己一行，规则正文在下面用整行宽
+		if draw:
+			HS.tag(ci, font, Vector2(x, y), RULE_TAG[id], 0.72, HS.YEL)
+		y += 23.0
+		if rest != "":
+			y = _para(ci, Vector2(x, y), rest, 12, HS.INK, tw, draw) + 4.0
+		else:
+			if draw:
+				UI.text_at(ci, font, Vector2(x, y), "质变节点", 12, HS.INK2)
+			y += 20.0
+	if draw:
+		ci.draw_line(Vector2(x, y + 2.0), Vector2(o.x + w - 22.0, y + 2.0), UI.fa(HS.MUTE, 0.6), 1.0)
+	y += 12.0
+	if draw:
+		for q in ch.size():
+			var cst := _state(ch[q])
+			var box := Rect2(x + q * 15.0, y + 1.0, 10.0, 10.0)
+			if cst == "on":
+				ci.draw_rect(box, HS.INK)
+			else:
+				ci.draw_rect(box, HS.RIB if cst == "ok" else HS.MUTE, false, 1.5)
+	var sm := _chain_sum(ch)
+	var sx := x + ch.size() * 15.0 + 6.0
+	y = maxf(y + 20.0, _rows(ci, UI.rows_any(font, ("本线合计  " + sm) if sm != "" else "本线尚未塑造", 12, o.x + w - 22.0 - sx, 3, 10), Vector2(sx, y - 2.0), HS.INK2, draw) + 4.0)
+	y = _rows(ci, UI.rows_any(font, _state_line(id), 13, tw, 2, 10), Vector2(x, y), HS.RIB if _state(id) == "ok" else HS.INK2, draw) + 4.0
+	return y - o.y
+
+
+## 画折好的几行（p = 首行顶边），返回末行底 y；draw = false 时只算
+func _rows(ci: CanvasItem, f: Dictionary, p: Vector2, col: Color, draw := true) -> float:
+	var lh: float = f.size + 3.0
+	if draw:
+		for i in f.lines.size():
+			ci.draw_string(f.font, Vector2(p.x, p.y + f.font.get_ascent(f.size) + i * lh), f.lines[i], HORIZONTAL_ALIGNMENT_LEFT, -1, f.size, col)
+	return p.y + f.lines.size() * lh
+
+
 ## 卡片正文（不含按钮）：draw = false 时只量高度。返回正文高度
 func _card_body(ci: CanvasItem, o: Vector2, w: float, id: String, draw: bool) -> float:
+	if UI.Loc.on():
+		return _card_body_loc(ci, o, w, id, draw)
 	var nd: Dictionary = Meta.nodes()[id]
 	var st := _state(id)
 	var ch: Array = chains[clampi(sel.x, 0, chains.size() - 1)]
@@ -1088,7 +1286,7 @@ func _card_body(ci: CanvasItem, o: Vector2, w: float, id: String, draw: bool) ->
 			else:
 				ci.draw_rect(box, HS.RIB if cst == "ok" else HS.MUTE, false, 1.5)
 		var sx := x + ch.size() * 15.0 + 6.0
-		var s2 := ("本线合计  " + sm) if sm != "" else "本线尚未塑造"
+		var s2 := UI.Loc.s(("本线合计  " + sm) if sm != "" else "本线尚未塑造")   # 先译再截：截断过的中文查不到译文
 		while s2.length() > 4 and UI.cwidth(font, s2, 12) > o.x + w - 22.0 - sx:
 			s2 = s2.substr(0, s2.length() - 2) + "…"
 		UI.text_at(ci, font, Vector2(sx, y - 2.0), s2, 12, HS.INK2)
@@ -1127,7 +1325,10 @@ func _card_button(ci: CanvasItem, br: Rect2, id: String) -> void:
 		HS.main_btn(ci, font, br, "塑造", "" if Pad.touch else "Enter", 0.86)
 	else:
 		HS.para(ci, br, HS.LIGHT2, HS.MUTE)
-		UI.text_at(ci, font, br.get_center(), "已塑造" if st == "on" else ("生机细胞不足" if st == "poor" else "尚未解锁"), 16, HS.INK2, "mm", true)
+		if UI.Loc.on():
+			UI.at_w(ci, font, br.get_center(), "已塑造" if st == "on" else ("生机细胞不足" if st == "poor" else "尚未解锁"), 16, HS.INK2, br.size.x - br.size.y * HS.SKEW - 16.0, "mm")
+		else:
+			UI.text_at(ci, font, br.get_center(), "已塑造" if st == "on" else ("生机细胞不足" if st == "poor" else "尚未解锁"), 16, HS.INK2, "mm", true)
 	buttons.append([br, "buy"])
 
 
@@ -1150,12 +1351,17 @@ func _draw_sheet(ci: CanvasItem, id: String, slide: float) -> void:
 	var gw := UI.cwidth(font, gt, 12) + 18.0
 	HS.para(ci, Rect2(x, r.position.y + 12.0, gw, 20.0), HS.INK)
 	UI.text_at(ci, font, Vector2(x + gw / 2.0, r.position.y + 22.0), gt, 12, GROUPS[g][2], "mm", true)
-	UI.text_at(ci, font, Vector2(x + gw + 10.0, r.position.y + 8.0), str(nd.name), 22, HS.INK, "la", true)
 	var col2 := r.position.x + r.size.x * 0.46
-	var head := str(nd.desc).get_slice("。", 0)
-	while head.length() > 4 and UI.cwidth(font, head, 14) > col2 - x - 16.0:
-		head = head.substr(0, head.length() - 2) + "…"
-	UI.text_at(ci, font, Vector2(x, r.position.y + 48.0), head, 14, HS.INK)
+	if UI.Loc.on():   # 外文：名称缩进第一栏，效果句折行写全（docs/276 §16.7）
+		UI.at_w(ci, font, Vector2(x + gw + 10.0, r.position.y + 8.0), str(nd.name), 22, HS.INK, col2 - 14.0 - x - gw - 10.0)
+		var hf := UI.rows_any(font, str(nd.desc).get_slice("。", 0), 14, col2 - x - 16.0, 2, 10)
+		_rows(ci, hf, Vector2(x, r.position.y + (48.0 if hf.lines.size() == 1 else 42.0)), HS.INK)
+	else:
+		UI.text_at(ci, font, Vector2(x + gw + 10.0, r.position.y + 8.0), str(nd.name), 22, HS.INK, "la", true)
+		var head := UI.Loc.s(str(nd.desc).get_slice("。", 0))   # 先译再截，同上
+		while head.length() > 4 and UI.cwidth(font, head, 14) > col2 - x - 16.0:
+			head = head.substr(0, head.length() - 2) + "…"
+		UI.text_at(ci, font, Vector2(x, r.position.y + 48.0), head, 14, HS.INK)
 	for q in ch.size():
 		var cst := _state(ch[q])
 		var box := Rect2(col2 + q * 15.0, r.position.y + 18.0, 10.0, 10.0)
@@ -1164,7 +1370,11 @@ func _draw_sheet(ci: CanvasItem, id: String, slide: float) -> void:
 		else:
 			ci.draw_rect(box, HS.RIB if cst == "ok" else HS.MUTE, false, 1.5)
 	UI.text_at(ci, font, Vector2(col2 + ch.size() * 15.0 + 8.0, r.position.y + 14.0), "%d / %d" % [ch.find(id) + 1, ch.size()], 13, HS.INK2, "la", true)
-	UI.text_at(ci, font, Vector2(col2, r.position.y + 48.0), _state_line(id), 14, HS.RIB if st == "ok" else HS.INK2)
+	if UI.Loc.on():
+		var sf := UI.rows_any(font, _state_line(id), 14, r.end.x - 232.0 - 14.0 - col2, 2, 10)
+		_rows(ci, sf, Vector2(col2, r.position.y + (48.0 if sf.lines.size() == 1 else 42.0)), HS.RIB if st == "ok" else HS.INK2)
+	else:
+		UI.text_at(ci, font, Vector2(col2, r.position.y + 48.0), _state_line(id), 14, HS.RIB if st == "ok" else HS.INK2)
 	_card_button(ci, Rect2(r.end.x - 232.0, r.position.y + 22.0, 210.0, 46.0), id)
 	_card_fold_btn(ci, Rect2(r.end.x - 108.0, r.position.y - 42.0, 108.0, 34.0))
 
@@ -1204,6 +1414,12 @@ func _chain_sum(ch: Array) -> String:
 ## 按宽度折行（逐字），返回末行底 y；draw = false 时只量
 func _para(ci: CanvasItem, p: Vector2, s: String, sz: int, col: Color, w: float, draw := true) -> float:
 	s = UI.Loc.s(s)   # 本地化（docs/276 §10）：逐字画之前整串查表
+	if UI.Loc.on():   # 外文按词折行
+		var ls := UI.wrap_px(font, s, sz, w)
+		if draw:
+			for i in ls.size():
+				ci.draw_string(font, Vector2(p.x, p.y + font.get_ascent(sz) + i * (sz + 4.0)), ls[i], HORIZONTAL_ALIGNMENT_LEFT, -1, sz, col)
+		return p.y + ls.size() * (sz + 4.0)
 	var line := ""
 	var y := p.y
 	for ch in s:

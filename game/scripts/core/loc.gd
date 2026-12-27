@@ -85,6 +85,7 @@ static func _test_run() -> bool:
 static func setup(new_lang: String) -> void:
 	lang = new_lang if new_lang in LANGS else "zh"
 	_cache.clear()
+	_briefs.clear()
 	if lang != "zh":
 		if (lang == "ja" or lang == "ko") and not _ready_tr.get("en", false):
 			_load("en")   # 日文 / 韩文缺条时退英文（TranslationServer fallback），英文模板也要有
@@ -93,12 +94,14 @@ static func setup(new_lang: String) -> void:
 		_tpl = _tpl_by.get(lang, {})
 		if lang == "ja" or lang == "ko":
 			_l10n_font(lang)
+	_phone_fallbacks()
 	TranslationServer.set_locale({"en": "en", "ja": "ja", "ko": "ko"}.get(lang, "zh_CN"))
 
 
 ## 日文 / 韩文字形：界面字体（Noto Sans CJK SC 子集）没有假名、日文新字体与韩文音节，挂上 l10n/ui_ja.otf（Noto Sans JP Bold 子集，make_ja_font.py）/
 ## l10n/ui_ko.otf（Noto Sans KR Bold 子集，make_ko_font.py）。只在切到该语言时 load；放在 l10n/ 下，Toy 包整个不带（export_web --toy）
 static var _font_done := {}
+static var l10n_fonts: Array[Font] = []   # 挂上的 ui_ja / ui_ko
 static func _l10n_font(lg: String) -> void:
 	var fpath := "res://l10n/ui_%s.otf" % lg
 	if _font_done.get(lg, false) or not ResourceLoader.exists(fpath):
@@ -107,11 +110,14 @@ static func _l10n_font(lg: String) -> void:
 	var ja_f = load(fpath)
 	if not (ja_f is Font):
 		return
+	l10n_fonts.append(ja_f)
 	for fp in ["res://fonts/ui.ttf", "res://fonts/serif.ttf", "res://fonts/ui_heavy.ttf", "res://fonts/ui_fallback.otf"]:
 		if not ResourceLoader.exists(fp):
 			continue
 		var ff = load(fp)
-		if ff is Font and not (ff as Font).fallbacks.has(ja_f):
+		if fb_thin != 0.0 and fp == UI_TTF:
+			_phone_fallbacks(ja_f)
+		elif ff is Font and not (ff as Font).fallbacks.has(ja_f):
 			var fb: Array = (ff as Font).fallbacks.duplicate()
 			fb.append(ja_f)
 			(ff as Font).fallbacks = fb
@@ -122,6 +128,40 @@ static func _l10n_font(lg: String) -> void:
 			var fb2: Array = hv.fallbacks.duplicate()
 			fb2.append(ja_f)
 			hv.fallbacks = fb2
+
+
+## 手机上补字的粗细（docs/276 §16.9）。手机的界面字体换成了 Medium（settings.gd），补字字体 ui_fallback / ui_ja / ui_ko 还是 Bold，
+## 日 / 韩文一行里共用的汉字细、假名和谚文粗。规则：补字的加粗量 = 主字体的加粗量 + fb_thin。
+## 普通字：ui.ttf 后面挂的每支补字字体包一层调细的（_thins）；压缩字 UI.cond 主字体本来就 +0.35，补字用原样的（fb_raw）；窄体在 UI._slim_of 里算。
+## 电脑上 fb_thin 是 0，什么都不包
+const UI_TTF := "res://fonts/ui.ttf"
+static var fb_thin := 0.0
+static var fb_raw: Array[Font] = []
+static var _thins: Array[Font] = []
+
+
+## 补字字体 f 调细多少。中文下 ui_fallback 不调：中文画面不变
+static func thin_of(f: Font) -> float:
+	return 0.0 if lang == "zh" and f.resource_path.get_file() == "ui_fallback.otf" else fb_thin
+
+
+static func _phone_fallbacks(added: Font = null) -> void:
+	if fb_thin == 0.0 or (lang == "zh" and added == null and fb_raw.is_empty()):
+		return   # 电脑；只有中文（Toy 版）的手机
+	var ui: Font = load(UI_TTF)
+	if fb_raw.is_empty():
+		fb_raw.assign(ui.fallbacks)
+	if added != null:
+		fb_raw.append(added)
+	for f in fb_raw.slice(_thins.size()):
+		var v := FontVariation.new()
+		v.base_font = f
+		_thins.append(v)
+	for v: FontVariation in _thins:   # 换语言时只改数，正在用的字体自己会重取
+		v.variation_embolden = thin_of(v.base_font)
+	if ui.fallbacks != _thins:
+		ui.fallbacks = _thins.duplicate()
+		load("res://scripts/ui.gd").cond_raw()
 
 
 static func _load(lg: String) -> void:
@@ -241,6 +281,8 @@ static func s(text: String) -> String:
 			out = _match_tpl(text)
 			if out == text:
 				out = _split_fallback(text)
+	elif text == "Boss":   # 原文就是拉丁字母，单独当标签时没有汉字可查；日韩文的句子里都写 ボス / 보스（docs/276 §16.8）
+		out = k("contract.boss", text)
 	elif (lang == "en" or lang == "ko") and _re_fwp != null and _re_fwp.search(text) != null:   # 没有汉字但带全角标点（「PRTS Wiki；ArknightsGameData（Kengxxiao）。」）：换成英文标点
 		out = _ascii_punct(text)
 	_depth -= 1
@@ -535,6 +577,8 @@ static func _tree(node, path: String, field: String) -> void:
 			if v is String:
 				if LONG.has(ks) and v != "":
 					node[kk] = k(path + "." + ks, v)
+					if ks == "desc":
+						_note_brief(v, node[kk])
 			elif v is Dictionary or v is Array:
 				_tree(v, path + "." + ks, ks)
 	elif node is Array:
@@ -545,6 +589,39 @@ static func _tree(node, path: String, field: String) -> void:
 					node[i] = k(path + "." + str(i), v)
 			elif v is Dictionary or v is Array:
 				_tree(v, path + "." + str(i), field)
+
+
+## 说明另写的短句（译表 short:<原文> 行，docs/276 §16.7）：读 JSON 时登记「译文第一句（到占位记号为止）→ 短句」。
+## 卡面连第一句都放不下时用，全文照旧悬停 / 点「详情」看
+static var _briefs := {}
+static func _note_brief(zh: String, out: String) -> void:
+	var t := String(TranslationServer.translate("short:" + zh))
+	if t == "short:" + zh or t == "" or t == out:
+		return
+	var head := out.get_slice("{", 0).get_slice("; ", 0).get_slice("。", 0)
+	if head.length() >= 12:
+		_briefs[head] = t
+
+
+## 说明有没有另写的短句；没有返回 ""。干员的说明读 JSON 时已经换成译文，按登记的开头找；藏品的还是中文原文（数字已填好），按原文或模板查
+static func brief_of(desc: String) -> String:
+	var t := s(desc).strip_edges()
+	for head in _briefs:
+		if t.begins_with(head):
+			return _briefs[head]
+	var zh := desc.get_slice("\n", 0)   # 后面几行是「（可叠加，本级 N%）」「连携：…」，不参加查找
+	if _cjk == null or _cjk.search(zh) == null:
+		return ""
+	var q := "short:" + zh
+	t = String(TranslationServer.translate(q))
+	if t == q or t == "":
+		t = ""
+		for tp in _tpl.get(_bigram(q), []):   # 带占位的短句：只试 short: 开头的模板
+			var m: RegExMatch = tp[0].search(q) if tp[0].get_pattern().begins_with("^short:") else null
+			if m != null:
+				t = _fill(tp[1], tp[2], m)
+				break
+	return "" if t == s(zh) else t
 
 
 ## 含平假名 / 片假名（U+3040–U+30FF，不含中点「・」U+30FB）：中文原文不会出现，用来判断「已是日文」

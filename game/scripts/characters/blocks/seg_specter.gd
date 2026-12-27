@@ -1,6 +1,8 @@
 ## 干员积木 · seg_specter（docs/101 §7.3 B6 ①，10-15：由 op_blocks.gd 按段拆出，内容与注释照搬；继承链与门面见 op_blocks.gd）
 extends "res://scripts/characters/blocks/ob_hw.gd"
 
+const Loc = preload("res://scripts/core/loc.gd")   # 本地化（docs/276 §10）
+
 const H3_GHOST := Color(0.75, 0.85, 0.95)
 
 const H3_RED := Color(0.9, 0.3, 0.4)
@@ -452,7 +454,7 @@ static func _h3_doll_tick(o, sp: Dictionary, dt: float) -> void:
 		sp.elegy_t = 0.0
 		o.pos = sp.doll_pos
 		sp.doll_pos = Vector2.INF
-		o.float_text(o.pos + Vector2(0, -60), str(b.get("back_text", "归队")), H3_GHOST, 14)
+		o.float_text(o.pos + Vector2(0, -60), Loc.k("squad.returned", str(b.get("back_text", "归队"))), H3_GHOST, 14)   # 和 squad.gd 的提示同一个键：她回来了，不是圆盘上的命令
 		_FXR.ev(o, "su_back", {"at": o.pos})   # 转平面（docs/268）：只画
 		o.fx({"kind": "glow", "pos": o.pos + Vector2(0, -24), "r": 24.0, "life": 0.4, "col": H3_GHOST, "alpha": 0.5})
 		if o.is_leader:   # 队长：操控回到本体，回归要看得出来——替身碎成光尘、地面一圈冷光环

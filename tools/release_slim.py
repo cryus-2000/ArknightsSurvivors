@@ -476,6 +476,10 @@ def check_fonts(game=GAME, report=False):
                 km = make_ko_font.missing(game)
                 if km:
                     errs.append("韩文文本里 ui.ttf 子集、ui_fallback、l10n/ui_ko.otf 都没有的字 %d 个（重跑 tools/l10n/make_ko_font.py）：%s" % (len(km), "".join(km[:60])))
+                import make_ui_fallback   # 英文没有自己的字体文件，译文里的 Æ、š 靠 ui_fallback（docs/276 §16.9）
+                em = make_ui_fallback.missing(game)
+                if em:
+                    errs.append("英文译文里 ui.ttf 子集和 ui_fallback.otf 都没有的字 %d 个（网页版显示方框；重跑 tools/make_ui_fallback.py）：%s" % (len(em), "".join(em[:60])))
             if nowhere:
                 errs.append("ui.ttf 与 ui_fallback.otf 都没有的字 %d 个（网页版显示方框；重跑 tools/make_ui_fallback.py）：%s" % (len(nowhere), "".join(nowhere)))
     return errs, info

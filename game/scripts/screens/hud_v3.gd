@@ -648,8 +648,20 @@ func _cmd_block(x: float, base: float, tile: float, rush: String, md: int, s: fl
 		var hpk: float = clampf(e.hp / maxf(1.0, e.maxhp), 0.0, 1.0)
 		var yy: float = ty - 6.0 * s
 		var fs: int = int(round(7.6 * s))
-		var w0: float = h.v2.twidth("目标 · " + nm, fs)
-		h.v2.txt(Vector2(x, yy), "目标 · " + nm, fs, WHITE)
+		var w0: float = 0.0
+		if UI.Loc.on():   # 外文名字长（docs/276 §16.7）：触屏右边是终结技键，放不下就折两行往上长；生命百分数跟在末行后面
+			var room: float = 1200.0
+			var ur: Rect2 = g.touch.ult_rect
+			if g.touch.active and ur.has_area() and ur.position.x > x:
+				room = maxf(120.0, ur.position.x - 6.0 - x - 4.0 * s - UI.latin().get_string_size("100%", HORIZONTAL_ALIGNMENT_LEFT, -1, UI.phone_body_step(int(round(7.6 * s)))).x)
+			var tf: Dictionary = UI.rows_any(g.font, "目标 · " + nm, UI._ks(g.hud, fs), room, 2, UI.fs(10))
+			var tp := Vector2(x, yy - (tf.lines.size() - 1) * float(tf.lh))
+			UI.draw_rows(g.hud, tf.font, tp + Vector2(1, 1), tf, h.v2.SHADOW)
+			UI.draw_rows(g.hud, tf.font, tp, tf, WHITE)
+			w0 = tf.font.get_string_size(tf.lines[-1], HORIZONTAL_ALIGNMENT_LEFT, -1, tf.size).x
+		else:
+			w0 = h.v2.twidth("目标 · " + nm, fs)
+			h.v2.txt(Vector2(x, yy), "目标 · " + nm, fs, WHITE)
 		h.v2.big(Vector2(x + w0 + 4.0 * s, yy), "%d%%" % int(round(hpk * 100.0)), 7.6 * s, UI.RED)
 		var bw: float = w0 + 26.0 * s
 		g.hud.draw_rect(Rect2(x, yy + 2.2 * s, bw, 1.2), DIM)

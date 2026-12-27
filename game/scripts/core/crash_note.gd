@@ -2,6 +2,7 @@ extends CanvasLayer
 ## 标题页「上次对局异常退出」提示（core/crash_box.gd 的「上次」那份还没看过时挂上）：左下角一行字，点一下打开曲线面板（可复制 / 保存），
 ## 看过就不再提示（性能报告页的「复制报告」仍带着这份，直到下一次异常退出覆盖）。挂在场景树根上，同 perf_hud 在 _input 里先截点击
 const CrashBox = preload("res://scripts/core/crash_box.gd")
+const Loc = preload("res://scripts/core/loc.gd")   # 本地化（docs/276 §10）
 
 var lb: Label
 var bg: ColorRect
@@ -31,7 +32,7 @@ func _ready() -> void:
 	lb.add_theme_color_override("font_outline_color", Color.BLACK)
 	lb.add_theme_constant_override("outline_size", 3)
 	lb.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	lb.text = CrashBox.short_line(CrashBox.prev)
+	lb.text = Loc.s(CrashBox.short_line(CrashBox.prev))
 	add_child(lb)
 	get_viewport().size_changed.connect(_place)
 	_place()

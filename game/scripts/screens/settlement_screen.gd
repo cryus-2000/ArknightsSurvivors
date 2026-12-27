@@ -517,7 +517,11 @@ func _share_side(ci: CanvasItem) -> void:
 	ci.draw_rect(sv, Color(HH.CYB.lightened(0.2) if share_toy.busy else HH.CYB, _fa))
 	_text_key(ci, sv.position.x + 16, sv.position.y + 10, "保存图片" if Pad.touch_ui() else "保存图片  Enter", 16, HH.INK, sv.size.x - 24.0)
 	if share_toy.status != "":
-		_text(ci, sv.position.x, sv.end.y + 12, share_toy.status, 13, HH.MUTE, 200)
+		if UI.Loc.on():   # 外文：存图提示带着文件夹名，比中文长。右边到页边是空的，放宽到页边，不截断（docs/276 §16.8）
+			var sf: Dictionary = UI.rows_px(g.font, share_toy.status, _fs_of(13), 1252.0 - sv.position.x)
+			UI.draw_rows(ci, sf.font, Vector2(sv.position.x, sv.end.y + 25), sf, Color(HH.MUTE, HH.MUTE.a * _fa))
+		else:
+			_text(ci, sv.position.x, sv.end.y + 12, share_toy.status, 13, HH.MUTE, 200)
 	if _share_frames().size() > 1:   # 换相框（领过关注 / 三连才有）
 		var fb := _share_frame_btn()
 		ci.draw_rect(fb, Color(HH.DARK2, _fa))
@@ -683,6 +687,14 @@ func _text_key(ci: CanvasItem, x: float, y: float, text: String, size := 18, col
 	var sk: Array = UI.split_key(text)
 	var lab: String = UI.Loc.s(str(sk[0]))
 	var kw: float = 0.0 if sk[1] == "" else UI.cwidth(g.font, str(sk[1]).to_upper(), 11) + 22.0
+	if UI.Loc.on() and max_w > 0.0:   # 外文：放不下先缩字、再换压缩字，写全不截（docs/276 §16.7）
+		var f := UI.word_fit(g.font, lab, _fs_of(size), max_w - kw, 14 if Cfg.phone_ui() else 12)
+		var by: float = y + size - (_fs_of(size) - f[1]) * 0.4
+		if _fa > 0.0:
+			ci.draw_string(f[0], Vector2(x + _dx, by), lab, HORIZONTAL_ALIGNMENT_LEFT, -1, f[1], Color(color, color.a * _fa))
+			if sk[1] != "":
+				UI.keycap(ci, g.font, Vector2(x + _dx + f[2] + 10.0, by - f[1] * 0.45 - 7.0), str(sk[1]).to_upper(), Color(color, color.a * 0.75 * _fa), 11)
+		return
 	var sz := size
 	if max_w > 0.0:
 		while sz > 11 and g.font.get_string_size(lab, HORIZONTAL_ALIGNMENT_LEFT, -1, _fs_of(sz)).x + kw > max_w:
@@ -745,7 +757,7 @@ func draw(ci: CanvasItem, vs: Vector2) -> void:
 	_plain(ci)
 	# ③ 结局 / 用时 / 难度逐项
 	_enter(0.55, 0.3)
-	_text(ci,33,183,str(model.get("ending_name", "")) if won else str(model.get("killer", {}).get("name", "")),13,HH.INK2,340)
+	_text(ci,33,183,str(model.get("ending_name", "")) if won else SettleBase.RunStats.killer_name(model.get("killer", {})),13,HH.INK2,340)
 	_enter(0.67, 0.3)
 	_text(ci,382,155,"探索用时",12,HH.INK2)
 	_text(ci,382,176,RS_time(float(model.t)),21,HH.INK)

@@ -48,13 +48,25 @@ STYLE_JA = {
     "博士": "ドクター", "干员": "オペレーター", "编队": "編成", "罗德岛": "ロドス", "海嗣": "シーボーン", "恐鱼": "恐魚",
     "深海猎人": "アビサルハンター", "伊比利亚": "イベリア", "阿戈尔": "エーギル", "审判庭": "裁判所", "审判官": "審問官",
     "源石技艺": "アーツ", "源石": "源石", "源石锭": "源石錐", "藏品": "秘宝", "收藏品": "秘宝", "招募": "招集",
-    "侵蚀": "侵蝕", "停顿": "足止め", "失重": "反重力", "悬浮": "浮遊", "眩晕": "スタン", "晕眩": "スタン", "束缚": "拘束",
+    "寻访凭证": "スカウト券", "酒意": "酔い",
+    "侵蚀": "侵蝕", "停顿": "足止め", "失重": "反重力", "悬浮": "浮遊", "眩晕": "スタン", "晕眩": "スタン", "束缚": "バインド",
     "冻结": "凍結", "减速": "減速", "神经损伤": "神経損傷", "侵蚀损伤": "侵蝕損傷", "击退": "突き飛ばし", "拉拽": "引き寄せ",
-    "护盾": "バリア", "召唤物": "召喚ユニット", "大群": "大群", "溟痕": "溟痕", "大静谧": "大いなる静謐",
+    "护盾": "シールド", "屏障": "バリア", "召唤物": "召喚ユニット", "大群": "大群", "溟痕": "溟痕", "大静谧": "大いなる静謐",
     "集成战略": "統合戦略", "水月与深蓝之树": "ミヅキと紺碧の樹", "深蓝之树": "紺碧の樹", "认知塑造": "認知形成",
     "诡意行商": "怪しい旅商人", "不期而遇": "思わぬ遭遇", "安全屋": "セーフハウス", "鸭爵": "ダック卿", "猎潮的骑士": "猟潮の騎士",
     "先锋": "先鋒", "近卫": "前衛", "重装": "重装", "狙击": "狙撃", "术师": "術師", "医疗": "医療", "辅助": "補助", "特种": "特殊",
     "希望": "希望", "精英减半": "エリートには半減",
+    # 放技能照官方「スキル発動」；解放 只当「解锁」用（docs/276 §16）
+    "释放技能": "スキルを発動", "施放技能": "スキルを発動", "自动释放": "自動発動", "手动释放": "手動発動",
+    "松手释放": "離して発動", "松开释放": "離して発動", "解锁": "解放",
+    # docs/276 §16.8：游戏名三种外文都写英文；接潮 / 斥亡 / 蔑死 照官方敌人名里的写法
+    "方舟幸存者": "Arknights Survivors", "护队长": "リーダー護衛", "灯火寂灭": "灯火寂滅", "遥乡": "遥かなる故郷",
+    "接潮": "験潮", "斥亡": "斥死", "蔑死": "蔑死", "Boss": "ボス",
+    # docs/276 §16.9 通读后统一的用词。「点燃」「升级」「流派」一词多义，不放：状态「点燃」是 燃焼，点灯标是 点灯，技能名是 イグニッション；升一级是 レベルアップ
+    "浮空": "浮遊", "寒霜": "フロスト", "破绽": "隙", "假死": "仮死", "转化": "転化", "击倒": "撃破", "环斩": "回転斬り",
+    "归队": "復帰", "撤回": "後退", "圆盘": "サークル", "歌域": "歌の範囲", "成长三选一": "成長（3択）", "主流派": "メイン流派",
+    "噬尘": "喰塵", "溶洞": "鍾乳洞", "升华": "昇華", "排异反应": "拒絶反応", "科学院": "科学アカデミー", "后勤部门": "後方支援部",
+    "海民": "海民", "教士": "聖職者", "炮手": "榴弾射手",
 }
 
 STYLE = """You are translating a Chinese fan game (an Arknights squad survivor roguelike set in the Integrated Strategies #2 'Mizuki & Caerula Arbor' setting) into Japanese.
@@ -67,6 +79,9 @@ Rules:
 - Punctuation: Japanese 、。「」『』・！？ ー. Chinese quotes 「」 or “” become 「」. Middle dot between names → ・ . No Chinese-only punctuation （；). Keep "×1.5", "+25%", "10:00", "ATK", "DPS", "Lv." as is.
 - Never output Simplified Chinese characters (们 这 说 发 设 时 击 战 门 etc.); use Japanese forms (撃 戦 時 発 設). Every output must be natural Japanese.
 - Pronouns: avoid 彼/彼女 unless needed; prefer the name or omit the subject.
+- 释放 / 施放 a skill or ultimate (必殺技) = 発動 (スキルを発動, 自動発動, 離して発動), never 解放: in this game 解放 means 解锁 (unlock). Shockwaves, pulses, barrages are 放つ.
+- 覆盖 an area / range (攻击覆盖自身周围全范围) = 攻撃範囲が自身の周囲全体になる, 覆盖 N 个职业 = 職業N種, never 上書き: that is only for overwriting a save.
+- Boss is always written ボス, never with the Latin letters "Boss". Move names must read as Japanese; do not copy a Chinese move name character by character.
 - Placeholders MUST be copied exactly, same count and same spelling: {$...} (code fills numbers in; never translate or edit inside the braces), %d, %s, %.1f, %%, {name}-style names, and line breaks (\\n). Put the unit right after a placeholder like the Chinese does ("{$dur} 秒" -> "{$dur}秒"). Keep the line count when the Chinese has line breaks in a short label.
 - Names already translated (MUST reuse exactly when the Chinese name appears, e.g. inside 「」): {known}
 - Fixed terms (MUST use exactly): {terms}

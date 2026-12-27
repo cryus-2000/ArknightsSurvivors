@@ -138,7 +138,8 @@ static func _boss_state(wv: W, e: Dictionary) -> void:
 			left = maxf(0.0, float(e.count_end) - g.t)   # 假死赛跑（combat：count_end / count_max），环由 _count_ring 画
 		else:
 			wv._ground_ring(foot, rr, k, tc)
-		wv.wtext(top + Vector2(-120, -4), "假死 %d 秒 · 同时击倒另一体" % ceili(left), 13, tc, HORIZONTAL_ALIGNMENT_CENTER, 240, 3)
+		var tx: float = 120.0 if not UI.Loc.on() else 200.0   # 外文长：画质低时直接画进世界层，字框要放得下（docs/276 §16.7）
+		wv.wtext(top + Vector2(-tx, -4), "假死 %d 秒 · 同时击倒另一体" % ceili(left), 13, tc, HORIZONTAL_ALIGNMENT_CENTER, 2.0 * tx, 3)
 		var p = e.get("partner")
 		if p != null and not p.dead:
 			var d: Vector2 = p.pos - e.pos
@@ -223,7 +224,8 @@ static func _cocoon_fx(wv: W, e: Dictionary, top: Vector2, foot: Vector2) -> voi
 	if e.flash > 0.0:
 		# 外壳受伤速度有上限（每秒最多 1/4）：挨打时壳面白闪 +「抵抗」，提示打得再快也要等
 		g.wcv.draw_arc(c, rr * wob, 0.0, TAU, 48, Color(2.0, 2.0, 2.0, g.vfx.boss_flash_alpha(e, 0.8)), 4.0)
-		wv.wtext(c + Vector2(-40, -rr - 8.0), "抵抗", 13, Color(1.0, 0.9, 1.0), HORIZONTAL_ALIGNMENT_CENTER, 80, 3)
+		var tx: float = 40.0 if not UI.Loc.on() else 80.0
+		wv.wtext(c + Vector2(-tx, -rr - 8.0), "抵抗", 13, Color(1.0, 0.9, 1.0), HORIZONTAL_ALIGNMENT_CENTER, 2.0 * tx, 3)
 	# 裂纹：最多 6 道，从壳面往里，按外壳损失依次出现
 	var n: int = int(ceil(dmg * 6.0))
 	for q in n:
@@ -237,7 +239,8 @@ static func _cocoon_fx(wv: W, e: Dictionary, top: Vector2, foot: Vector2) -> voi
 	var by: Vector2 = c + Vector2(-bw / 2.0, rr + 10.0)
 	g.wcv.draw_rect(Rect2(by, Vector2(bw, 5)), Color(0, 0, 0, 0.7))
 	g.wcv.draw_rect(Rect2(by, Vector2(bw * (1.0 - dmg), 5)), Color(1.2, 0.7, 1.7))
-	wv.wtext(by + Vector2(0, -4), "打破外壳", 12, Color(0.95, 0.75, 1.0), HORIZONTAL_ALIGNMENT_CENTER, bw, 3)
+	var bt: float = bw if not UI.Loc.on() else maxf(bw, 140.0)
+	wv.wtext(by + Vector2((bw - bt) / 2.0, -4), "打破外壳", 12, Color(0.95, 0.75, 1.0), HORIZONTAL_ALIGNMENT_CENTER, bt, 3)
 
 
 ## dash = 杂兵冲刺预警（docs/139 §7，用户 10-24「后期冲刺的那些太着眼」）：render/dash_tell_alpha 整体透明度倍率、

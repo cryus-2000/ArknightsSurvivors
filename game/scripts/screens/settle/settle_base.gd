@@ -93,6 +93,11 @@ func txt(x: float, y: float, text: String, size := 18, col := HH.LIGHT, align :=
 	var z := fs(size)
 	col = UI.small_ink(col, size)
 	var w: float = s.g.font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, z).x
+	if width > 0.0 and w > width and UI.Loc.on():   # 外文长：缩进格子里写全，不硬切（docs/276 §16.7）
+		var f := UI.word_fit(s.g.font, text, z, width, 14 if Cfg.phone_ui() else 10)
+		var fx: float = x - (0.0 if align == 0 else (f[2] * 0.5 if align == 1 else f[2]))
+		ci.draw_string(f[0], Vector2(fx, y + size - (z - f[1]) * 0.4), text, HORIZONTAL_ALIGNMENT_LEFT, -1, f[1], Color(col, col.a * fa))
+		return f[2]
 	if width > 0.0:
 		w = minf(w, width)
 	var ox := 0.0 if align == 0 else (w * 0.5 if align == 1 else w)
@@ -274,8 +279,9 @@ func sub_line() -> String:
 	if bool(m().get("quit", false)):
 		return "放弃探索"
 	var kl: Dictionary = m().get("killer", {})
-	var n := str(kl.get("name", ""))
-	return ("击倒：" + n) if n != "" else "探索终止"
+	var n := RunStats.killer_name(kl)
+	# 标签带冒号单独译：整句交给 s() 会从冒号拆开、去查「击倒」（队长像上的章，另一个意思，docs/276 §16.9）
+	return UI.Loc.label("击倒：", UI.Loc.s(n)) if n != "" else "探索终止"
 
 
 func boss_kills() -> int:

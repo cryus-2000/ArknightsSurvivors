@@ -325,10 +325,19 @@ func _draw_top() -> void:
 		return
 	var slide: float = (1.0 - _ss(0.2, 0.5, t)) * 36.0
 	var cx: float = vs.x * 0.5
-	var y0: float = maxf(vs.y * 0.36, g.hud_view.bars.boss_bottom + 60.0)   # 在横幅（vs.y*0.24）和 Boss 血条之下、主控之上
+	var lf := {}   # 外文的一句说明：一行放不下折两行，整张名片往上让一行，不截（docs/276 §16.7）
+	if UI.Loc.on() and card.line != "":
+		lf = UI.rows_any(g.font, card.line, UI._ks(ci, 14), vs.x * 0.72, 2, UI._ks(ci, 11))
+	var up: float = float(lf.lh) if not lf.is_empty() and lf.lines.size() > 1 else 0.0
+	var y0: float = maxf(vs.y * 0.36 - up, g.hud_view.bars.boss_bottom + 60.0)   # 在横幅（vs.y*0.24）和 Boss 血条之下、主控之上
 	var name_size: int = 34 if touch or vs.y < 680 else 40
 	var font: Font = g.font
-	var nw: float = font.get_string_size(card.cn, HORIZONTAL_ALIGNMENT_LEFT, -1, name_size).x
+	var cn_s: String = card.cn
+	if UI.Loc.on():   # 外文：先译再量，名片才居中；名字太长缩到屏内（docs/276 §16.7）
+		cn_s = UI.Loc.s(cn_s)
+		var full_w: float = font.get_string_size(cn_s, HORIZONTAL_ALIGNMENT_LEFT, -1, name_size).x
+		name_size = mini(name_size, maxi(22, int(name_size * (vs.x - 300.0) / maxf(1.0, full_w))))
+	var nw: float = font.get_string_size(cn_s, HORIZONTAL_ALIGNMENT_LEFT, -1, name_size).x
 	var pw: float = 0.0
 	var ptx: Texture2D = null if low else g.tex.get(card.portrait)
 	if ptx != null:
@@ -368,13 +377,16 @@ func _draw_top() -> void:
 	var scol := Color(col.r, col.g, col.b, a)
 	UI.strip(ci, font, Vector2(x0 - 4.0, y0 - 42.0), "BOSS", sub_cn, scol, Color(1, 1, 1, a), 12, Color(0.0, 0.0, 0.0, 0.6))
 	# 名字大字（白，带描边）+ 英文压缩副标（强调色，带字距）
-	UI.text(ci, font, Vector2(x0 - 4.0, y0 + 20.0), card.cn, name_size, Color(1, 1, 1, a), HORIZONTAL_ALIGNMENT_LEFT, -1.0, 4)
+	UI.text(ci, font, Vector2(x0 - 4.0, y0 + 20.0), cn_s, name_size, Color(1, 1, 1, a), HORIZONTAL_ALIGNMENT_LEFT, -1.0, 4)
 	UI.en(ci, font, Vector2(x0 - 2.0, y0 + 42.0), card.en, 14, Color(col.r * 1.1, col.g * 1.1, col.b * 1.1, a), 3.0)
 	# 一句台词（0.45 起，小字、次要色；触屏窄屏按宽度缩字）
 	if card.line != "":
 		var la: float = a * _ss(0.45, 0.7, t)
-		var fl: Array = UI.fit_line(font, card.line, 14, vs.x * 0.72, 11)
-		UI.text(ci, font, Vector2(0, y0 + 64.0), fl[0], fl[1], Color(0.8, 0.85, 0.88, la), HORIZONTAL_ALIGNMENT_CENTER, vs.x, 3)
+		if UI.Loc.on():
+			UI.draw_rows(ci, lf.font, Vector2(0, y0 + 64.0), lf, Color(0.8, 0.85, 0.88, la), HORIZONTAL_ALIGNMENT_CENTER, vs.x, 3)
+		else:
+			var fl: Array = UI.fit_line(font, card.line, 14, vs.x * 0.72, 11)
+			UI.text(ci, font, Vector2(0, y0 + 64.0), fl[0], fl[1], Color(0.8, 0.85, 0.88, la), HORIZONTAL_ALIGNMENT_CENTER, vs.x, 3)
 
 
 ## 暗角：0.1–0.4 进、末 0.3 退（低画质不画）；col 的 a = 最深处的不透明度
@@ -403,7 +415,9 @@ func _draw_outro(vs: Vector2, ci: CanvasItem) -> void:
 	ci.draw_rect(Rect2(Vector2.ZERO, vs), Color(1.0, 0.98, 0.96, 0.32 * k * k))
 	var a: float = _ss(0.0, 0.08, t) * clampf(k * 1.6, 0.0, 1.0)
 	var y0: float = maxf(vs.y * 0.36, g.hud_view.bars.boss_bottom + 60.0)
-	var s := "%s · 击破" % outro.name
+	var s: String = "%s · 击破" % outro.name
+	if UI.Loc.on():
+		s = UI.Loc.s(s)   # 外文：暗带和两侧细线按译文宽铺
 	var size: int = 26 if g.touch.active else 30
 	var w: float = g.font.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
 	UI.fade_band(ci, Rect2(vs.x * 0.5 - w * 0.5 - 90.0, y0 - 26.0, w + 180.0, 50.0), Color(0.03, 0.035, 0.045, 0.7 * a), 100.0)
@@ -446,7 +460,9 @@ func _draw_finale(vs: Vector2, ci: CanvasItem) -> void:
 		return
 	var slide: float = (1.0 - _ss(0.25, 0.6, t)) * 10.0
 	var y0: float = maxf(vs.y * 0.36, g.hud_view.bars.boss_bottom + 60.0) - slide
-	var s := "%s · 击破" % str(finale.name)
+	var s: String = "%s · 击破" % str(finale.name)
+	if UI.Loc.on():
+		s = UI.Loc.s(s)
 	var size: int = 30 if touch or vs.y < 680 else 36
 	var font: Font = g.font
 	var w: float = font.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x

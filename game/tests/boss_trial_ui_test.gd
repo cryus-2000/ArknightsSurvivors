@@ -17,6 +17,35 @@ func capture(name: String) -> void:
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png("res://../build/" + name + ".png")
 
+## 选中的那一项有没有写全（同 boss_trial_menu._fit_pick 算的宽）
+func fits(p: OptionButton) -> bool:
+	var ar: Texture2D = p.get_theme_icon("arrow")
+	var room: float = p.size.x - 26.0 - ((ar.get_width() + p.get_theme_constant("h_separation")) if ar != null else 0)
+	return p.get_theme_font("font").get_string_size(p.tr(p.get_item_text(p.selected)), HORIZONTAL_ALIGNMENT_LEFT, -1, p.get_theme_font_size("font_size")).x <= room + 1.0
+
+## 菜单只建一次，换语言以后再打开（docs/276 §16.7）：中文建的菜单换成外文，每个 Boss 名都写全；换回中文，缩过的字号和窄体都撤掉，说明是中文
+func languages(menu) -> void:
+	var note: String = menu.note.text
+	menu.size = Vector2(800, 450)
+	var shrunk := false
+	for lang in ["en", "ja", "ko"]:
+		Cfg.Loc.setup(lang)
+		menu.open()
+		await get_tree().process_frame
+		check(menu.note.text != note, lang + ": note follows the language")
+		for i in menu.boss_pick.item_count:
+			menu.boss_pick.select(i)
+			menu.boss_pick.item_selected.emit(i)
+			check(fits(menu.boss_pick), "%s: boss name %d not cut (%s)" % [lang, i, menu.boss_pick.tr(menu.boss_pick.get_item_text(i))])
+			shrunk = shrunk or menu.boss_pick.has_theme_font_size_override("font_size")
+	check(shrunk, "small window: some foreign name needs a smaller size")
+	Cfg.Loc.setup("zh")
+	menu.open()
+	await get_tree().process_frame
+	check(menu.note.text == note, "note is Chinese again")
+	for p in [menu.boss_pick, menu.op_pick, menu.growth_pick, menu.phase_pick]:
+		check(not p.has_theme_font_size_override("font_size") and not p.has_theme_font_override("font"), "Chinese rows back to the normal size")
+
 func run() -> void:
 	if Cfg.dev_args().has("--ishar-human"):
 		# 人形演练按「中立阶段」验：关掉 10-28 的人形可受伤（boss/ishar_p1_hit，同 friendly_target_regression），可受伤路径在 ishar_combo_test
@@ -43,6 +72,7 @@ func run() -> void:
 			await capture("ea_boss_menu_touch")
 		elif dims == Vector2(480, 320):
 			await capture("ea_boss_menu_small")
+	await languages(menu)
 	menu.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	menu.boss_pick.select(menu.boss_groups.find(["ishar"]))
 	var initial_phase := 1 if Cfg.dev_args().has("--ishar-human") else 2
