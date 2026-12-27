@@ -164,8 +164,8 @@ func _watch(e: Dictionary, now: float) -> void:
 		if raging(e, now) and now - smoke_t > 0.07:
 			smoke_t = now
 			var fx: float = signf(float(e.get("fx", 1.0)))
-			smokes.append([(e.pos as Vector2) + Vector2(fx * 8.0 + g.vrng.randf_range(-12.0, 12.0), -104.0 + g.vrng.randf_range(-8.0, 8.0)), now, g.vrng.randi() % 97])
-			_shed((e.pos as Vector2) + Vector2(g.vrng.randf_range(-26.0, 26.0), g.vrng.randf_range(-90.0, -20.0)), 1)
+			smokes.append([(e.pos as Vector2) + Vector2(fx * 6.0 + g.vrng.randf_range(-10.0, 10.0), -79.0 + g.vrng.randf_range(-7.0, 7.0)), now, g.vrng.randi() % 97])
+			_shed((e.pos as Vector2) + Vector2(g.vrng.randf_range(-21.0, 21.0), g.vrng.randf_range(-68.0, -11.0)), 1)
 	else:
 		e.erase("sfx_trail")
 	if float(e.get("helm_until", 0.0)) > now:
@@ -436,7 +436,7 @@ func _burst(t: Dictionary, now: float) -> void:
 	var sd: int = h2(int(p.x) + int(a * 50.0), int(p.y))
 	match str(t.lc):
 		"slam":
-			var c: Vector2 = p + Vector2(d.x * 62.0, d.y * 44.0 + 6.0)
+			var c: Vector2 = p + Vector2(d.x * 50.0, d.y * 36.0 + 10.0)
 			stars.append([c, now, sd, 150.0, 1.5])
 			clod(c, 26, Vector2.ZERO, 340.0, 330.0)
 			for i in 9:   # 扇面里的雪整片掀起来
@@ -444,7 +444,7 @@ func _burst(t: Dictionary, now: float) -> void:
 				clod(p + Vector2.from_angle(a1) * 150.0, 2, Vector2.from_angle(a1), 200.0)
 			pits.append({"p": c, "r": 42.0, "t0": now, "life": 1.6, "sd": sd})
 			waves.append({"p": p, "a": a, "half": float(t.half), "r0": 60.0, "r1": float(t.r), "t0": now, "dur": 0.3, "sd": sd})
-			swipes.append({"c": p + Vector2(0, -54), "f": signf(d.x) if d.x != 0.0 else 1.0, "t0": now, "low": false, "a": a})
+			swipes.append({"c": p + Vector2(0, -39), "f": signf(d.x) if d.x != 0.0 else 1.0, "t0": now, "low": false, "a": a})
 			_throw(c, 9, d, 230.0, 460.0)
 			hit.boom(c, 132.0, now, sd, [Color(1.2, 1.2, 1.2), SNOW[0], SNOW[3]])
 			hit.light(c, 250.0, GLARE, 0.42)
@@ -474,7 +474,7 @@ func _burst(t: Dictionary, now: float) -> void:
 					_strike(Vector2.ZERO, now, 2.5)
 		"breath", "pulse":
 			novas.append({"p": p, "r": float(t.r), "t0": now, "dark": str(t.lc) == "pulse"})
-			_shed(p + Vector2(0, -50), 8 if str(t.lc) == "pulse" else 3)
+			_shed(p + Vector2(0, -35), 8 if str(t.lc) == "pulse" else 3)
 			hit.light(p, minf(280.0, float(t.r) * 1.3), GLARE_T, 0.4)
 			hit_t = now
 			shake(1.5)
@@ -503,7 +503,7 @@ func _burst(t: Dictionary, now: float) -> void:
 				var a1: float = a + float(t.half) * lerpf(-1.0, 1.0, float(i) / 10.0)
 				clod(p + Vector2.from_angle(a1) * 80.0, 3, Vector2.from_angle(a1), 420.0, 230.0)
 			waves.append({"p": p, "a": a, "half": float(t.half), "r0": 70.0, "r1": float(t.r), "t0": now, "dur": 0.42, "sd": sd})
-			swipes.append({"c": p + Vector2(0, -16), "f": signf(d.x) if d.x != 0.0 else 1.0, "t0": now, "low": true, "a": a})
+			swipes.append({"c": p + Vector2(0, -8), "f": signf(d.x) if d.x != 0.0 else 1.0, "t0": now, "low": true, "a": a})
 			_throw(p + d * 80.0, 4, d, 420.0, 300.0)
 			hit.light(p + d * minf(170.0, float(t.r) * 0.55), minf(180.0, float(t.r) * 0.95), GLARE, 0.36)
 			for i in 3:   # 扫开的雪顺着扇面往外甩三绺
@@ -585,8 +585,8 @@ func _cracks(w, e: Dictionary, now: float) -> void:
 		for r in runs:
 			var a: Vector2 = o + Vector2(float(r[0]), float(r[1])) * sx
 			var b: Vector2 = o + Vector2(float(r[0]) + float(r[2]), float(r[1]) + 1.0) * sx
-			var far: float = Vector2(float(r[0]), float(r[1]) + 40.0).length()
-			var k: float = clampf((crk * 62.0 - far) / 10.0, 0.0, 1.0)
+			var far: float = Vector2(float(r[0]), float(r[1]) + 32.0).length()
+			var k: float = clampf((crk * 50.0 - far) / 10.0, 0.0, 1.0)
 			if lay == 0:   # 底下：暗痕，亮的时候外面晕一圈青
 				if k > 0.0:
 					w.tb_quad(a - sx * 0.8, Vector2(b.x + sx.x * 0.8, a.y - sx.y * 0.8), b + sx * 0.8, Vector2(a.x - sx.x * 0.8, b.y + sx.y * 0.8), Color(TEAL[1], 0.34 * k))
@@ -609,7 +609,7 @@ func _plough(w, e: Dictionary, now: float) -> void:
 	var d: Vector2 = vel / v
 	var nv := d.orthogonal()
 	var f: Vector2 = feet(e)
-	var tip: Vector2 = f + d * (48.0 + 10.0 * k) + Vector2(0, -8)
+	var tip: Vector2 = f + d * (39.0 + 8.0 * k) + Vector2(0, -7)
 	var tick: int = int(now * 30.0)
 	for y in 4:   # 一堆往前拱的雪：前沿又厚又亮，越往后越薄越淡，下沿一道蓝影（先画两翼的影子再画雪，不然一节压一节全是条纹）
 		var s: float = [1.0, -1.0][y % 2]
@@ -618,8 +618,8 @@ func _plough(w, e: Dictionary, now: float) -> void:
 		for z in range(1, 9):
 			var x: float = float(z) / 8.0
 			var h: int = h2(tick + int(s), z)
-			var o1: Vector2 = tip - d * (88.0 * x * x * k) + nv * s * (48.0 * sqrt(x) + float(h % 5)) + Vector2(0, -7.0 * sin(PI * x))
-			var i1: Vector2 = tip - d * (88.0 * x * x * k + 26.0 * (1.0 - x) + 8.0) + nv * s * 48.0 * sqrt(x) * lerpf(0.35, 0.86, x) + Vector2(0, -7.0 * sin(PI * x))
+			var o1: Vector2 = tip - d * (74.0 * x * x * k) + nv * s * (40.0 * sqrt(x) + float(h % 5)) + Vector2(0, -7.0 * sin(PI * x))
+			var i1: Vector2 = tip - d * (74.0 * x * x * k + 22.0 * (1.0 - x) + 8.0) + nv * s * 40.0 * sqrt(x) * lerpf(0.35, 0.86, x) + Vector2(0, -7.0 * sin(PI * x))
 			var al: float = 1.0 - 0.55 * x
 			var dn := Vector2(0, 5)
 			if y < 2:
@@ -635,7 +635,7 @@ func _plough(w, e: Dictionary, now: float) -> void:
 			i0 = i1
 	for z in 5:   # 顶上翻起来的雪团
 		var h: int = h2(tick, z + 50)
-		var c: Vector2 = tip - d * (6.0 + float(h % 26)) + nv * (float(h / 7 % 56) - 28.0) + Vector2(0, -8.0 - float(h % 12))
+		var c: Vector2 = tip - d * (6.0 + float(h % 26)) + nv * (float(h / 7 % 46) - 23.0) + Vector2(0, -8.0 - float(h % 12))
 		var r: float = 4.0 + float(h % 4)
 		w.tb_quad(c + Vector2(-r, 0), c + Vector2(0, -r), c + Vector2(r, 0), c + Vector2(0, r * 0.7), SNOW[z % 2])
 	for z in 14:   # 翻滚着往两翼让开的雪块：大小不一，明暗两三档
@@ -681,12 +681,12 @@ func _swipes(w, now: float) -> void:
 			var f: float = lerpf(u * 0.75, 1.0, float(z) / 14.0)
 			var a: float = lerpf(-2.3, 0.62, f)
 			var o := Vector2(cos(a) * float(q.f), sin(a))
-			var rr := 78.0
+			var rr := 63.0
 			if q.low:
 				a = float(q.a) + float(q.f) * lerpf(-1.7, 1.1, f)
 				o = Vector2(cos(a), sin(a) * 0.72)
-				rr = 96.0
-			var th: float = 30.0 * pow(f, 1.4) * (1.0 - 0.5 * u)
+				rr = 78.0
+			var th: float = 24.0 * pow(f, 1.4) * (1.0 - 0.5 * u)
 			var p0: Vector2 = (q.c as Vector2) + o * rr
 			var p1: Vector2 = (q.c as Vector2) + o * (rr - th)
 			var p2: Vector2 = (q.c as Vector2) + o * (rr - th * 0.45)
@@ -941,7 +941,7 @@ func _pools(w, e: Dictionary, now: float) -> void:
 				continue
 			var h: int = h2(int(p.x) + i, 7)
 			var fr: int = (i + int(now * 3.2 + float(h % 10) * 0.3)) % 4   # 抓一下、松一下
-			var b: Vector2 = p + Vector2([-34.0, 30.0, -8.0, 14.0][i] + s * 6.0, [-10.0, -6.0, 6.0, 20.0][i])
+			var b: Vector2 = p + Vector2([-28.0, 25.0, -7.0, 12.0][i] + s * 5.0, [-10.0, -6.0, 6.0, 20.0][i])
 			stand("hand", fr, b + Vector2(roundf(sin(now * 4.0 + float(h % 60)) * 2.0) * PX, 0), Vector2(17, 50), Color.WHITE, s < 0.0, 52.0 * (1.0 - u))
 
 

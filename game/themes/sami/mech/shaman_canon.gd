@@ -87,7 +87,7 @@ func side(e: Dictionary) -> float:
 
 ## 杖头（绳从这里垂下来）
 func tip(e: Dictionary) -> Vector2:
-	return feet(e) + Vector2(side(e) * 38.0, -84.0)
+	return feet(e) + Vector2(side(e) * 33.0, -72.0)
 
 
 ## ---- 三层：ground 预警下面，mid 预警上面单位下面，front 单位上面。es = 在场的雪祀
@@ -217,7 +217,7 @@ func _watch(e: Dictionary, now: float) -> void:
 		e.erase("sfx_rim")
 	if br != bool(d.ice):
 		d.ice = br
-		_throw(feet(e) + Vector2(0, -20), 6 if br else 12, Vector2.ZERO, 190.0, 320.0, "chip")
+		_throw(feet(e) + Vector2(0, -17), 6 if br else 12, Vector2.ZERO, 190.0, 320.0, "chip")
 		clod(feet(e), 8 if br else 16, Vector2.ZERO, 190.0, 260.0, ICE)
 		if br:
 			frosts.append({"p": feet(e), "r": 58.0, "t0": now, "life": float(e.break_t) + 0.6, "sd": id})
@@ -276,7 +276,7 @@ func _thump(e: Dictionary, dr: Dictionary, now: float) -> void:
 		sfx.play_at("sami_drum_heavy" if heavy else "sami_drum_light", e.pos, -4.0 if heavy else -9.0, 1.0, 0.03)   # 原作 bighammer / blunt 击中声降调
 	if dr.get("mute", false):
 		return   # 手上正做着别的招：只听见响
-	var p: Vector2 = feet(e) + Vector2(side(e) * 32.0, 2.0)
+	var p: Vector2 = feet(e) + Vector2(side(e) * 28.0, 2.0)
 	var sd: int = h2(int(now * 60.0), int(e.id)) % 997
 	if int(dr.k) == 3 and not dr.get("big", false):
 		clod(p, 3, Vector2.ZERO, 80.0, 150.0)
@@ -610,7 +610,7 @@ func _swing(w, e: Dictionary, now: float, fwd: bool) -> void:
 	var u: float = now - float(s.t0)
 	if u < 0.0 or u > 0.34 or (sin(float(s.a)) > -0.3) != fwd:
 		return
-	var c: Vector2 = feet(e) + Vector2(0, -22)
+	var c: Vector2 = feet(e) + Vector2(0, -19)
 	var f: float = ease_out(u / 0.24)
 	var dir: float = float(s.dir)
 	var hw: float = float(s.half) + 0.35
@@ -639,7 +639,7 @@ func _pull_rope(e: Dictionary, now: float) -> void:
 		var d := Vector2.from_angle(float(t.ang))
 		if str(t.get("sc", "")) == "pull":
 			var b: Vector2 = (t.pos as Vector2) + d * (float(t.len) - 22.0)
-			var a: Vector2 = tip(e) + Vector2(0, 40)
+			var a: Vector2 = tip(e) + Vector2(0, 34)
 			var u: float = ease_out((k - 0.1) / 0.26)
 			if k > 0.1:
 				var h: float = 46.0 * (1.0 - clampf((k - 0.36) / 0.2, 0.0, 1.0)) + sin(now * 60.0) * 2.0 * k

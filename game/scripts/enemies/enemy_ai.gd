@@ -615,7 +615,7 @@ func shoot(e: Dictionary, dir: Vector2) -> void:
 			g.vfx.add_alert(e.pos + Vector2(0, -40), "弹药耗尽", Color(1.0, 0.8, 0.5), 14)
 	var org: Vector2 = e.pos
 	if BossPose.tidec(e) and e.type == "bishop":   # 接潮主教：从挥下来的杖头上飞出去（e_syevil_cast 出手那一格的杖尖，docs/448 §24）
-		org += Vector2(47.0 if dir.x >= 0.0 else -47.0, -23.0)
+		org += Vector2(41.0 if dir.x >= 0.0 else -41.0, -17.0)
 		if org.distance_to(g.ppos) > 60.0:
 			dir = (g.ppos + Vector2(0, -14) - org).normalized()
 		var q: Array = e.get("tide_ev", [])

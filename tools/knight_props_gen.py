@@ -30,7 +30,7 @@ from sami_twin_props_gen import SS, curve, grid, vote  # noqa: E402
 from props_zoom import zoom, zoom_grid  # noqa: E402
 
 grid = zoom_grid(grid)
-ZOOM = {"stone": (0.85, 20, 53), "lance": (0.884, 87, 7), "wave": (0.85, 22, 51), "spray": (0.82, 29, 49)}      # 比队长（40）高出一截的收一号
+ZOOM = {"stone": (0.85, 20, 53), "wave": (0.85, 22, 51), "spray": (0.82, 29, 49)}      # 比队长（40）高出一截的收一号
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "game", "themes", "deep_sea", "fx", "knight", "canon.png")
@@ -601,7 +601,7 @@ def lance(i):
     """他手里那支枪：原作贴图转平、按身体帧条同一个比例缩小；第二格裹着一层霜（掷出去的）"""
     import sys as _s
     w, h = CELLS["lance"][2:4]
-    from spine_px_enemy import COMMON
+    from spine_px_enemy import COMMON, ENEMIES
     raw = os.path.join(COMMON, "build", "prts_ref", "_raw", "sea_knight", "enemy_2038_sydonq.png")
     if not os.path.exists(raw):
         if not os.path.exists(OUT):
@@ -621,10 +621,11 @@ def lance(i):
     lum = a[..., :3] @ np.array([0.3, 0.59, 0.11]) / 255
     SILVER = [(250, 253, 255), (206, 216, 236), (140, 152, 178), (72, 80, 100), (38, 42, 56)]
     out = np.zeros((h, w, 4), np.uint8)
-    k = L / (w - 4.0)
+    k = 1.0 / ENEMIES["donq"]["scale"]   # 跟他身上那支一样长，枪尖靠右
+    out_l = w - 2.5 - L / k
     for py in range(h):
         for px in range(w):
-            us, vs = (px - 1.5) * k, (py - h / 2 + 0.5) * k * 0.86   # 略略加粗：原图缩到这么小，枪身只剩一两格
+            us, vs = (px - out_l) * k, (py - h / 2 + 0.5) * k * 0.86   # 略略加粗：原图缩到这么小，枪身只剩一两格
             c = keep & (np.abs(u - us - k / 2) < k * 0.62) & (np.abs(v - vs) < k * 0.62)
             tot = ((np.abs(u - us - k / 2) < k * 0.62) & (np.abs(v - vs) < k * 0.62)).sum()
             if tot and c.sum() >= tot * 0.3:

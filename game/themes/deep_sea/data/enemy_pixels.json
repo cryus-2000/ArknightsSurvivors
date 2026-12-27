@@ -3186,340 +3186,340 @@
  },
  "e_donq": {
   "anchor": [
-   0.4588,
-   0.9559
+   0.4521,
+   0.9492
   ],
   "scale": 1.0,
   "preserve_palette": true,
   "frames": 8,
   "frame_size": [
-   170,
-   136
+   146,
+   118
   ]
  },
  "e_donq_move": {
   "anchor": [
-   0.4186,
-   0.9559
+   0.4189,
+   0.9492
   ],
   "scale": 1.0,
   "preserve_palette": true,
   "frames": 8,
   "frame_size": [
-   172,
-   136
+   148,
+   118
   ]
  },
  "e_donq_thrust": {
   "anchor": [
-   0.3358,
-   0.9286
+   0.3362,
+   0.9333
   ],
   "scale": 1.0,
   "preserve_palette": true,
   "frames": 12,
   "frame_size": [
-   268,
-   140
+   232,
+   120
   ]
  },
  "e_donq_throw": {
   "anchor": [
-   0.4091,
-   0.9286
+   0.4105,
+   0.9333
   ],
   "scale": 1.0,
   "preserve_palette": true,
   "frames": 12,
   "frame_size": [
-   220,
-   140
+   190,
+   120
   ]
  },
  "e_donq_chop": {
   "anchor": [
-   0.3458,
-   0.8258
+   0.3478,
+   0.8284
   ],
   "scale": 1.0,
   "preserve_palette": true,
   "frames": 11,
   "frame_size": [
-   214,
-   310
+   184,
+   268
   ]
  },
  "e_donq_raise": {
   "anchor": [
-   0.3077,
-   0.9481
+   0.31,
+   0.9487
   ],
   "scale": 1.0,
   "preserve_palette": true,
   "frames": 11,
   "frame_size": [
-   234,
-   270
+   200,
+   234
   ]
  },
  "e_donq_kneel": {
   "anchor": [
-   0.4205,
-   0.9559
+   0.4211,
+   0.9492
   ],
   "scale": 1.0,
   "preserve_palette": true,
   "frames": 11,
   "frame_size": [
-   176,
-   136
+   152,
+   118
   ]
  },
  "e_donq_hop": {
   "anchor": [
-   0.3966,
-   0.9028
+   0.4,
+   0.9032
   ],
   "scale": 1.0,
   "preserve_palette": true,
   "frames": 9,
   "frame_size": [
-   232,
-   144
+   200,
+   124
   ]
  },
  "e_donq_call": {
   "anchor": [
-   0.3333,
-   0.9481
+   0.3407,
+   0.9487
   ],
   "scale": 1.0,
   "preserve_palette": true,
   "frames": 9,
   "frame_size": [
-   210,
-   270
+   182,
+   234
   ]
  },
  "e_donq_wound": {
   "anchor": [
-   0.4253,
-   0.9552
+   0.4267,
+   0.9492
   ],
   "scale": 1.0,
   "preserve_palette": true,
   "frames": 1,
   "frame_size": [
-   174,
-   134
+   150,
+   118
   ]
  },
  "e_donq_ride": {
   "anchor": [
-   0.3191,
-   0.7609
+   0.321,
+   0.7625
   ],
   "scale": 1.0,
   "preserve_palette": true,
   "frames": 6,
   "frame_size": [
-   188,
-   184
+   162,
+   160
   ]
  },
  "e_donq_ride_move": {
   "anchor": [
-   0.5146,
-   0.9674
+   0.5114,
+   0.962
   ],
   "scale": 1.0,
   "preserve_palette": true,
   "frames": 8,
   "frame_size": [
-   206,
-   184
+   176,
+   158
   ]
  },
  "e_donq_ride_dash": {
   "anchor": [
-   0.453,
-   0.8091
+   0.45,
+   0.8085
   ],
   "scale": 1.0,
   "preserve_palette": true,
   "frames": 15,
   "frame_size": [
-   234,
-   220
+   200,
+   188
   ]
  },
  "e_donq_ride_leap": {
   "anchor": [
-   0.4435,
-   0.8257
-  ],
-  "scale": 1.0,
-  "preserve_palette": true,
-  "frames": 10,
-  "frame_size": [
-   230,
-   218
-  ]
- },
- "e_donq_ride_stomp": {
-  "anchor": [
-   0.4234,
-   0.8304
-  ],
-  "scale": 1.0,
-  "preserve_palette": true,
-  "frames": 12,
-  "frame_size": [
-   222,
-   224
-  ]
- },
- "e_donq_ride_thrust": {
-  "anchor": [
-   0.3191,
-   0.8103
-  ],
-  "scale": 1.0,
-  "preserve_palette": true,
-  "frames": 10,
-  "frame_size": [
-   188,
-   232
-  ]
- },
- "e_donq_ride_throw": {
-  "anchor": [
-   0.3191,
-   0.8246
-  ],
-  "scale": 1.0,
-  "preserve_palette": true,
-  "frames": 10,
-  "frame_size": [
-   188,
-   228
-  ]
- },
- "e_donq_ride_spin": {
-  "anchor": [
-   0.4286,
-   0.8304
-  ],
-  "scale": 1.0,
-  "preserve_palette": true,
-  "frames": 13,
-  "frame_size": [
-   224,
-   224
-  ]
- },
- "e_donq_ride_kneel": {
-  "anchor": [
-   0.4074,
-   0.8304
-  ],
-  "scale": 1.0,
-  "preserve_palette": true,
-  "frames": 10,
-  "frame_size": [
-   216,
-   224
-  ]
- },
- "e_donq_ride_wound": {
-  "anchor": [
-   0.5176,
-   0.9674
-  ],
-  "scale": 1.0,
-  "preserve_palette": true,
-  "frames": 1,
-  "frame_size": [
-   170,
-   184
-  ]
- },
- "e_donq_ride_death": {
-  "anchor": [
-   0.4747,
-   0.8455
+   0.4444,
+   0.8211
   ],
   "scale": 1.0,
   "preserve_palette": true,
   "frames": 10,
   "frame_size": [
    198,
-   220
+   190
   ]
  },
- "e_skad": {
+ "e_donq_ride_stomp": {
   "anchor": [
-   0.5254,
-   0.9508
-  ],
-  "scale": 1.0,
-  "preserve_palette": true,
-  "frames": 10,
-  "frame_size": [
-   118,
-   122
-  ]
- },
- "e_skad_move": {
-  "anchor": [
-   0.5,
-   0.9434
-  ],
-  "scale": 1.0,
-  "preserve_palette": true,
-  "frames": 8,
-  "frame_size": [
-   112,
-   106
-  ]
- },
- "e_skad_heal": {
-  "anchor": [
-   0.3913,
-   0.7838
+   0.4211,
+   0.8247
   ],
   "scale": 1.0,
   "preserve_palette": true,
   "frames": 12,
   "frame_size": [
-   138,
-   148
+   190,
+   194
   ]
  },
- "e_skad_pray": {
+ "e_donq_ride_thrust": {
   "anchor": [
-   0.3731,
-   0.9385
+   0.321,
+   0.81
   ],
   "scale": 1.0,
   "preserve_palette": true,
-  "frames": 9,
+  "frames": 10,
   "frame_size": [
-   134,
-   130
+   162,
+   200
   ]
  },
- "e_skad_wound": {
+ "e_donq_ride_throw": {
   "anchor": [
-   0.4906,
-   0.9412
+   0.321,
+   0.8265
+  ],
+  "scale": 1.0,
+  "preserve_palette": true,
+  "frames": 10,
+  "frame_size": [
+   162,
+   196
+  ]
+ },
+ "e_donq_ride_spin": {
+  "anchor": [
+   0.4271,
+   0.8247
+  ],
+  "scale": 1.0,
+  "preserve_palette": true,
+  "frames": 13,
+  "frame_size": [
+   192,
+   194
+  ]
+ },
+ "e_donq_ride_kneel": {
+  "anchor": [
+   0.4086,
+   0.8247
+  ],
+  "scale": 1.0,
+  "preserve_palette": true,
+  "frames": 10,
+  "frame_size": [
+   186,
+   194
+  ]
+ },
+ "e_donq_ride_wound": {
+  "anchor": [
+   0.5135,
+   0.962
   ],
   "scale": 1.0,
   "preserve_palette": true,
   "frames": 1,
   "frame_size": [
+   148,
+   158
+  ]
+ },
+ "e_donq_ride_death": {
+  "anchor": [
+   0.4706,
+   0.8511
+  ],
+  "scale": 1.0,
+  "preserve_palette": true,
+  "frames": 10,
+  "frame_size": [
+   170,
+   188
+  ]
+ },
+ "e_skad": {
+  "anchor": [
+   0.5273,
+   0.9474
+  ],
+  "scale": 1.0,
+  "preserve_palette": true,
+  "frames": 10,
+  "frame_size": [
+   110,
+   114
+  ]
+ },
+ "e_skad_move": {
+  "anchor": [
+   0.4906,
+   0.94
+  ],
+  "scale": 1.0,
+  "preserve_palette": true,
+  "frames": 8,
+  "frame_size": [
    106,
-   102
+   100
+  ]
+ },
+ "e_skad_heal": {
+  "anchor": [
+   0.3906,
+   0.7941
+  ],
+  "scale": 1.0,
+  "preserve_palette": true,
+  "frames": 12,
+  "frame_size": [
+   128,
+   136
+  ]
+ },
+ "e_skad_pray": {
+  "anchor": [
+   0.3651,
+   0.9333
+  ],
+  "scale": 1.0,
+  "preserve_palette": true,
+  "frames": 9,
+  "frame_size": [
+   126,
+   120
+  ]
+ },
+ "e_skad_wound": {
+  "anchor": [
+   0.4898,
+   0.9375
+  ],
+  "scale": 1.0,
+  "preserve_palette": true,
+  "frames": 1,
+  "frame_size": [
+   98,
+   96
   ]
  },
  "e_skad_t": {
@@ -3889,391 +3889,391 @@
  "e_udga": {
   "anchor": [
    0.3333,
-   0.9531
+   0.9474
   ],
   "scale": 1.0,
   "preserve_palette": true,
   "frames": 8,
   "frame_size": [
-   102,
-   128
+   90,
+   114
   ]
  },
  "e_udga_move": {
   "anchor": [
-   0.3036,
-   0.9531
+   0.3061,
+   0.9474
+  ],
+  "scale": 1.0,
+  "preserve_palette": true,
+  "frames": 8,
+  "frame_size": [
+   98,
+   114
+  ]
+ },
+ "e_udga_fire": {
+  "anchor": [
+   0.375,
+   0.9464
+  ],
+  "scale": 1.0,
+  "preserve_palette": true,
+  "frames": 11,
+  "frame_size": [
+   96,
+   112
+  ]
+ },
+ "e_udga_lob": {
+  "anchor": [
+   0.3617,
+   0.9464
+  ],
+  "scale": 1.0,
+  "preserve_palette": true,
+  "frames": 10,
+  "frame_size": [
+   94,
+   112
+  ]
+ },
+ "e_udga_slash": {
+  "anchor": [
+   0.2698,
+   0.9464
+  ],
+  "scale": 1.0,
+  "preserve_palette": true,
+  "frames": 11,
+  "frame_size": [
+   126,
+   112
+  ]
+ },
+ "e_udga_lunge": {
+  "anchor": [
+   0.2923,
+   0.9464
+  ],
+  "scale": 1.0,
+  "preserve_palette": true,
+  "frames": 10,
+  "frame_size": [
+   130,
+   112
+  ]
+ },
+ "e_udga_recoil": {
+  "anchor": [
+   0.3585,
+   0.9464
+  ],
+  "scale": 1.0,
+  "preserve_palette": true,
+  "frames": 8,
+  "frame_size": [
+   106,
+   112
+  ]
+ },
+ "e_udga_reload_begin": {
+  "anchor": [
+   0.3696,
+   0.9464
+  ],
+  "scale": 1.0,
+  "preserve_palette": true,
+  "frames": 4,
+  "frame_size": [
+   92,
+   112
+  ]
+ },
+ "e_udga_reload_loop": {
+  "anchor": [
+   0.2857,
+   0.9464
   ],
   "scale": 1.0,
   "preserve_palette": true,
   "frames": 8,
   "frame_size": [
    112,
-   128
-  ]
- },
- "e_udga_fire": {
-  "anchor": [
-   0.3636,
-   0.9531
-  ],
-  "scale": 1.0,
-  "preserve_palette": true,
-  "frames": 11,
-  "frame_size": [
-   110,
-   128
-  ]
- },
- "e_udga_lob": {
-  "anchor": [
-   0.3585,
-   0.9531
-  ],
-  "scale": 1.0,
-  "preserve_palette": true,
-  "frames": 10,
-  "frame_size": [
-   106,
-   128
-  ]
- },
- "e_udga_slash": {
-  "anchor": [
-   0.2639,
-   0.9531
-  ],
-  "scale": 1.0,
-  "preserve_palette": true,
-  "frames": 11,
-  "frame_size": [
-   144,
-   128
-  ]
- },
- "e_udga_lunge": {
-  "anchor": [
-   0.2838,
-   0.9531
-  ],
-  "scale": 1.0,
-  "preserve_palette": true,
-  "frames": 10,
-  "frame_size": [
-   148,
-   128
-  ]
- },
- "e_udga_recoil": {
-  "anchor": [
-   0.3443,
-   0.9524
-  ],
-  "scale": 1.0,
-  "preserve_palette": true,
-  "frames": 8,
-  "frame_size": [
-   122,
-   126
-  ]
- },
- "e_udga_reload_begin": {
-  "anchor": [
-   0.3725,
-   0.9531
-  ],
-  "scale": 1.0,
-  "preserve_palette": true,
-  "frames": 4,
-  "frame_size": [
-   102,
-   128
-  ]
- },
- "e_udga_reload_loop": {
-  "anchor": [
-   0.2857,
-   0.9524
-  ],
-  "scale": 1.0,
-  "preserve_palette": true,
-  "frames": 8,
-  "frame_size": [
-   126,
-   126
+   112
   ]
  },
  "e_udga_reload_end": {
   "anchor": [
-   0.3208,
-   0.9531
+   0.3191,
+   0.9464
   ],
   "scale": 1.0,
   "preserve_palette": true,
   "frames": 5,
   "frame_size": [
-   106,
-   128
+   94,
+   112
   ]
  },
  "e_udga_daze": {
   "anchor": [
-   0.3443,
-   0.9531
+   0.3585,
+   0.9464
   ],
   "scale": 1.0,
   "preserve_palette": true,
   "frames": 8,
   "frame_size": [
-   122,
-   128
+   106,
+   112
   ]
  },
  "e_udga_command": {
   "anchor": [
-   0.3333,
-   0.9583
-  ],
-  "scale": 1.0,
-  "preserve_palette": true,
-  "frames": 11,
-  "frame_size": [
-   126,
-   144
-  ]
- },
- "e_udga_salute": {
-  "anchor": [
-   0.4038,
-   0.9583
-  ],
-  "scale": 1.0,
-  "preserve_palette": true,
-  "frames": 10,
-  "frame_size": [
-   104,
-   144
-  ]
- },
- "e_udga_death": {
-  "anchor": [
-   0.3443,
-   0.9583
-  ],
-  "scale": 1.0,
-  "preserve_palette": true,
-  "frames": 12,
-  "frame_size": [
-   122,
-   144
-  ]
- },
- "e_udga_wound": {
-  "anchor": [
-   0.3273,
+   0.3455,
    0.9524
   ],
   "scale": 1.0,
   "preserve_palette": true,
-  "frames": 1,
+  "frames": 11,
   "frame_size": [
    110,
    126
   ]
  },
+ "e_udga_salute": {
+  "anchor": [
+   0.4,
+   0.9524
+  ],
+  "scale": 1.0,
+  "preserve_palette": true,
+  "frames": 10,
+  "frame_size": [
+   90,
+   126
+  ]
+ },
+ "e_udga_death": {
+  "anchor": [
+   0.3585,
+   0.9524
+  ],
+  "scale": 1.0,
+  "preserve_palette": true,
+  "frames": 12,
+  "frame_size": [
+   106,
+   126
+  ]
+ },
+ "e_udga_wound": {
+  "anchor": [
+   0.3333,
+   0.9464
+  ],
+  "scale": 1.0,
+  "preserve_palette": true,
+  "frames": 1,
+  "frame_size": [
+   96,
+   112
+  ]
+ },
  "e_udgb": {
   "anchor": [
-   0.4769,
-   0.9559
+   0.4737,
+   0.95
   ],
   "scale": 1.0,
   "preserve_palette": true,
   "frames": 8,
   "frame_size": [
-   130,
-   136
+   114,
+   120
   ]
  },
  "e_udgb_move": {
   "anchor": [
-   0.4429,
-   0.9559
+   0.4426,
+   0.95
   ],
   "scale": 1.0,
   "preserve_palette": true,
   "frames": 8,
   "frame_size": [
-   140,
-   136
+   122,
+   120
   ]
  },
  "e_udgb_fire": {
   "anchor": [
-   0.4776,
-   0.9559
+   0.4828,
+   0.95
   ],
   "scale": 1.0,
   "preserve_palette": true,
   "frames": 11,
   "frame_size": [
-   134,
-   136
+   116,
+   120
   ]
  },
  "e_udgb_lob": {
   "anchor": [
-   0.4603,
-   0.9571
+   0.4643,
+   0.9516
   ],
   "scale": 1.0,
   "preserve_palette": true,
   "frames": 10,
   "frame_size": [
-   126,
-   140
+   112,
+   124
   ]
  },
  "e_udgb_slash": {
   "anchor": [
-   0.4535,
-   0.8765
+   0.4605,
+   0.8732
   ],
   "scale": 1.0,
   "preserve_palette": true,
   "frames": 11,
   "frame_size": [
-   172,
-   162
+   152,
+   142
   ]
  },
  "e_udgb_lunge": {
   "anchor": [
-   0.4535,
-   0.8765
+   0.4605,
+   0.8732
   ],
   "scale": 1.0,
   "preserve_palette": true,
   "frames": 10,
   "frame_size": [
-   172,
-   162
+   152,
+   142
   ]
  },
  "e_udgb_recoil": {
   "anchor": [
+   0.4333,
+   0.9483
+  ],
+  "scale": 1.0,
+  "preserve_palette": true,
+  "frames": 8,
+  "frame_size": [
+   120,
+   116
+  ]
+ },
+ "e_udgb_reload_begin": {
+  "anchor": [
+   0.463,
+   0.9516
+  ],
+  "scale": 1.0,
+  "preserve_palette": true,
+  "frames": 4,
+  "frame_size": [
+   108,
+   124
+  ]
+ },
+ "e_udgb_reload_loop": {
+  "anchor": [
    0.4203,
-   0.9545
+   0.9508
   ],
   "scale": 1.0,
   "preserve_palette": true,
   "frames": 8,
   "frame_size": [
    138,
-   132
-  ]
- },
- "e_udgb_reload_begin": {
-  "anchor": [
-   0.4754,
-   0.9571
-  ],
-  "scale": 1.0,
-  "preserve_palette": true,
-  "frames": 4,
-  "frame_size": [
-   122,
-   140
-  ]
- },
- "e_udgb_reload_loop": {
-  "anchor": [
-   0.4231,
-   0.9565
-  ],
-  "scale": 1.0,
-  "preserve_palette": true,
-  "frames": 8,
-  "frame_size": [
-   156,
-   138
+   122
   ]
  },
  "e_udgb_reload_end": {
   "anchor": [
-   0.4462,
-   0.9577
+   0.4483,
+   0.9516
   ],
   "scale": 1.0,
   "preserve_palette": true,
   "frames": 5,
   "frame_size": [
-   130,
-   142
+   116,
+   124
   ]
  },
  "e_udgb_daze": {
   "anchor": [
-   0.4179,
-   0.8765
+   0.4237,
+   0.8732
   ],
   "scale": 1.0,
   "preserve_palette": true,
   "frames": 8,
   "frame_size": [
-   134,
-   162
+   118,
+   142
   ]
  },
  "e_udgb_command": {
   "anchor": [
-   0.4487,
-   0.9583
+   0.4559,
+   0.9524
   ],
   "scale": 1.0,
   "preserve_palette": true,
   "frames": 11,
   "frame_size": [
-   156,
-   144
+   136,
+   126
   ]
  },
  "e_udgb_salute": {
   "anchor": [
-   0.5303,
-   0.96
+   0.5345,
+   0.9538
   ],
   "scale": 1.0,
   "preserve_palette": true,
   "frames": 10,
   "frame_size": [
-   132,
-   150
+   116,
+   130
   ]
  },
  "e_udgb_death": {
   "anchor": [
-   0.4667,
-   0.96
+   0.4769,
+   0.9538
   ],
   "scale": 1.0,
   "preserve_palette": true,
   "frames": 12,
   "frame_size": [
-   150,
-   150
+   130,
+   130
   ]
  },
  "e_udgb_wound": {
   "anchor": [
-   0.4219,
-   0.9538
+   0.4286,
+   0.9474
   ],
   "scale": 1.0,
   "preserve_palette": true,
   "frames": 1,
   "frame_size": [
-   128,
-   130
+   112,
+   114
   ]
  },
  "e_syboy": {
@@ -4460,119 +4460,119 @@
  },
  "e_syevil": {
   "anchor": [
-   0.5238,
-   0.9508
+   0.5135,
+   0.9444
   ],
   "scale": 1.0,
   "preserve_palette": true,
   "frames": 8,
   "frame_size": [
-   84,
-   122
+   74,
+   108
   ]
  },
  "e_syevil_move": {
   "anchor": [
-   0.5238,
-   0.9516
+   0.5135,
+   0.9455
   ],
   "scale": 1.0,
   "preserve_palette": true,
   "frames": 8,
   "frame_size": [
-   84,
-   124
+   74,
+   110
   ]
  },
  "e_syevil_cast": {
   "anchor": [
-   0.5278,
-   0.9508
+   0.5238,
+   0.9444
   ],
   "scale": 1.0,
   "preserve_palette": true,
   "frames": 11,
   "frame_size": [
-   144,
-   122
+   126,
+   108
   ]
  },
  "e_syevil_stir": {
   "anchor": [
-   0.5286,
-   0.9508
+   0.5246,
+   0.9444
   ],
   "scale": 1.0,
   "preserve_palette": true,
   "frames": 10,
   "frame_size": [
-   140,
-   122
+   122,
+   108
   ]
  },
  "e_syevil_droop": {
   "anchor": [
-   0.4889,
-   0.9508
+   0.475,
+   0.9444
   ],
   "scale": 1.0,
   "preserve_palette": true,
   "frames": 8,
   "frame_size": [
-   90,
-   122
+   80,
+   108
   ]
  },
  "e_syevil_wound": {
   "anchor": [
-   0.4884,
-   0.95
+   0.5,
+   0.9434
   ],
   "scale": 1.0,
   "preserve_palette": true,
   "frames": 1,
   "frame_size": [
-   86,
-   120
+   76,
+   106
   ]
  },
  "e_syevil_feign": {
   "anchor": [
-   0.4348,
-   0.807
+   0.425,
+   0.8039
   ],
   "scale": 1.0,
   "preserve_palette": true,
   "frames": 8,
   "frame_size": [
-   92,
-   114
+   80,
+   102
   ]
  },
  "e_syevil_revive": {
   "anchor": [
-   0.4694,
-   0.8406
+   0.4762,
+   0.8361
   ],
   "scale": 1.0,
   "preserve_palette": true,
   "frames": 8,
   "frame_size": [
-   98,
-   138
+   84,
+   122
   ]
  },
  "e_syevil_death": {
   "anchor": [
-   0.48,
-   0.8406
+   0.4773,
+   0.8361
   ],
   "scale": 1.0,
   "preserve_palette": true,
   "frames": 10,
   "frame_size": [
-   100,
-   138
+   88,
+   122
   ]
  },
  "e_symon": {

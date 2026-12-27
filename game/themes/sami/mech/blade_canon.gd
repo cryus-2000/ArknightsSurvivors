@@ -1080,8 +1080,8 @@ func _swirls(w, e: Dictionary, now: float) -> void:
 		if t.done or str(t.get("vc", "")) != "exec" or not is_same(t.owner, e):
 			continue
 		var k: float = clampf(float(t.t) / float(t.dur), 0.0, 1.0)
-		var c: Vector2 = feet(e) + Vector2(-82.0 * side(e, g.ppos), -26)
-		var r: float = 30.0 * minf(1.0, k * 4.0) * (1.0 - 0.45 * k)
+		var c: Vector2 = feet(e) + Vector2(-71.0 * side(e, g.ppos), -22)
+		var r: float = 26.0 * minf(1.0, k * 4.0) * (1.0 - 0.45 * k)
 		for i in 4:
 			var h: int = h2(int(t.pos.x), i)
 			var q := PackedVector2Array()
@@ -1103,7 +1103,7 @@ func _spears(now: float) -> void:
 		var k: float = clampf(float(t.t) / float(t.dur), 0.0, 1.0)
 		var d := Vector2.from_angle(t.ang)
 		var j: float = [-PX, PX][int(now * 28.0) % 2] if k > 0.6 else 0.0
-		var c: Vector2 = (t.pos as Vector2) + Vector2(0, -64.0 + j) - d * (18.0 + 34.0 * ease_out((k - 0.5) * 2.0))   # 出手前往后引
+		var c: Vector2 = (t.pos as Vector2) + Vector2(0, -52.0 + j) - d * (18.0 + 34.0 * ease_out((k - 0.5) * 2.0))   # 出手前往后引
 		_spear(c - d * 150.0, c + d * 150.0, 0.0, ease_out(k * 1.8), Color(1.25, 1.2, 1.2) if k > 0.9 else glow)
 		if fmod(now, 0.09) < 0.02 and k < 0.75:
 			puff(c + d * (260.0 * ease_out(k * 1.8) - 130.0) + Vector2(0, 26), now, 0.34, Vector2(0, -30))
@@ -1113,7 +1113,7 @@ func _spears(now: float) -> void:
 		var d := Vector2.from_angle(q.a)
 		var end: Vector2 = (q.p as Vector2) + d * float(q.L)
 		if u < 0.09:
-			var tip: Vector2 = ((q.p as Vector2) + Vector2(0, -56)).lerp(end, pow(clampf(u / 0.09, 0.0, 1.0), 1.3)) + d * 60.0 * (1.0 - u / 0.09)
+			var tip: Vector2 = ((q.p as Vector2) + Vector2(0, -45)).lerp(end, pow(clampf(u / 0.09, 0.0, 1.0), 1.3)) + d * 60.0 * (1.0 - u / 0.09)
 			_spear(tip - (end - q.p).normalized() * 300.0, tip, 0.0, 1.0, Color(1.25, 1.2, 1.2))
 			continue
 		var v: float = u - 0.09
@@ -1170,7 +1170,7 @@ func _orbs(w, es: Array, now: float) -> void:
 
 
 func fist(e: Dictionary) -> Vector2:
-	return feet(e) + Vector2(22.0 * side(e, g.ppos), -104.0)
+	return feet(e) + Vector2(19.0 * side(e, g.ppos), -89.0)
 
 
 func _orb(w, c: Vector2, k: float, now: float) -> void:
@@ -1204,7 +1204,7 @@ func _core(w, e: Dictionary, now: float) -> void:
 		if t.done or str(t.get("vc", "")) != "collapse" or not is_same(t.owner, e):
 			continue
 		var k: float = clampf(float(t.t) / float(t.dur), 0.0, 1.0)
-		var c: Vector2 = (e.pos as Vector2) + Vector2(0, -30)
+		var c: Vector2 = (e.pos as Vector2) + Vector2(0, -22)
 		var left: float = float(t.dur) - float(t.t)
 		var r: float = lerpf(8.0, 44.0, pow(k, 1.4)) + 2.5 * sin(now * (10.0 + 16.0 * k))
 		if left < 0.12:   # 炸开前先往里一缩

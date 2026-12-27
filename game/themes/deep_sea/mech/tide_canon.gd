@@ -421,9 +421,10 @@ func _wrap(e: Dictionary, now: float, fr: bool) -> void:
 	if k < 0.05 or not seen(e.pos, 120.0):
 		return
 	bat_open()
+	var bz: float = 0.88 if str(e.type) == "bishop" else 1.0   # 主教是人，个头比那两只小一号
 	for lay in [[4.0, 46.0, 1.0], [-34.0, 38.0, -1.0]]:   # 腰上一圈、肩上一圈，反着转
-		var c: Vector2 = ft(e) + Vector2(0, -22.0 + float(lay[0]))
-		var r: float = float(lay[1]) * (0.7 + 0.3 * k)
+		var c: Vector2 = ft(e) + Vector2(0, (-22.0 + float(lay[0])) * bz)
+		var r: float = float(lay[1]) * (0.7 + 0.3 * k) * bz
 		var a0: float = 0.0 if fr else PI
 		var last: Vector2 = c + Vector2(cos(a0) * r, sin(a0) * r * 0.36)
 		for z in 6:

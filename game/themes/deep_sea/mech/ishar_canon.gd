@@ -864,7 +864,7 @@ func _watch(e: Dictionary, now: float) -> void:
 			var q: Vector2 = gp(ft(e), 104.0 + float(h / 50 % 34), TAU * (float(i) + float(h % 50) / 100.0) / 7.0)
 			swell(q, now, 0.26 + 0.02 * float(i % 4))
 			spray(q, now + 0.24 + 0.02 * float(i % 4))
-		_throw(ft(e) + Vector2(0, -51), 20, Vector2.ZERO, 280.0, 360.0, "scale")
+		_throw(ft(e) + Vector2(0, -47), 20, Vector2.ZERO, 280.0, 360.0, "scale")
 		waves.append({"p": ft(e), "a": 0.0, "half": PI, "r0": 20.0, "r1": 200.0, "t0": now, "dur": 0.28, "sd": id + 7, "red": act == 2})
 		shake(3.0)
 	e["cr_gate"] = int(e.get("gates_passed", 0))
