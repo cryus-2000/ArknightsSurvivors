@@ -104,6 +104,7 @@
  "events": [
   {
    "id": "s_omen",
+   "cg": "sami_forest",
    "name": "吉兆",
    "pool": "common",
    "trade": false,
@@ -164,6 +165,7 @@
   },
   {
    "id": "s_cache",
+   "cg": "sami_forest",
    "name": "随到随取",
    "pool": "common",
    "trade": false,
@@ -303,6 +305,7 @@
   },
   {
    "id": "s_survivor",
+   "cg": "sami_forest",
    "name": "野外生存专家",
    "pool": "common",
    "trade": true,
@@ -461,6 +464,7 @@
   },
   {
    "id": "s_tremont",
+   "cg": "sami_slope",
    "name": "特里蒙旅行社特派团",
    "pool": "common",
    "trade": true,
@@ -573,6 +577,7 @@
   },
   {
    "id": "s_foresight",
+   "cg": "sami_slope",
    "name": "远见所向",
    "pool": "common",
    "trade": false,
