@@ -25,6 +25,7 @@ const CELLS := {   # 名字: [左, 上, 格宽, 格高, 格数]
 	"mist": [0, 146, 72, 46, 6],
 }
 const FOOT := {"wave": Vector2(22, 51), "stone": Vector2(20, 53), "spike": Vector2(14, 42), "swell": Vector2(30, 25), "spray": Vector2(29, 49), "mist": Vector2(36, 40), "flame": Vector2(17, 42)}
+const ROLL_H := 40.0       # 往前推的那道浪立多高（世界像素；队长约 80）
 const LANCE := 172.0      # 银枪那一格多长（枪在格子里靠枪尖画，本身 73 格）
 
 const SEA := [Color8(246, 253, 255), Color8(208, 234, 244), Color8(146, 198, 218), Color8(86, 152, 182), Color8(48, 104, 136), Color8(28, 70, 98), Color8(15, 42, 62)]
@@ -37,6 +38,7 @@ const GLARE := Color(0.5, 0.95, 1.25)     # 打中时照在地上的冷光
 var crests: Array = []     # 立着的浪 / 冰棱 {c: 格子, i, p, f: 翻不翻, t0, stay, sd, h: 跟着哪条判定（没了就碎）}
 var rimes: Array = []      # 贴地的霜花 [点, 哪种, 几时, 几秒, 翻不翻]
 var flights: Array = []    # 飞着的银枪 {a: 起点, b: 落点, t0, dur, up: 抛多高, stick: 扎住几秒, ang}
+var falls: Array = []      # 推到头的浪正往下塌 {q: 那条线, t0, sd}
 var rushes := {}           # 哪一只 → {t0, last: 上次起浪的点, n}
 var steps := {}            # 哪一只 → 几时换了地方：散在雾里、再从雾里走出来
 var stones := {}           # 冰柱 → [点, 几时立起来的]
@@ -68,7 +70,7 @@ func wave_pal(_q: Dictionary) -> Array:
 
 
 func busy() -> bool:
-	return not (crests.is_empty() and sprays.is_empty() and mists.is_empty() and swells.is_empty() and rimes.is_empty() and flights.is_empty() and waves.is_empty() and chunks.is_empty()
+	return not (crests.is_empty() and falls.is_empty() and sprays.is_empty() and mists.is_empty() and swells.is_empty() and rimes.is_empty() and flights.is_empty() and waves.is_empty() and chunks.is_empty()
 		and stars.is_empty() and stones.is_empty() and spins.is_empty() and cold.is_empty() and known.is_empty() and not hit.busy())
 
 
@@ -157,6 +159,7 @@ func mid(w, es: Array, now: float) -> void:
 		_storm(w, e, now)
 		_rush(w, e, now)
 	_hazards(w, now)
+	_falls(now)
 	w.tb_flush()
 	_swells(now)
 	for e in es:
@@ -273,26 +276,140 @@ func _rimes(now: float) -> void:
 		mid_at("frost", q[1], q[0], Color(lit(q[0]), al * 0.8), q[4])
 
 
-## 浪头上再立几道卷起来的浪：离得有远有近、有大有小，往推的方向卷
-func _riders(pts: PackedVector2Array, fw: Callable, gap: float, now: float, sd: int, big: int, off := 0.0) -> void:
+## 立着往前推的一整道浪，从头到尾连着不断（用户 12-26：原来隔一段插一朵卷头浪，像一圈触手）。
+## pts 从左到右（面朝推的方向时，从右手到左手），k = 立起来多少。判定线就在浪脚。
+## 平色一层层铺，不贴花纹（现成的浪花格子是一颗颗等大的圆瓣，连起来像麻绳）：前沿厚薄不一的白沫 → 沫底一道影 → 透得见地面的身子 → 往上吸的水线 → 脚下推着的一线沫。
+## 朝镜头推的那半圈看见迎面，背着镜头推的那半圈看见浪背；身子是透的，两面不叠着画
+const BANDS := 8           # 每个点铺几层，一层两个顶点
+var _rough := PackedFloat32Array()      # 一串起伏不大的随机数 0–1，边沿的厚薄都从这里取
+var _ix := PackedInt32Array()           # 三角形的编号，每一段都一样，只算一次
+var _lx := PackedInt32Array()
+
+func _comber(pts: PackedVector2Array, now: float, sd: int, k := 1.0) -> void:
+	var L := 0.0
+	for i in pts.size() - 1:
+		L += pts[i].distance_to(pts[i + 1])
+	if L < 24.0 or k <= 0.02:
+		return
+	if _rough.is_empty():
+		for i in 128:
+			_rough.append((float(h2(i & 127, 5) % 100) * 0.72 + float(h2((i + 1) & 127, 5) % 100) * 0.28) / 100.0)
+	var n: int = maxi(2, roundi(L / 20.0))
+	while _ix.size() < n * BANDS * 6:
+		var a: int = _ix.size() / (BANDS * 6) * BANDS * 2
+		for q in BANDS:
+			_ix.append_array([a, a + 1, a + BANDS * 2, a + 1, a + BANDS * 2 + 1, a + BANDS * 2])
+			a += 2
+	var o := PackedVector2Array()
+	o.resize(n + 1)
+	var at := 0
 	var run := 0.0
-	var next: float = gap * 0.4
-	var i := 0
-	var q: Array = []
-	for z in pts.size() - 1:
-		var sg: float = pts[z].distance_to(pts[z + 1])
-		while run + sg > next:
-			var h: int = h2(sd, i)
-			var p: Vector2 = pts[z].lerp(pts[z + 1], (next - run) / sg)
-			var d: Vector2 = fw.call(p)
-			q.append([p - d * (8.0 + off + float(h % 14)) + Vector2(0, 8), [[4, 2, 4], [2, 1, 3], [1, 0, 3]][big][h % 3], d.x < 0.0 if absf(d.x) > 0.2 else h / 3 % 2 == 0, h])
-			next += gap * (0.7 + float(h / 5 % 60) / 100.0)
-			i += 1
-		run += sg
-	q.sort_custom(func(x, y): return x[0].y < y[0].y)
-	for c in q:
-		if seen(c[0], 100.0):
-			stand("wave", c[1], c[0] + Vector2(0, PX * float((int(now * 9.0) + int(c[3])) % 2)), FOOT.wave, lit(c[0]), c[2])
+	var sg: float = maxf(0.001, pts[0].distance_to(pts[1]))
+	for i in n + 1:
+		var want: float = L * float(i) / float(n)
+		while run + sg < want and at < pts.size() - 2:
+			run += sg
+			at += 1
+			sg = maxf(0.001, pts[at].distance_to(pts[at + 1]))
+		o[i] = pts[at].lerp(pts[at + 1], clampf((want - run) / sg, 0.0, 1.0))
+	var p := PackedVector2Array()
+	p.resize((n + 1) * BANDS * 2)
+	var cs := PackedColorArray()
+	var lp := PackedVector2Array()
+	var lc := PackedColorArray()
+	var ph: float = float(sd % 63) * 0.1 - now * 2.0
+	var row: Array = []
+	var line := Color.WHITE
+	var v := 0
+	for i in n + 1:
+		var c: Vector2 = o[i]
+		if i % 4 == 0:   # 光照四个点取一次
+			var m: Color = lit(c)
+			var sh := Color(0.0, 0.03, 0.06, 0.30)
+			var bk := Color(SEA[4] * m, 0.46)
+			var up := Color(SEA[3] * m, 0.52)
+			var lo := Color(SEA[4] * m, 0.42)
+			var um := Color(SEA[6] * m, 0.62)
+			var w1 := Color(SEA[1] * m, 0.96)
+			var w0 := Color(SEA[0] * m, 1.0)
+			row = [sh, sh, bk, Color(SEA[5] * m, 0.10), up, up, lo, lo, um, um, w1, w1, w0, w0, w1, w1]
+			line = Color(SEA[1] * m, 0.72)
+		cs.append_array(row)
+		var fw: Vector2 = -(o[mini(n, i + 1)] - o[maxi(0, i - 1)]).normalized().orthogonal()
+		var e: float = ease_out(clampf(float(mini(i, n - i)) * 0.22 + 0.10, 0.0, 1.0)) * k      # 两头收细
+		var j: int = i + sd
+		var r1: float = _rough[j & 127]
+		var top: Vector2 = c + fw * 5.0 * e - Vector2(0, (ROLL_H + 8.0 * sin(float(i) * 0.47 + ph) + 5.0 * sin(float(i) * 1.17 + now * 3.0)) * e)
+		var near: float = clampf(fw.y * 3.5 + 0.7, 0.0, 1.0)
+		var foot: Vector2 = top.lerp(c + fw * 10.0 * e + Vector2(0, 2), near)
+		var tail: Vector2 = top.lerp(c - fw * 20.0 * e, clampf(0.9 - fw.y * 3.5, 0.0, 1.0))
+		var lip: float = (5.0 + 15.0 * r1 * r1) * e      # 白沫一处厚一处薄，厚的地方往下挂
+		var mid: Vector2 = top.lerp(foot, 0.52 + 0.22 * _rough[(j * 3 + 7) & 127])
+		p[v] = c - fw * 14.0 * e + Vector2(0, 8)
+		p[v + 1] = c + fw * 10.0 * e + Vector2(0, 8)
+		p[v + 2] = top
+		p[v + 3] = tail
+		p[v + 4] = top
+		p[v + 5] = mid
+		p[v + 6] = mid
+		p[v + 7] = foot
+		var hx := Vector2(fw.x * 3.0 * (1.0 - absf(fw.y)) * e, 0)      # 两侧那几段边沿快竖直了，横着也给点厚度，不然亮边断成虚线
+		p[v + 8] = top + Vector2(0, lip) - hx
+		p[v + 9] = p[v + 8] + Vector2(0, 4.0 * e) - hx * 0.6
+		p[v + 10] = top + Vector2(0, lip * 0.55)
+		p[v + 11] = p[v + 8]
+		p[v + 12] = top + hx
+		p[v + 13] = p[v + 10]
+		p[v + 14] = foot - Vector2(0, (1.0 + 8.0 * _rough[(j + 40) & 127]) * e * near) - hx * near
+		p[v + 15] = foot + Vector2(0, 2.0 * near) + hx * near
+		v += BANDS * 2
+		var bot: Vector2 = foot if near > 0.5 else tail
+		var z: float = _rough[(j * 5 + 3) & 127]
+		if j % 5 != 2:   # 水线：从浪脚往上吸到浪头，长短、快慢不一
+			var y0: float = fposmod(z * 3.0 + now * (0.9 + 0.5 * z), 1.0) * 0.62
+			if near < 0.5:   # 浪背下半截快透没了，水线只留在上半截，也淡一些
+				y0 = 0.34 + y0 * 0.6
+			var a0: Vector2 = bot.lerp(top, y0) + Vector2(-9.0 * (1.0 - y0), 0)
+			var y1: float = minf(0.84, y0 + 0.22 + 0.30 * z)
+			var a1: Vector2 = bot.lerp(top, y1) + Vector2(-9.0 * (1.0 - y1) + 5.0, 0)
+			lp.append_array([a0, a0 + Vector2(4, 0), a1, a1 + Vector2(3, 0)])
+			var lk: Color = line if near >= 0.5 else Color(line, line.a * 0.45)
+			lc.append_array([lk, lk, lk, lk])
+		elif e > 0.7:   # 浪顶甩出去的飞沫
+			var y2: float = fposmod(z * 5.0 + now * 1.8, 1.0)
+			var a2: Vector2 = top + fw * 14.0 * y2 - Vector2(0, 5.0 + 34.0 * y2 * (1.0 - y2))
+			lp.append_array([a2, a2 + Vector2(4, 0), a2 + Vector2(0, 4), a2 + Vector2(4, 4)])
+			lc.append_array([line, line, line, line])
+	var dot: Vector2 = Vector2(float(cells.stone[0]) + 24.5, float(cells.stone[1]) + 14.5) / Vector2(tx.get_size())      # 冰柱雪顶上的一点纯白，平色都取它
+	var uv := PackedVector2Array()
+	uv.resize(p.size())
+	uv.fill(dot)
+	_tris(p, uv, cs, _ix.slice(0, n * BANDS * 6))
+	if lp.is_empty():
+		return
+	while _lx.size() < lp.size() / 4 * 6:
+		var a: int = _lx.size() / 6 * 4
+		_lx.append_array([a, a + 1, a + 2, a + 1, a + 3, a + 2])
+	uv.resize(lp.size())
+	uv.fill(dot)
+	_tris(lp, uv, lc, _lx.slice(0, lp.size() / 4 * 6))
+
+
+func _tris(p: PackedVector2Array, uv: PackedVector2Array, cs: PackedColorArray, idx: PackedInt32Array) -> void:
+	if not _bat.is_empty():
+		_bat_add(p, uv, cs, idx)
+		return
+	if _rec != null:
+		_rec.append([2, idx, p, cs, uv])
+	RenderingServer.canvas_item_add_triangle_array(g.wcv.get_canvas_item(), idx, p, cs, uv, PackedInt32Array(), PackedFloat32Array(), tx.get_rid())
+
+
+## 推到头：整道浪往前倾着塌下去
+func _falls(now: float) -> void:
+	falls = falls.filter(func(x): return now - float(x.t0) < 0.28)
+	for x in falls:
+		var u: float = (now - float(x.t0)) / 0.28
+		_comber(x.q, now, int(x.sd), 1.0 - u * u)
 
 
 ## 一支平飞的银枪：tip = 枪尖，icy = 裹着霜
@@ -749,6 +866,13 @@ func _haz_of(t: Dictionary):
 	return null
 
 
+## 刚顶出来的浪立起来多少（0.16 秒长满）
+func _grown(h: Dictionary, now: float) -> float:
+	if not h.has("cr_t0"):
+		h["cr_t0"] = now
+	return ease_out(clampf((now - float(h.cr_t0)) / 0.16, 0.12, 1.0))
+
+
 func _hazards(w, now: float) -> void:
 	var live: Array = []
 	for h in g.bai.finals.hazards:
@@ -793,13 +917,11 @@ func _hazards(w, now: float) -> void:
 					var x: float = float(i) / 12.0
 					q.append(p0.lerp(p1, x) + vd * (4.0 * sin(x * 17.0 + float(h.cr_sd)) + 3.0 * sin(x * 41.0 + now * 5.0)))
 				w.tb_flush()
-				_front(q, int(now * 9.0), 34.0)
-				_riders(q, func(_p): return vd, 92.0, now, int(h.cr_sd), 2)
+				_comber(q, now, int(h.cr_sd), _grown(h, now))
 			"breaker":
 				var q: PackedVector2Array = _arc(h, float(h.r), 16)
 				w.tb_flush()
-				_front(q, int(now * 10.0), 34.0)
-				_riders(q, func(_p): return d, 100.0, now, int(h.cr_sd), 2)
+				_comber(q, now, int(h.cr_sd), _grown(h, now))
 			"sweep":
 				var gh: float = float(h.get("gap_half", 0.0))
 				var a0: float = float(h.get("gap_ang", 0.0)) - gh
@@ -810,9 +932,7 @@ func _hazards(w, now: float) -> void:
 				for i in n + 1:   # 从大角到小角：上沿朝外
 					q.append(gp(h.pos, r, a0 - sp * float(i) / float(n)))
 				w.tb_flush()
-				_front(q, int(now * 9.0), 30.0)
-				if r > 130.0:
-					_riders(q, func(p): return (p - h.pos).normalized(), 116.0, now, int(h.cr_sd), 1)
+				_comber(q, now, int(h.cr_sd), _grown(h, now) * clampf(r / 110.0, 0.45, 1.0))
 			"ring":
 				var u: float = float(h.age)
 				var dd: PackedVector2Array = disc(h.pos, float(h.r), int(h.cr_sd))
@@ -844,16 +964,20 @@ func _gone(h: Dictionary, now: float) -> void:
 				for i in 25:
 					q.append(gp(h.pos, float(h.r) - 20.0, float(h.get("gap_ang", 0.0)) + gh + (TAU - 2.0 * gh) * float(i) / 24.0))
 			var fw: Vector2 = (h.velocity as Vector2).normalized() if h.cr_own != "sweep" else Vector2.ZERO
+			if h.cr_own == "wall" and d.dot(fw.orthogonal()) < 0.0:   # 和 _hazards 里同一个走向
+				q.reverse()
+			elif h.cr_own == "sweep":
+				q.reverse()
+			falls.append({"q": q, "t0": now, "sd": sd})   # 整道往前塌下去，碎沫飞完就没；不立水柱（立一排像手指）
 			var pt: PackedVector2Array = along(q, 34.0)
-			for i in pt.size():   # 一整道浪不同时没：一处一处塌下来，剩几道立着再碎
+			for i in pt.size():
 				if not seen(pt[i], 80.0):
 					continue
 				var h1: int = h2(sd, i)
 				var o: Vector2 = fw if fw != Vector2.ZERO else (pt[i] - (h.pos as Vector2)).normalized()
-				surge(pt[i] - o * 8.0 + Vector2(0, 6), o, [0, 0, 1][h1 % 3], now - 0.1, 0.1 + 0.02 * float(h1 / 3 % 14))
-				if h1 % 4 == 0:
-					spray(pt[i] + o * 10.0 + Vector2(0, 6), now + 0.02 * float(h1 / 5 % 5))
-				clod(pt[i], 2, o, 190.0, 190.0, BITS)
+				clod(pt[i], 2 + h1 % 2, o, 190.0, 190.0, BITS)
+				if h1 % 3 == 0:   # 地上留几片霜，慢慢化
+					rimes.append([pt[i] + Vector2(0, 3), h1 / 11 % 5, now, 0.8, h1 / 7 % 2 == 0])
 			hit.light(pt[pt.size() / 2], 260.0, GLARE, 0.25)
 
 
