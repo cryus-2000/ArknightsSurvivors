@@ -22,27 +22,27 @@ const EASE := 1.35         # 先快后慢
 const OFF_T := 0.95        # 主人倒下后跑多久散掉
 const OFF_V := 620.0       # 跑开的全速
 const OFF_UP := 0.3        # 多久跑到全速
-const STEP := {"khan": 42.0, "lion": 32.0}     # 帧条一格迈多远：按跑过的路换格，不滑步
-const SHADOW := 5.4        # 坐骑的影子有几个干员大：四条腿跨 120，本体那团影子只有 58 宽
-const WG_FR := Vector2(146, 114)      # 可汗的破风（fx/twin/khan_wedge.png，tools/sami_cavalry_gen.py 的 bow）：一格多大
-const WG_O := [Vector2(73, 137), Vector2(70, 126), Vector2(67, 109), Vector2(51, 98), Vector2(50, 102), Vector2(47, 107), Vector2(67, 93), Vector2(66, 76), Vector2(70, 62)]   # 每个朝向的原点（脚下）在格里哪儿
-const STAMP := 170.0       # 哈兰每冲这么远身后留一道影子（身长三百，再密就叠成一团）
+const STEP := {"khan": 35.3, "lion": 26.9}     # 帧条一格迈多远：按跑过的路换格，不滑步
+const SHADOW := 4.5        # 坐骑的影子有几个干员大：四条腿跨 101，本体那团影子只有 58 宽
+const WG_FR := Vector2(124, 98)      # 可汗的破风（fx/twin/khan_wedge.png，tools/sami_cavalry_gen.py 的 bow）：一格多大
+const WG_O := [Vector2(62, 117), Vector2(59, 107), Vector2(57, 92), Vector2(43, 84), Vector2(42, 87), Vector2(40, 90), Vector2(57, 79), Vector2(56, 65), Vector2(60, 53)]   # 每个朝向的原点（脚下）在格里哪儿
+const STAMP := 143.0       # 哈兰每冲这么远身后留一道影子（身长二百五，再密就叠成一团）
 const STAMP_T := 0.17      # 影子留多久：前一半深、后一半浅
 const DUST_STEP := 58.0    # 每冲这么远蹄后起一绺沙
-const REIN_IN := [[52.0, 15.0, 34.0, 0.03], [72.0, -9.0, 66.0, 0.06], [100.0, 10.0, 48.0, 0.09], [128.0, -2.0, 30.0, 0.13]]   # 刹住：前蹄推起来往前滚的沙，从停下的地方量 [离脚下多远（顺着冲的方向）, 偏多少, 滚多远, 晚多久]
-const LAND := [[74.0, -9.0, 58.0, 0.0], [48.0, 13.0, 42.0, 0.03], [-54.0, 6.0, -34.0, 0.05]]                               # 狮子落地
+const REIN_IN := [[44.0, 15.0, 34.0, 0.03], [60.0, -9.0, 66.0, 0.06], [84.0, 10.0, 48.0, 0.09], [108.0, -2.0, 30.0, 0.13]]   # 刹住：前蹄推起来往前滚的沙，从停下的地方量 [离脚下多远（顺着冲的方向）, 偏多少, 滚多远, 晚多久]
+const LAND := [[62.0, -9.0, 58.0, 0.0], [40.0, 13.0, 42.0, 0.03], [-45.0, 6.0, -34.0, 0.05]]                               # 狮子落地
 const FLY := 0.12          # 狮子扑过去在画面上飞多久
 const HOP := [0.1, 0.52]   # 飞到几成时留一道影子
 const GO_V := 2400.0       # 对决就位画面上跑多快；再近再远也夹在 GO_T 里
 const GO_T := [0.14, 0.22]
-const GO_GAP := 120.0      # 跑动时每隔这么远留一道影子（身宽约 110）
+const GO_GAP := 101.0      # 跑动时每隔这么远留一道影子（身宽约 92）
 const GO_ROLL := [[0.0, -9.0, -46.0], [0.05, 11.0, -26.0], [0.45, -7.0, 34.0]]   # 就位沿路的烟沙：[走到几成, 偏左右, 顺着走的方向滚多远]
-const STOP := [[30.0, -4.0, 36.0, 0.0], [16.0, 10.0, 24.0, 0.04]]                # 站定时脚前推起来的（同 LAND 的写法）
+const STOP := [[25.0, -4.0, 36.0, 0.0], [13.0, 10.0, 24.0, 0.04]]                # 站定时脚前推起来的（同 LAND 的写法）
 const MEET_T := 0.26       # 对冲：预警还剩这么久起跑，结算那一刻正好撞上
 const COIL_T := 0.07       # 其中先往后坐多久
-const COIL := 14.0         # 往后坐多远
+const COIL := 12.0         # 往后坐多远
 const MEET_UP := 1.9       # 越冲越快
-const APART := 18.0        # 撞上时离交汇点多远：兵器交在当中
+const APART := 15.0        # 撞上时离交汇点多远：兵器交在当中
 const BACK_T := 0.14       # 撞完弹回去（真实位置各退 30）；预警被撤掉时退回原地也用它
 const MEET_ROLL := [[0.02, -6.0, -58.0], [0.06, 13.0, -40.0], [0.3, -13.0, -34.0], [0.56, 9.0, -46.0], [0.6, -10.0, -26.0], [0.82, 4.0, -30.0]]   # 对冲沿路往后甩的烟沙
 const DARK := Color(0.09, 0.08, 0.1)
@@ -88,7 +88,7 @@ func bolt(who: String, foot: Vector2, s: float) -> void:
 func charge(canon, e: Dictionary, foot: Vector2, a: float, v: float, run: float, br: float) -> void:
 	rush = {"e": e, "p": foot, "off": foot - (e.pos as Vector2), "a": a, "v": v, "run": run, "br": br, "t0": g.t, "n": 0, "stop": false}
 	var d := Vector2.from_angle(a)
-	kicks.append([foot - d * lerpf(10.0, 60.0, absf(d.x)), d, g.t, 1.0])
+	kicks.append([foot - d * lerpf(8.0, 50.0, absf(d.x)), d, g.t, 1.0])
 
 
 ## 路加（骑着是狮子）扑出去：脚下从 a 到 b，本体已经在 b 了。画面上从 a 飞过来，借的是「后坐」那套只挪画面的偏移（data.enemy_offset，rc_*；Boss 挨打不用它）
@@ -104,7 +104,7 @@ func leap(canon, e: Dictionary, a: Vector2, b: Vector2) -> void:
 	for h in HOP:
 		var t0: float = g.t + FLY * float(h)
 		stamps.append([a + d * float(h), t0, t0 + STAMP_T, str(e.tex) + "_blink_in", 0, d.x < 0.0])
-	kicks.append([a - d.normalized() * lerpf(6.0, 34.0, absf(d.normalized().x)), d.normalized(), g.t, 0.5, canon.land.DRAG_C])
+	kicks.append([a - d.normalized() * lerpf(5.0, 29.0, absf(d.normalized().x)), d.normalized(), g.t, 0.5, canon.land.DRAG_C])
 	_throw(canon, LAND, b, d.normalized(), "sand", FLY)
 	land = {"e": e, "t": g.t + FLY, "d": d}
 	e["no_shadow"] = true   # 公共那片小影子已经在落点了，飞着的时候先不画（world._draw_shadows）
@@ -150,7 +150,7 @@ func ground(canon, fx, w, now: float) -> void:
 		var left: float = float(q.t1) - now
 		if left <= 0.0 or left > IN_T + 3.0:
 			if left <= 0.0:   # 到跟前收住：前蹄推起一堆
-				for z in [[34.0, -5.0, 40.0, 0.0], [20.0, 9.0, 26.0, 0.04], [-30.0, 2.0, -18.0, 0.08]]:
+				for z in [[29.0, -5.0, 40.0, 0.0], [17.0, 9.0, 26.0, 0.04], [-25.0, 2.0, -18.0, 0.08]]:
 					_puff(canon, q, q.foot + Vector2(float(z[0]) * float(q.s), float(z[1])), float(z[2]), float(z[3]))
 			coming = {}
 		elif left < IN_T:
@@ -226,7 +226,7 @@ func _trail(canon, q: Dictionary, a: Vector2, b: Vector2, s: float, at: Array, k
 		canon.roll("smoke" if str(q.e.type) == "khan" else "sand", a + d * float(z[0]) + dn.orthogonal() * float(z[1]), dn * float(z[2]) * k)
 		q.m = int(q.m) + 1
 	var fr = q.e.get("fr")
-	while float(q.n) * GO_GAP < minf(s, L - 70.0):   # 到头那一道不留：站定的身子就在那儿
+	while float(q.n) * GO_GAP < minf(s, L - 59.0):   # 到头那一道不留：站定的身子就在那儿
 		if fr is Array:
 			stamps.append([a + dn * GO_GAP * float(q.n), g.t, g.t + STAMP_T, str(fr[0]), int(fr[1]), bool(fr[3])])
 		q.n = int(q.n) + 1
@@ -289,7 +289,7 @@ func _walk(canon, fx, q: Dictionary, now: float) -> bool:
 		q.s = lerpf(-COIL, L, pow(clampf((u - COIL_T) / (MEET_T - COIL_T), 0.0, 1.0), MEET_UP))
 		if not q.has("off"):   # 蹬出去
 			q["off"] = true
-			kicks.append([q.b - d * lerpf(6.0, 34.0, absf(d.x)), d, now, 0.6])
+			kicks.append([q.b - d * lerpf(5.0, 29.0, absf(d.x)), d, now, 0.6])
 		_trail(canon, q, q.b, q.b + d * L, maxf(float(q.s), 0.0), MEET_ROLL)
 	_show(e, q.b + d * float(q.s))
 	return true
@@ -331,7 +331,7 @@ func _rush(canon, fx, now: float) -> void:
 			break
 		var h: int = absi(hash(Vector2i(n, int(q.p.x))))
 		var sg: float = 1.0 if n % 2 == 0 else -1.0
-		canon.drag((q.p as Vector2) + d * (s - lerpf(20.0, 88.0, side) + float((h >> 5) % 29)) + o * (sg * lerpf(46.0, 6.0, side) + float(h % 7) - 3.0), d, sg, age, fx.CAV_DRAG, h >> 2, fx.CAV_SAND[(h >> 14) % 4], 46.0, 1.3)
+		canon.drag((q.p as Vector2) + d * (s - lerpf(17.0, 74.0, side) + float((h >> 5) % 29)) + o * (sg * lerpf(39.0, 5.0, side) + float(h % 7) - 3.0), d, sg, age, fx.CAV_DRAG, h >> 2, fx.CAV_SAND[(h >> 14) % 4], 46.0, 1.3)
 	canon.ink_flush(g.wcv)
 	if t >= t1 and not q.stop:
 		q.stop = true
@@ -387,7 +387,7 @@ func _steed(fx, w, q: Dictionary, x: float, d: float, age: float, rest := INF) -
 		var i: int = q.n
 		q.n = i + 1
 		var h: int = absi(hash(Vector2i(i, int(q.foot.x))))
-		hoofs.append([p + Vector2(-(66.0 + float((h >> 5) % 17)) * float(q.s), (7.0 if i % 2 == 0 else -7.0) + float(h % 7) - 6.0), float(q.s), g.t, h, q.who])
+		hoofs.append([p + Vector2(-(55.0 + float((h >> 5) % 17)) * float(q.s), (7.0 if i % 2 == 0 else -7.0) + float(h % 7) - 6.0), float(q.s), g.t, h, q.who])
 	var m: Color = Look.actor_mod(g, p) * Look.enemy_k()
 	var flat := Color.TRANSPARENT
 	if age < 0.14:       # 先是烟里的一道影子

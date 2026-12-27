@@ -8,7 +8,7 @@
   起步留下的灰影 = 官方插图里士兵背后叠着的平涂灰影（这里出白剪影，颜色由代码定）；
   枪尖前的破风尖锥 = 12-23 用户「前面的那个三角形的冲刺感」，用可汗的红；蹄后拉长的沙尘用双王场地的沙色。
 
-另出 khan_wedge.png：决胜可汗自己骑马冲锋时身前那道破风（docs/448 §10.10）。他那匹比亲随的大一半，照人马的大小另画，不拿小的放大；
+另出 khan_wedge.png：决胜可汗自己骑马冲锋时身前那道破风（docs/448 §10.10）。他那匹比亲随的大两成多，照人马的大小另画，不拿小的放大；
 一行一个朝向（同 HEADS）、每行 4 帧（同尖锥），格子和原点抄进 twin_ride.gd 的 WG_*。
 
 输出 game/themes/sami/fx/twin/cavalry.png（1 纹素 = 2 世界像素），分三块：
@@ -501,7 +501,8 @@ def wedge(row, fr):
     lab = np.where(inside & (s < 4.5), 0, lab)
     return pick(lab, WEDGE)
 
-KCELL = (146, 114)                   # 可汗那张每格多大
+KCELL = (124, 98)                    # 可汗那张每格多大
+KK = 0.84                            # 12-28 可汗连人带马收小：下面的尺寸还按收小以前量的，取点时先除它
 KBIG, KBO = (240, 260), (120, 160)
 
 def bow(row, fr):
@@ -512,7 +513,7 @@ def bow(row, fr):
     A = np.array([0.0, -42.0]) + f / math.hypot(f[0] / 90.0, f[1] / 60.0)
     T, up, dn, q = lerp(122, 40, h), lerp(46, 68, h), lerp(38, 68, h), lerp(1.1, 2.0, h ** 1.5)      # 往后拖多长、上下各张多开、弧度（1 直、2 抛物线）
     H, W = KBIG[1] * SS, KBIG[0] * SS
-    X, Y = np.meshgrid((np.arange(W) + 0.5) / SS - KBO[0], (np.arange(H) + 0.5) / SS - KBO[1])
+    X, Y = [q / KK for q in np.meshgrid((np.arange(W) + 0.5) / SS - KBO[0], (np.arange(H) + 0.5) / SS - KBO[1])]
     dx, dy = X - A[0], Y - A[1]
     s = -(dx * f[0] + dy * f[1]); v = dx * n[0] + dy * n[1]
     lab = np.full((H, W), -1, int)

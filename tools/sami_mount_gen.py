@@ -2,7 +2,7 @@
 """双王「决胜」换形态的帧条：哈兰杜汗上马、路加萨尔古斯骑狮（docs/448 §10.10；用户 12-25「击败任意一个之后，另外一个变得更难，形态也改」）。
 
 造型的依据是官方插图里两位对冲的那张：可汗骑黑鳞甲红毛的战马，路加骑披着暗红鞍、白布的狮子，高举缠着橙烟的剑。
-  骑手 = 原作骨骼藏掉两条腿，近侧那条另出一层压在衣摆上面；狮子 = 原作的王者友伴放大 1.75 倍；马 = 程序骨架（tools/sami_horse.py，和冲阵的骑兵同一匹的大号）。
+  骑手 = 原作骨骼藏掉两条腿，近侧那条另出一层压在衣摆上面；狮子 = 原作的王者友伴放大 1.47 倍；马 = 程序骨架（tools/sami_horse.py，和冲阵的骑兵同一匹的大号）。
   骨骼渲染、调色板、像素化、描边全走 spine_px_enemy / spine_px，像素尺度和步行那套相同；每一格的坐骑和骑手按鞍点对齐。
 
 动作名和步行那套一样（tools/spine_px_pose.py），出手帧、等待、撑住的写法也一样，render/boss_pose.gd 照常取帧；多出来的几条：
@@ -25,11 +25,12 @@ import spine_px_pose as SP
 
 CACHE = os.path.join(P.COMMON, "build", "spine_px", "_ride")
 VER = 1
+K = 0.84      # 12-28 人和坐骑一起收小：下面手调的像素（鞍、镫、缰绳、烟、落鞍的位移）都还按收小以前量的，用的时候乘它
 CELL, ORG = (330, 250), (150, 214)      # 拼图用的大格和脚底原点（1 倍，出条时再裁紧）
 KINDS = {
     "khan": ("khan", 1.0, 448, ["C_Hip", "C_L_Weapon"]),
     "lion": ("lion", 1.0, 576, ["C_Waist", "C_Sword", "C_Sword_TF", "C_Sword_TB"]),
-    "beast": ("hound", 1.75, 768, ["C_Body4", "C_Body5", "C_Armer_a", "C_Mouth"]),
+    "beast": ("hound", 1.75 * K, 768, ["C_Body4", "C_Body5", "C_Armer_a", "C_Mouth"]),
 }
 LEGS = {"khan": ["C_%s_%s" % (s, b) for s in "RL" for b in ("Leg", "Thigh", "Foot")], "lion": ["C_%s_%s" % (s, b) for s in "RL" for b in ("Leg", "Calf", "Foot")]}
 NEAR = {"khan": {"C_L_Leg_ik": [46, -92], "C_L_Foot_ik": [50, -84]}, "lion": {"C_L_Leg_IK": [92, 62], "C_L_Foot_IK": [96, 66]}}     # 近侧那条腿：脚踩在镫上
@@ -38,7 +39,7 @@ CLOAK = {"C_Cloak_F": -30, "C_Cloak_F6": -34, "C_Cloak_B": -26, "C_Cloak_B5": -3
 
 # ------------------------------------------------------------ 骨骼渲染（一次出一批姿势，按姿势缓存）
 def key_of(kind, pose):
-    return hashlib.sha1(json.dumps([VER, KINDS[kind], pose], sort_keys=True).encode()).hexdigest()[:20]
+    return hashlib.sha1(json.dumps([VER, KINDS[kind], P.ENEMIES[KINDS[kind][0]]["scale"], pose], sort_keys=True).encode()).hexdigest()[:20]     # 尺度也算进去，改了大小就重渲
 
 
 def job(a):
@@ -196,16 +197,16 @@ def khan_cell(f):
     cv.alpha_composite(Image.fromarray(H.render(sc, CELL, ORG), "RGBA"))
     seat, bit = H.to_px(sc.seat, ORG), H.to_px(sc.bit, ORG)
     if f.get("r") is None:
-        line(cv, sag(bit, (seat[0] + 12, seat[1] - 2), 5), ((190, 40, 24, 255), (84, 8, 10, 255)))
+        line(cv, sag(bit, (seat[0] + 12 * K, seat[1] - 2 * K), 5 * K), ((190, 40, 24, 255), (84, 8, 10, 255)))
         return cv
     lean = f["r"][2] if len(f["r"]) > 2 else 0
     im, o, m = got("khan", rider("khan", f["r"]))
     hip = m["C_Hip"]
-    at = (seat[0] + f.get("dx", 0), seat[1] - 2 + f.get("dy", 0))
-    line(cv, sag(bit, (at[0] + 13, at[1] - 11), 6), ((196, 42, 24, 255), (84, 8, 10, 255)))
+    at = (seat[0] + f.get("dx", 0) * K, seat[1] + (f.get("dy", 0) - 2) * K)
+    line(cv, sag(bit, (at[0] + 13 * K, at[1] - 11 * K), 6 * K), ((196, 42, 24, 255), (84, 8, 10, 255)))
     put(cv, im, at, hip)
     lg, _, lm = got("khan", near_leg("khan", f.get("leg", 0)))
-    put(cv, below(lg, lm["C_Hip"][1] + 8), (at[0] + 7, at[1] + 7), lm["C_Hip"])
+    put(cv, below(lg, lm["C_Hip"][1] + 8 * K), (at[0] + 7 * K, at[1] + 7 * K), lm["C_Hip"])
     return cv
 
 
@@ -226,14 +227,15 @@ def beast_img(k):
     ang = math.atan2(A5[1] - A4[1], A5[0] - A4[0]) - 0.064      # 相对站着那格转了多少
     ux, uy = np.array([math.cos(ang), math.sin(ang)]), np.array([-math.sin(ang), math.cos(ang)])
     yy, xx = np.mgrid[0:a.shape[0], 0:a.shape[1]]
-    u = (xx - S0[0]) * ux[0] + (yy - S0[1]) * ux[1]
-    v = (xx - S0[0]) * uy[0] + (yy - S0[1]) * uy[1]
+    u0 = (xx - S0[0]) * ux[0] + (yy - S0[1]) * ux[1]
+    v0 = (xx - S0[0]) * uy[0] + (yy - S0[1]) * uy[1]
+    u, v = u0 / K, v0 / K
     lum = a[..., :3].max(-1)
     dark = msk & (lum < 70)
     fold = ((u * 0.22 + v * 0.05) % 1.0)
     idx = np.where(fold < 0.22, 1, np.where(fold < 0.62, 3, 2))
     idx = np.where(v > 15, np.maximum(idx - 1, 0), idx)
-    lace = dark & ((np.round(u) + 2 * np.round(v)).astype(int) % 7 == 0) & (np.round(v).astype(int) % 3 == 0)
+    lace = dark & ((np.round(u0) + 2 * np.round(v0)).astype(int) % 7 == 0) & (np.round(v0).astype(int) % 3 == 0)      # 花纹按像素排，不跟着缩
     edge = dark & ~(np.roll(dark, 1, 0) & np.roll(dark, -1, 0) & np.roll(dark, 1, 1) & np.roll(dark, -1, 1))
     out = np.array(im)
     out[dark, :3] = CLOTH[idx[dark]]
@@ -250,13 +252,13 @@ def beast_img(k):
     out[rim, :3] = SADDLE[3]
     ed = sad & ~(np.roll(sad, 1, 0) & np.roll(sad, -1, 0) & np.roll(sad, 1, 1) & np.roll(sad, -1, 1))
     out[ed & ~rim, :3] = SADDLE[0]
-    seat = (S0[0] - 6 * ux[0] - 2 * uy[0], S0[1] - 6 * ux[1] - 2 * uy[1])
+    seat = (S0[0] - (6 * ux[0] + 2 * uy[0]) * K, S0[1] - (6 * ux[1] + 2 * uy[1]) * K)
     return Image.fromarray(out, "RGBA"), o, seat, math.degrees(-ang)
 
 
 def smoke(cv, a, d, L, ph, front):
     """剑上绕的一缕橙褐烟（官方图）：一股粗细不匀的烟松松绕着剑往上走，到剑尖外散开，中段另分出半圈细的。
-    a = 剑格，d = 剑的方向，L = 剑长（像素），ph = 0–1 走一圈接回去；front = 画剑前面那半圈还是后面那半圈"""
+    a = 剑格，d = 剑的方向，L = 剑长（像素，已经乘过 K），ph = 0–1 走一圈接回去；front = 画剑前面那半圈还是后面那半圈"""
     px = cv.load()
     n = (-d[1], d[0])
     T = 2 * math.pi
@@ -268,10 +270,10 @@ def smoke(cv, a, d, L, ph, front):
             w = T * (turns * u - ph + off)
             if (math.cos(w) > 0) != front:
                 continue
-            am = amp * (0.42 + 0.58 * math.sin(math.pi * min(1.0, k * 1.05)) ** 0.7) * (1.0 + 0.22 * math.sin(T * (0.9 * u + ph) + off * 9))
+            am = K * amp * (0.42 + 0.58 * math.sin(math.pi * min(1.0, k * 1.05)) ** 0.7) * (1.0 + 0.22 * math.sin(T * (0.9 * u + ph) + off * 9))
             x = a[0] + d[0] * L * u + n[0] * am * math.sin(w)
-            y = a[1] + d[1] * L * u + n[1] * am * math.sin(w) - max(0.0, u - 0.9) * 10
-            th = fat * (0.45 + 0.55 * abs(math.sin(T * (0.75 * u - ph * 1.0) + off * 5))) * min(1.0, k / 0.12) * min(1.0, (1.0 - k) / 0.22)
+            y = a[1] + d[1] * L * u + n[1] * am * math.sin(w) - max(0.0, u - 0.9) * 10 * K
+            th = K * fat * (0.45 + 0.55 * abs(math.sin(T * (0.75 * u - ph * 1.0) + off * 5))) * min(1.0, k / 0.12) * min(1.0, (1.0 - k) / 0.22)
             hot = 0.5 + 0.5 * math.cos(w + 0.5)
             if k > 0.80 and (int(i * 0.45) + int(ph * 8)) % 3 == 0:      # 尾巴断成一截一截
                 continue
@@ -284,17 +286,17 @@ def smoke(cv, a, d, L, ph, front):
                         px[q] = c + (255,)
 
 
-BLADE = 58.0      # 剑格到剑尖（1 倍像素）
+BLADE = 58.0      # 剑格到剑尖
 
 
 def lion_cell(f):
     cv = Image.new("RGBA", CELL)
     im, o, seat, turn = beast_img(f["m"])
-    lift = f.get("up", 0)
+    lift = f.get("up", 0) * K
     put(cv, im, (ORG[0], ORG[1] - lift), o)
     if f.get("r") is None:
         return cv
-    at = (ORG[0] + seat[0] - o[0] + f.get("dx", 0), ORG[1] - lift + seat[1] - o[1] + f.get("dy", 0))
+    at = (ORG[0] + seat[0] - o[0] + f.get("dx", 0) * K, ORG[1] - lift + seat[1] - o[1] + f.get("dy", 0) * K)
     ri, _, m = got("lion", rider("lion", f["r"]))
     hip = m["C_Waist"]
     sw = None
@@ -303,13 +305,13 @@ def lion_cell(f):
         md = ((m["C_Sword_TF"][0] + m["C_Sword_TB"][0]) / 2, (m["C_Sword_TF"][1] + m["C_Sword_TB"][1]) / 2)
         l = math.hypot(md[0] - c[0], md[1] - c[1]) or 1.0
         d = ((md[0] - c[0]) / l, (md[1] - c[1]) / l)
-        sw = ((at[0] + c[0] - hip[0] + d[0] * 5, at[1] + c[1] - hip[1] + d[1] * 5), d, BLADE * f.get("sl", 1.0), f["smoke"])
+        sw = ((at[0] + c[0] - hip[0] + d[0] * 5 * K, at[1] + c[1] - hip[1] + d[1] * 5 * K), d, K * BLADE * f.get("sl", 1.0), f["smoke"])
         smoke(cv, *sw, False)
     put(cv, ri, at, hip)
     if sw:
         smoke(cv, *sw, True)
     lg, _, lm = got("lion", near_leg("lion", f.get("leg", 0)))
-    put(cv, below(lg, lm["C_Waist"][1] + 5), (at[0] + 3, at[1] + 5), lm["C_Waist"])
+    put(cv, below(lg, lm["C_Waist"][1] + 5 * K), (at[0] + 3 * K, at[1] + 5 * K), lm["C_Waist"])
     return cv
 
 

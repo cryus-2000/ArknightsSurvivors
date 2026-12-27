@@ -3472,7 +3472,7 @@ func _draw_blades(w, pts: PackedVector2Array, L: float, gap: float, al := 1.0) -
 		var b: Vector2 = cu.sample_baked(ln - s - seg)
 		var p: Vector2 = (a + b) * 0.5
 		s += seg * (1.0 + (gap - 1.0) * lerpf(1.6, 0.2, minf(s / L, 1.0)))
-		if ((p - pts[0] + Vector2(0, 23)) / Vector2(34, 49)).length_squared() < 1.0:
+		if ((p - pts[0] + Vector2(0, 19)) / Vector2(29, 41)).length_squared() < 1.0:
 			continue   # 身子挡着的那一段不画，鞭子从身侧出来，不盖住他的脸；椭圆贴着头冠，再大鞭子朝上时根部会悬空
 		var m: Color = Look.actor_mod(g, p) * Look.enemy_k()
 		m.a = al
@@ -3485,8 +3485,8 @@ func _whip_hand(c: Vector2) -> Vector2:
 	for id in fin_list:
 		var e: Dictionary = fin_list[id][0]
 		if str(e.type) == "khan" and not e.dead and str(e.tex).ends_with("_ride") and (e.pos as Vector2).distance_to(c) < 160.0:
-			return Vector2(0, -60)
-	return Vector2(0, -26)
+			return Vector2(0, -45)
+	return Vector2(0, -17)
 
 
 ## 一条鞭子，根再抬高 up（0 = 站着）：抬高的那截越往梢越没
@@ -3504,10 +3504,10 @@ func _draw_whip(w, ev: Array, age: float) -> void:
 	var ca: float = ev[2]
 	var half: float = absf(ev[5])
 	var sw: float = -1.0 if float(ev[5]) < 0.0 else 1.0
-	var hand: Vector2 = c + Vector2(0, -26)
-	var up: float = _whip_hand(c).y + 26.0   # 骑着马手高出一截；梢还是扫在地上那道弧上
-	var L: float = float(ev[6]) if ev.size() > 6 else 150.0
 	var shade: bool = ev.size() > 7 and ev[7]
+	var hand: Vector2 = c + Vector2(0, -26)
+	var up: float = 0.0 if shade else _whip_hand(c).y + 26.0   # 手比 26 高（骑着马）还是低（站着）；梢还是扫在地上那道弧上。片影骑手的手就在 26 高
+	var L: float = float(ev[6]) if ev.size() > 6 else 150.0
 	if shade and age < 0.45:
 		_runner_pose(w, "rider", c, Vector2.from_angle(ca), age, 0.85 * clampf((0.45 - age) / 0.15, 0.0, 1.0), _runner_fr("whip", age, 0.0))
 	var a0: float = ca - sw * (half + 0.25)
@@ -5023,17 +5023,17 @@ func _twin_turn(w, cv, now: float) -> void:
 	var dk: Color = KHAN[1] if who == "khan" else LUKA_D
 	if who != twin_turn:
 		twin_turn = who
-		sparks(act.pos + Vector2(0, -40), -PI * 0.5, PI, 14, 260.0, [Color(1, 1, 0.92), Color(1, 1, 0.92), col, dk], true, 0.35)   # 12-07：补成 4 色（sparks 取 pal[1..3]，3 色越界报错）
+		sparks(act.pos + Vector2(0, -29), -PI * 0.5, PI, 14, 260.0, [Color(1, 1, 0.92), Color(1, 1, 0.92), col, dk], true, 0.35)   # 12-07：补成 4 色（sparks 取 pal[1..3]，3 色越界报错）
 	if rng.randf() < 0.35:
-		_add(act.pos + Vector2(rng.randf_range(-22, 22), -rng.randf_range(10, 60)), Vector2(rng.randf_range(-10, 10), -rng.randf_range(30, 60)), 0.5, col if rng.randf() < 0.6 else dk, 2.0, 0)
+		_add(act.pos + Vector2(rng.randf_range(-18, 18), -rng.randf_range(4, 46)), Vector2(rng.randf_range(-10, 10), -rng.randf_range(30, 60)), 0.5, col if rng.randf() < 0.6 else dk, 2.0, 0)
 	w.tb_flush()
 	cv.draw_set_transform(act.pos, 0.0, Vector2(1.0, g.combat.GROUND_Y))
 	if canon.on():   # 整圈细线断成三段粗的，慢慢转
 		for i in 3:
 			var a3: float = now * 0.9 + TAU * float(i) / 3.0
-			cv.draw_arc(Vector2.ZERO, 34.0, a3, a3 + 1.1, 7, Color(col, 0.7 + 0.2 * sin(now * 6.0)), 4.0)
+			cv.draw_arc(Vector2.ZERO, 29.0, a3, a3 + 1.1, 7, Color(col, 0.7 + 0.2 * sin(now * 6.0)), 4.0)
 	else:
-		cv.draw_arc(Vector2.ZERO, 34.0, 0.0, TAU, 24, Color(col, 0.55 + 0.2 * sin(now * 6.0)), 2.0)
+		cv.draw_arc(Vector2.ZERO, 29.0, 0.0, TAU, 24, Color(col, 0.55 + 0.2 * sin(now * 6.0)), 2.0)
 	cv.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 

@@ -12,18 +12,18 @@ const Art = preload("res://scripts/art.gd")
 const PX := 2.0
 const BACK_V := 2300.0     # 往后跃多快；再近再远也夹在 BACK_T 里
 const BACK_T := [0.14, 0.24]
-const HOP := 30.0          # 跃起来多高
+const HOP := 25.0          # 跃起来多高
 const SIT := 0.12          # 蹬出去之前往后坐（clash_end 前两格）
-const SIT_D := 24.0        # 坐回去多远
+const SIT_D := 20.0        # 坐回去多远
 const RUN := 0.215         # 蹬出去到兵器交上（clash_end 第 2–6 格）
 const RUN_F := 0.045       # 跨步一格多久
 const STOP := 0.1          # 兵器咬住（clash_end 第 7 格）
 const SLIDE := 0.34        # 被震退，在地上滑多久
-const TIP := {"khan": Vector2(-40, -160), "lion": Vector2(-93, -124)}   # 压低等着时兵器尖离脚下多远（脸朝右）
+const TIP := {"khan": Vector2(-34, -134), "lion": Vector2(-78, -104)}   # 压低等着时兵器尖离脚下多远（脸朝右）
 const LIT := Color(1.3, 1.3, 1.3)   # 刀光自己发亮：抵掉场地压暗（同 twin_canon.GLOW）
-const CROSS := 68.0        # 两把兵器交在地上多高的地方
+const CROSS := 57.0        # 两把兵器交在地上多高的地方
 const SHADE := {"khan": [Color(0.36, 0.1, 0.1), Color(0.21, 0.08, 0.09)], "lion": [Color(0.32, 0.21, 0.11), Color(0.19, 0.14, 0.1)]}   # 冲的时候紧贴在身后的两道：本体自己的暗色
-const CREEP := [[0.27, 24.0, -6.0, 26.0], [0.4, 38.0, 8.0, 34.0], [0.55, 20.0, 5.0, 30.0], [0.67, 44.0, -9.0, 46.0], [0.77, 28.0, 2.0, 56.0]]   # 蓄着时脚边往后漏的沙：[起手后多久, 在身后多远, 偏多少, 往后滚多远]，越来越急
+const CREEP := [[0.27, 20.0, -6.0, 26.0], [0.4, 32.0, 8.0, 34.0], [0.55, 17.0, 5.0, 30.0], [0.67, 37.0, -9.0, 46.0], [0.77, 24.0, 2.0, 56.0]]   # 蓄着时脚边往后漏的沙：[起手后多久, 在身后多远, 偏多少, 往后滚多远]，越来越急
 const WAKE := [[0.03, -8.0, -70.0], [0.13, 12.0, -44.0], [0.56, -10.0, -58.0]]   # 冲的沿路往后甩的几团：[走到几成, 偏多少, 顺着冲的方向滚多远]；别的地方只有贴地的沙绺，不然一溜烟团排成珠串
 const SKID := [[0.0, -7.0, 18.0], [0.2, 6.0, 42.0]]   # 被震退时脚后跟推起来的：[滑了多久, 偏多少, 往外滚多远]
 const EASE := 1.2          # 冲：越来越快
@@ -93,7 +93,7 @@ func _step(canon, fx, w, q: Dictionary, now: float) -> bool:
 	elif h < -RUN:
 		if float(q.tb) > float(q.t0) and _due(q, "land", true):   # 落地刹住，脚后跟推起来一堆
 			var dn: Vector2 = (q.b - q.a).normalized()
-			for z in [[26.0, -6.0, 40.0, 0.0], [12.0, 9.0, 26.0, 0.04]]:
+			for z in [[22.0, -6.0, 40.0, 0.0], [10.0, 9.0, 26.0, 0.04]]:
 				canon.roll(cell, q.b + dn * float(z[0]) + dn.orthogonal() * float(z[1]), dn * float(z[2]), float(z[3]))
 		for i in CREEP.size():
 			var z: Array = CREEP[i]
@@ -108,7 +108,7 @@ func _step(canon, fx, w, q: Dictionary, now: float) -> bool:
 		var s: float = lerpf(-SIT_D, L, pow(u, EASE))
 		p += d * s
 		if _due(q, "kick", true):
-			canon.ride.kicks.append([q.b - d * lerpf(8.0, 40.0, absf(d.x)), d, now, 1.0, canon.land.DRAG_C if q.who == "lion" else fx.CAV_SAND])
+			canon.ride.kicks.append([q.b - d * lerpf(7.0, 34.0, absf(d.x)), d, now, 1.0, canon.land.DRAG_C if q.who == "lion" else fx.CAV_SAND])
 		for i in WAKE.size():
 			var z: Array = WAKE[i]
 			if _due(q, "w%d" % i, s >= L * float(z[0])):
@@ -119,16 +119,16 @@ func _step(canon, fx, w, q: Dictionary, now: float) -> bool:
 		if _due(q, "hit", true) and q.lead:
 			canon.clash(fx, q.x, CROSS, float(q.f) if q.who == "khan" else -float(q.f))
 		if _due(q, "grind", h >= 0.045) and q.lead:   # 咬住的时候再磨出一把火星
-			canon.hit.sparks(q.x + Vector2(0, -CROSS + 20.0), 12, Color(1.3, 1.0, 0.55), 44.0)
+			canon.hit.sparks(q.x + Vector2(0, -CROSS + 17.0), 12, Color(1.3, 1.0, 0.55), 44.0)
 		if h >= STOP:
 			var u: float = minf((h - STOP) / SLIDE, 1.0)
 			var out: Vector2 = q.z - q.c
 			p = (q.c as Vector2).lerp(q.z, 1.0 - pow(1.0 - u, DRAG))
-			up = 12.0 * sin(PI * minf(u / 0.3, 1.0))   # 先被弹离地面一点
+			up = 10.0 * sin(PI * minf(u / 0.3, 1.0))   # 先被弹离地面一点
 			for i in SKID.size():
 				var z: Array = SKID[i]
 				if _due(q, "s%d" % i, h - STOP >= float(z[0])):
-					canon.roll(cell, p + out.normalized() * 14.0 + out.normalized().orthogonal() * float(z[1]), out.normalized() * float(z[2]))
+					canon.roll(cell, p + out.normalized() * 12.0 + out.normalized().orthogonal() * float(z[1]), out.normalized() * float(z[2]))
 	if h > -RUN:   # 脚下贴地扬起来的沙，顺着走的方向拖出去：冲过去一路，滑出去又一路
 		var al: float = clampf((float(q.until) - now) / 0.12, 0.0, 1.0)
 		var col: Array = canon.land.DRAG_C if q.who == "lion" else fx.CAV_SAND
@@ -153,7 +153,7 @@ func _strew(canon, fx, col: Array, a: Vector2, d: Vector2, L: float, step: float
 		var r: int = absi(hash(Vector2i(n, int(a.x))))
 		var sd: float = 1.0 if n % 2 == 0 else -1.0
 		var c: Color = col[(r >> 14) % col.size()]
-		canon.drag(a + d * (s - 34.0 + float((r >> 5) % 25)) + d.orthogonal() * sd * (lerpf(20.0, 6.0, absf(d.x)) + float(r % 7) - 3.0), d, sd, age, fx.CAV_DRAG, r >> 2, Color(c, c.a * al), 40.0, 1.15)
+		canon.drag(a + d * (s - 29.0 + float((r >> 5) % 25)) + d.orthogonal() * sd * (lerpf(17.0, 5.0, absf(d.x)) + float(r % 7) - 3.0), d, sd, age, fx.CAV_DRAG, r >> 2, Color(c, c.a * al), 40.0, 1.15)
 
 
 ## 单位上面那一遍：刀光（<本体>_arc 三格：起挥、交上、弹开后断成几截），不跟身子一起压暗
@@ -177,7 +177,7 @@ func _streak(w, q: Dictionary, p: Vector2, d: Vector2, i: int, run: float) -> vo
 	var fl: bool = float(q.f) < 0.0
 	var sc: float = PX / Art.hires_of(g.tex[nm]) * Art.enemy_pixel_scale(nm)
 	for k in [1, 0]:
-		var back: float = minf(24.0 + 32.0 * float(k), run)
+		var back: float = minf(20.0 + 27.0 * float(k), run)
 		g.vfx.spr(nm + "_white", Art.enemy_frames(nm, 9), 2 + i, p - d * back, sc, fl, SHADE[q.who][k] * m, Art.enemy_pixel_anchor(nm, Vector2(0.5, 1.0)))
 	if absf(d.x) > 0.5 and w._lazy_tex(sm) != null:
-		g.vfx.spr(sm, Art.enemy_frames(sm, 4), i, p - d * minf(46.0, run), PX / Art.hires_of(g.tex[sm]) * Art.enemy_pixel_scale(sm), fl, m, Art.enemy_pixel_anchor(sm, Vector2(0.5, 1.0)))
+		g.vfx.spr(sm, Art.enemy_frames(sm, 4), i, p - d * minf(39.0, run), PX / Art.hires_of(g.tex[sm]) * Art.enemy_pixel_scale(sm), fl, m, Art.enemy_pixel_anchor(sm, Vector2(0.5, 1.0)))

@@ -14,7 +14,7 @@ import numpy as np
 from sami_cavalry_gen import FORE, HIND, V, dirdeg, key, rotp, strand
 
 SS = 5
-S = 45.0            # 美术像素 / 马肩高
+S = 37.8            # 美术像素 / 马肩高（12-28 跟着哈兰收小，原来 45）
 TILT = 9.0          # 镜头俯角
 HIDE, BARD, FLAME, HOOF, EYE, SADDLE, TRIM, FUR, BONE = range(9)
 

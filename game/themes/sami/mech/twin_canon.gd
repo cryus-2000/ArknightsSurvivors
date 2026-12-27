@@ -534,7 +534,7 @@ func answer(fx) -> void:
 		throw_rocks(fx, p, 4, 0.7)
 		mark("khan", p, 80.0, 10)
 	else:
-		star(p + Vector2(0, -92), true, 0.06)
+		star(p + Vector2(0, -78), true, 0.06)
 		mark("lion", p, 70.0, 0)
 
 
@@ -542,14 +542,14 @@ const CLASH_ROLL := [[-26.0, -9.0, -78.0, -8.0, 0.0], [-46.0, 6.0, -112.0, 6.0, 
 
 
 ## 开场对撞 / 对决相撞：兵器交上的地方（up 高）一颗金星，脚下一边滚黑烟、一边扬沙；s = 1 哈兰在左边
-func clash(fx, p: Vector2, up := 76.0, s := 1.0) -> void:
+func clash(fx, p: Vector2, up := 64.0, s := 1.0) -> void:
 	star(p + Vector2(0, -up), true)
 	for z in CLASH_ROLL:
 		roll("smoke" if float(z[0]) < 0.0 else "sand", p + Vector2(float(z[0]) * s, float(z[1])), Vector2(float(z[2]) * s, float(z[3])), float(z[4]))
 	throw_rocks(fx, p, 5, 0.9)
 	mark("lion", p, 120.0, 14, Vector2.RIGHT * s)
 	hit.splat(p, 110.0, g.t, 31, SPLAT.khan, 1.3, 14, Vector2.LEFT * s)
-	hit.sparks(p + Vector2(0, -40), 12, Color(1.2, 0.86, 0.4), 60.0)
+	hit.sparks(p + Vector2(0, -34), 12, Color(1.2, 0.86, 0.4), 60.0)
 
 
 ## 剩下那位退开一步，给倒下的让地方（twin.gd _give_room，0.3 秒滑到位、越来越慢）：蹬地留一团烟 / 沙，身后留影，站定那儿再扬一小团
@@ -563,8 +563,8 @@ func sidestep(e: Dictionary, to: Vector2) -> void:
 		roll("smoke" if str(e.type) == "khan" else "sand", e.pos + d * float(z[0]) + dn.orthogonal() * float(z[1]), dn * float(z[2]), float(z[3]))
 	var fr = e.get("fr")
 	if fr is Array:
-		for i in clampi(roundi(L / 130.0), 1, 3):   # 身宽约 110，隔开一个身位，不叠成一条
-			var u: float = (float(i) + 0.1) * 130.0 / L
+		for i in clampi(roundi(L / 109.0), 1, 3):   # 身宽约 92，隔开一个身位，不叠成一条
+			var u: float = (float(i) + 0.1) * 109.0 / L
 			if u < 0.8:
 				var t0: float = g.t + 0.3 * (1.0 - sqrt(1.0 - u))
 				ride.stamps.append([e.pos + d * u + Vector2(0, float(e.r) * 0.8 + 6.0), t0, t0 + ride.STAMP_T, str(fr[0]), int(fr[1]), bool(fr[3])])
@@ -653,16 +653,16 @@ func fervor(fx, e: Dictionary, now: float) -> void:
 		return
 	fv += dt * (16.0 + 5.0 * float(n))
 	var back: float = -1.0 if float(e.fx) >= 0.0 else 1.0
-	var wid: float = 9.0 + 1.1 * float(n)
+	var wid: float = 7.6 + 0.92 * float(n)
 	var hd: Vector2 = e.get("walk_off", Vector2.ZERO)   # 对决里跑着、冲着：跟着画面上的身子走
 	if str(e.tex).ends_with("_ride"):   # 骑在马上：头高出一截，跑起来往前探
-		hd = Vector2(-back * (6.0 if str(e.get("fr", [""])[0]).contains("_charge") else -15.0), -31.0)
+		hd = Vector2(-back * (5.0 if str(e.get("fr", [""])[0]).contains("_charge") else -12.6), -25.0)
 	while fv >= 1.0:
 		fv -= 1.0
 		var u: float = fx.rng.randf_range(-1.0, 1.0)
-		var q: Vector2 = e.pos + hd + Vector2(back * (2.0 + wid * (u * 0.5 + 0.3)), -72.0 - 6.0 * (1.0 - u * u))
-		var v := Vector2(back * fx.rng.randf_range(16.0, 44.0), -fx.rng.randf_range(0.6, 1.15) * (52.0 + 9.0 * float(n)) * (1.0 - 0.5 * absf(u)))
-		fx._add(q, v, fx.rng.randf_range(0.36, 0.62), Color.WHITE, fx.rng.randf_range(5.5, 8.5) + 0.12 * float(n), 4)
+		var q: Vector2 = e.pos + hd + Vector2(back * (1.7 + wid * (u * 0.5 + 0.3)), -56.0 - 5.0 * (1.0 - u * u))
+		var v := Vector2(back * fx.rng.randf_range(13.0, 37.0), -fx.rng.randf_range(0.6, 1.15) * (44.0 + 7.6 * float(n)) * (1.0 - 0.5 * absf(u)))
+		fx._add(q, v, fx.rng.randf_range(0.36, 0.62), Color.WHITE, fx.rng.randf_range(4.6, 7.2) + 0.1 * float(n), 4)
 
 
 ## 决胜换形态：翻身上去、人立长啸，前蹄落地那一下。哈兰踩起黑烟和碎石，路加的狮子一吼扬起沙
@@ -706,7 +706,7 @@ func _open_ring(fx, e: Dictionary) -> void:
 		return
 	fx._fin_tex()
 	var c: Vector2 = ride.soles(e) - Vector2(0.0, 6.0) + e.get("walk_off", Vector2.ZERO)
-	var r: float = ((120.0 if str(e.tex).ends_with("_ride") else 86.0) + 3.0 * sin(g.t * 3.0)) * k
+	var r: float = ((101.0 if str(e.tex).ends_with("_ride") else 72.0) + 3.0 * sin(g.t * 3.0)) * k
 	var pts := PackedVector2Array()
 	var uvs := PackedVector2Array()
 	var cols := PackedColorArray()

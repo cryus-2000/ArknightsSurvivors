@@ -164,7 +164,7 @@ def smear(im, seed):
     y = 0
     while y < h:
         g = rng.choice((1, 1, 2))
-        ln = rng.choice((0, 3, 5, 8, 12, 17, 24, 30))
+        ln = rng.choice((0, 3, 4, 7, 10, 14, 20, 25))
         for r in range(y, min(h, y + g)):
             xs = np.nonzero(op[r])[0]
             if not len(xs) or ln == 0:

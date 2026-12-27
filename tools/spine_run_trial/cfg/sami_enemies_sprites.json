@@ -3373,15 +3373,15 @@
   "e_sami_khan": {
    "pixels": {
     "anchor": [
-     0.4875,
-     0.7595
+     0.4851,
+     0.7594
     ],
     "scale": 1.0,
     "preserve_palette": true,
     "frames": 6,
     "frame_size": [
-     320,
-     316
+     268,
+     266
     ]
    },
    "redraw": {
@@ -3404,15 +3404,15 @@
   "e_sami_khan_move": {
    "pixels": {
     "anchor": [
-     0.4875,
-     0.7595
+     0.4851,
+     0.7594
     ],
     "scale": 1.0,
     "preserve_palette": true,
     "frames": 6,
     "frame_size": [
-     320,
-     316
+     268,
+     266
     ]
    },
    "redraw": {
@@ -3435,15 +3435,15 @@
   "e_sami_khan_attack": {
    "pixels": {
     "anchor": [
-     0.4875,
-     0.7595
+     0.4851,
+     0.7594
     ],
     "scale": 1.0,
     "preserve_palette": true,
     "frames": 8,
     "frame_size": [
-     320,
-     316
+     268,
+     266
     ]
    },
    "redraw": {
@@ -3470,15 +3470,15 @@
   "e_sami_khan_conquer_begin": {
    "pixels": {
     "anchor": [
-     0.4875,
-     0.7595
+     0.4851,
+     0.7594
     ],
     "scale": 1.0,
     "preserve_palette": true,
     "frames": 8,
     "frame_size": [
-     320,
-     316
+     268,
+     266
     ]
    },
    "redraw": {
@@ -3503,15 +3503,15 @@
   "e_sami_khan_conquer_loop": {
    "pixels": {
     "anchor": [
-     0.4875,
-     0.7595
+     0.4851,
+     0.7594
     ],
     "scale": 1.0,
     "preserve_palette": true,
     "frames": 6,
     "frame_size": [
-     320,
-     316
+     268,
+     266
     ]
    },
    "redraw": {
@@ -3534,15 +3534,15 @@
   "e_sami_khan_conquer_end": {
    "pixels": {
     "anchor": [
-     0.4875,
-     0.7595
+     0.4851,
+     0.7594
     ],
     "scale": 1.0,
     "preserve_palette": true,
     "frames": 8,
     "frame_size": [
-     320,
-     316
+     268,
+     266
     ]
    },
    "redraw": {
@@ -3569,15 +3569,15 @@
   "e_sami_khan_death": {
    "pixels": {
     "anchor": [
-     0.4875,
-     0.7595
+     0.4851,
+     0.7594
     ],
     "scale": 1.0,
     "preserve_palette": true,
     "frames": 8,
     "frame_size": [
-     320,
-     316
+     268,
+     266
     ]
    },
    "redraw": {
@@ -3602,15 +3602,15 @@
   "e_sami_khan_wound": {
    "pixels": {
     "anchor": [
-     0.4875,
-     0.7595
+     0.4851,
+     0.7594
     ],
     "scale": 1.0,
     "preserve_palette": true,
     "frames": 1,
     "frame_size": [
-     320,
-     316
+     268,
+     266
     ]
    },
    "redraw": {
@@ -3628,15 +3628,15 @@
   "e_sami_lion": {
    "pixels": {
     "anchor": [
-     0.3214,
-     0.7622
+     0.3191,
+     0.7603
     ],
     "scale": 1.0,
     "preserve_palette": true,
     "frames": 6,
     "frame_size": [
-     336,
-     286
+     282,
+     242
     ]
    },
    "redraw": {
@@ -3659,15 +3659,15 @@
   "e_sami_lion_move": {
    "pixels": {
     "anchor": [
-     0.3214,
-     0.7622
+     0.3191,
+     0.7603
     ],
     "scale": 1.0,
     "preserve_palette": true,
     "frames": 6,
     "frame_size": [
-     336,
-     286
+     282,
+     242
     ]
    },
    "redraw": {
@@ -3690,15 +3690,15 @@
   "e_sami_lion_attack": {
    "pixels": {
     "anchor": [
-     0.3214,
-     0.7622
+     0.3191,
+     0.7603
     ],
     "scale": 1.0,
     "preserve_palette": true,
     "frames": 8,
     "frame_size": [
-     336,
-     286
+     282,
+     242
     ]
    },
    "redraw": {
@@ -3725,15 +3725,15 @@
   "e_sami_lion_combat": {
    "pixels": {
     "anchor": [
-     0.3214,
-     0.7622
+     0.3191,
+     0.7603
     ],
     "scale": 1.0,
     "preserve_palette": true,
     "frames": 8,
     "frame_size": [
-     336,
-     286
+     282,
+     242
     ]
    },
    "redraw": {
@@ -3760,15 +3760,15 @@
   "e_sami_lion_blink_out": {
    "pixels": {
     "anchor": [
-     0.3214,
-     0.7622
+     0.3191,
+     0.7603
     ],
     "scale": 1.0,
     "preserve_palette": true,
     "frames": 6,
     "frame_size": [
-     336,
-     286
+     282,
+     242
     ]
    },
    "redraw": {
@@ -3791,15 +3791,15 @@
   "e_sami_lion_blink_in": {
    "pixels": {
     "anchor": [
-     0.3214,
-     0.7622
+     0.3191,
+     0.7603
     ],
     "scale": 1.0,
     "preserve_palette": true,
     "frames": 6,
     "frame_size": [
-     336,
-     286
+     282,
+     242
     ]
    },
    "redraw": {
@@ -3824,15 +3824,15 @@
   "e_sami_lion_edict_begin": {
    "pixels": {
     "anchor": [
-     0.3214,
-     0.7622
+     0.3191,
+     0.7603
     ],
     "scale": 1.0,
     "preserve_palette": true,
     "frames": 8,
     "frame_size": [
-     336,
-     286
+     282,
+     242
     ]
    },
    "redraw": {
@@ -3857,15 +3857,15 @@
   "e_sami_lion_edict_loop": {
    "pixels": {
     "anchor": [
-     0.3214,
-     0.7622
+     0.3191,
+     0.7603
     ],
     "scale": 1.0,
     "preserve_palette": true,
     "frames": 6,
     "frame_size": [
-     336,
-     286
+     282,
+     242
     ]
    },
    "redraw": {
@@ -3888,15 +3888,15 @@
   "e_sami_lion_edict_end": {
    "pixels": {
     "anchor": [
-     0.3214,
-     0.7622
+     0.3191,
+     0.7603
     ],
     "scale": 1.0,
     "preserve_palette": true,
     "frames": 8,
     "frame_size": [
-     336,
-     286
+     282,
+     242
     ]
    },
    "redraw": {
@@ -3923,15 +3923,15 @@
   "e_sami_lion_death": {
    "pixels": {
     "anchor": [
-     0.3214,
-     0.7622
+     0.3191,
+     0.7603
     ],
     "scale": 1.0,
     "preserve_palette": true,
     "frames": 8,
     "frame_size": [
-     336,
-     286
+     282,
+     242
     ]
    },
    "redraw": {
@@ -3956,15 +3956,15 @@
   "e_sami_lion_wound": {
    "pixels": {
     "anchor": [
-     0.3214,
-     0.7622
+     0.3191,
+     0.7603
     ],
     "scale": 1.0,
     "preserve_palette": true,
     "frames": 1,
     "frame_size": [
-     336,
-     286
+     282,
+     242
     ]
    },
    "redraw": {
@@ -5855,14 +5855,14 @@
    "src": "sami_khan",
    "tier": "boss",
    "frame_size_2x": [
-    320,
-    316
+    268,
+    266
    ],
    "idle_body_2x": [
-    204,
-    139
+    171,
+    116
    ],
-   "top_to_foot_2x": 140,
+   "top_to_foot_2x": 117,
    "clipped": []
   },
   "lion": {
@@ -5871,14 +5871,14 @@
    "src": "sami_lion",
    "tier": "boss",
    "frame_size_2x": [
-    336,
-    286
+    282,
+    242
    ],
    "idle_body_2x": [
-    214,
-    139
+    180,
+    117
    ],
-   "top_to_foot_2x": 139,
+   "top_to_foot_2x": 117,
    "clipped": []
   },
   "bslime": {

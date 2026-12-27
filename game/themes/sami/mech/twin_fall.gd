@@ -15,8 +15,8 @@ const DT := 0.06
 const SP := 78.0                  # 兵器转着的一格，原点在正中
 const DROP := 0.3                 # 兵器从离手到插住（秒）
 const OF := {                     # cut 倒下帧条前几格是实的，row 散掉的第几行，x / n 兵器那几格从哪起、几格，c 离手时兵器中心离脚下多远，pin 插住以后中心多高，hop 离手先往上颠多快
-	"khan": {"nm": "e_sami_khan_death", "cut": 7.0, "row": 0, "x": 0.0, "n": 5, "c": Vector2(74.5, -132.0), "pin": -52.0, "hop": 170.0},
-	"lion": {"nm": "e_sami_lion_death", "cut": 6.0, "row": 1, "x": 390.0, "n": 4, "c": Vector2(-19.0, -109.5), "pin": -45.0, "hop": 190.0},
+	"khan": {"nm": "e_sami_khan_death", "cut": 7.0, "row": 0, "x": 0.0, "n": 5, "c": Vector2(62.5, -110.5), "pin": -45.0, "hop": 143.0},
+	"lion": {"nm": "e_sami_lion_death", "cut": 6.0, "row": 1, "x": 390.0, "n": 4, "c": Vector2(-15.5, -92.5), "pin": -40.0, "hop": 160.0},
 }
 
 var g
@@ -121,7 +121,7 @@ func draw(canon, front: bool, now: float, up: float) -> void:
 			canon.roll("sand", d.to + Vector2(12.0 if d.fl == gold else -12.0, 2), Vector2(26.0 if d.fl == gold else -26.0, 3))   # 只往一边溅，另一边是散着的身子
 			g.world.kick(Vector2.DOWN, 2, 0.08)
 			if gold:
-				canon.star(d.to + Vector2(0, -92))
+				canon.star(d.to + Vector2(0, -78))
 		if canon._behind(d.to, 34.0) != front:
 			continue
 		if front:

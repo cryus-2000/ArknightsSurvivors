@@ -378,7 +378,7 @@ def arm(i):
     w, h = CELLS["arms"][2:4]
     im = Image.open(os.path.join(ARMS, ("khan", "lion")[i] + ".png")).convert("RGBA").transpose(Image.FLIP_TOP_BOTTOM)
     a = np.array(im)
-    sunk = [10, 17][i]   # 没进地里的一截
+    sunk = [8, 14][i]   # 没进地里的一截
     a = a[:a.shape[0] - sunk]
     o = np.zeros((h, w, 4), np.uint8)
     xs = np.where(a[-1, :, 3] > 0)[0]
