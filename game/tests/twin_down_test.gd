@@ -47,6 +47,7 @@ func _ready() -> void:
 		await get_tree().process_frame
 	g.set_process(false)
 	g.set_physics_process(false)
+	Bal.run_over({"boss/twin_form": 0.0, "boss/twin_pose": 0.0, "boss/twin_canon": 0.0, "boss/spill_x_twin": 0.0})   # 前两对测旋钮关着：明写，不靠 balance.json 的缺省（总分支上是开的）
 	g.state = Game.S.PLAY
 	var ek := ""
 	for k in D.ENDINGS:
