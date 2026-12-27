@@ -13,12 +13,14 @@ extends "res://scripts/core/theme_mechanic.gd"
 ## --sanddemo=khan|lion（调试，录像 / 截图用）：不看两王真实状态，按本地时钟走一遍 进场 → 一幕 10 秒 → 二幕 18 秒 → 三幕 26 秒 → 倒下 + 决胜 36 秒 → 两王都倒（胜者 = 参数）。
 ## 地面贴图画在 draw_floor（地砖之后、终结技地面层 / 干员地面特效 / 溟痕之前），风沙条与沙粒同层画在贴图之上。
 ## 场外（用户 12-28：沙漠外面不该还是暴风雪）：沙尘暴归 mech/sandstorm.gd，盖住雪墙、飘雪和雪原氛围（云影、提白、贴地吹雪、近景雪片）。
+## 队长在沙尘暴里身上积的沙归 mech/sand_bind.gd（规则仍是 mech_cold 的寒冷 / 冻结）。
 ## 进场那 4 秒跟着同一道前沿换：雪照旧画在底下，沙地按前沿再盖一遍，沙尘暴压在上面；单位之上的雪按前沿往东退。
 
 const Game = preload("res://scripts/game.gd")
 const TT = preload("res://scripts/core/theme_text.gd")
 const ZoneDraw = preload("res://scripts/render/world_zone_draw.gd")
 const Storm = preload("res://themes/sami/mech/sandstorm.gd")
+const Bind = preload("res://themes/sami/mech/sand_bind.gd")
 const TEX := "res://art/world/sami/sand_arena.png"
 const KINGS := ["khan", "lion"]
 const ARENA_R := 520.0
@@ -63,6 +65,8 @@ var grains_x := 0.0                       # 沙粒累计位移（逆飘时往回
 var streak_x := 0.0                       # 风沙条累计位移（风速变了不跳位）
 var storm_t := 0.0                        # 沙尘暴里沙团翻卷的时钟：风越大翻得越快，风停就停
 var storm: Storm = null                   # 场外的沙尘暴（只画）
+var bind: Bind = null                     # 队长身上的沙（只画）
+var near := false                         # 沙尘暴吹到队长身边了：场外的提示字改口，场外积的寒冷算沙（mech_cold.sandy）
 var demo := "?"                           # --sanddemo 的胜者；"" = 不演示
 
 
@@ -139,8 +143,9 @@ func _update(dt: float) -> void:
 	var intro_k: float = clampf((vt - t0) / INTRO, 0.0, 1.0)
 	if not done:
 		done = intro_k >= 1.0 or front() - 420.0 > g.world.view_rect(40.0).end.x
-	if TT.alias.is_empty() and front() - g.ppos.x > 210.0:   # 沙尘暴吹到队长身边了：场外的提示字跟着改口
-		TT.alias = {"zone.out": "zone.out.sand", "zone.status": "zone.status.sand"}
+	if not near and front() - g.ppos.x > 210.0:
+		near = true
+		TT.alias = {"zone.out": "zone.out.sand", "zone.status": "zone.status.sand", "tip.cold.title": "cold.word.sand", "tip.cold.text": "tip.cold.text.sand"}
 	var tgt: Color = T_WARM
 	var w_tgt: float = WIND[mini(phase, 2)]
 	var d_tgt := 1.0
@@ -222,6 +227,8 @@ func draw_storm(w, top: bool) -> void:
 	var fr: float = front()
 	var here: bool = fr > w.view_rect(0.0).position.x   # 前沿进画面了没有
 	if not top:
+		if bind == null and storm._pt != null:   # 贴图也是一帧读一张，排在沙尘暴那几张后面
+			bind = Bind.new(g)
 		storm.warm(here)
 		if fr != INF:   # 正在换：雪地、雪墙已经画在底下，沙地盖在上面；压暗那几层矩形在这之前就画完了，自己乘上（DIM_ADD = 矩形自带的底色，折到沙色上）
 			var gd: float = float(g.map.theme.get("zone_look", {}).get("ground_dim", 0.0))
@@ -245,8 +252,16 @@ func draw_storm(w, top: bool) -> void:
 			w.atmos.near_k = left
 			w.atmos.draw_top(w)
 			w.atmos.near_k = 1.0
+	if bind != null:
+		bind.draw(w, self, true)
 	if here:
 		storm.draw_top(w, self)
+
+
+## 单位之下、场外的景之上：队长身后和脚边的沙
+func draw_ground(w) -> void:
+	if bind != null:
+		bind.draw(w, self, false)
 
 
 ## 地面贴图：场地中心一张，四周镜像平铺；逐顶点乘环境色（进场前沿 alpha、二幕两色、场边压暗）

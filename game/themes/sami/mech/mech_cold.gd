@@ -5,9 +5,11 @@ extends "res://themes/deep_sea/mech/mech_tide_zone.gd"
 ## 数值全读 themes/sami/data/mechanics.json cold。只做队长；出击队友的寒冷（§8.3）未做。
 ## 冰系敌人的加值（cold_add / cold_aura / cold_pulse）经 add_cold() 进同一个量表（mech_foes 调）；Boss 来源最多加到 boss_cap（90）。
 
+const TT = preload("res://scripts/core/theme_text.gd")
 const MJ := "res://themes/sami/data/mechanics.json"
 var C: Dictionary = {}
 var cold := 0.0          # 队长寒冷值 0–100（HUD / 机器人读）
+var sand := 0.0          # 其中多少是双王战的沙尘暴给的：只给字和画面认，不进算式
 var immune := 0.0        # 解冻后免疫剩余秒
 var _txt_t := 0.0
 var freezes := 0         # 本局冻结次数（遥测）
@@ -57,10 +59,14 @@ func on_player_tick(dt: float) -> void:
 		_txt_t -= dt
 		if _txt_t <= 0.0:
 			_txt_t = 1.2
-			g.vfx.add_text(g.ppos + Vector2(0, -84), "寒冷", Color(0.65, 0.85, 1.0), 15)
+			var sd: bool = sandy()
+			g.vfx.add_text(g.ppos + Vector2(0, -84), TT.t("cold.word.sand", "积沙") if sd else "寒冷", Color(0.98, 0.84, 0.56) if sd else Color(0.65, 0.85, 1.0), 15)
 	else:
 		zone_out_t = 0.0
+		var was: float = cold
 		cold = maxf(0.0, cold - _v("decay_in/per_sec", 50.0) * dt)
+		sand *= cold / was if was > 0.0 else 0.0   # 冰和沙混着的，一起按比例退，退到一半不变样
+	sand = minf(sand, cold)
 	# 减速：移速 × (1 − 0.5 × 寒冷值 / 100)，与其他控制减速合计封顶 −50%
 	var want: float = 1.0 - _v("slow/max", 0.5) * cold / 100.0
 	var other: float = maxf(0.05, g.combat.ctrl_slow())
@@ -77,7 +83,10 @@ func add_cold(v: float, boss := false, zone := false) -> void:
 	var cap: float = _v("enemy_src/boss_cap", 90.0) if boss else _v("max", 100.0)
 	if boss and cold >= cap:
 		return
+	var was: float = cold
 	cold = minf(cold + v, cap)
+	if zone and _in_sand():
+		sand += cold - was
 	if cold >= _v("freeze/at", 100.0):
 		_freeze(zone)
 
@@ -90,10 +99,22 @@ func _freeze(zone: bool) -> void:
 	cold = _v("max", 100.0)
 	g.hurt_flash = maxf(g.hurt_flash, 0.12)
 	g.head_bar_t = 2.0
-	g.vfx.add_text(g.ppos + Vector2(0, -96), "冻结", Color(0.75, 0.92, 1.0), 18)
+	var sd: bool = sandy()
+	g.vfx.add_text(g.ppos + Vector2(0, -96), TT.t("cold.frozen.sand", "沙埋") if sd else "冻结", Color(1.0, 0.88, 0.62) if sd else Color(0.75, 0.92, 1.0), 18)
 	if g.mech("fx") == null:   # 萨米 mech_fx 在：冻结画成冰壳（mech_fx.cold_draw），不画通用细圈（协调人 11-26）
 		g.fx.append({"kind": "ring", "pos": g.ppos, "r": 34.0, "life": g.frozen_t, "max": g.frozen_t, "col": Color(0.7, 0.9, 1.0)})
 	Sfx.play("skill", -6.0, 0.6)
+
+
+## 双王战换成沙地以后，场外积的是沙不是冰（用户 12-28，docs/448 §10.16）：规则、数值都不变，只换说法和样子。
+## 大半是沙尘暴给的就算沙（字说「积沙 / 沙埋」，画面归 mech/sand_bind.gd）；冰弹、冰爆打出来的照旧是冰
+func sandy() -> bool:
+	return sand > cold * 0.5 if cold > 0.0 else _in_sand()
+
+
+func _in_sand() -> bool:
+	var m = g.mech("sand")
+	return m != null and m.near
 
 
 ## 净化类：清寒冷、解冻（§8.5）
@@ -157,7 +178,7 @@ func _zone_schedule(dt: float) -> bool:
 
 ## 寒冷条占位画法：队长脚下一段弧（寒冷值 / 100）
 func draw_ground(w) -> void:
-	if cold <= 0.0 and g.frozen_t <= 0.0:
+	if cold <= 0.0 and g.frozen_t <= 0.0 or sandy():
 		return
 	var fxm = g.mech("fx")
 	if fxm != null and fxm.has_method("cold_draw"):

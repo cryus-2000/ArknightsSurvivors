@@ -360,6 +360,7 @@ func _duel(kh: Dictionary, li: Dictionary) -> void:
 func _sand(kh: Dictionary, li: Dictionary) -> void:
 	var m = g.mech("sand")
 	m._tex = load(m.TEX)
+	var ice: Array = _bury(false)
 	check(not m.on and m.floor_cover() == 0.0 and TT.t("zone.out", "").contains("风雪"), "沙地没盖过来之前，场外还是风雪（%s）" % TT.t("zone.out", ""))
 	g.ppos = g.zone_c
 	var was := 0.0
@@ -373,6 +374,8 @@ func _sand(kh: Dictionary, li: Dictionary) -> void:
 		was = m.floor_cover()
 	check(m.floor_cover() == 1.0 and secs < 4.1 and jump < 0.05, "沙地 %.1f 秒换完，一帧最多换 %.3f" % [secs, jump])
 	check(TT.t("zone.out", "").contains("沙尘暴") and TT.t("zone.status", "") == "沙尘暴", "换完以后场外改说沙尘暴（%s / %s）" % [TT.t("zone.out", ""), TT.t("zone.status", "")])
+	var grit: Array = _bury(true)
+	check(ice == grit, "积沙和寒冷是同一套规则：涨多快、冻多久、放多慢都一样（%s / %s）" % [ice, grit])
 	var sc = g.bai.boss("khan")
 	for b in [kh, li]:
 		sc.mate_of(b)
@@ -392,8 +395,61 @@ func _sand(kh: Dictionary, li: Dictionary) -> void:
 	m._update(DT)
 	check(m.phase == 4 and m.floor_cover() == 1.0, "都倒下：沙地收尾，场外不变回雪")
 	m.get_script().new(g)
-	check(TT.t("zone.out", "").contains("风雪"), "新一局场外改回风雪")
-	print("沙地 %.1f 秒换完，三幕、决胜、收尾都跟上" % secs)
+	check(TT.t("zone.out", "").contains("风雪") and TT.t("tip.cold.title", "寒冷") == "寒冷", "新一局场外改回风雪，提示改回寒冷")
+	print("沙地 %.1f 秒换完，三幕、决胜、收尾都跟上；场外积沙、沙埋的数和寒冷、冻结一样" % secs)
+
+
+## 站在圈外积到冻住、再走回圈里：换成沙尘暴以后头上的字和提示改说沙，冰弹打出来的照旧是冰（docs/448 §10.16）。
+## 返回 [每 0.5 秒的寒冷值…, 冻住那一刻, 冻多久, 冻住时的移速系数]，前后两次要一样
+func _bury(sand: bool) -> Array:
+	var cm = g.mech("cold")
+	var out: Array = []
+	var keep: Array = [g.ppos, g.hp, g.zone_state, g.zone_frozen, cm.zone_phase]
+	g.zone_state = 3
+	g.zone_frozen = true
+	cm.zone_phase = 4
+	cm.cleanse()
+	cm.immune = 0.0
+	cm._txt_t = 0.0
+	g.texts.clear()
+	g.vfx._word_t.clear()
+	check(TT.t("tip.cold.title", "寒冷") == ("积沙" if sand else "寒冷"), "小字提示的标题（%s）" % TT.t("tip.cold.title", "寒冷"))
+	check(TT.t("tip.cold.text", "安全区外会积累寒冷").contains("沙尘暴") == sand, "小字提示的正文（%s）" % TT.t("tip.cold.text", "安全区外会积累寒冷"))
+	g.ppos = g.zone_c + Vector2(g.zone_r + 60.0, 0)
+	var n := 0
+	while g.frozen_t <= 0.0 and n < 600:
+		g.hp = g.max_hp
+		cm.on_player_tick(DT)
+		n += 1
+		if n % 30 == 0:
+			out.append(snappedf(cm.cold, 0.001))
+	check(g.frozen_t > 0.0 and cm.sandy() == sand, "圈外站到冻住（%d 帧）：%s" % [n, "算沙" if cm.sandy() else "算冰"])
+	out.append_array([n, snappedf(g.frozen_t, 0.001), snappedf(g.cold_move, 0.001)])
+	var words: Array = g.texts.map(func(t): return str(t.text))
+	check(words == (["积沙", "沙埋"] if sand else ["寒冷", "冻结"]), "头上冒的字（%s）" % [words])
+	g.ppos = g.zone_c
+	cm.on_player_tick(DT)
+	check(g.frozen_t == 0.0, "回到圈里立刻脱身")
+	# 冰弹占大半：在沙尘暴里也照旧是寒冷
+	cm.cleanse()
+	cm.immune = 0.0
+	cm.add_cold(10.0, false, true)
+	check(cm.sandy() == sand, "只有场外给的 10：%s" % ("算沙" if cm.sandy() else "算冰"))
+	cm.add_cold(40.0)
+	check(cm.cold == 50.0 and not cm.sandy(), "冰弹又打了 40：照旧算冰（寒冷 %.0f，其中沙 %.0f）" % [cm.cold, cm.sand])
+	for i in 45:
+		cm.on_player_tick(DT)
+	check(cm.cold > 0.0 and cm.cold < 20.0 and not cm.sandy(), "回圈里退到 %.0f：还是冰，不半路变样（其中沙 %.1f）" % [cm.cold, cm.sand])
+	cm.cleanse()
+	cm.immune = 0.0
+	g.cold_move = 1.0
+	g.texts.clear()
+	g.ppos = keep[0]
+	g.hp = keep[1]
+	g.zone_state = keep[2]
+	g.zone_frozen = keep[3]
+	cm.zone_phase = keep[4]
+	return out
 
 
 ## 骑着冲出去：哈兰一路全速、最后一小段才刹，停在预警画到的地方（原来一出手就减速，滑一秒多）；狮子扑出去画面上飞过去

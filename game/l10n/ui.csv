@@ -3977,6 +3977,9 @@ Boss 在场时大群照常来袭。,We Many attacks as usual when a Boss is pres
 溟痕 · 减速,Nethersea Brand · Slow,溟痕・減速,명흔 · 감속,,原文键,模型,自译,自译
 黑潮,Black Tide,黒潮,흑조,,原文键,暂定,暂定：暂定（docs/276 §13）,暂定：暂定（docs/276 §14）
 沙尘暴,Sandstorm,砂嵐,모래폭풍,,原文键,模型,自译,自译
+积沙,Sand Buildup,砂の堆積,모래 누적,,原文键,模型,自译,自译
+沙埋,Buried,埋没,매몰,,原文键,模型,自译,自译
+沙尘暴里身上会积沙，积满即沙埋；回到安全区立刻脱身。,Sand builds up on you in the Sandstorm and buries you once full. Return to the Safe Zone to break free at once.,砂嵐の中では体に砂が積もり、満ちると埋没する。安全圏へ戻ればすぐに抜け出せる。,모래폭풍 속에서는 몸에 모래가 쌓이고 가득 차면 매몰됩니다. 안전 구역으로 돌아가면 바로 벗어납니다.,,原文键,模型,自译,自译
 灯火暗淡,Light Dim,灯火幽幽,등불 희미함,,原文键,模型,自译,自译
 破绽 %.1f,Opening %.1f,隙 %.1f,빈틈 %.1f,,原文键,模型,自译,自译
 阶段护盾,Phase Shield,フェーズシールド値,단계 실드,,原文键,模型,自译,自译
