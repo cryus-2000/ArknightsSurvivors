@@ -174,6 +174,7 @@ func _abyss() -> void:
 		if en.deck[i].has("line"):
 			at = i
 	check(at >= 0 and en.deck[at].must and en.deck[at].ends == ["abyss"], "路口二必出凛视画出的路线")
+	check(en.deck.filter(func(c): return str(c.type) == "elite").size() <= 1, "有了凛视的路线，不再随机发一张长得一样的紧急作战")
 	if at < 0:
 		return
 	g.enemies.clear()

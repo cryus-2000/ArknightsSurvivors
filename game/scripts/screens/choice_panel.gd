@@ -2338,8 +2338,11 @@ func draw_node_card(card: Button, o: Dictionary, i: int) -> void:
 		"deal_t": motion.t0, "flip_t": g.endg.flip_t, "ends": ends, "ends_cols": ends.map(func(e): return g.endg.ending_col(e)),
 		"center_x": (card.get_global_transform().affine_inverse() * g.panel_box.get_global_rect().get_center()).x,
 		"hover_k": _ease_meta(card, "hover_k", 1.0 if hot else 0.0, 0.14),
-		"relic_tex": {"222": g.tex.get("relic_222"), "220": g.tex.get("relic_220"), "242": g.tex.get("relic_242")},
+		"relic_tex": {},
 	}
+	for e in ends:   # 各主题的信物都从结局数据取（原来写死水月三件，萨米卡底只有名字没有图标）
+		var rr := NodeCardsUI.route_relic(e)
+		st.relic_tex[rr] = g.tex.get("relic_" + rr)
 	if g.endg.flipped == i:
 		var t: String = str(c.get("type", ""))
 		match t:
@@ -2359,8 +2362,11 @@ func draw_node_card(card: Button, o: Dictionary, i: int) -> void:
 				st.face_title = "诡意行商"
 				st.face_body = "行商就地摆开货摊，进一次商店。"
 			"elite":
-				st.face_title = "紧急作战"
-				st.face_body = "一支精英小队从边缘压上来。全部击败，得宝箱与源石锭。"
+				var ln: Dictionary = c.get("line", {})   # 结局线的那张：路线自己的名字和说明
+				st.face_title = str(ln.get("name", "紧急作战"))
+				st.face_body = str(ln.get("text", "一支精英小队从边缘压上来。全部击败，得宝箱与源石锭。"))
+				if not ends.is_empty():
+					st.face_tag = " / ".join(ends.map(func(e): return NodeCardsUI.route_name(e)))
 	card.self_modulate.a = 1.0
 	NodeCardsUI.draw_card(card, card.size, c, st, g.font, serif)
 

@@ -327,7 +327,7 @@ func build_deck(n: int) -> Array:
 			if cards.size() >= want:
 				break
 			var t: String = str(c[1])
-			if (n == 0 and t == "fog") or cards.any(func(x): return x.type == t and not x.must and t != "incident"):
+			if (n == 0 and t == "fog") or cards.any(func(x): return x.type == t and (not x.must or x.has("line")) and t != "incident"):   # 有了结局线的紧急作战就不再随机补一张
 				continue
 			var fills: Array = cards.filter(func(x): return not x.must)
 			var need_trade: bool = relax == 0 and cards.size() == want - 1 and not fills.any(func(x): return _is_trade(x))

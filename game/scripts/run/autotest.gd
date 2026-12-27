@@ -246,6 +246,8 @@ func _stats_shot() -> bool:
 				var pp: PackedStringArray = a.substr(12).split(",")
 				_ss = {"on": true, "sec": float(pp[0]), "dead": pp.has("dead"), "hold": pp.has("hold"), "phase": 0, "f": 0, "cause": ""}   # hold：停在结算页不截图（帧时记录 --ftrec 用）
 				for q in pp:
+					if q.begins_with("end="):
+						_ss["end"] = q.substr(4)   # end=<结局 id>：看别的结局的结算页
 					if q.begins_with("cause="):
 						_ss.cause = q.substr(6)   # 截图摆拍：cause=corrode@<敌人类型> / cause=mire —— 倒下前补一段对应的扣血记账（只改击倒者显示）
 	if not _ss.on:
@@ -270,8 +272,8 @@ func _stats_shot() -> bool:
 					g.telemetry.on_lose(30.0, cz)
 				g.state = g.S.DEAD
 			else:
-				g.ending = "standard"
-				g.endg.cur = "standard"
+				g.ending = str(_ss.get("end", "standard"))
+				g.endg.cur = g.ending
 				g.state = g.S.WIN
 			_ss.phase = 1
 			_ss.f = 0

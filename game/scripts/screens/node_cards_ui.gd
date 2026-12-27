@@ -218,11 +218,13 @@ static func _back(ci: CanvasItem, r: Rect2, c: Dictionary, st: Dictionary, font:
 		ci.draw_rect(Rect2(ic - Vector2(rr, rr * 0.5), Vector2(rr * 2.0, rr)), Color(col.r, col.g, col.b, (0.035 + 0.02 * k + (0.03 if hot else 0.0)) * a))
 	NodeIcons.draw(ci, t, ic, 6.0, Color(col.r, col.g, col.b, a))
 	# 名字 + 英文
+	var up: float = 0.0 if (st.get("ends", []) as Array).is_empty() else 30.0   # 通向结局的那张（萨米「凛视画出的路线」）：名字往上让，卡底放信物，和随机发的同类卡分得开
 	var nm: String = NodeIcons.NAMES.get(t, "")
-	ci.draw_string(serif, Vector2(r.position.x, r.end.y - 88.0), UI.Loc.s(nm), HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 26, Color(1, 1, 1, a) if hot else Color(UI.TEXT.r, UI.TEXT.g, UI.TEXT.b, a))
+	ci.draw_string(serif, Vector2(r.position.x, r.end.y - 88.0 - up), UI.Loc.s(nm), HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 26, Color(1, 1, 1, a) if hot else Color(UI.TEXT.r, UI.TEXT.g, UI.TEXT.b, a))
 	var en: String = NodeIcons.EN.get(t, "")
 	var ew := UI.en_width(font, en, 11, 3.0)
-	UI.en(ci, font, Vector2(r.get_center().x - ew / 2.0, r.end.y - 60.0), en, 11, Color(col.r, col.g, col.b, 0.85 * a), 3.0)
+	UI.en(ci, font, Vector2(r.get_center().x - ew / 2.0, r.end.y - 60.0 - up), en, 11, Color(col.r, col.g, col.b, 0.85 * a), 3.0)
+	route_tokens(ci, r, st, font, a)
 	# 序号牌（左上）
 	var tag := Rect2(r.position + Vector2(14, 14), Vector2(26, 22))
 	ci.draw_rect(tag, Color(0, 0, 0, 0.45 * a))
@@ -337,10 +339,7 @@ static func _cost_tag(ci: CanvasItem, r: Rect2, font: Font, a: float) -> void:
 	while k < w:
 		ci.draw_rect(Rect2(tr.x - w + k, tr.y + k, w - k, P), red)
 		k += P
-	if UI.Loc.on():   # 外文：整块放进红三角（下面中文那句的基线在卡顶边，字有半截在卡外）
-		UI.text_w(ci, font, Vector2(tr.x - 19.0, tr.y + 14.0), "代价", 12, Color(0.05, 0.06, 0.08, a), 33.0)
-		return
-	UI.ctext(ci, font, Vector2(tr.x - 34.0, tr.y + 4.0), "代价", 12, Color(0.05, 0.06, 0.08, a), HORIZONTAL_ALIGNMENT_CENTER, 32.0)
+	UI.text_w(ci, font, Vector2(tr.x - 19.0, tr.y + 14.0), "代价", 12, Color(0.05, 0.06, 0.08, a), 33.0)   # 整块放进红三角
 
 
 static func _back_incident(ci: CanvasItem, r: Rect2, st: Dictionary, font: Font, serif: Font, now: float, a: float) -> void:

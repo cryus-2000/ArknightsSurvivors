@@ -75,6 +75,7 @@ func draw(canvas: CanvasItem) -> void:
 		txt(64, 156 + (40 - rz) * 0.5, "探索完成" if won else "探索终止", rz, HH.INK)
 		txt(358, 158, sub_line(), 16, HH.LIGHT, 0, 360)
 		_diff_row(358.0, 186.0, acc)
+		_epilogue(acc)
 		fa = 1.0
 	# ④ 评级：右上，描边字放大落定（失败直接淡入）
 	_grade(acc)
@@ -91,6 +92,19 @@ func draw(canvas: CanvasItem) -> void:
 	rect(Rect2(-400, 652, 2080, 500), HH.INK)
 	s._draw_buttons(ci, fa)
 	fa = 1.0
+
+
+## 结局尾声：结局名右边、评级左边那块空处，最多三行（打通一条结局线，当场看到后来怎样了；全文同图鉴）
+func _epilogue(acc: Color) -> void:
+	if not won or bool(m().get("trial", false)) or s.g.endg == null:
+		return
+	var ep: String = UI.Loc.s(s.g.endg.epilogue())
+	if ep == "":
+		return
+	fa = ek(0.9, 0.5)
+	var f := UI.fit(s.g.font, UI.soft(ep), 316.0, 58.0, [14, 13, 12, 11, 10])
+	rect(Rect2(734, 160, 2, 52), acc)
+	UI.draw_fit(ci, s.g.font, Vector2(746, 157), f, Color(HH.LIGHT2, fa))
 
 
 ## 用时 + 难度（11-17 用户「结算上面没有显示难度」）：「探索用时 mm:ss   难度 [档位] 认知塑造 N」，档位做成主题色实底标签，
