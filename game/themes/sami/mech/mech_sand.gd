@@ -145,6 +145,9 @@ func _update(dt: float) -> void:
 		done = intro_k >= 1.0 or front() - 420.0 > g.world.view_rect(40.0).end.x
 	if not near and front() - g.ppos.x > 210.0:
 		near = true
+		var cm = g.mech("cold")
+		if cm != null:
+			cm.ice = cm.cold > 0.0   # 身上已经有冰的先化完，不半路变成沙
 		TT.alias = {"zone.out": "zone.out.sand", "zone.status": "zone.status.sand", "tip.cold.title": "cold.word.sand", "tip.cold.text": "tip.cold.text.sand"}
 	var tgt: Color = T_WARM
 	var w_tgt: float = WIND[mini(phase, 2)]
@@ -229,6 +232,7 @@ func draw_storm(w, top: bool) -> void:
 	if not top:
 		if bind == null and storm._pt != null:   # 贴图也是一帧读一张，排在沙尘暴那几张后面
 			bind = Bind.new(g)
+			g.squad.body_over = _over
 		storm.warm(here)
 		if fr != INF:   # 正在换：雪地、雪墙已经画在底下，沙地盖在上面；压暗那几层矩形在这之前就画完了，自己乘上（DIM_ADD = 矩形自带的底色，折到沙色上）
 			var gd: float = float(g.map.theme.get("zone_look", {}).get("ground_dim", 0.0))
@@ -252,16 +256,18 @@ func draw_storm(w, top: bool) -> void:
 			w.atmos.near_k = left
 			w.atmos.draw_top(w)
 			w.atmos.near_k = 1.0
-	if bind != null:
-		bind.draw(w, self, true)
 	if here:
 		storm.draw_top(w, self)
 
 
-## 单位之下、场外的景之上：队长身后和脚边的沙
+## 队长身上的沙：身后和脚边的在单位之下，身前的紧跟着队长本体画（squad.body_over）
 func draw_ground(w) -> void:
 	if bind != null:
 		bind.draw(w, self, false)
+
+
+func _over() -> void:
+	bind.draw(g.world, self, true)
 
 
 ## 地面贴图：场地中心一张，四周镜像平铺；逐顶点乘环境色（进场前沿 alpha、二幕两色、场边压暗）

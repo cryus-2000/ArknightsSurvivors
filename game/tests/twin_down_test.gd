@@ -363,6 +363,9 @@ func _sand(kh: Dictionary, li: Dictionary) -> void:
 	var ice: Array = _bury(false)
 	check(not m.on and m.floor_cover() == 0.0 and TT.t("zone.out", "").contains("风雪"), "沙地没盖过来之前，场外还是风雪（%s）" % TT.t("zone.out", ""))
 	g.ppos = g.zone_c
+	var cm = g.mech("cold")
+	cm.immune = 0.0
+	cm.add_cold(40.0, false, true)   # 沙尘暴吹过来的时候身上已经有四成冰
 	var was := 0.0
 	var jump := 0.0
 	var secs := 0.0
@@ -374,6 +377,7 @@ func _sand(kh: Dictionary, li: Dictionary) -> void:
 		was = m.floor_cover()
 	check(m.floor_cover() == 1.0 and secs < 4.1 and jump < 0.05, "沙地 %.1f 秒换完，一帧最多换 %.3f" % [secs, jump])
 	check(TT.t("zone.out", "").contains("沙尘暴") and TT.t("zone.status", "") == "沙尘暴", "换完以后场外改说沙尘暴（%s / %s）" % [TT.t("zone.out", ""), TT.t("zone.status", "")])
+	_old_ice(cm)
 	var grit: Array = _bury(true)
 	check(ice == grit, "积沙和寒冷是同一套规则：涨多快、冻多久、放多慢都一样（%s / %s）" % [ice, grit])
 	var sc = g.bai.boss("khan")
@@ -397,6 +401,42 @@ func _sand(kh: Dictionary, li: Dictionary) -> void:
 	m.get_script().new(g)
 	check(TT.t("zone.out", "").contains("风雪") and TT.t("tip.cold.title", "寒冷") == "寒冷", "新一局场外改回风雪，提示改回寒冷")
 	print("沙地 %.1f 秒换完，三幕、决胜、收尾都跟上；场外积沙、沙埋的数和寒冷、冻结一样" % secs)
+
+
+## 沙尘暴吹到的时候身上已经有冰：在沙尘暴里接着积、冻住、化开都还是冰，不半路变成沙；退到零再积的才是沙
+func _old_ice(cm) -> void:
+	var keep: Array = [g.ppos, g.hp, g.zone_state, g.zone_frozen]
+	g.zone_state = 3
+	g.zone_frozen = true
+	cm._txt_t = 0.0
+	g.texts.clear()
+	g.vfx._word_t.clear()
+	check(cm.cold == 40.0 and not cm.sandy(), "带着四成冰进沙尘暴：还是冰（寒冷 %.0f）" % cm.cold)
+	g.ppos = g.zone_c + Vector2(g.zone_r + 60.0, 0)
+	var flips := 0
+	for i in 600:
+		g.hp = g.max_hp
+		cm.on_player_tick(DT)
+		flips += int(cm.sandy())
+		if g.frozen_t > 0.0:
+			break
+	var frz: bool = g.frozen_t > 0.0
+	while g.frozen_t > 0.0:
+		g.hp = g.max_hp
+		flips += int(cm.sandy())
+		cm.on_player_tick(DT)
+	var words: Array = g.texts.map(func(t): return str(t.text))
+	check(frz and flips == 0 and words == ["寒冷", "冻结"], "接着积到冻住再化开，一路是冰（变成沙的帧数 %d，字 %s）" % [flips, words])
+	cm.immune = 0.0
+	cm.on_player_tick(DT)
+	check(cm.cold > 0.0 and cm.sandy(), "化完再积的就是沙（寒冷 %.1f，其中沙 %.1f）" % [cm.cold, cm.sand])
+	cm.cleanse()
+	g.cold_move = 1.0
+	g.texts.clear()
+	g.ppos = keep[0]
+	g.hp = keep[1]
+	g.zone_state = keep[2]
+	g.zone_frozen = keep[3]
 
 
 ## 站在圈外积到冻住、再走回圈里：换成沙尘暴以后头上的字和提示改说沙，冰弹打出来的照旧是冰（docs/448 §10.16）。

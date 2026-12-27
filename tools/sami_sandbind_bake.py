@@ -2,16 +2,16 @@
 """萨米结局四沙尘暴里的「积沙」「沙埋」贴图（docs/448 §10.16；画法在 themes/sami/mech/sand_bind.gd）。
 
 全是代码画的，没有外部素材；光从左上来，风从左往右。颜色比圈边的沙团（tools/sami_sandstorm_bake.py 的 PUFF）两头拉开：
-人站在沙幕前面，同一套沙色叠上去就看不出来了，所以受光面提亮、背光面压深，贴地那边再压一道深棕的影子。
-1 格 = 2 世界像素。产物 game/art/world/sami/sand_bind.png，512 × 220：
+人站在沙幕前面，同一套沙色叠上去就看不出来了，所以受光面提亮，外沿压一道深棕的影子。
+1 格 = 2 世界像素。产物 game/art/world/sami/sand_bind.png，512 × 364：
   第 0 行  埋住 · 身后  8 帧循环，每格 64 × 48（脚底在 28, 38）
   第 1 行  埋住 · 身前  8 帧循环
   第 2 行  涌上来       身后 4 帧 + 身前 4 帧
   第 3 行  垮掉吹散     8 帧（不分前后）
   第 4 行  积沙那一圈   8 帧循环，每格 64 × 28（圈心在 32, 15）；画的时候按积了多少切一个扇面
-做法：沙堆 = 顶上一条起伏的轮廓、底下贴着地面的半个椭圆，面上是从尖上一股股往下淌的沙（每帧往下 2 格）；
-裹身的风沙 = 三股细沙绕着人的椭圆，左边吹进来、右边撕散吹出去；积沙 = 一股股短弧，越往后越往外卷。
-循环的纹理都按 8 帧一个周期平移，首尾接得上。
+  再往下   积沙往腿上堆 五档各一行、8 帧循环，每格 64 × 24（脚底在 28, 15）；最后一行是五档的身后半
+做法：沙堆 = 顶上一条起伏的轮廓、底下贴着地面的半个椭圆，面上是从尖上一股股往下淌的沙（每帧往下 2 格），
+盖在人身上的那几格半透明；绕身的沙一粒粒顺风飞；地上那圈 = 一股股短弧，越往后越往外卷。循环的都按 8 帧一个周期，首尾接得上。
 
 用法：py -3.12 tools/sami_sandbind_bake.py [--out <目录>]
 """
@@ -27,8 +27,9 @@ N = 8
 # 这几档是按「进了实机是什么颜色」倒推的（受光面约 200, 158, 108，背光面约 164, 120, 76）
 PAL = np.array([(94, 62, 36), (146, 98, 58), (204, 150, 94), (236, 196, 136), (240, 226, 180)], float)
 RIM = np.array([52, 34, 22], float)      # 贴地的影子
-A = np.array([0.62, 0.78, 0.88, 0.95, 1.0])      # 飘着的沙：各档透明度，暗处透一点、亮处是实的
-HA = np.array([0.90, 0.94, 0.97, 1.0, 1.0])      # 堆实的沙
+A = np.array([0.90, 0.94, 0.97, 1.0, 1.0])       # 沙堆各档的透明度
+LV = 5                                   # 积沙分几档往上积，每档 8 帧，每格 64 × LH（脚底在 28, LY）
+LH, LY = 24, 15
 yy, xx = np.mgrid[0:CH, 0:CW].astype(float)
 X, Y = xx - FX, yy - FY
 
@@ -43,14 +44,13 @@ FLOW = wrapn(64, 16, 2.6, 6.0, 5)        # 一股股往下淌的沙：[绕着尖
 BAYER = np.array([[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]], float)[np.arange(48)[:, None] % 4, np.arange(64)[None, :] % 4] / 16 + 1 / 32   # 两档之间用网点过渡
 EDGE = wrapn(48, 64, 1.0, 5.0, 6)        # 横丝
 SOFT = wrapn(48, 64, 3.0, 3.0, 12)       # 明暗交界、轮廓的弯
-WIND = wrapn(48, 32, 1.0, 6.0, 8)        # 风里的横丝：横向 32 一个周期，一帧走 4 格
 FINE = np.random.default_rng(9).random((48, 64))
 
 
-def put(o, m, lv, k=1.0, al=None):
-    """把一层盖上去：m = 哪些格子，lv = 第几档，al = 各档透明度（缺省 A）"""
+def put(o, m, lv, k=1.0):
+    """把一层盖上去：m = 哪些格子，lv = 第几档，k = 再透几成"""
     lv = np.clip(lv, 0, 4).astype(int)
-    a = np.where(m, (A if al is None else al)[lv] * k, 0.0)[..., None]
+    a = np.where(m, A[lv] * k, 0.0)[..., None]
     over(o, PAL[lv], a)
 
 
@@ -61,7 +61,7 @@ def over(o, col, a):
     o[..., :3], o[..., 3:] = c, na
 
 
-def shade(o, m, a):
+def shade(o, m, a, rim=None):
     """影子：m 往下、往右各露出一格当边，贴地那几行再往背光那边拖出去几格；压在已经画好的东西下面"""
     e = np.zeros_like(m)
     e[1:] |= m[:-1]
@@ -71,6 +71,11 @@ def shade(o, m, a):
         e[:, i:] |= m[:, :-i] & (Y[:, i:] > i - 5) & (Y[:, i:] < 7 - i * 0.6)
     e &= ~m
     u = np.zeros_like(o)
+    if rim is not None:                  # 朝光那边和顶上一道淡边：背后正好是亮沙丘时靠它分开
+        l = np.zeros_like(m)
+        l[:, :-1] |= rim[:, 1:]
+        l[:-1] |= rim[1:]
+        u[l & ~m] = (*RIM, a * 0.7)
     u[e] = (*RIM, a)
     over(u, o[..., :3].copy(), o[..., 3:].copy())
     o[:] = u
@@ -86,19 +91,20 @@ def curve(pts, x):
     return ((1 + 2 * t) * (1 - t) ** 2 * py[i] + t * (1 - t) ** 2 * h[i] * m[i] + t * t * (3 - 2 * t) * py[i + 1] + t * t * (t - 1) * h[i] * m[i + 1])
 
 
-TOP = [(-22, 0), (-18, 1.2), (-14, 3.0), (-11, 5.4), (-8.5, 8.8), (-6.5, 12.0), (-4, 14.0), (-1, 14.6), (2, 14.0), (4.5, 12.0), (7, 8.6), (10, 5.6), (14, 3.6), (20, 2.0), (32, 0)]   # 上面陡、裙边缓，背风拖长尾
-FOOT = [(-22, 0), (-20, 1.6), (-16, 3.6), (-10, 5.8), (0, 7.0), (8, 6.2), (16, 4.2), (24, 2.0), (32, 0)]                                                                  # 贴地那条边
+TOP = [(-24, 0), (-20, 1.0), (-16, 3.2), (-12, 6.6), (-9, 9.6), (-6, 11.8), (-3, 13.0), (0, 13.4), (3, 13.0), (6, 11.4), (9, 8.8), (12, 6.2), (16, 3.6), (22, 1.9), (34, 0)]   # 圆缓的坡，背风拖长尾
+FOOT = [(-24, 0), (-21, 1.6), (-16, 3.8), (-9, 6.0), (0, 7.0), (9, 6.2), (17, 4.2), (25, 2.0), (34, 0)]                                                                                 # 贴地那条边
 
 
-def heap(o, f, hs, ws, back=False, wear=0.0, lean=0.0, dark=0.6):
-    """沙堆：hs 多高、ws 多宽（1 = 埋住时）；back = 身后露出来的那一点；wear = 被风吹掉几成（从左边先没）；lean = 往背风那边推了几格"""
+def heap(o, f, hs, ws, back=False, wear=0.0, lean=0.0, dark=0.45, foot=1.0):
+    """沙堆：hs 多高、ws 多宽（1 = 埋住时）；back = 身后露出来的那一点；wear = 被风吹掉几成（从左边先没）；lean = 往背风那边推了几格；foot = 贴地那边往前铺几成。
+    上沿几格薄薄盖着，底下的衣服透得出来；背风那边越远越稀。都用网点，不用半透明的渐变"""
     q = X - lean * np.clip(-Y / 15, 0, 1)
-    q = np.where(q < 0, q / ws, q / min(ws, 1.09))         # 背风的尾巴不跟着摊宽，免得顶到格子边
-    H = np.round(curve(TOP, q) * hs + 0.7 * SOFT[7][None, :] * np.minimum(curve(TOP, q) * hs / 6, 1))
-    B = np.round(curve(FOOT, q) * (0.5 + 0.5 * min(1.0, hs * 1.7)))
-    m = (q > -22) & (q < 32) & (H + B > 0)
+    q = np.where(q < 0, q / ws, q / min(ws, 1.06))         # 背风的尾巴不跟着摊宽，免得顶到格子边
+    H = np.round(curve(TOP, q) * hs + 0.9 * SOFT[7][None, :] * np.minimum(curve(TOP, q) * hs / 6, 1))
+    B = np.round(curve(FOOT, q) * (0.5 + 0.5 * min(1.0, hs * 1.7)) * foot)
+    m = (q > -24) & (q < 34) & (H + B > 0)
     if back:
-        H = np.round(H * 0.72) + 3
+        H = np.round(H * 0.72) + 2 + (hs > 0.5)
         B = -np.round(B * 0.3)
     m &= (Y >= -H) & (Y <= B)
     d = Y + H                                              # 离上沿几格
@@ -109,50 +115,50 @@ def heap(o, f, hs, ws, back=False, wear=0.0, lean=0.0, dark=0.6):
     at = np.round(np.arctan2(dy, dx) / np.pi * 30).astype(int) % 64, np.round(rho - 2 * f).astype(int) % 16
     n = np.clip(FLOW[at], -1.3, 1.3)
     s = dx - 0.18 * np.maximum(dy, 0) + 1.2 * SOFT         # 朝光（负）还是背光
-    w = np.clip((s + 2.0) / 5.0, 0, 1)
-    lv = (1 - w) * (3.8 - 1.2 * v ** 1.2) + w * (2.25 - 0.95 * v) + 0.42 * n
+    lv = 4.15 - 2.0 * np.clip((s + 9.0) / 24.0, 0, 1) ** 0.85 - 0.75 * v + 0.40 * n      # 从左到右慢慢暗下去，右坡不能暗到和地面一个色
     lv = np.clip(np.floor(lv + 0.55 * BAYER + 0.45 * FINE), 1, 4)
-    lv = np.where((d < 1) & (q < 9), np.where(q < 3, 4, 3), lv)      # 上沿
+    lv = np.where((d < 1) & (q < 10), np.where(q < 4, 4, 3), lv)     # 上沿
     if back:
         lv = np.where(d < 1, 3, np.where(q < -3, 2, 1))
-    # 贴地那条边散成颗粒；背风的尾巴撕成横丝
+    # 薄的地方：盖在人身上的那几格是半透明的，衣服的颜色映得出来；两边的坡和背风那边越远越稀；贴地那条边一段一段地缺
     e = B - Y
-    m &= back | ~((e < 1) & (FINE > 0.55)) & ~((e < 2) & (FINE > 0.82))
+    thin = 1.0
+    if not back:
+        t = np.clip((d + 0.4) / min(6.5, 1.0 + 6.0 * hs), 0, 1)
+        on = (np.abs(X - 1) < 8) & (d >= 1)
+        thin = np.where(on, np.round(np.clip(0.45 + 0.60 * t + 0.12 * n, 0.45, 1) * 8) / 8, 1.0)
+        cov = np.where(d < 1, 0.86, 0.60 + 0.50 * t) + 0.17 * n
+        cov = np.maximum(cov * np.clip(1.25 - (q - 6) / 20, 0.3, 1), np.where(np.abs(X) < 9, 0, np.clip(1.3 - (q - 6) / 18, 0, 1)))
+        m &= on | (cov > 0.30 * BAYER + 0.45 * FINE + 0.12)       # 稀的地方跟着往下淌的那几股走，不排成一行一行的点
+        m &= ~((e < 1) & (EDGE < (0.25 if foot == 1.0 else -0.6))) & ~((e < 2) & (EDGE < -0.75) & (foot == 1.0))
     m &= ~((q > 9) & (EDGE < -1.05 + 0.10 * (q - 9)))
     m &= ~((q > 20) & (EDGE < 0.35))
     if wear > 0:
-        m &= wear * 1.75 - 0.6 * (q + 22) / 54 + 0.17 * EDGE < 0.60
+        m &= wear * 1.75 - 0.6 * (q + 24) / 56 + 0.17 * EDGE < 0.60
     u = np.zeros_like(o)
-    put(u, m, lv, 1.0, HA)
+    put(u, m, lv, thin)
     if dark > 0 and not back:
-        shade(u, m & (q < 14), dark)
+        shade(u, m & (q < 8), dark, m & (q < 5) & (np.abs(X - 1) > 6))      # 背风的尾巴是散的，不垫影子；贴着人的那一段不描
     over(o, u[..., :3], u[..., 3:])
 
 
-def gust(o, f, yc, rx, ry, slope, seed, back=False, thin=0.0):
-    """裹身的风沙：三股细沙，yc = 腰在哪、rx / ry = 椭圆；左边吹进来、右边越吹越散"""
-    q = np.sqrt(np.clip(1 - (X / rx) ** 2, 0, 1))
-    for i, (dy, dr, th, sd) in enumerate(((0.0, 1.0, 1.5, 0), (-2.4, 0.72, 1.0, 11), (2.2, 0.86, 1.0, 23))):
-        y0 = yc + dy + (-ry if back else ry) * dr * q + slope * X
-        n = WIND[(yy.astype(int) // 2 + seed + sd) % 48, (xx.astype(int) - 4 * f + seed * 7 + sd) % 32]
-        far = np.clip((np.abs(X) - rx * 0.7) / np.where(X < 0, 15.0, 27.0), 0, 1)
-        m = (np.abs(Y - y0) <= th * 0.5 * (1 - 0.35 * far) + 0.05) & (n > (-0.75 if i == 0 else -0.1) + 2.3 * far + 2.2 * thin) & (far < 1)
-        lv = (4 if i == 0 else 3) - (far > 0.45).astype(int) - (n < 0.2).astype(int) - (1 if back else 0)
-        put(o, m, lv)
-
-
-def plume(o, f, y0, x0, k):
-    """尖上被风削下来的沙：一截截横丝往右飞，越远越稀越低"""
-    r = np.random.default_rng(31)
-    for i in range(int(26 * k)):
+def gust(o, f, yc, ry, slope, seed, n, back=False, spread=6.0, x0=-17.0, x1=34.0):
+    """绕身的风沙：一粒粒顺风飞，过身子那一段往外鼓（前面的往下鼓、后面的往上鼓），越往后越稀越散；yc = 腰在哪"""
+    r = np.random.default_rng(seed)
+    for i in range(n):
         u = (r.random() + f / N) % 1.0
-        x = x0 + 30.0 * u
-        y = y0 + r.uniform(-3.5, 5.0) + 4.0 * u * u
-        ln = int(r.integers(1, 4))
+        x = x0 + (x1 - x0) * u
+        b = np.sqrt(max(0.0, 1.0 - (x / 14.0) ** 2))
+        y = yc + r.uniform(-0.5, 0.5) * spread * (0.5 + 1.1 * u) + (-ry if back else ry) * b + slope * x
+        ln = 1 + int(r.random() < 0.55) + int(r.random() < 0.3 and u > 0.2)
+        k = min(1.0, 7.0 * u) * (1.0 - u) ** 0.6
+        if k < 0.16:
+            continue
+        lv = max(1, (4 if r.random() < 0.6 else 3) - int(u > 0.5) - int(u > 0.8) - int(back))
         for j in range(ln):
-            a, b = int(round(FX + x)) + j, int(round(FY + y))
-            if 0 <= a < CW and 0 <= b < CH and o[b, a, 3] < 0.5:
-                o[b, a] = (*PAL[4 if u < 0.35 else 3], (1.0 - 0.75 * u) * (0.65 if j == 0 else 1.0))
+            a, c = int(round(FX + x)) - j, int(round(FY + y))
+            if 0 <= a < o.shape[1] and 0 <= c < o.shape[0]:
+                over(o[c:c + 1, a:a + 1], PAL[lv][None, None], np.array([[[min(1.0, 0.45 + 0.75 * k) * (1.0 if j == 0 else 0.6)]]]))
 
 
 def grains(o, pts):
@@ -166,7 +172,7 @@ def grains(o, pts):
 
 def back(f):
     o = np.zeros((CH, CW, 4))
-    gust(o, f, -22.0, 13.0, 3.0, -0.05, 11, back=True)
+    gust(o, f, -17.0, 3.0, -0.05, 11, 16, back=True)
     heap(o, f, 1.0, 1.0, back=True)
     return o
 
@@ -174,48 +180,62 @@ def back(f):
 def front(f):
     o = np.zeros((CH, CW, 4))
     heap(o, f, 1.0, 1.0)
-    plume(o, f, -13.5, 2.0, 1.0)
-    gust(o, f, -19.5, 12.5, 3.4, -0.15, 29)
+    gust(o, f, -15.5, 2.6, -0.10, 29, 30, spread=9.0)
     return o
 
 
-RISE = [(0.34, 0.86, -5.0), (0.80, 0.94, -3.0), (1.22, 1.02, 4.0), (1.05, 1.0, 1.0)]    # 高、宽、往背风那边推：一股沙从左边涌过来，扑过头再落稳
+def level(i, f, bk):
+    """积沙：第 i 档，从没过鞋面到齐小腿；身后那半不动，身前 8 帧往下淌"""
+    o = np.zeros((CH, CW, 4))
+    hs = 0.15 + 0.43 * i / (LV - 1)
+    heap(o, f, hs, 0.42 + 0.16 * i / (LV - 1), back=bk, dark=0.3, foot=0.62)      # 收在那一圈沙里面，不盖住它
+    if not bk:
+        gust(o, f, -14.0 * hs - 1.0, 1.0, -0.06, 50 + i, 3 + 2 * i, spread=3.0 + i)
+    return o[FY - LY:FY - LY + LH]
+
+
+RISE = [(0.80, 0.94, -3.0), (0.96, 0.98, -2.0), (1.24, 1.03, 3.0), (1.07, 1.0, 1.0)]    # 高、宽、往背风那边推：一股沙从左边涌过来，扑过头再落稳
+SURGE = [(-15.0, 0.72, 0.5), (-8.0, 0.92, 0.62), None, None]                                 # 涌过来的那股：在哪、多高、多宽
 
 
 def rise(i, bk):
     hs, ws, lean = RISE[i]
     o = np.zeros((CH, CW, 4))
     if bk:
-        if i >= 2:
-            gust(o, i, -22.0, 13.0, 3.0, -0.05, 11, back=True, thin=0.4 if i == 2 else 0.15)
+        gust(o, i, -17.0, 3.0, -0.05, 11, (4, 8, 12, 14)[i], back=True)
         heap(o, i, hs, ws, back=True, lean=lean)
         return o
     heap(o, i, hs, ws, lean=lean)
-    if i >= 2:
-        plume(o, i, -14.0 * hs, 2.0 + lean, 0.6)
-        gust(o, i, -19.5, 12.5, 3.4, -0.15, 29, thin=0.4 if i == 2 else 0.15)
+    if SURGE[i]:
+        x, h, k = SURGE[i]
+        u = np.zeros_like(o)
+        heap(u, i, h, k, dark=0.0)
+        u = np.roll(u, int(x), 1)
+        u[:, int(x):] = 0
+        over(o, u[..., :3], u[..., 3:])
+    gust(o, i, -15.5, 2.6, -0.10, 29, (6, 12, 24, 28)[i], spread=9.0)
     r = np.random.default_rng(40 + i)
     g = []
     for s in range((9, 16, 18, 6)[i]):      # 扑上来时带起的沙，都往右飞
-        x = r.uniform(-12, 4) + (0, 2, 9, 14)[i] * r.uniform(0.6, 1.4)
-        g.append((x, -(4, 11, 18, 17)[i] * r.uniform(0.72, 1.12), r.integers(1, 4), 3 + (r.random() < 0.5)))
+        x = r.uniform(-14, 4) + (-4, 2, 9, 14)[i] * r.uniform(0.6, 1.4)
+        g.append((x, -(8, 13, 18, 17)[i] * r.uniform(0.72, 1.15), r.integers(1, 4), 3 + (r.random() < 0.5)))
     grains(o, g)
     return o
 
 
-FALL = [(0.96, 1.05, 0.0), (0.70, 1.16, 0.0), (0.46, 1.25, 0.05), (0.31, 1.30, 0.16), (0.22, 1.33, 0.27), (0.16, 1.35, 0.37), (0.12, 1.36, 0.46), (0.09, 1.36, 0.55)]
+FALL = [(0.96, 1.04, 0.0), (0.72, 1.14, 0.0), (0.50, 1.22, 0.05), (0.34, 1.26, 0.16), (0.24, 1.29, 0.27), (0.17, 1.31, 0.37), (0.12, 1.32, 0.46), (0.09, 1.32, 0.55)]
 
 
 def fall(i):
     hs, ws, wear = FALL[i]
     o = np.zeros((CH, CW, 4))
     heap(o, i, hs, ws, back=True, wear=wear)
-    heap(o, i, hs, ws, wear=wear, dark=(0.6, 0.55, 0.45, 0.35, 0.25, 0.15, 0.0, 0.0)[i])
-    if i < 2:
-        gust(o, i, -19.5 + 4.0 * i, 12.5 + 3.0 * i, 3.4, -0.12, 29, thin=(0.3, 0.7)[i])
+    heap(o, i, hs, ws, wear=wear, dark=(0.45, 0.42, 0.36, 0.3, 0.2, 0.12, 0.0, 0.0)[i])
+    if i < 3:
+        gust(o, i, -15.5 + 4.0 * i, 2.6, -0.08, 29, (24, 16, 8)[i], spread=9.0)
     r = np.random.default_rng(77)
     g = []
-    for s in range(26):                      # 抖下来的沙：往外抛一下再落，落地以后贴地往右走
+    for s in range(30):                      # 抖下来的沙：往外抛一下再落，落地以后贴地往右走
         a, vz, d = r.uniform(-1, 1), r.uniform(3.0, 7.5), r.uniform(0.4, 1.0)
         u = i * 0.62
         z = max(0.0, 7.0 + vz * u - 2.1 * u * u)
@@ -278,13 +298,17 @@ def ring(f):
 
 
 def sheet():
-    im = np.zeros((4 * CH + RH, N * CW, 4))
+    im = np.zeros((4 * CH + RH + (LV + 1) * LH, N * CW, 4))
     for f in range(N):
         im[0:CH, f * CW:(f + 1) * CW] = back(f)
         im[CH:2 * CH, f * CW:(f + 1) * CW] = front(f)
         im[2 * CH:3 * CH, f * CW:(f + 1) * CW] = rise(f % 4, f < 4)
         im[3 * CH:4 * CH, f * CW:(f + 1) * CW] = fall(f)
-        im[4 * CH:, f * CW:(f + 1) * CW] = ring(f)
+        im[4 * CH:4 * CH + RH, f * CW:(f + 1) * CW] = ring(f)
+        for i in range(LV):
+            im[4 * CH + RH + i * LH:4 * CH + RH + (i + 1) * LH, f * CW:(f + 1) * CW] = level(i, f, False)
+        if f < LV:
+            im[4 * CH + RH + LV * LH:, f * CW:(f + 1) * CW] = level(f, 0, True)
     o = np.zeros(im.shape, np.uint8)
     o[..., :3] = np.round(im[..., :3])
     o[..., 3] = np.round(im[..., 3] * 255)

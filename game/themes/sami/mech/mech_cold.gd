@@ -10,6 +10,7 @@ const MJ := "res://themes/sami/data/mechanics.json"
 var C: Dictionary = {}
 var cold := 0.0          # 队长寒冷值 0–100（HUD / 机器人读）
 var sand := 0.0          # 其中多少是双王战的沙尘暴给的：只给字和画面认，不进算式
+var ice := false         # 沙尘暴吹到时身上已经有冰：照旧画冰，退到零或者冻完再认沙（mech_sand 写）
 var immune := 0.0        # 解冻后免疫剩余秒
 var _txt_t := 0.0
 var freezes := 0         # 本局冻结次数（遥测）
@@ -83,6 +84,8 @@ func add_cold(v: float, boss := false, zone := false) -> void:
 	var cap: float = _v("enemy_src/boss_cap", 90.0) if boss else _v("max", 100.0)
 	if boss and cold >= cap:
 		return
+	if cold <= 0.0:
+		ice = false   # 从零开始积：重新认是冰是沙
 	var was: float = cold
 	cold = minf(cold + v, cap)
 	if zone and _in_sand():
@@ -109,6 +112,8 @@ func _freeze(zone: bool) -> void:
 ## 双王战换成沙地以后，场外积的是沙不是冰（用户 12-28，docs/448 §10.16）：规则、数值都不变，只换说法和样子。
 ## 大半是沙尘暴给的就算沙（字说「积沙 / 沙埋」，画面归 mech/sand_bind.gd）；冰弹、冰爆打出来的照旧是冰
 func sandy() -> bool:
+	if ice:
+		return false
 	return sand > cold * 0.5 if cold > 0.0 else _in_sand()
 
 
