@@ -20,6 +20,7 @@ extends RefCounted
 ##   强制版里机器人不会用圆盘、按 Q，到点由这里代按）、--onboarddemo=<卡 id>（进局即出该卡，常驻不收起）。文案在 data/onboard.json，演示画法在 screens/onboard_demos.gd。
 
 const ThemePack = preload("res://scripts/core/theme_pack.gd")   # 主题数据路径门面（docs/359 §2）
+const TT = preload("res://scripts/core/theme_text.gd")
 const UI = preload("res://scripts/ui.gd")
 const Game = preload("res://scripts/game.gd")
 const Bal = preload("res://scripts/core/balance.gd")
@@ -959,7 +960,7 @@ func _toast_card(id: String, force := false) -> void:
 	var tx: String = str(c.get("toast_touch", c.get("toast", ""))) if touch else str(c.get("toast", ""))
 	if tx == "":
 		tx = text_of(id, touch)
-	_toast_push(id, str(c.get("title", "")), PlayKeys.fill(UI.Loc.s(tx), Pad.using))
+	_toast_push(id, TT.t("tip.%s.title" % id, str(c.get("title", ""))), PlayKeys.fill(UI.Loc.s(TT.t("tip.%s.text" % id, tx)), Pad.using))
 	if force:
 		toast_t = 0.0
 

@@ -1079,6 +1079,8 @@ func _draw_leader_sil() -> void:
 	for d in [Vector2(-2, 0), Vector2(2, 0), Vector2(0, -2), Vector2(0, 2)]:
 		draw_sprite_at(p + d, st.flip, ec, st.frame, wt, st.hf, fo)
 	draw_sprite_at(p, st.flip, g.sprite.modulate, st.frame, st.tex, st.hf, fo)
+	if g.squad.body_over.is_valid():
+		g.squad.body_over.call()
 
 
 ## docs/247 S2：点 p（脚底）是否落在一个还没结算的敌方预警里（圆 / 扇形 / 直线，含 Boss 招式；判定同 classify_tells，余量 12）

@@ -2765,6 +2765,8 @@ func draw_body() -> void:
 	var base: Vector2 = pos + Vector2(0, arrive_dy()) + Fxr.Pxp.recoil(self)
 	Fxr.Pxp.MI.draw_under(self, st, base, foot_dx(st), foot_off(st.tex, st.get("kind", "")))
 	draw_sprite_at(base + Vector2(foot_dx(st), 0) + Fxr.Pxp.MI.lunge(self), st.flip, mod, st.frame, st.tex, st.hf, foot_off(st.tex, st.get("kind", "")))   # recoil：转平面开火后坐（docs/262，只画）
+	if is_leader and g.squad != null and g.squad.body_over.is_valid():
+		g.squad.body_over.call()
 
 
 ## 就地解散后在落点淡入（squad.blink_fx，11-02 取代向上跳出屏幕）：warp_t 由 world.update_visuals 推进，< 0 = 不在瞬回。纯画面

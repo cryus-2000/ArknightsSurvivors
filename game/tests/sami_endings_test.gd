@@ -6,6 +6,7 @@ extends Node
 ## 4. 结局四：商店里的邀约 → 变化里出示 → 黄沙幻境（普通刷怪停、风沙伤害留底、背风不受影响、限时、打完还原）→ 重构三处 → 坍缩值不再涨；
 ##    幻境没打过 / 三处没修完都不进结局四；
 ## 5. 同时满足几条时按 四 > 三 > 二 > 一；机器人四条路线各自选得对。
+const TT = preload("res://scripts/core/theme_text.gd")
 const Game = preload("res://scripts/game.gd")
 const ThemePack = preload("res://scripts/core/theme_pack.gd")
 
@@ -271,6 +272,14 @@ func _start_mirage() -> void:
 	check(ln.mirage_on() and g.spawner.side_fight and en.hold, "幻境开始：普通刷怪停、9:00 等着")
 
 
+## 沙地画面的状态往前走 sec 秒（无头不画，自己推）
+func _sand_vis(sec: float) -> void:
+	var m = g.mech("sand")
+	for i in int(sec * 30.0):
+		m.vt += 1.0 / 30.0
+		m._update(1.0 / 30.0)
+
+
 func _eternal() -> void:
 	await _fresh()
 	check(not ("s_change" in _must(en.build_deck(2))), "没有邀约不出变化")
@@ -279,6 +288,8 @@ func _eternal() -> void:
 	var spd: float = g.stats.value(&"enemy_speed")
 	check(spd < 0.7, "敌人移速 ×%.2f" % spd)
 	_step(5.0)
+	_sand_vis(6.0)
+	check(g.mech("sand").near and TT.t("tip.cold.title", "寒冷") == "积沙", "沙子盖过来：场外的提示说积沙")
 	check(not g.enemies.any(func(e): return not e.dead and not e.get("mirage", false)), "原来的怪被沙子带走")
 	check(ln.mir.cov.size() == 4 and _props("prop_sami_windbreak") == 4 and _props("") == 0, "四块掩体，雪地的大景物都收了：%d / %d" % [_props("prop_sami_windbreak"), _props("")])
 	# 场地里：掩体背风 / 迎风
@@ -307,6 +318,21 @@ func _eternal() -> void:
 		e.dead = true
 	_step(0.2)
 	check(not ln.mirage_on() and ln.mir.win and _held("3238"), "打完拿到维度流质")
+	# 沙子退走：场外的说法改回风雪；身上剩的沙退完为止还是沙，再积就是冰
+	var cold = g.mech("cold")
+	cold.cleanse()
+	cold.immune = 0.0
+	cold.add_cold(10.0, false, true)
+	check(cold.sandy(), "幻境里场外积的是沙")
+	_sand_vis(6.0)
+	check(not g.mech("sand").near and not g.mech("sand").on and TT.t("tip.cold.title", "寒冷") == "寒冷", "沙子退干净：提示改回寒冷")
+	check(cold.sandy(), "身上剩的沙不半路变成冰")
+	cold.cleanse()
+	cold.immune = 0.0
+	cold.add_cold(10.0, false, true)
+	check(not cold.sandy(), "退沙以后再积的是冰")
+	cold.cleanse()
+	cold.immune = 0.0
 	check(not g.spawner.side_fight and not en.hold, "刷怪恢复、9:00 放行")
 	check(absf(g.stats.value(&"enemy_speed") - spd / 0.6) < 0.01, "敌人移速还原")
 	check(en.cur == "standard", "三处没修，还不是结局四")

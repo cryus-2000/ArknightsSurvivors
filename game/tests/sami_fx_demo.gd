@@ -79,7 +79,7 @@ func _ready() -> void:
 	g.set_process(false)
 	g.state = g.S.PLAY
 	g.mode = g.Mode.PLAY
-	g.hud.visible = false
+	g.hud.visible = "--hud" in OS.get_cmdline_user_args()
 	g.panel.hide()
 	g.zone_frozen = true
 	g.zone_state = 3
@@ -1170,6 +1170,7 @@ func _ai_group(key: String) -> void:
 ## --walk=stand|along|out|bot：队长走法，180 px/秒（减速照吃）。stand 一直站着；along / out 预警画到身上时先走到最近的干净出口，结算后 1.6 秒沿线（圈 = 切向）跑 / 背着线（圈心）往外直跑，
 ##   没招时照旧绕圈；bot = 测试机器人（master：躲预警、躲弹、会冲刺）
 ## --path=<秒>:<x>:<y>,…：队长照这些点匀速走（秒从开录起算，能走出圈），盖过 --walk；--cam=lead：镜头跟队长，同正式局（录场外那一圈用）
+## --cold：圈外照正式局积寒冷 / 冻结（最终 Boss 时的第五圈）；身上越重走得越慢、冻住就站着，--path 的时间跟着往后推（docs/448 §10.16）；--hud：界面也画（头上的字、场外提示）
 ## --ladder=<k>：跑完比各幕的场内当量，每幕该是上一幕的 k 倍以上，打一行 SAMI_LADDER（用户 12-24「每个阶段都更难」，docs/448 §12.6）
 ## --seed=<n>：换敌人随机流的种子；--rec=<目录>：（开窗口跑）只存计数段的帧 f00000.png …，标题只写 Boss 名和幕名
 ## 出了余波的幕另有一行 SAMI_FREE_SPILL：n = 每招余波颗数；waves / hit = 一共几把（一次出手的余波算一把，不管分几簇、先后几拨；回声另算）、碰到队长的几把（中弹率 rate = 两者之比）；touch = 碰到几颗（含受击无敌里挡掉的）；
@@ -1510,6 +1511,8 @@ func _free_run(key: String, bs: Array, free_s: float) -> void:
 				var qf: PackedStringArray = q.split(":")
 				path.append([float(qf[0]), Vector2(float(qf[1]), float(qf[2]))])
 	var cam_lead: bool = "--cam=lead" in OS.get_cmdline_user_args()
+	var cold_m = g.mech("cold") if "--cold" in OS.get_cmdline_user_args() else null
+	var late := 0.0   # --path 往后推了几秒
 	var bot = load("res://scripts/core/bot.gd").new(g, "master", 1) if walk == "bot" else null
 	if walk != "":
 		g.speed = WALK_SPD
@@ -1606,12 +1609,16 @@ func _free_run(key: String, bs: Array, free_s: float) -> void:
 			if walk != "":
 				np = _walk_np(walk, bs, bot, np)
 			if not path.is_empty():
-				np = _path_at(path, g.t - t_cnt)
+				late += DT * (1.0 if g.frozen_t > 0.0 else 1.0 - g.cold_move)
+				np = _path_at(path, g.t - t_cnt - late)
 			elif g.zone_frozen and np.length() > 470.0:
 				np = np.normalized() * 470.0
 			g.ppos = np
 			g.pvel = (g.ppos - prev_p) / DT
 			prev_p = g.ppos   # 博士不在这里摆：update_visuals 里的 doctor.update_follow 让 ta 跟在队长身后，同正式局
+			if cold_m != null:
+				cold_m.zone_phase = 4
+				cold_m.on_player_tick(DT)
 			for b in bs:
 				b["demo_hold"] = false
 				if b.type == "cresson":
@@ -1794,6 +1801,9 @@ func _free_run(key: String, bs: Array, free_s: float) -> void:
 				g.cam.force_update_scroll()
 			g.view_override = cam_p
 			g.queue_redraw()
+			if g.hud.visible:
+				g.banner_t = 0.0   # 开场横幅的计时演示里不走，会一直挂着
+				g.hud.queue_redraw()
 			g.fx_add.queue_redraw()
 			g.fg.queue_redraw()
 			if g.foe_top != null:
