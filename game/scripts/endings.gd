@@ -67,6 +67,8 @@ var omen_t := -1.0              # 弹出时刻：终局预告等它选完再出
 var hold := false               # 主题的局内特殊战斗进行中（萨米黄沙幻境）：9:00 的命运所指等它打完
 var fate_due := ""              # 等战斗空下来就弹的事件（清完「凛视画出的路线」→ 悲观者囚笼）
 var line_sq: Dictionary = {}    # 这支精英小队来自哪张结局线卡（cross.line_cards 的一项）；空 = 普通紧急作战
+var line_k := 1.0               # 这支小队的生命倍率：离最终 Boss 登场越近越少（line_cards 的 hp × 剩余时间 / t_full，最少 k_min）
+var line_t: Array = []          # [开打时刻, 清完时刻]，批跑统计用
 const MELEE_CLS := BuildGuide.MELEE_CLS
 
 ## 各事件通向的结局（卡背色边）
@@ -576,6 +578,9 @@ func _spawn_elites() -> void:
 		squad_pending.append([str(pool[g.rng_spawn.randi() % pool.size()]), p - g.ppos])
 	if squad_reward != "line":
 		line_sq = {}
+	else:
+		line_k = float(line_sq.get("hp", 1.0)) * clampf(line_left() / float(line_sq.get("t_full", 1.0)), float(line_sq.get("k_min", 1.0)), 1.0)
+		line_t = [g.t]
 	_squad_release()
 	var afx: String = "甲壳" if squad_affix == "armor" else TT.t("affix.tide_shield", "潮盾")
 	if line_sq.is_empty():
@@ -583,6 +588,18 @@ func _spawn_elites() -> void:
 	else:
 		g.vfx.show_banner(str(line_sq.get("banner", "精英小队来袭 · %s")) % afx)
 	Sfx.play("roar", -3.0)
+
+
+## 结局线小队还剩多少秒：最终 Boss 一登场结局就冻结，那以后清完也不算
+func line_left() -> float:
+	return maxf(0.0, float(D.BOSS_TIMES[-1]) - g.t)
+
+
+## 结局线小队正打着：还剩几只（含没放出来的）；没有就是 0
+func line_foes() -> int:
+	if line_sq.is_empty() or frozen:
+		return 0
+	return squad_pending.size() + elites.filter(func(e): return not e.dead).size()
 
 
 ## 把推迟的小队成员按同屏余量放出来（出生点相对队长记，推迟后仍在画面边缘）
@@ -605,7 +622,7 @@ func _squad_release() -> void:
 		e.maxhp = e.hp
 		e.dmg *= float(deck_cfg.get("squad_dmg", 1.3))
 		if not line_sq.is_empty():
-			e.hp *= float(line_sq.get("hp", 1.0))
+			e.hp *= line_k
 			e.maxhp = e.hp
 			e.dmg *= float(line_sq.get("dmg", 1.0))
 			e.xp = 0.0   # 唯一的奖励是清完后的事件（docs/410 §2.2 第 4 条）
@@ -641,6 +658,7 @@ func _tick_elites() -> void:
 	if rw == "line":
 		fate_due = str(line_sq.get("then", ""))
 		line_sq = {}
+		line_t.append(g.t)
 		return
 	g.pickups.drop(elite_pos, "chest", 1.0, "squad")
 	if rw == "double":

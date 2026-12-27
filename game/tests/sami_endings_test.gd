@@ -180,6 +180,9 @@ func _abyss() -> void:
 	check(g.state == Game.S.PLAY, "翻开就开打")
 	en.update(0.016)
 	check(en.elites.size() > 0 and en.elites.all(func(e): return e.xp == 0.0), "小队 %d 只，没有经验" % en.elites.size())
+	check(is_equal_approx(en.line_k, 1.3), "7:00 前开打：生命 ×%.2f" % en.line_k)
+	var si: Array = ln.status_items()
+	check(si.size() == 1 and ("精英 %d" % en.line_foes()) in str(si[0][0]), "状态栏有剩余只数和秒数：%s" % [si])
 	var p0: int = g.pickups.size() if g.pickups is Array else 0
 	var guard := 0
 	while (not en.elites.is_empty() or not en.squad_pending.is_empty()) and guard < 20:
@@ -188,12 +191,21 @@ func _abyss() -> void:
 			e.dead = true
 		g.enemies = g.enemies.filter(func(e): return not e.dead)
 		en.update(0.016)
+	check(ln.status_items().is_empty(), "清完状态栏收掉")
 	check(en.shown_id == "s_cage" and g.state == Game.S.CHOICE, "清完弹悲观者囚笼：%s" % en.shown_id)
 	check((g.pickups.size() if g.pickups is Array else 0) == p0, "没有宝箱")
 	var c0: float = cm.value
 	_choose("s_cage", 0)
 	check(_held("3227") and is_equal_approx(cm.value, c0 + 3.0), "捧花：无垠赠礼、坍缩值 +3")
 	check(en.cur == "abyss", "结局三：" + en.cur)
+	# 路口二来得晚：剩的时间短，小队生命跟着少
+	await _fresh()
+	_event("s_scout_path", 2)
+	g.t = 520.0
+	en.squad_reward = "line"
+	en.line_sq = en.deck_cfg.line_cards[0]
+	en._spawn_elites()
+	check(absf(en.line_k - 0.8) < 0.01, "8:40 开打：生命 ×%.2f" % en.line_k)
 	# 没翻那张卡：断线
 	await _fresh()
 	_event("s_scout_path", 2)

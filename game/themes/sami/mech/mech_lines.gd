@@ -388,6 +388,10 @@ func draw_ground(_w) -> void:
 
 
 func status_items() -> Array:
+	var n: int = g.endg.line_foes()
+	if n > 0:   # 凛视画出的路线：10:00 之前要清完
+		var s: float = g.endg.line_left()
+		return [["凛视画出的路线 · 精英 %d · %d 秒" % [n, int(ceil(s))], g.endg.ending_col("abyss"), clampf(s / maxf(1.0, float(D.BOSS_TIMES[-1]) - float(g.endg.line_t[0])), 0.0, 1.0)]]
 	if not mirage_on():
 		return _NO_SORT
 	var left: float = maxf(0.0, float(mir.end) - g.t)
@@ -396,5 +400,5 @@ func status_items() -> Array:
 
 func report() -> Dictionary:
 	if mir.is_empty():
-		return {}
+		return {} if g.endg.line_t.is_empty() else {"squad": g.endg.line_t.map(func(v): return snappedf(v, 0.1))}
 	return {"mirage": [snappedf(float(mir.t0), 0.1), snappedf(float(mir.get("over", g.t)) - float(mir.t0), 0.1), bool(mir.get("win", false)), int(mir.get("left", mir.n))]}
