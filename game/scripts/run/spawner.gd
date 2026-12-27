@@ -31,6 +31,7 @@ const PF_LEAD := 10.0
 const PF_LEAD_FINAL := 30.0   # 最终 Boss（10:00）提前 30 秒（9:30 起）分帧预读：帧条多、登场同时还要换最终曲（11-09 真机 10:02 被杀页，docs/319 §22）
 var _pre_group: Array = []
 var _pre_idx := -1
+var _pre_end := ""   # 定下 _pre_group 时的结局：之后结局又变了（萨米「重构」可能拖到 9:30 以后才修完）就重新定，不然登场的还是旧结局的 Boss
 ## 同一人物的不同档（docs/38 §2.2，用户 10-01 按原作核对：圣徒卡门 / 圣徒伊比利亚是同一人两档）：中期 Boss 抽取按人物排除，同局只出一位
 ## 同一人物（中期池不重复出场）：enemies.json 的 person 字段（docs/367 §3，原 SAME_PERSON 写死卡门 / 伊比利亚）
 static func _person(t) -> String:
@@ -415,11 +416,17 @@ func _boss_prefetch_on() -> bool:
 	return Cfg.mobile_knob("mobile_boss_prefetch", 1.0) or Cfg.dev_args().has("--bossprefetch")   # 11-09 全平台（不影响画面；电脑 Chrome 中期 Boss 演出也卡 116 ms）
 
 
+## 预定的是最终 Boss，而结局在那以后改过
+func _pre_stale() -> bool:
+	return _pre_idx == D.BOSS_TIMES.size() and _pre_end != g.ending
+
+
 func update(dt: float) -> void:
 	# 手机网页：登场前 PF_LEAD 秒定下下一组 Boss，分帧预读它们的帧条与白剪影（见 PF_LEAD）
-	if boss_idx < D.BOSS_TIMES.size() and _pre_idx != boss_idx + 1 and g.t >= D.BOSS_TIMES[boss_idx] - (PF_LEAD_FINAL if boss_idx + 1 == D.BOSS_TIMES.size() else PF_LEAD) and _boss_prefetch_on():
+	if boss_idx < D.BOSS_TIMES.size() and (_pre_idx != boss_idx + 1 or _pre_stale()) and g.t >= D.BOSS_TIMES[boss_idx] - (PF_LEAD_FINAL if boss_idx + 1 == D.BOSS_TIMES.size() else PF_LEAD) and _boss_prefetch_on():
 		_pre_idx = boss_idx + 1
 		_pre_group = _boss_group(_pre_idx)
+		_pre_end = g.ending
 		for k in _pre_group:
 			if D.ENEMIES.has(k):
 				# 帧条可提前 30 秒读，白剪影只提前 10 秒建，避免离场满 20 秒被回收后在登场帧重建。
@@ -429,7 +436,7 @@ func update(dt: float) -> void:
 	# Boss 按时间登场
 	if boss_idx < D.BOSS_TIMES.size() and g.t >= D.BOSS_TIMES[boss_idx]:
 		boss_idx += 1
-		var group: Array = _pre_group if _pre_idx == boss_idx else _boss_group(boss_idx)
+		var group: Array = _pre_group if _pre_idx == boss_idx and not _pre_stale() else _boss_group(boss_idx)
 		group = g.bench.on_boss_group(boss_idx, group)   # Boss 单场测试台：录制快照 / 换成要测的 Boss（docs/170；不开时原样返回）
 		var base := edge_pos()
 		if g.zone_state != 0 and base.distance_to(g.zone_c) > g.zone_r - 90.0:

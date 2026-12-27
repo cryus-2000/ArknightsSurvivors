@@ -309,6 +309,12 @@ func _eternal() -> void:
 	_choose("sami_rebuild2", 1)
 	check(g.ingots == 10 and en.shown_id == "sami_rebuild3", "接第三处，剩 %d" % g.ingots)
 	check(_opt("sami_rebuild3", 1).get("disabled", false), "源石锭不够 200")
+	# 幻境收得晚：9:30 已经按「结局一」定下最终 Boss 去预读，这时才修完第三处
+	var sp = g.spawner
+	sp.boss_idx = g.D.BOSS_TIMES.size() - 1
+	g.t = 575.0
+	sp.update(0.0)
+	check(sp._pre_group == ["will"], "9:35 先按结局一预读：%s" % [sp._pre_group])
 	_choose("sami_rebuild3", 0)
 	check(_held("3241") and en.cur == "eternal", "三处修完 → 结局四：" + en.cur)
 	var c0: float = cm.value
@@ -316,6 +322,9 @@ func _eternal() -> void:
 	check(cm.value == c0, "重构以后坍缩值不再涨")
 	cm.add(-1.0)
 	check(cm.value < c0 or c0 <= 0.0, "还能降")
+	g.t = 600.0
+	sp.update(0.0)
+	check(g.final_boss != null and g.final_boss.type == "khan" and g.bosses.size() == 2, "结局四登场的是双王：%s" % [g.bosses.map(func(b): return b.type)])
 	# 超时：断线
 	await _fresh()
 	_buy_invite()
