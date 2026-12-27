@@ -1839,6 +1839,7 @@ func _dial_ring(e: Dictionary, _dir: Vector2, _d: float) -> float:
 	var a0: float = (g.ppos - e.pos).angle()
 	e.move_name = "历盘"
 	e.move_t = g.t
+	mat_snd(e, "历盘")
 	_quiet_both(e, 0.5 * 5.0 + 0.5 + BG_QUIET)   # 12-22 §19 #3：第 6 层显形 0.5 秒放出后 1.5 秒（刻度背景和历盘同是刻度，最容易混）
 	if _acts():
 		pose(e, 0.5, "cast", {"hold": 2.6})   # 第一层飞出去那一刻握拳，六层放完才放下手
@@ -1851,6 +1852,7 @@ func _dial_ring(e: Dictionary, _dir: Vector2, _d: float) -> float:
 		var ga: float = a0 + TAU / 24.0 * k
 		var off: float = g.rng_enemy.randf_range(0.2, 0.8) * TAU / 24.0   # 12-03 错位环：每层起始角错开（不对齐上一层）
 		var g2: float = ga + g.rng_enemy.randf_range(PI * 0.45, PI * 0.8) * (1.0 if k % 2 == 0 else -1.0)   # 第二个缺口，每层位置不同、不和时针缺口正对
+		later(e, 0.5 * k + 0.5, func(): mat_snd(e, "历盘", "hit", true))   # 这一层飞出去
 		# 12-03 弹密度：每层 24 枚小弹均匀一圈 → 5 组 × 3 枚大档（组内 1/24 圈，组间空约 2 格），落进两个缺口的组整组不出；
 		# 颗数约原来一半，大档补回最终 Boss 线（峰值 ≥260）
 		later(e, 0.5 * k, func():
@@ -1982,6 +1984,7 @@ func _hourglass(e: Dictionary, _dir: Vector2, _d: float) -> float:
 		tris.append(PackedVector2Array([waist, tip_c + nrm, tip_c - nrm]))
 	e.move_name = "沙漏"
 	e.move_t = g.t
+	mat_snd(e, "沙漏")
 	e["hourglass"] = {"tris": tris, "t": [g.t + 1.2, g.t + 2.2], "done": [false, false]}
 	pose(e, 1.2, _act("cast"), {"hold": 0.9})   # 上半落沙那一刻握拳，举到下半落完
 	return 2.4
@@ -1994,6 +1997,7 @@ func _tick_hourglass(e: Dictionary) -> void:
 	for i in 2:
 		if not hg.done[i] and g.t >= float(hg.t[i]):
 			hg.done[i] = true
+			mat_snd(e, "沙漏", "hit")
 			if Geometry2D.is_point_in_polygon(g.ppos, hg.tris[i]):
 				hit_now(e, g.ppos, 1.0, 0.14, {"mv": "沙漏"})
 			if spill_x(e) > 0.0:
@@ -2009,10 +2013,12 @@ func _reverse(e: Dictionary, _dir: Vector2, _d: float) -> float:
 		return -1.0
 	e.move_name = "逆历"
 	e.move_t = g.t
+	mat_snd(e, "逆历")
 	_quiet_both(e, 0.6 + BG_QUIET)   # 12-22 §19 #3：倒放的弹读得出（新刻度不混进来）
 	w_self(e, 50.0, 0.6, 0.0, "")
 	pose(e, 0.6, _act("cast"), {"hold": 0.3})
 	later(e, 0.6, func():
+		mat_snd(e, "逆历", "hit")
 		_fx("flash", e.pos, 0.0, PI)
 		if spill_x(e) > 0.0 and _form():
 			var mid := Vector2.ZERO   # 发射点那一圈的圆心；到得最晚的几颗也收回来了才散
@@ -2088,6 +2094,8 @@ func _sand_river(e: Dictionary, m) -> void:
 	c.river = {"pts": pts, "t0": g.t + 1.0, "until": g.t + 7.0, "tick": 0.0, "amp": amp}
 	e.move_name = "流沙"
 	e.move_t = g.t
+	mat_snd(e, "流沙")
+	later(e, 1.0, func(): mat_snd(e, "流沙", "hit"))   # 河开始流
 	for p in pts:
 		w_circle(e, p, 50.0, 1.0, 0.0, "", {"lock": false, "mv": "流沙"})
 

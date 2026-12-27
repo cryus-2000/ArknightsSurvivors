@@ -962,6 +962,7 @@ func _sigh(e: Dictionary) -> float:
 	e["sigh_t"] = g.t
 	e.move_name = "叹息"
 	e.move_t = g.t
+	mat_snd(e, "叹息")
 	_body(e, 2.5, "sigh", 0.6)
 	var c: Vector2 = center(e)
 	var ar: float = _ar(e)

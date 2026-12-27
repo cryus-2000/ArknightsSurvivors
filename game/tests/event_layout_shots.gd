@@ -5,6 +5,7 @@ var IDS: Array = ["opening", "heart"]
 var g
 var out := ""
 var ins: Array = []
+var sel := -1
 
 
 func _wait(sec: float) -> void:
@@ -26,6 +27,8 @@ func _ready() -> void:
 			od = arg.get_slice("=", 1)
 		elif arg.begins_with("--ids="):
 			IDS = Array(arg.get_slice("=", 1).split(","))
+		elif arg.begins_with("--sel="):
+			sel = int(arg.get_slice("=", 1))
 		elif arg.begins_with("--ins="):
 			ins = Array(arg.get_slice("=", 1).split(",")).map(func(x): return float(x))
 	out = ProjectSettings.globalize_path("res://../build/" + od)
@@ -45,6 +48,12 @@ func _ready() -> void:
 			await get_tree().process_frame
 		await RenderingServer.frame_post_draw
 		get_viewport().get_texture().get_image().save_png(out.path_join("ev_%s.png" % id))
+		if sel >= 0 and sel < g.choices.size():   # --sel=<几>：再截一张选中那一条的
+			g.panel_ui.choose(sel)
+			await _wait(0.3)
+			await RenderingServer.frame_post_draw
+			get_viewport().get_texture().get_image().save_png(out.path_join("ev_%s_sel.png" % id))
+			g.panel_ui.sel_i = -1
 		print("EVENT SHOT ", id, " panel=", g.panel.size, " ins=", Cfg.safe_insets(), " form=", Cfg.ui_form())
 		g.panel.visible = false
 		g.state = g.S.PLAY

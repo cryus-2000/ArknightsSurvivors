@@ -730,13 +730,24 @@ func pose(e: Dictionary, rel: float, act := "", x := {}) -> void:
 ## 表里没有的（利刃 / 游荡者、克雷松）照旧用共用的 cue_*。--bal=sfx/boss_mat=0 全部退回旧音
 const SND_MAT := {"shaman": "ice", "shaman2": "ice", "will": "ice", "lead": "wood", "vine": "wood", "vine2": "wood", "khan": "fire", "lion": "sand"}
 const SND_MV := {"自然之怒": "earth", "大地醒转": "earth", "破土": "earth", "根涌": "earth", "源石剥落": "earth", "源石虫自爆": "earth",
-	"热泵轮喷": "fire", "喷口喷发": "fire", "喷口引爆": "fire", "熔岩团落点": "fire", "抖落余烬": "fire", "霜息": "ice", "扫雪": "ice"}
+	"热泵轮喷": "fire", "喷口喷发": "fire", "喷口引爆": "fire", "熔岩团落点": "fire", "抖落余烬": "fire", "霜息": "ice", "扫雪": "ice", "流沙": "sand"}
 
 
 static func snd_mat(type: String, nm: String) -> String:
 	if not SND_MAT.has(type) or Bal.v("sfx/boss_mat", 1.0) <= 0.0:
 		return ""
 	return str(SND_MV.get(nm, SND_MAT[type]))
+
+
+## 不走预警的招（历盘、沙漏、战士之誓这类）没有人替它出声，在这里放：材料同上。soft = 一下接一下的，放轻的一声
+func mat_snd(e: Dictionary, nm: String, stage := "start", soft := false) -> void:
+	var m := snd_mat(str(e.type), nm)
+	if m == "":
+		return
+	if soft:
+		Sfx.mat_tap(m)
+	else:
+		Sfx.play_mat(m, stage)
 
 
 ## 预警画法（docs/401 §12 / §15）：利刃 / 游荡者与结局四 Boss 有 fx 机制时挂 skin sami_blade，通用描边 / 填充跳过（telegraph_draw.quiet），

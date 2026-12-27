@@ -1099,9 +1099,10 @@ func show_choices(title: String, opts: Array, kind: String, sub := "", quiet := 
 		# 说明文字：创建时按宽度排好版（放不下先缩字号）。选卡卡片三行还放不下就切紧凑布局——
 		# 图标缩小、名字上移，把位置让给说明；事件选项条则按行数加高
 		if ev:
-			var fe := UI.fit(g.font, display_desc, ev_dw, 4.0 * g.font.get_height(UI.fs(int(ev_sizes[0]))), ev_sizes)
+			var dw_i: float = ev_dw if ev_skin() == null else ev_skin().text_w(g, o, _ev_vis(ev_w), ev_dw)   # 萨米的条右边有图标和「确定这么做？」
+			var fe := UI.fit(g.font, display_desc, dw_i, 4.0 * g.font.get_height(UI.fs(int(ev_sizes[0]))), ev_sizes)
 			if Loc.on() and not fe.fit:   # 外文四行还放不下：多给几行写全，条跟着加高（docs/276 §16.7）
-				fe = UI.fit(g.font, display_desc, ev_dw, 8.0 * g.font.get_height(UI.fs(int(ev_sizes[0]))), [ev_sizes[-1]])
+				fe = UI.fit(g.font, display_desc, dw_i, 8.0 * g.font.get_height(UI.fs(int(ev_sizes[0]))), [ev_sizes[-1]])
 			card.set_meta("fit", fe)
 			card.custom_minimum_size.y = ev_h0 + maxf(0.0, fe.lines.size() - ev_base_lines) * float(fe.lh)
 			if Loc.on():

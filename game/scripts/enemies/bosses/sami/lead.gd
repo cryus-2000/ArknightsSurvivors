@@ -262,6 +262,7 @@ func _annihilate(e: Dictionary) -> void:
 	e["annihil_n"] = int(e.get("annihil_n", 0)) + 1   # 身上留几道裂痕（画面用）
 	e.move_name = "自我泯灭"
 	e.move_t = g.t
+	mat_snd(e, "自我泯灭")
 	_pulse(e, 180.0, 1.9)
 	for k in n:
 		later(e, 0.15 + 0.75 * k, func():
@@ -690,6 +691,7 @@ func _cross(e: Dictionary, _dir: Vector2, _d: float) -> float:
 		return -1.0
 	e.move_name = "泯灭冲"
 	e.move_t = g.t
+	mat_snd(e, "泯灭冲")
 	e["cross_t"] = g.t + CROSS_ST * float(CROSS_N)   # 画面：身上冒黑烟、拖残影
 	for k in CROSS_N:
 		later(e, CROSS_ST * float(k), _cross_one.bind(e, k))
@@ -745,6 +747,8 @@ func _oath_warriors(e: Dictionary, _dir: Vector2, _d: float) -> float:
 	pose(e, 0.6, "point", {"hold": 0.8})
 	e.move_name = "战士之誓"
 	e.move_t = g.t
+	mat_snd(e, "战士之誓")
+	later(e, 0.6, func(): mat_snd(e, "战士之誓", "hit", true))   # 战士顶开积雪站起来
 	for s in ss.slice(0, 2):
 		var st: Dictionary = s
 		later(e, 0.6, func():
