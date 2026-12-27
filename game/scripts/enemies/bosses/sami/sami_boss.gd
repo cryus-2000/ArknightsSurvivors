@@ -726,6 +726,19 @@ func pose(e: Dictionary, rel: float, act := "", x := {}) -> void:
 	e["sfx_pose"] = sp
 
 
+## 起手 / 命中音按材料选（docs/455 第 13–17 号，用户 12-25 定；放音在 sfx.play_mat / mat_tap）：先看招名，再看是哪只 Boss。
+## 表里没有的（利刃 / 游荡者、克雷松）照旧用共用的 cue_*。--bal=sfx/boss_mat=0 全部退回旧音
+const SND_MAT := {"shaman": "ice", "shaman2": "ice", "will": "ice", "lead": "wood", "vine": "wood", "vine2": "wood", "khan": "fire", "lion": "sand"}
+const SND_MV := {"自然之怒": "earth", "大地醒转": "earth", "破土": "earth", "根涌": "earth", "源石剥落": "earth", "源石虫自爆": "earth",
+	"热泵轮喷": "fire", "喷口喷发": "fire", "喷口引爆": "fire", "熔岩团落点": "fire", "抖落余烬": "fire", "霜息": "ice", "扫雪": "ice"}
+
+
+static func snd_mat(type: String, nm: String) -> String:
+	if not SND_MAT.has(type) or Bal.v("sfx/boss_mat", 1.0) <= 0.0:
+		return ""
+	return str(SND_MV.get(nm, SND_MAT[type]))
+
+
 ## 预警画法（docs/401 §12 / §15）：利刃 / 游荡者与结局四 Boss 有 fx 机制时挂 skin sami_blade，通用描边 / 填充跳过（telegraph_draw.quiet），
 ## 由 mech_fx 按各自元素画有体积的预警（裂缝 / 渗雾 / 实物先冒头）；原 skin 存 skin0
 const FX_WARN := ["blade", "wanderer", "will", "lead", "cresson", "khan", "lion", "shaman", "shaman2", "vine", "vine2"]
@@ -737,6 +750,7 @@ func _warn(e: Dictionary, shape: String, dur: float, d: Dictionary) -> Dictionar
 	if str(d.get("name", "")) == "" and str(d.get("mv", "")) == "":
 		var mn: String = str(e.get("move_name", ""))
 		d["mv"] = mn if mn != "" and g.t - float(e.get("move_t", -99.0)) < 4.0 else "无名"
+	d["smat"] = snd_mat(str(e.type), str(d.get("name", "")) if str(d.get("name", "")) != "" else str(d.get("mv", "")))
 	if g.mech("fx") != null and str(e.type) in FX_WARN:
 		d["skin0"] = d.get("skin", "")
 		d["skin"] = "sami_blade"

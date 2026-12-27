@@ -119,7 +119,10 @@ func warn(e: Dictionary, shape: String, dur: float, d: Dictionary) -> Dictionary
 	# 大招固定音效（docs/38 §8.11）：有名字的 Boss 招式起手播「类别起手音 + Boss 专属音色」，结算时播命中音
 	if e.boss and w.name != "":
 		w.cue = cue_cat(w)
-		Sfx.play_cue(w.cue, e.type, "start")
+		if str(w.get("smat", "")) != "":
+			Sfx.play_mat(str(w.smat), "start", w.cue)
+		else:
+			Sfx.play_cue(w.cue, e.type, "start")
 	if e.boss and w.name != "":
 		g.bai.claim_token(e, g.t + w.dur + 0.6)
 	if w.lock:
@@ -328,6 +331,21 @@ func _has_land_shape(w: Dictionary, n0: int, ns0: int) -> bool:
 	return false
 
 
+## 萨米 Boss 的材料命中音（docs/455；w.smat 由 sami_boss._warn 写）：有招名的一段和光束类放整声，连着落的小落点放轻的一声。
+## 返回 true = 这一下的声音归材料音管（包括被 MAT_GAP 并掉的）；没有招名的横扫 / 突刺仍放原来的风声，只有预警没有判定的段（tell）不出声
+func _mat_hit(w: Dictionary) -> bool:
+	var m := str(w.get("smat", ""))
+	if m == "":
+		return false
+	if w.has("cue") or cue_cat(w) == "beam":
+		Sfx.play_mat(m, "hit", str(w.get("cue", "beam")))
+		return true
+	if w.act == "lob":
+		Sfx.mat_tap(m)
+		return true
+	return false
+
+
 func _resolve(w: Dictionary) -> void:
 	var e: Dictionary = w.owner
 	var c: Color = w.col
@@ -335,7 +353,10 @@ func _resolve(w: Dictionary) -> void:
 		return
 	if w.act == "tide_link" and (e.get("partner") == null or e.partner.dead):
 		return
-	if w.has("cue"):
+	var by_mat := _mat_hit(w)   # 材料音已经替这一下出声：下面 lob / shot / sweep / stab 的通用音不再叠
+	if by_mat:
+		pass
+	elif w.has("cue"):
 		Sfx.play_cue(w.cue, e.type, "hit")
 	elif e.boss and cue_cat(w) == "beam":
 		# 连发后续轮次通常省略招式名，但每轮实际发射仍需提示音。
@@ -484,7 +505,8 @@ func _resolve(w: Dictionary) -> void:
 					g.fx.append({"kind": "explode", "pos": w.pos, "r": w.r, "life": 0.4, "max": 0.4, "col": c})
 				# 1.5 秒火光环去掉，炸点贴图本身就是火光（docs/429 第 5 项：炮弹 + 炸点 + 颗粒）
 				g.vfx.sparks(w.pos, Vector2.UP, Color(1.6, 1.0, 0.5), 16, 280.0)
-			Sfx.play("boom", -2.0, 0.9, 0.0)
+			if not by_mat:
+				Sfx.play("boom", -2.0, 0.9, 0.0)
 			g.vfx.shake_screen(0.8)
 			warn_damage(w)
 		"pillar":
@@ -540,7 +562,8 @@ func _resolve(w: Dictionary) -> void:
 			else:
 				g.fx.append({"kind": "tracer", "a": w.pos + Vector2(0, -18), "b": b, "life": 0.35, "max": 0.35, "col": c, "wid": w.wid})
 			g.vfx.sparks(w.pos + dv * 24.0, dv, c if w.get("secondary", false) else Color(2.0, 1.6, 0.8), 8, 320.0)
-			Sfx.play("hit", 0.0, 0.5, 0.0)
+			if not by_mat:
+				Sfx.play("hit", 0.0, 0.5, 0.0)
 			g.vfx.shake_screen(0.4)
 			warn_damage(w)
 		"beam":
@@ -580,7 +603,8 @@ func _resolve(w: Dictionary) -> void:
 				g.fx[g.fx.size() - 1]["enemy"] = true
 			if not izu_share:
 				g.vfx.sparks(w.pos + dv * w.r * 0.6, dv, Color(0.8, 1.4, 1.4), 12, 260.0)
-			Sfx.play("swing", -2.0, 0.55)
+			if not by_mat:
+				Sfx.play("swing", -2.0, 0.55)
 			g.vfx.shake_screen(0.5)
 			warn_damage(w, 0.25)
 			if str(w.get("spawn_after", "")) != "" and not e.dead:
@@ -641,7 +665,8 @@ func _resolve(w: Dictionary) -> void:
 			e.dash_t = 0.2
 			BossPose.old(e, 0.25)
 			g.fx.append({"kind": "tracer", "a": w.pos, "b": w.pos + dv * w.len, "life": 0.22, "max": 0.22, "col": c, "wid": w.wid})
-			Sfx.play("swing", -6.0, 0.7)
+			if not by_mat:
+				Sfx.play("swing", -6.0, 0.7)
 			warn_damage(w)
 		"izu_wave":
 			# 震撼（原全场地波）：没有缺口、覆盖全场；冲刺无敌或站在点亮的灯柱光圈里才躲得开。伤害 ≤ 最大生命 25%，减速 1.5 秒，不僵直；
