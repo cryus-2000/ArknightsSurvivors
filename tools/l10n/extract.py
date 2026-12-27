@@ -1,6 +1,7 @@
 """英文版文本抽取 + 官方术语表（docs/276 §2.3、§3）。
 
   python tools/l10n/extract.py            # 抽 ops / enemies 两块 → build/l10n_work/<模块>.items.json，官方表 → build/l10n_work/glossary.json
+  python tools/l10n/extract.py --sami     # 只抽萨米主题（12-28）→ build/l10n_work/sami.items.json；没有官方表也能跑，只是认不出官方译名
 
 只读 game/ 与 build/l10n_ref/（ArknightsGameData zh_CN / en_US 原表，不进 git，见 docs/276 文首）。不改游戏文件。
 条目：{key, zh, file, path, field, official?, note?}；official 有值的不送模型，直接用官方英文。
@@ -251,7 +252,7 @@ MODULES = {
     "events": {"json": ["waves.json", "events_v2.json"], "gd": [], "skip": []},
     "meta": {"json": ["meta_tree.json", "meta_roots.json", "cards.json", "medals.json", "synergy.json", "practice_squads.json"],
              "gd": [], "skip": []},
-    "run": {"json": [], "gd": ["scripts/run/*.gd", "scripts/characters/**/*.gd", "scripts/allies/*.gd", "themes/*/mech/*.gd", "themes/*/mod/*.gd"], "skip": []},   # 主题包的机制 / 模块（docs/364、368）
+    "run": {"json": [], "gd": ["scripts/run/*.gd", "scripts/characters/**/*.gd", "scripts/allies/*.gd", "themes/deep_sea/mech/*.gd", "themes/deep_sea/mod/*.gd"], "skip": []},   # 主题包的机制 / 模块（docs/364、368）；萨米单列一块，见 extract_sami
     # 危机合约（docs/276 §15）：fresh = 别的模块已经按原文键译过的（返回 / 技能 / 击杀……）不再收，沿用那份，免得同一原文两种译法
     "contract": {"json": [], "gd": ["scripts/screens/contract_data.gd", "scripts/screens/contract_screen.gd"], "skip": [], "fresh": True},
 }
@@ -332,6 +333,81 @@ def extract_modules(g):
             name, len(items), sum(1 for i in items if "official" in i), len(uz), sum(len(CJK.findall(z)) for z in uz)))
 
 
+# ---------------------------------------------------------------- 萨米主题（12-28）：单独一个模块 sami，不动水月那几张表
+SAMI = ROOT / "game/themes/sami"
+SAMI_NOTE = re.compile(r"(^|_)(doc|src|note|formula|rule|replaces|boss_kingdom|original)$")   # 数据里写给人看的说明（含藏品的原作原文），不上屏
+SAMI_SKIP_FILES = {"enemy_pixels.json", "enemy_redraw.json", "lead_cracks.json"}   # 出图 / 裂纹工具自己的数据，玩家看不到
+
+
+def official_sami():
+    """集成战略 #3（探索者的银凇止境）的原文 → 官方英文；敌人名走图鉴表。整串命中才用"""
+    cr, er = L("cn_roguelike_topic_table.json")["details"]["rogue_3"], L("en_roguelike_topic_table.json")["details"]["rogue_3"]
+    m = {}
+
+    def pair(a, b, path):   # 两边结构相同：同一位置的中文和英文配成一对
+        if isinstance(a, str) and isinstance(b, str):
+            if CJK.search(a) and b.strip():
+                m.setdefault(a.strip(), (b.strip(), "roguelike_topic_table.rogue_3." + path))
+        elif isinstance(a, dict) and isinstance(b, dict):
+            for k in a:
+                if k in b:
+                    pair(a[k], b[k], path + "." + k if path else k)
+        elif isinstance(a, list) and isinstance(b, list) and len(a) == len(b):
+            for i, (x, y) in enumerate(zip(a, b)):
+                pair(x, y, "%s.%d" % (path, i))
+    pair(cr, er, "")
+    ce, ee = L("cn_enemy_handbook_table.json")["enemyData"], L("en_enemy_handbook_table.json")["enemyData"]
+    for eid, v in ce.items():
+        if eid in ee and v.get("name") and ee[eid].get("name"):
+            m.setdefault(v["name"].strip(), (ee[eid]["name"].strip(), "enemy_handbook_table." + eid))
+    return m
+
+
+def extract_sami():
+    ref = (REF / "cn_roguelike_topic_table.json").exists()
+    ex = official_sami() if ref else {}
+    have = set()   # 别的模块已经按原文译过的（共用的词）沿用那份，免得同一原文两种译法
+    for p in (ROOT / "game/l10n").glob("*.csv"):
+        if p.stem != "sami":
+            have |= {r["_zh"] for r in csv.DictReader(open(p, encoding="utf-8"))}
+    items, seen, shared = [], set(), set()
+
+    def add(key, zh, file, path, field):
+        if zh in have:
+            shared.add(zh)
+        elif zh not in seen:
+            seen.add(zh)
+            items.append(item(key, zh, file, path, field))
+    for p in sorted((SAMI / "data").glob("*.json")):
+        if p.name in SAMI_SKIP_FILES:
+            continue
+        out = []
+        walk(json.load(open(p, encoding="utf-8")), [], out)
+        for path, s in out:
+            if any(x in JSON_SKIP or SAMI_NOTE.search(x) for x in path):
+                continue
+            add("sami.%s.%s" % (p.stem, ".".join(path)), s, p.relative_to(ROOT).as_posix(), "/".join(path), path[-1] if not path[-1].isdigit() else (path[-2] if len(path) > 1 else ""))
+    for p in sorted(SAMI.rglob("*.gd")):
+        rel = p.relative_to(SAMI).as_posix()
+        for i, (ln, s) in enumerate(gd_strings(p)):
+            add("sami.gd.%s.%03d" % (rel[:-3].replace("/", "."), i), s, p.relative_to(ROOT).as_posix(), "L%d" % ln, "gd")
+    for it in items:
+        zh = it["zh"].strip()
+        hit = PROVISIONAL.get(zh) and (PROVISIONAL[zh], "暂定（docs/276 §3.6）") or ex.get(zh)
+        if hit:
+            it["official"], it["official_src"] = hit
+    WORK.mkdir(parents=True, exist_ok=True)
+    json.dump(items, open(WORK / "sami.items.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+    by = {}
+    for it in items:
+        k = "/".join(it["file"].split("/")[3:5]) if it["file"].endswith(".gd") else it["file"].split("/")[-1]
+        n = by.setdefault(k, [0, 0]); n[0] += 1; n[1] += len(CJK.findall(it["zh"]))
+    for k, (n, c) in sorted(by.items(), key=lambda x: -x[1][1]):
+        print("  %-24s %4d 条 %6d 字" % (k, n, c))
+    print("sami     条目 %4d  官方 %4d  沿用别处译文 %4d  中文字数 %6d%s" % (
+        len(items), sum(1 for i in items if "official" in i), len(shared), sum(len(CJK.findall(i["zh"])) for i in items), "" if ref else "  （没有官方表 build/l10n_ref，官方译名没认）"))
+
+
 if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8")
-    extract()
+    extract_sami() if "--sami" in sys.argv else extract()
