@@ -1270,6 +1270,7 @@ SCENE_REGRESSIONS = {
     "event_fit": ("事件选项放不下时可滚动：深蓝之心 7 个选项（源石锭 0）能滚、卡高不压、焦点到「离开」自动滚到底；选项少的事件不滚", "event_fit_test", r"EVENT FIT failures=0", []),
     "shop_touch_layout": ("手机商人页与电脑版同一版式（11-08）：桌面版式按安全区等比缩小、让出顶栏 / 底栏、卡片保持桌面尺寸、放不下的有「详情」、点卡照常购买", "shop_touch_layout_test", r"SHOP TOUCH LAYOUT failures=0", ["--touch"]),
     "detail_tap": ("手机外文「详情」框里的点击（docs/276 §16.7）：框比卡宽、盖住邻卡，点在框里只收起说明，不选不买；框外照旧；商店和选卡页，英日韩，中文行为不变", "detail_tap_test", r"DETAIL TAP: 0 failures", ["--touch", "--lang=en", "--uisize=110"]),
+    "zh_ui110": ("中文电脑端界面 110%（网页版缺省，docs/276 §16.7）：事件、选卡、商店的卡片和按键都在屏内、不压指挥台、按键不压卡片、点得到，水月的属性页写得下两条技能，各页画到屏幕上不小于 1 倍；120% 同查位置，换回 100% 位置不变", "zh_ui110_test", r"ZH UI110 failures=0", ["--lang=zh", "--op=mizuki"]),
     "event_touch_layout": ("触屏事件页与桌面同一版式（11-08）：手机横屏 + 安全区下左插画右选项列、设计框在安全区内只缩不放、选项条 596×100 起、7 个选项能滚到「离开」", "event_touch_layout_test", r"EVENT TOUCH LAYOUT failures=0", ["--touch"]),
     "event_maxhp": ("事件最大生命 -10%（狂徒妄念）：面板暂停、非满血换算、骑士入队不改生命", "event_maxhp_test", r"EVENT MAXHP TEST: 0 failures", []),
     "enemy_prepare": ("敌人攻击前摇", "enemy_prepare_test", r"ENEMY PREPARE TEST: 0 failures", []),

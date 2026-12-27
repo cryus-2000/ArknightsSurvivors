@@ -651,7 +651,8 @@ func _draw_ef(vs: Vector2, hov: int, out: float, pc := Vector2.INF, pk := 0.0, p
 	else:
 		UI.text(hud, font, c + Vector2(-60.0 * k, 6.0 * k), "选择指令", int(round(14.0 * k)), _ca(C_DIAL, 0.75 * e), HORIZONTAL_ALIGNMENT_CENTER, 120.0 * k)
 	var cz := int(round(8.0 * k))
-	if not fl or (not UI.Loc.en() and UI.cwidth(font, "COMMAND", cz) <= ri * 1.55):
+	var cw0: float = UI.cwidth(font, "COMMAND", cz)
+	if (not fl and (prev or cw0 <= 100.0 * k)) or (fl and not UI.Loc.en() and cw0 <= ri * 1.55):   # 中文手机界面 110% 时这个词比 100k 的格子宽 1，末字母画不出来：同外文缩进圆里（docs/276 §16.7）
 		UI.ctext(hud, font, c + Vector2(-50.0 * k, ri * 0.66), "COMMAND", cz, _ca(C_DIAL, 0.5 * e), HORIZONTAL_ALIGNMENT_CENTER, 100.0 * k)
 	elif not UI.Loc.en():
 		UI.text_w(hud, font, c + Vector2(0, ri * 0.66), "COMMAND", cz, _ca(C_DIAL, 0.5 * e), ri * 1.55)

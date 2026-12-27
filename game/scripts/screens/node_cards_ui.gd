@@ -100,7 +100,7 @@ static func draw_bg(ci: CanvasItem, vs: Vector2, cards: Array, flipped: int, t: 
 
 
 ## ---------- 卡片 ----------
-## st：{i, hot, flipped, deal_t（发牌开始的界面时钟）, flip_t, n（张数）, center_x（整排中心，卡片坐标）, face_title, face_body, face_tag, fog, ends: [结局 id], ends_cols: [Color]}
+## st：{i, low（中文界面放大：标题块贴得近，少抬一点也不放大、「确定」收进卡里，不盖说明行）, hot, flipped, deal_t（发牌开始的界面时钟）, flip_t, n（张数）, center_x（整排中心，卡片坐标）, face_title, face_body, face_tag, fog, ends: [结局 id], ends_cols: [Color]}
 static func draw_card(ci: CanvasItem, size: Vector2, c: Dictionary, st: Dictionary, font: Font, serif: Font) -> void:
 	var now := UM.now()
 	var i: int = st.i
@@ -120,6 +120,7 @@ static func draw_card(ci: CanvasItem, size: Vector2, c: Dictionary, st: Dictiona
 		rot = 0.0
 		dp = clampf((now - float(st.deal_t)) / UM.T1, 0.0, 1.0)
 	st.token_k = clampf((now - float(st.deal_t) - i * 0.09 - 0.36) / 0.22, 0.0, 1.0) if not rm else dp   # 信物提示在卡落定后浮现
+	var low: bool = st.get("low", false)
 	var sc := 1.0
 	var sx := 1.0
 	var a := clampf(dp * 1.6, 0.0, 1.0)
@@ -129,7 +130,7 @@ static func draw_card(ci: CanvasItem, size: Vector2, c: Dictionary, st: Dictiona
 	if fl >= 0 and fl == i:
 		# 起手 → 翻转 → 揭示
 		var lift := UM.out_cubic(clampf(flip_age / LIFT_T, 0.0, 1.0)) if not rm else 0.0
-		off.y -= 22.0 * lift
+		off.y -= (16.0 if low else 22.0) * lift
 		sc = 1.0 + 0.06 * lift
 		var fe := clampf((flip_age - LIFT_T) / FLIP_T, 0.0, 1.0)
 		face = fe >= 0.5
@@ -149,11 +150,11 @@ static func draw_card(ci: CanvasItem, size: Vector2, c: Dictionary, st: Dictiona
 		sc = 1.0 - 0.06 * ex
 	else:
 		var hk: float = float(st.get("hover_k", 1.0 if st.hot else 0.0))
-		var rise := 12.0
+		var rise := 4.0 if low else 12.0
 		if UI.Loc.on():   # 外文的副标题几乎和整排卡一样宽：少抬一点，边框不碰到它（docs/276 §16.7）
 			rise = 0.0 if Cfg.phone_ui() else 8.0
 		off.y -= (0.0 if rm else rise) * UM.out_cubic(hk)
-		sc = 1.0 + (0.0 if rm or rise == 0.0 else 0.02) * hk
+		sc = 1.0 + (0.0 if rm or low or rise == 0.0 else 0.02) * hk
 	if a <= 0.01:
 		return
 	# 选中卡起手时脚下一道光（压在卡下）
@@ -162,6 +163,7 @@ static func draw_card(ci: CanvasItem, size: Vector2, c: Dictionary, st: Dictiona
 		for k in 3:
 			var gw := size.x * (0.9 - k * 0.2)
 			ci.draw_rect(Rect2(ctr.x - gw / 2.0, size.y + 4.0 + k * 4.0 + off.y * 0.2, gw, 4.0), Color(col.r, col.g, col.b, 0.35 * gk * (1.0 - k * 0.3)))
+	off += st.get("nudge", Vector2.ZERO)   # choice_panel.STAGE_NUDGE
 	ci.draw_set_transform_matrix(Transform2D(rot, Vector2(sc * sx, sc), 0.0, ctr + off) * Transform2D(0.0, Vector2.ONE, 0.0, -ctr))
 	ci.self_modulate.a = 1.0
 	if face:
@@ -171,7 +173,7 @@ static func draw_card(ci: CanvasItem, size: Vector2, c: Dictionary, st: Dictiona
 		if c.get("trade", false):
 			_cost_tag(ci, r, font, a)
 		if st.get("sel", false):
-			_confirm_tab(ci, r, font, a)
+			_confirm_tab(ci, r, font, a, low)
 	ci.draw_set_transform_matrix(Transform2D.IDENTITY)
 	# 翻转中线闪光（不随卡片压扁）：竖亮线 + 两侧台阶光
 	if fl == i and not rm and flip_age > LIFT_T and flip_age < LIFT_T + FLIP_T:
@@ -318,10 +320,10 @@ static func _dash(ci: CanvasItem, a: Vector2, b: Vector2, col: Color, clip: Rect
 ## 不期而遇卡背（C 版）：精修底纹 + 细银边（左上受光、右下回暗）+ 白色节点图标 + 名字；结局入口在卡底放信物提示
 ## 交易卡角标（docs/184 §2.1）：卡背右上角红色台阶三角 +「代价」，翻开前就知道这张要付东西
 ## 已选中（选中再确定，choice_panel.sel_i）：卡顶边正中一枚青底「确定」小牌，压在边框上（左上序号牌、右上「代价」角标之间）
-static func _confirm_tab(ci: CanvasItem, r: Rect2, font: Font, a: float) -> void:
+static func _confirm_tab(ci: CanvasItem, r: Rect2, font: Font, a: float, inside := false) -> void:
 	var w: float = font.get_string_size(UI.Loc.s("确定"), HORIZONTAL_ALIGNMENT_LEFT, -1, UI.fs(14)).x + 24.0
 	var tr := Rect2(Vector2(roundf(r.get_center().x - w / 2.0), r.position.y - 12.0), Vector2(roundf(w), 24))
-	if UI.Loc.on():   # 压在边框上时，上半截盖住副标题：收进卡里（docs/276 §16.7）
+	if UI.Loc.on() or inside:   # 压在边框上时，上半截盖住副标题：收进卡里（docs/276 §16.7）
 		tr.position.y = r.position.y + 8.0
 	ci.draw_rect(tr, Color(UI.CYAN.r, UI.CYAN.g, UI.CYAN.b, a))
 	UI.text(ci, font, tr.position + Vector2(0, 17), "确定", 14, Color(0.04, 0.07, 0.09, a), HORIZONTAL_ALIGNMENT_CENTER, tr.size.x)
@@ -401,11 +403,13 @@ static func route_tokens(ci: CanvasItem, r: Rect2, st: Dictionary, font: Font, a
 ## 卡外结局名（用户 10-26）：只在悬停 / 选中的那张卡真带路线时，在它下方写对应结局名（双路线两行）；切卡淡入淡出（alpha 由 choice_panel 平滑）
 ## cr：卡片在 ci 坐标里的矩形；y_min：不得高于此（避开操作说明行）；y_max：底边不超出画面
 ## plate：每行垫一块深底（外文、界面 110% 时这几行落在指挥台上，docs/276 §16.7）；x_max：垫底时右端不过这里，让开右边那列操作提示
-static func draw_route_names(ci: CanvasItem, cr: Rect2, ends: Array, alpha: float, font: Font, y_min: float, y_max: float, fs := 14, plate := false, x_max := INF) -> void:
+## low：中文界面放大时紧贴卡底写，行距收 1（choice_panel._under_h 按 NAME_LH_LOW 留的高）
+const NAME_LH_LOW := 21.0
+static func draw_route_names(ci: CanvasItem, cr: Rect2, ends: Array, alpha: float, font: Font, y_min: float, y_max: float, fs := 14, plate := false, x_max := INF, low := false) -> void:
 	if alpha <= 0.01 or ends.is_empty():
 		return
-	var lh := float(fs) + 8.0
-	var y: float = maxf(cr.end.y + 22.0, y_min)
+	var lh := NAME_LH_LOW if low else float(fs) + 8.0
+	var y: float = maxf(cr.end.y + (2.0 if low else 22.0), y_min)
 	y = minf(y, y_max - lh * float(ends.size()))
 	for q in ends.size():
 		var e: String = str(ends[q])
