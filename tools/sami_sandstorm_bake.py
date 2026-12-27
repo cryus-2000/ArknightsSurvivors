@@ -3,13 +3,14 @@
 
 素材来源：GCP Vertex Gemini（tools/imagegen/pixgen.py，只发文字提示词，没发任何参照图），五张原图在 build/imagegen/sandstorm_far/，不进 git。
 1 格 = 2 世界像素，和沙地贴图 sand_arena.png 同一像素格。产物（game/art/world/sami/）：
-  sandstorm_far.png    480 × 270，双向无缝，不透明，5 档色：满屏翻卷的沙团，右边被风撕成横丝
-  sandstorm_crest.png  480 × 270，双向无缝，只留受光的沙头和飞丝（暗处是空的）：叠在上面走得更快，两层错开就在翻
+  sandstorm_far.png    800 × 472，双向无缝，不透明，5 档色：满屏翻卷的沙团，右边被风撕成横丝
+  sandstorm_crest.png  800 × 472，双向无缝，只留受光的沙头和飞丝（暗处是空的）：叠在上面走得更快，两层错开就在翻
   sandstorm_puff.png   960 × 288 = 12 帧 × 6 种，每格 80 × 48：圈边滚的沙团，冒头 → 鼓起翻卷 → 撕散；花纹从同一张图里取
-  sandstorm_line.png   480 × 270，双向无缝：横扫的沙条（沙带 + 短划、断头、亮暗两色，略往下斜）
-  sandstorm_grain.png  256 × 160，双向无缝：沙粒（1–3 格）
-做法：五张都缩到美术像素、去掉大团明暗 → 在一张首尾相接的大图上一块块拼（image quilting：每块从五张里挑接得最顺的，沿差别最小的线裁开），
-单张铺开一屏能数出四列重复，拼过就看不出了 → 亮处往下风拖横丝（顺手把裁缝盖住）→ 按分位切 5 档。
+  sandstorm_line.png   600 × 440，双向无缝：横扫的沙条（沙带 + 短划、断头、亮暗两色，略往下斜）
+  sandstorm_grain.png  384 × 240，双向无缝：沙粒（1–3 格）
+做法：五张都缩到美术像素、去掉大团明暗 → 在一张首尾相接的大图上一块块拼（image quilting：每块从五张里挑接得最顺的，沿差别最小的线裁开）
+→ 亮处往下风拖横丝（顺手把裁缝盖住）→ 加一层大片的疏密 → 按分位切 5 档。
+画幅要比整屏大：最终 Boss 战的视野约 1522 × 856 世界像素 = 761 × 428 格。12-28 第一版 480 × 270，三张一样高，一屏里上下一起重复，看得出来。
 
 用法：py -3.12 tools/sami_sandstorm_bake.py [--src build/imagegen/sandstorm_far]
 """
@@ -19,9 +20,10 @@ from PIL import Image
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "game", "art", "world", "sami")
-W, H = 480, 270
+W, H, NX, NY = 800, 472, 7, 7                         # 沙幕 / 沙头的画幅，拼几块
+PQ = (480, 270, 4, 4, 39)                             # 沙团图集取花纹用的那张小的（种子 39：48 个里竖着的裁缝最少）
 SC = 0.25                                             # 原图 → 美术像素
-SEED = 39                                              # 48 个种子里竖着的裁缝最少的一个
+SEED = 17                                              # 沙幕的种子：24 个里接得顺、同一段素材又用得最少的一个
 PREF = [0.30, 0.0, 0.12, 0.25, 0.10]                  # 五张的偏好（越小越爱用；第 2 张沙头和飞丝最像样）
 FAR = np.array([[118, 87, 56], [144, 109, 72], [170, 132, 89], [195, 156, 108], [219, 183, 133]], np.uint8)          # 暗沟 → 沙头
 PUFF = np.array([[120, 86, 54], [158, 120, 80], [194, 154, 107], [222, 188, 138], [244, 220, 172]], np.uint8)
@@ -46,7 +48,7 @@ def noise(h, w, cy, cx, rng, wrap=False):
 
 def tear(L, n, dec, rng):
     """亮处往下风（右）拖横丝：每行拖多长由横向噪声定，越拖越暗"""
-    ln = noise(H, W, 1.0, 40.0, rng, True) ** 2.2 * n
+    ln = noise(*L.shape, 1.0, 40.0, rng, True) ** 2.2 * n
     o = L.copy()
     for k in range(1, int(n) + 1):
         s = np.roll(L, k, 1) - dec * k
@@ -80,9 +82,9 @@ def cut(e):
     return p
 
 
-def quilt(pool, seed):
-    """在首尾相接的 W × H 上拼 4 × 4 块；返回 (明暗场, 缝有多糙)"""
-    pw, ph, ox, oy, nx, ny = 156, 102, 36, 34, 4, 4
+def quilt(pool, W, H, nx, ny, seed):
+    """在首尾相接的 W × H 上拼 nx × ny 块；返回 (明暗场, 缝有多糙)"""
+    pw, ph, ox, oy = 156, 102, 36, 34
     rng = np.random.default_rng(seed)
     O, F, used, rough = np.zeros((H, W)), np.zeros((H, W), bool), [], 0.0
     cx, cy = np.arange(pw)[None, :], np.arange(ph)[:, None]
@@ -123,9 +125,15 @@ def quilt(pool, seed):
     return (O - O.mean()) / O.std(), rough
 
 
-def field(src):
-    pool = [load(p) for p in sorted(glob.glob(os.path.join(src, "raw_*.png")))]
-    return tear(quilt(pool, SEED)[0], 26, 0.05, np.random.default_rng(11))
+def field(pool, w, h, nx, ny, seed):
+    return tear(quilt(pool, w, h, nx, ny, seed)[0], 26, 0.05, np.random.default_rng(11))
+
+
+def swell(T):
+    """大片的疏密：有的地方沙头连成一片，有的地方只剩暗沟，免得满屏一样匀"""
+    r = np.random.default_rng(17)
+    n = 0.65 * noise(*T.shape, 118.0, 200.0, r, True) + 0.35 * noise(*T.shape, 59.0, 100.0, r, True)
+    return T + 0.25 * (n - n.mean()) / n.std()
 
 
 def far(T):
@@ -134,13 +142,14 @@ def far(T):
 
 def crest(T):
     lv = np.digitize(T, np.quantile(T, [0.62, 0.78, 0.92]))
-    o = np.zeros((H, W, 4), np.uint8)
+    o = np.zeros((*T.shape, 4), np.uint8)
     o[..., :3] = np.array([[0, 0, 0], [178, 140, 95], [208, 171, 121], [236, 205, 156]], np.uint8)[lv]
     o[..., 3] = np.array([0, 120, 175, 225], np.uint8)[lv]
     return Image.fromarray(o)
 
 
 def puffs(T):
+    H, W = T.shape
     yy, xx = np.mgrid[0:PH, 0:PW].astype(float)
     # 从沙幕里挑六处左上有一块受光隆起的地方
     G = np.exp(-(((xx - PW * 0.36) / 17) ** 2 + ((yy - PH * 0.42) / 11) ** 2))
@@ -162,6 +171,7 @@ def puffs(T):
 
 
 def _puff(T, at, u, n1, n2, yy, xx):
+    H, W = T.shape
     up = min(1.0, u / 0.36)
     up = up * up * (3 - 2 * up)                      # 鼓起来
     dn = max(0.0, (u - 0.52) / 0.48) ** 1.3          # 撕散
@@ -255,16 +265,16 @@ def _spread(n, w, h, kx, ky, rng):
 
 
 def lines():
-    """和沙幕一样大（480 × 270）：小了一屏里同一条会出现两回；条子的斜度跟着它自己飞的方向（往右下约 5 度），不横平"""
+    """画幅也要大：小了一屏里同一条会出现两回；条子的斜度跟着它自己飞的方向（往右下约 5 度），不横平"""
     rng = np.random.default_rng(23)
-    w, h = W, H
+    w, h = 600, 440
     o = np.zeros((h, w, 4), np.uint8)
     LT, MD, DK = (246, 222, 172), (222, 188, 134), (92, 66, 42)
-    for i, (x, y) in enumerate(_spread(21, w, h, 150.0, 17.0, rng)):
+    for i, (x, y) in enumerate(_spread(43, w, h, 150.0, 17.0, rng)):
         n, t = ((150, 2), (96, 1), (128, 2), (84, 1), (170, 3), (110, 1), (72, 2))[i % 7]
         dk = i % 7 in (1, 4)
         _ribbon(o, x, y, n, t, DK if dk else (LT if i % 3 == 0 else MD), 120 if dk else 150, rng)
-    for i, (x, y) in enumerate(_spread(120, w, h, 40.0, 5.0, rng)):
+    for i, (x, y) in enumerate(_spread(244, w, h, 40.0, 5.0, rng)):
         n = int(rng.choice([7, 11, 16, 24, 38, 54], p=[0.2, 0.22, 0.22, 0.18, 0.12, 0.06]))
         kind = i % 5
         col = DK if kind in (1, 3) else (LT if kind == 0 else MD)
@@ -277,9 +287,9 @@ def lines():
 
 def grains():
     rng = np.random.default_rng(31)
-    w, h = 256, 160
+    w, h = 384, 240
     o = np.zeros((h, w, 4), np.uint8)
-    for i in range(96):
+    for i in range(216):
         x, y, n = int(rng.integers(0, w)), int(rng.integers(0, h)), int(rng.choice([1, 2, 3], p=[0.45, 0.37, 0.18]))
         dark = i % 3 == 2
         for k in range(n):
@@ -292,8 +302,9 @@ def main():
     ap.add_argument("--src", default=os.path.join(ROOT, "build", "imagegen", "sandstorm_far"))
     ap.add_argument("--out", default=OUT)
     a = ap.parse_args()
-    T = field(a.src)
-    for nm, im in (("far", far(T)), ("crest", crest(T)), ("puff", puffs(T)), ("line", lines()), ("grain", grains())):
+    pool = [load(p) for p in sorted(glob.glob(os.path.join(a.src, "raw_*.png")))]
+    T = swell(field(pool, W, H, NX, NY, SEED))
+    for nm, im in (("far", far(T)), ("crest", crest(T)), ("puff", puffs(field(pool, *PQ))), ("line", lines()), ("grain", grains())):
         p = os.path.join(a.out, "sandstorm_%s.png" % nm)
         im.save(p, optimize=True)
         print(p, im.size, os.path.getsize(p) // 1024, "KB")
