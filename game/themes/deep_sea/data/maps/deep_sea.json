@@ -155,5 +155,22 @@
       {"tex": "ds_pebbles", "every": 191, "bake": 1.0, "bake_mix": 0.25, "frames": 1, "fps": 0, "offset": [14, 20], "sort": false},
       {"tex": "ds_kelp_s", "every": 239, "bake": 1.0, "bake_mix": 0.2, "frames": 1, "fps": 0, "offset": [18, 24], "sort": false}
     ]
-  }
+  },
+  "opt": [
+    {"knob": "ds_seabed", "_": "docs/458 水月 ①：整片的海床。地砖和方印章不用了，换成大片平沙，隔一段才有岩台、洼地和几片沙纹；两三屏一处半埋的肋骨或石板残片；小景物（海藻、珊瑚、石头、贝片）还是原来那几种，数量减到四成（props_every = 每种隔多少格才一个，乘几倍）；网点噪声减淡",
+     "props_every": 2.5,
+     "set": {"noise_k": 0.0, "beds": ["ds_bed", "ds_mat"],
+      "big_skin": {"terrain_ridge": ["ds_ridge_a", "ds_ridge_b", "ds_ridge_c"], "terrain_peak": ["ds_peak_a", "ds_peak_b", "ds_peak_c"]},
+      "decals": [{"tex": "ds_wreck", "size": 288, "src_px": 144, "kinds": 5, "cell": 1400, "chance": 50, "salt": 7}]}},
+    {"knob": "ds_depth", "_": "docs/458 水月 ②：越走越深。只给地面和景物乘一层很淡的颜色（环境光不动）：浅滩、暗流灰石，深潜、裂隙偏青、暗一点（苔的绿在贴图里），深渊冷蓝紫，深蓝之树暗紫",
+     "set": {"ambient_keys": [
+      {"t": 0, "amb": [0.19, 0.26, 0.37], "grade": [1.0, 1.0, 1.0]},
+      {"t": 75, "amb": [0.19, 0.26, 0.37], "grade": [1.0, 1.0, 1.0]},
+      {"t": 170, "amb": [0.19, 0.26, 0.37], "grade": [0.95, 1.0, 1.02]},
+      {"t": 280, "amb": [0.19, 0.26, 0.37], "grade": [0.89, 0.99, 1.04]},
+      {"t": 400, "amb": [0.19, 0.26, 0.37], "grade": [0.97, 0.95, 1.09]},
+      {"t": 520, "amb": [0.19, 0.26, 0.37], "grade": [0.98, 0.87, 1.11]}]}},
+    {"knob": "mire_calm", "_": "docs/458 水月 ③：溟痕照原作（愚人号 SN-EX-6、水月第四层「溟痕乐园」）重画：半透明的灰膜绷在大大小小的圆洞之间，洞里看得见地面，蓝光贴着洞沿抹开。形状就是判定用的椭圆；不抽动、不冒泡",
+     "set": {"mire_calm": {"on": true}}}
+  ]
 }
