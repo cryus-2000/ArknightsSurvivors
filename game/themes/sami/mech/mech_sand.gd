@@ -21,6 +21,7 @@ const TT = preload("res://scripts/core/theme_text.gd")
 const ZoneDraw = preload("res://scripts/render/world_zone_draw.gd")
 const Storm = preload("res://themes/sami/mech/sandstorm.gd")
 const TEX := "res://art/world/sami/sand_arena.png"
+const TILE := "res://art/world/sami/sand_tile.png"   # 黄沙幻境铺满整张图：四边无缝、没有道具（tools/sami_sand_tile.py）；单幅镜像接会左右对称
 const KINGS := ["khan", "lion"]
 const ARENA_R := 520.0
 const CELL := 160.0                       # 顶点网格（世界像素）：贴图 2080 × 1280 = 13 × 8 格，镜像缝对齐格线
@@ -42,6 +43,7 @@ const WARM := Color(1.08, 1.0, 0.86)      # 萨米整屏的调色表偏冷，沙
 
 var g: Game
 var _tex: Texture2D
+var _tile: Texture2D
 var on := false
 var c := Vector2.ZERO                     # 场地中心（贴到 2 世界像素格）
 var vt := 0.0                             # 本地时钟（只在局内推进）
@@ -301,6 +303,8 @@ func draw_floor(w) -> void:
 		_tex = load(TEX)
 		if _tex == null:
 			return
+	if mir and _tile == null:
+		_tile = load(TILE)
 	if g.lamp_light != null:
 		g.lamp_light.energy = 0.0   # 沙地不要灯火圈：中间一大圈白晕会把沙地冲淡（萨米雪原同理，docs/396 §7）
 	var fr: float = front()
@@ -317,8 +321,10 @@ func _floor(w, front: float, dim: Color) -> void:
 	var cv = g.wcv
 	var vr: Rect2 = w.view_rect(CELL)
 	var hide: float = storm.solid_r(self) if storm != null else INF
-	var tw: float = _tex.get_width() * 2.0
-	var th: float = _tex.get_height() * 2.0
+	var tile: bool = mir and _tile != null
+	var tx: Texture2D = _tile if tile else _tex
+	var tw: float = tx.get_width() * 2.0
+	var th: float = tx.get_height() * 2.0
 	var org: Vector2 = c - Vector2(tw, th) * 0.5
 	var ix0: int = floori((vr.position.x - org.x) / CELL)
 	var ix1: int = ceili((vr.end.x - org.x) / CELL)
@@ -343,11 +349,16 @@ func _floor(w, front: float, dim: Color) -> void:
 				var gy: int = iy + corner[k].y
 				var p: Vector2 = org + Vector2(gx, gy) * CELL
 				pts[k] = p
-				uvs[k] = Vector2(_mirror(gx, ix, nx), _mirror(gy, iy, ny))
+				uvs[k] = Vector2(_wrap(gx, ix, nx), _wrap(gy, iy, ny)) if tile else Vector2(_mirror(gx, ix, nx), _mirror(gy, iy, ny))
 				cols[k] = _col(p, front) * dim
 			if cols[0].a + cols[1].a + cols[2].a + cols[3].a <= 0.0:
 				continue
-			cv.draw_polygon(pts, cols, uvs, _tex)
+			cv.draw_polygon(pts, cols, uvs, tx)
+
+
+## 照样平铺（四边无缝的贴图用）
+func _wrap(gv: int, cell_i: int, n: int) -> float:
+	return float(gv - floori(float(cell_i) / n) * n) / n
 
 
 ## 镜像平铺：第 i 块（奇数块翻转）里，格线 gx 对应的贴图 u
