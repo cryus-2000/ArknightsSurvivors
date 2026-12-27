@@ -33,7 +33,7 @@ func _init(game: Game) -> void:
 func recruit_cards(first_only := false) -> Array:
 	var opts: Array = []
 	# --norecruit（仅 --balance）：单人打满全程，测单个干员的纯个人数值（docs/27 §6）
-	if g.squad.is_full() or (g.mode == g.Mode.BALANCE and Cfg.dev_args().has("--norecruit")):
+	if g.squad.is_full() or g.rfx.rule("no_recruit") > 0 or (g.mode == g.Mode.BALANCE and Cfg.dev_args().has("--norecruit")):
 		return opts
 	for cid in Character.list_ids():
 		if g.squad.has(cid) or not Roster.is_unlocked(cid):

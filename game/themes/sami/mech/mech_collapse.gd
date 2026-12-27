@@ -65,6 +65,10 @@ func eff(id: String, key: String) -> float:
 
 
 func add(v: float, why := "") -> void:
+	if v > 0.0:
+		var lm = g.mech("lines")
+		if lm != null and lm.calm():
+			return   # 重构完成以后坍缩值不再涨（原作：进入永恒之尘时坍缩值不增加，docs/410 §2.3）
 	if why == "kingdom" and v < 0.0:
 		var cap: float = _k("loss/kingdom_stage_cap", 3.0)
 		v = maxf(v, -(cap - _stage_kingdom))

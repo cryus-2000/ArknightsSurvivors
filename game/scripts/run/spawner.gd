@@ -319,8 +319,12 @@ var _rel_plan: Array = []   # [{"kind": "threat" / "horde" / "elite", "at": 秒}
 var _horde_gate := 0.0      # 大群不早于这个时刻（放出计划给挂起的那波排的时刻）
 
 
+## 主题的局内特殊战斗（萨米黄沙幻境，docs/410 §2.3）进行中：普通刷怪停；大群、精英、威胁波挂起，打完按中期 Boss 倒下那套依次放出
+var side_fight := false
+
+
 func _mid_hold_update() -> void:
-	var up := mid_boss_up()
+	var up := mid_boss_up() or side_fight
 	if up:
 		_rel_plan.clear()
 		_horde_gate = INF
@@ -476,7 +480,7 @@ func update(dt: float) -> void:
 		g.vfx.show_banner(TT.t("threat.up", "威胁上升 · %s —— 新的海嗣浮现") % tr.name)   # docs/412 B19
 		Sfx.play("roar", -1.0, 0.75, 0.0)
 		g.vfx.shake_screen(0.8)
-		if mid_boss_up():
+		if mid_boss_up() or side_fight:
 			_held_threat = g.threat   # 中期 Boss 在场：横幅照出，那一小波等 Boss 倒下再放（_mid_hold_update）
 		else:
 			_threat_wave(g.threat)
@@ -509,7 +513,7 @@ func update(dt: float) -> void:
 	# 现有的不杀；精英、Boss 召唤物照常。杂兵墙挡住干员索敌是伊莎玛拉 / 偏执泡影超时的主因（Boss A/B 9/30）
 	var mob_room: int = boss_mob_room()
 	var stop := mobs_stopped()   # 最终 Boss 战停刷（final/stop_mobs）：累积照常扣掉，不刷
-	var mobs_off := stop and not trickling()   # 少量补怪开着时普通怪仍按低倍率 + 低上限补；精英 / 大群仍看 stop
+	var mobs_off := (stop and not trickling()) or side_fight   # 少量补怪开着时普通怪仍按低倍率 + 低上限补；精英 / 大群仍看 stop
 	var cap: int = alive_cap()
 	if int(g.t) != _samp_s and g.t >= 420.0 and not Cfg.dev_args().is_empty():
 		_samp_s = int(g.t)
@@ -526,7 +530,7 @@ func update(dt: float) -> void:
 			q_t.append(g.t)   # 存活上限开着：普通刷怪先进队，下面按空位依次放出（没到上限时同一帧就放出，次序与原来相同）
 		elif g.enemies.size() < max_alive():
 			_spawn_mob()
-	if cap > 0:
+	if cap > 0 and not side_fight:
 		_release_queue(cap, stop, mobs_off)
 	# 精英计时在 Boss 在场时照常走（用户 9/27 撤回 B0 第 8 项的冻结：按时间刷，快慢玩家精英数相同）；
 	# 数值留的旋钮 enemy/elite_during_boss：Boss 在场时精英计时的速度（1 = 照常、0 = 冻结、0.5 = 减半）
@@ -534,7 +538,7 @@ func update(dt: float) -> void:
 		next_elite += dt * (1.0 - Bal.v("enemy/elite_during_boss", 0.5))
 	if stop and g.t >= next_elite:
 		next_elite += D.THREAT[g.threat].elite * float(g.dmod.elite_interval)   # 最终 Boss 战停刷：精英计时照走，不出精英
-	elif g.t >= next_elite and mid_boss_up():
+	elif g.t >= next_elite and (mid_boss_up() or side_fight):
 		next_elite += D.THREAT[g.threat].elite * float(g.dmod.elite_interval)
 		_held_elite += 1   # 中期 Boss 在场：这个精英名额挂起，Boss 倒下后放出
 	elif g.t >= next_elite:
@@ -623,7 +627,7 @@ func _update_horde(stop: bool) -> void:
 	var due: float = fixed_due if is_fixed else g.next_horde
 	var hunt_type: bool = is_fixed and Bal.v("enemy/horde_fixed_hunt_%d" % (fixed_i + 1), 0.0) > 0.0
 	if int(g.dmod.horde_in_boss) <= 0 and not escort:
-		if mid_boss_up():
+		if mid_boss_up() or side_fight:
 			return   # 中期 Boss 在场：大群挂起，连预警也不出
 		due = maxf(due, _horde_gate)   # 中期 Boss 刚倒下：过点的那波排到放出计划的时刻
 		if boss_alive():

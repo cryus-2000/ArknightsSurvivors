@@ -161,6 +161,10 @@ func roll(first := false) -> void:
 		if not cursed.is_empty():
 			var cid: String = cursed[0]
 			g.shop_items.append({"kind": "relic", "id": cid, "name": "【遭诅】" + g.rfx.display_name(cid), "desc": g.rfx.display_desc(cid), "full": g.rfx.display_desc(cid, true), "brief": g.rfx.display_brief(cid), "price": g.rfx.db.price(cid, relic_mult()), "sold": false, "deep": true})
+	var ln: Dictionary = g.endg.shop_line()
+	if not ln.is_empty():   # 结局线物件：定价不跟着涨，不占藏品那三格
+		var lid: String = str(ln.relic)
+		g.shop_items.append({"kind": "relic", "id": lid, "name": g.rfx.display_name(lid), "desc": g.rfx.display_desc(lid), "full": g.rfx.display_desc(lid, true), "brief": g.rfx.display_brief(lid), "price": int(ln.price), "sold": false, "line": true})
 	if g.mode == g.Mode.BALANCE:
 		g.dbg_relic_offer.append([int(g.t), "shop", g.shop_items.map(func(it): return it.id)])
 	for it in g.shop_items:
@@ -257,7 +261,7 @@ func buy(i: int) -> void:
 		g.merchant["purchases"] = int(g.merchant.get("purchases", 0)) + 1
 	match it.kind:
 		"relic":
-			if not trader:
+			if not trader and not it.get("line", false):
 				g.merchant["relic_purchases"] = int(g.merchant.get("relic_purchases", 0)) + 1
 			g.rfx.ingot_floor = ingot_floor(str(it.id), int(it.price))
 			g.progression.gain_relic(it.id, "shop")
@@ -269,7 +273,7 @@ func buy(i: int) -> void:
 			g.lamp = min(g.lamp_cap, g.lamp + oil_amount())
 			g.telemetry.lamp_note("商人", g.lamp - l0)
 	for item in g.shop_items:
-		if not item.sold:
+		if not item.sold and not item.get("line", false):
 			item.price = g.rfx.db.price(item.id, relic_mult()) if item.kind == "relic" else price(item.kind)
 			if item.kind == "oil":
 				item.desc = oil_desc()   # 刚买了夜阳草：灯油卡面跟着变

@@ -50,7 +50,11 @@ func _rng() -> RandomNumberGenerator:
 	return rng
 
 
-## 持有的 sami_ 规则（g.relics 只追加，按长度判断要不要重建）
+func on_relic_lost(_rid: String) -> void:
+	_held_n = -1
+
+
+## 持有的 sami_ 规则（按长度判断要不要重建；交出藏品时 on_relic_lost 另外清一次）
 func _refresh() -> void:
 	if _held_n == g.relics.size():
 		return

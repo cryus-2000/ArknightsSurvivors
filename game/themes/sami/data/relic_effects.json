@@ -3052,6 +3052,59 @@
    "rarity": "遭诅古物",
    "new": true,
    "shop_allowed": false
+  },
+  "3226": {
+   "effects": [],
+   "desc": "9:00 可以戴上它，走向结局二",
+   "rarity": "结局",
+   "new": true,
+   "shop_allowed": false,
+   "source": "event"
+  },
+  "3227": {
+   "effects": [],
+   "desc": "走向结局三",
+   "rarity": "结局",
+   "new": true,
+   "shop_allowed": false,
+   "source": "event"
+  },
+  "3228": {
+   "effects": [],
+   "desc": "普通敌人和精英生命 +25%、伤害 +15%。凛视会在路口二画出一条路线",
+   "rarity": "结局",
+   "new": true,
+   "shop_allowed": false,
+   "source": "event"
+  },
+  "3237": {
+   "effects": [],
+   "desc": "在「变化」里出示它",
+   "rarity": "结局",
+   "new": true,
+   "shop_allowed": false,
+   "source": "event"
+  },
+  "3238": {
+   "effects": [],
+   "desc": "9:00 用它修复巨构，走向结局四",
+   "rarity": "结局",
+   "new": true,
+   "shop_allowed": false,
+   "source": "event"
+  },
+  "3240": {
+   "effects": [
+    {
+     "type": "rule",
+     "rule": "no_recruit"
+    }
+   ],
+   "desc": "一名队友离队，本局不能再招募",
+   "rarity": "遭诅古物",
+   "new": true,
+   "shop_allowed": false,
+   "source": "event"
   }
  }
 }

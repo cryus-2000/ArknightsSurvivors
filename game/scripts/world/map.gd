@@ -16,6 +16,7 @@ var theme := {}
 var tex := {}                      # 主题用到的贴图
 var _props_by_name := {}           # 同名条目取主题里第一条，与生成时的遍历顺序一致
 const _NO_PROP: Dictionary = {}    # 只在 big_props 里的大景物使用单帧缺省值
+var own_col: Dictionary = {}       # 不乘地图统一色调的景物（贴图名 → true）：主题机制临时放进来的，颜色按自己的地面画好了（萨米黄沙幻境的掩体）
 var big_skin: Dictionary = {}      # 大景物换皮：原贴图名 → 几张同尺寸的新图（只换画面）
 var sort_props: Array = []         # 2.5D：需要与人物前后遮挡的道具 [tex_name, pos, hash]
 var big_cache := {}
@@ -1024,7 +1025,7 @@ func _spr(name: String, frames: int, frame: int, pos: Vector2, flip: bool, fade_
 	var width := tx.get_width()
 	var fh: int = tx.get_height()
 	var fw: int = width / frames
-	var col := grade
+	var col: Color = Color.WHITE if own_col.has(name) else grade
 	if fade_in_front:
 		var ppos: Vector2 = g.ppos
 		var pw := width / float(frames) * px * 0.5

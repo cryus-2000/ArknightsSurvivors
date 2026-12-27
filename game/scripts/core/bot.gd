@@ -416,6 +416,9 @@ func _lane_best(items: Array, ingots := -1) -> int:
 
 ## 商店：流派专精时先买买得起的该流派藏品；返回 -1 交给原有买法（从上往下买第一件买得起的）
 func shop_pick() -> int:
+	for i in g.shop_items.size():
+		if g.shop_items[i].get("line", false) and g.endg.bot_wants_line() and g.shop_sys.can_buy(g.shop_items[i]):
+			return i   # 走结局四的机器人先买视界邀约（docs/410 §5）
 	if lane == "" and profile in ["master", "human"]:
 		return _shop_master()
 	if lane == "":

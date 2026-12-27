@@ -1282,6 +1282,8 @@ func _draw_debug(cv) -> void:
 ## 批跑遥测（telemetry 收进 BALANCE 行的 mech_totem）
 ## 事件 {"mech": {"totem": n, "rare": bool}}（docs/414）
 func event_op(d: Dictionary) -> void:
+	for b in d.get("boards", []):
+		give(str(b))   # 指名给（低地市集的空无 + 伤痕，docs/410 §2.1）
 	for k in int(d.get("totem", 0)):
 		drop_one("", bool(d.get("rare", false)))
 

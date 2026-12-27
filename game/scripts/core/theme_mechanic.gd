@@ -157,6 +157,11 @@ func report() -> Dictionary:
 	return {}
 
 
+## on_relic_lost(rid)     endings._lose_relic：藏品交出去了（按持有件数缓存规则的机制要重建）
+func on_relic_lost(_rid: String) -> void:
+	pass
+
+
 ## event_op(d)            事件选项里的 {"mech": d}（endings._apply_op，docs/414）：各机制认自己的键，其余忽略
 func event_op(_d: Dictionary) -> void:
 	pass

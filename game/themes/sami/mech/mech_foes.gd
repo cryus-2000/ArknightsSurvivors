@@ -124,6 +124,9 @@ func on_enemy_spawned(e: Dictionary) -> void:
 		auras.append(e)
 	if e.boss or e.get("chest", false):
 		return
+	var lm = g.mech("lines")
+	if lm != null:
+		lm.on_spawn(e)   # 结局三的路网：普通怪和精英变强（docs/410 §2.2）
 	var cm = _cm()
 	if cm == null:
 		return

@@ -68,6 +68,10 @@
     {
       "id": "relics",
       "script": "res://themes/sami/mech/mech_relics.gd"
+    },
+    {
+      "id": "lines",
+      "script": "res://themes/sami/mech/mech_lines.gd"
     }
   ],
   "maps": {

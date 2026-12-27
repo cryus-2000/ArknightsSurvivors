@@ -1,5 +1,6 @@
 extends "res://scripts/core/theme_mechanic.gd"
 ## 萨米主题 · 结局四「时光之沙」双王场地的地面层（docs/393 §13.6；地面贴图 11-25 用户认可 B2 方向，tools/sami_sand_bake.py 烘出）。
+## 黄沙幻境（结局四的特殊战斗，docs/410 §2.3，mech_lines）也借这套：沙子盖过来 4 秒、停在一幕的样子，打完再往西退 4 秒；风向跟着它换。
 ## 只画画面、不改模拟、不取随机数（时钟用本地帧时间，不读 g.t：Boss 测试台里 g.t 是冻结的）。
 ## 哈兰 / 路加任一在场就生效：
 ##   进场：沙地自西向东 4 秒盖过原来的雪地（风沙前沿带一层更密的沙条），环境色冷灰蓝 → 暖米黄；
@@ -63,6 +64,10 @@ var grains_x := 0.0                       # 沙粒累计位移（逆飘时往回
 var streak_x := 0.0                       # 风沙条累计位移（风速变了不跳位）
 var storm_t := 0.0                        # 沙尘暴里沙团翻卷的时钟：风越大翻得越快，风停就停
 var storm: Storm = null                   # 场外的沙尘暴（只画）
+var mir := false                          # 这一次是黄沙幻境借用（没有王）
+var back_t := -1.0                        # 幻境打完、沙子开始往回退的时刻；-1 = 没在退
+var fc := Vector2.ZERO                    # 前沿按哪儿算（进场 = 场地中心；退的时候 = 队长当时的位置）
+var wdir := Vector2.RIGHT                 # 风往哪吹（双王场地固定向东）
 var demo := "?"                           # --sanddemo 的胜者；"" = 不演示
 
 
@@ -98,18 +103,48 @@ func _kings() -> Array:
 	return a
 
 
+func _lines():
+	return g.mech("lines")
+
+
+## 沙子退干净了：回到没有沙地的样子，以后双王登场照常重新盖过来
+func _reset() -> void:
+	on = false
+	done = false
+	mir = false
+	back_t = -1.0
+	wdir = Vector2.RIGHT
+	TT.alias = {}
+
+
 ## 每帧在画之前更新一次状态（画面专用，不碰模拟）
 func _update(dt: float) -> void:
 	var ks := _kings()
 	for e in ks:
 		seen[str(e.type)] = int(e.id)
+	var ln = _lines()
+	var mg: bool = ln != null and ln.mirage_on()
+	if mir and not ks.is_empty():
+		_reset()   # 退沙的时候双王来了：按双王登场重来
 	if not on:
-		if ks.is_empty():
+		if ks.is_empty() and not mg:
 			return
 		on = true
+		mir = ks.is_empty()
 		t0 = vt
-		c = (g.zone_next_c if g.zone_frozen else ks[0].pos).snapped(Vector2(2, 2))
+		c = (g.zone_next_c if g.zone_frozen else (g.ppos if mir else ks[0].pos)).snapped(Vector2(2, 2))
+		fc = c
 		wind = WIND[0]
+	if mir:
+		if mg:
+			wdir = ln.wind_dir()
+		elif back_t < 0.0:
+			back_t = vt
+			done = false
+			fc = g.ppos.snapped(Vector2(2, 2))
+		if back_t >= 0.0 and vt - back_t >= INTRO:
+			_reset()
+			return
 	if g.zone_frozen:
 		c = g.zone_next_c.snapped(Vector2(2, 2))
 	# 阶段
@@ -137,9 +172,12 @@ func _update(dt: float) -> void:
 		end_t = vt
 	# 目标
 	var intro_k: float = clampf((vt - t0) / INTRO, 0.0, 1.0)
-	if not done:
+	if not done and back_t < 0.0:
 		done = intro_k >= 1.0 or front() - 420.0 > g.world.view_rect(40.0).end.x
-	if TT.alias.is_empty() and front() - g.ppos.x > 210.0:   # 沙尘暴吹到队长身边了：场外的提示字跟着改口
+	if back_t >= 0.0:
+		if front() - g.ppos.x < 210.0:
+			TT.alias = {}
+	elif TT.alias.is_empty() and front() - g.ppos.x > 210.0:   # 沙尘暴吹到队长身边了：场外的提示字跟着改口
 		TT.alias = {"zone.out": "zone.out.sand", "zone.status": "zone.status.sand"}
 	var tgt: Color = T_WARM
 	var w_tgt: float = WIND[mini(phase, 2)]
@@ -202,6 +240,8 @@ func _act(ks: Array) -> int:
 
 ## 沙地前沿走到哪（世界横坐标）：比它小 420 的地方已经整片是沙；画面里换完 = INF
 func front() -> float:
+	if back_t >= 0.0:
+		return lerpf(fc.x + 1800.0, fc.x - 1800.0, clampf((vt - back_t) / INTRO, 0.0, 1.0))
 	return INF if done else lerpf(c.x - 1800.0, c.x + 1800.0, clampf((vt - t0) / INTRO, 0.0, 1.0))
 
 
@@ -266,7 +306,7 @@ func draw_floor(w) -> void:
 	var fr: float = front()
 	if not g.map.sort_props.is_empty():
 		var fx0: float = fr - 200.0
-		g.map.sort_props = g.map.sort_props.filter(func(sp): return float(sp[1].x) > fx0)   # 雪地小景物（冰晶花 / 灌丛）随沙地前沿一起没掉；只是画面，没有阻挡
+		g.map.sort_props = g.map.sort_props.filter(func(sp): return float(sp[1].x) > fx0 or str(sp[0]) == "prop_sami_windbreak")   # 雪地小景物（冰晶花 / 灌丛）随沙地前沿一起没掉；只是画面，没有阻挡
 	if fr == INF:   # 进场那 4 秒归 draw_storm：要压在雪墙上面
 		_floor(w, fr, Color.WHITE)
 		_draw_wind(g.wcv, w.view_rect(CELL), fr)
@@ -333,6 +373,16 @@ func _col(p: Vector2, front: float) -> Color:
 
 ## 风沙条（深色细长、顺风缓慢流动）与沙粒；按世界坐标锚定、只在视野内绕回
 func _draw_wind(cv, vr: Rect2, front: float) -> void:
+	if wdir == Vector2.RIGHT or front != INF:
+		_draw_wind_e(cv, vr, front)
+		return
+	var m := Transform2D(wdir, wdir.orthogonal(), Vector2.ZERO)   # 换方向：整套按风向转 90° 的倍数，像素格不变
+	cv.draw_set_transform_matrix(m)
+	_draw_wind_e(cv, m.affine_inverse() * vr, front)
+	cv.draw_set_transform_matrix(Transform2D.IDENTITY)
+
+
+func _draw_wind_e(cv, vr: Rect2, front: float) -> void:
 	var span := vr.size + Vector2(600, 0)
 	var n: int = int(roundf(dens))
 	var intro: bool = front != INF

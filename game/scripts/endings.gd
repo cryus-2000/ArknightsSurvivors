@@ -60,9 +60,17 @@ var sub_ctx: Dictionary = {}    # 事件选项里要再选一次的（选干员 
 var trouble := false            # 敬奉火焰「火焰拯救不了这片大地」：下一个路口必出紧急作战，全灭掉两个宝箱
 var squad_reward := ""          # 精英小队全灭的奖励："" 宝箱 + 源石锭（--squadat 调试刷的小队）；lane 主流派三选一宝箱；double 两个宝箱；chal 交给委托结算
 var _ev_n := 0                  # 事件改属性的次数（stats 来源名）
+# ---- 结局线读主题数据（docs/410；水月不写这些键，用下面的常量缺省）
+var flags: Dictionary = {}      # 结局线标记（事件选项 {"flag": 名}）：萨米戴上树痕之盔 / 重构完成
+var omen_done := false          # 9:00「命运所指」弹过了（cross.omen）
+var omen_t := -1.0              # 弹出时刻：终局预告等它选完再出
+var hold := false               # 主题的局内特殊战斗进行中（萨米黄沙幻境）：9:00 的命运所指等它打完
+var fate_due := ""              # 等战斗空下来就弹的事件（清完「凛视画出的路线」→ 悲观者囚笼）
+var line_sq: Dictionary = {}    # 这支精英小队来自哪张结局线卡（cross.line_cards 的一项）；空 = 普通紧急作战
 const MELEE_CLS := BuildGuide.MELEE_CLS
 
 ## 各事件通向的结局（卡背色边）
+## 主题可在 events_v2.json 的 cross.line_ends / route_relics 里换成自己的（萨米）
 const LINE_ENDS := {"madness": ["knight"], "knight_stay": ["knight"], "opening": ["deep", "resolve"], "heart": ["deep"], "ritual": ["resolve"]}
 ## 结局线信物：藏品栏上限（relic/carry_cap ≥ 0 时）为它们留位
 const ROUTE_RELICS := ["220", "221", "222", "223", "225", "238", "239", "240", "242"]
@@ -128,6 +136,8 @@ func update(_dt: float) -> void:
 		frozen = true   # 最终 Boss 登场：结局就此冻结（结算与解锁都按这时的结局）
 		_log("frozen")
 		return
+	_tick_fate()
+	_tick_omen()
 	if enabled:
 		_tick_mid()
 	if not enabled or cross_done >= 2:
@@ -145,6 +155,54 @@ func update(_dt: float) -> void:
 				cross_due = cross_done + 1
 	if cross_due > 0 and g.state == g.S.PLAY and g.pending_chests <= 0 and not _ult_busy():
 		_deal(cross_due)
+
+
+## 9:00「命运所指」（docs/410 §2.0，萨米；cross.omen = {t, events}）：开了结局线的局暂停弹一次，按 events 顺序取第一件条件满足的。
+## 终局预告（tick_final_warning）等它选完再出
+func omen_wait() -> bool:
+	return lines_on and enabled and not frozen and deck_cfg.has("omen") and (not omen_done or g.t < omen_t + 2.0)
+
+
+func _tick_fate() -> void:
+	if fate_due == "" or not _idle():
+		return
+	slot = "fate"
+	picks.append([slot, "incident", fate_due])
+	var id := fate_due
+	fate_due = ""
+	open(id)
+
+
+## 商店里的结局线物件（cross.shop_line，萨米「视界邀约」，docs/410 §2.3）：没有就返回空。上不上架按自己的种子定，不碰 g.rng；同一次商店刷新不重抽
+func shop_line() -> Dictionary:
+	var c: Dictionary = deck_cfg.get("shop_line", {})
+	if c.is_empty() or not lines_on or frozen or cross_done >= 2 or g.relics.has(str(c.relic)) or g.relics.has(str(c.get("got", ""))):
+		return {}
+	var h: int = absi(hash("%d/line/%d/%d/%d" % [int(g.rng.seed), g.merchant_idx, cross_done, mid_done]))
+	return c if float(h % 1000) < float(c.get("p", 1.0)) * 1000.0 else {}
+
+
+## 没有别的面板排队、也不在终结技里：可以弹事件
+func _idle() -> bool:
+	return g.state == g.S.PLAY and g.pending_chests <= 0 and g.pending_levelups <= 0 and cross_due <= 0 and not _ult_busy()
+
+
+func _tick_omen() -> void:
+	if omen_done or hold or not omen_wait() or g.t < float(deck_cfg.omen.get("t", 540)):
+		return
+	if not line_sq.is_empty() and g.t < float(deck_cfg.omen.get("t", 540)) + 30.0:
+		return   # 结局线的精英小队还没打完：最多再等 30 秒，不能拖到最终 Boss 登场
+	if not _idle() or fate_due != "":
+		return
+	omen_done = true
+	omen_t = g.t
+	for id in deck_cfg.omen.get("events", []):
+		var ev: Dictionary = ev_by_id.get(str(id), {})
+		if not ev.is_empty() and _event_ok(ev):
+			slot = "fate"
+			picks.append([slot, "incident", str(id)])
+			open(str(id))
+			return
 
 
 ## 发牌：必出卡 + 随机填充到 n 张，按 g.rng 洗牌（同 seed 可复现）
@@ -239,7 +297,11 @@ func build_deck(n: int) -> Array:
 	for ev in events:
 		if n == 0 or not lines_on or not ev.get("must", false) or int(ev.get("cross", 0)) != n or not _event_ok(ev):
 			continue
-		cards.append({"type": "incident", "event": str(ev.id), "must": true, "ends": LINE_ENDS.get(str(ev.id), [])})
+		cards.append({"type": "incident", "event": str(ev.id), "must": true, "ends": line_ends(str(ev.id))})
+	for lc in deck_cfg.get("line_cards", []):
+		# 不是事件的结局线卡（萨米「凛视画出的路线」= 持路网时路口二必出的紧急作战，docs/410 §2.2）
+		if n != 0 and lines_on and int(lc.cross) == n and g.relics.has(str(lc.relic)) and not g.relics.has(str(lc.get("got", ""))):
+			cards.append({"type": str(lc.type), "must": true, "ends": lc.ends, "line": lc})
 	var want: int = maxi(int(_mid_cfg("mid_n", 2)) if n == 0 else int(deck_cfg.get("n", 3)), cards.size())
 	var only: Array = _mid_cfg("mid_types", []) if n == 0 and mid_cur >= 0 else []
 	if trouble:
@@ -381,7 +443,7 @@ func _tradeable() -> Array:
 	var out: Array = []
 	for rid in g.relics:
 		var r: Dictionary = g.rfx.db.get_relic(str(rid))
-		if r.is_empty() or r.get("rarity", "") in ["结局", "遭诅古物", "升华"] or ROUTE_RELICS.has(str(rid)):
+		if r.is_empty() or r.get("rarity", "") in ["结局", "遭诅古物", "升华"] or is_route_relic(str(rid)):
 			continue
 		if (r.get("effects", []) as Array).all(func(ef): return ef is Dictionary and ef.get("type", "stat") == "stat"):
 			out.append(str(rid))
@@ -450,6 +512,9 @@ func _resolve() -> void:
 			return
 		"elite":
 			squad_reward = "double" if c.get("double", false) else "lane"
+			if c.has("line"):
+				squad_reward = "line"
+				line_sq = c.line
 			_spawn_elites()
 	_close()
 
@@ -509,8 +574,14 @@ func _spawn_elites() -> void:
 		var ang: float = base + g.rng_spawn.randf_range(-0.45, 0.45)
 		var p: Vector2 = g.ppos + Vector2.from_angle(ang) * g.rng_spawn.randf_range(720.0, 840.0)
 		squad_pending.append([str(pool[g.rng_spawn.randi() % pool.size()]), p - g.ppos])
+	if squad_reward != "line":
+		line_sq = {}
 	_squad_release()
-	g.vfx.show_banner("紧急作战：精英小队来袭 · %s —— 全部击败获得宝箱与源石锭" % ("甲壳" if squad_affix == "armor" else TT.t("affix.tide_shield", "潮盾")))
+	var afx: String = "甲壳" if squad_affix == "armor" else TT.t("affix.tide_shield", "潮盾")
+	if line_sq.is_empty():
+		g.vfx.show_banner("紧急作战：精英小队来袭 · %s —— 全部击败获得宝箱与源石锭" % afx)
+	else:
+		g.vfx.show_banner(str(line_sq.get("banner", "精英小队来袭 · %s")) % afx)
 	Sfx.play("roar", -3.0)
 
 
@@ -533,6 +604,11 @@ func _squad_release() -> void:
 		e.hp *= float(deck_cfg.get("squad_hp", 2.0))
 		e.maxhp = e.hp
 		e.dmg *= float(deck_cfg.get("squad_dmg", 1.3))
+		if not line_sq.is_empty():
+			e.hp *= float(line_sq.get("hp", 1.0))
+			e.maxhp = e.hp
+			e.dmg *= float(line_sq.get("dmg", 1.0))
+			e.xp = 0.0   # 唯一的奖励是清完后的事件（docs/410 §2.2 第 4 条）
 		e.dormant = false   # 收割者不休眠，直接追
 		e["rush"] = float(deck_cfg.get("squad_rush", 2.2))   # 入场冲锋（同大群 rush：离队长 horde_rush_r 外 × 倍率，进圈恢复原速）；奠基者 / 巢涌者太慢，不冲要走二十多秒
 		e.affix = squad_affix
@@ -562,6 +638,10 @@ func _tick_elites() -> void:
 		chal.squad_done = true   # 委托里的小队：奖励交给委托结算（_tick_chal）
 		g.vfx.show_banner("精英小队已全灭 —— 坚持到委托时间结束")
 		return
+	if rw == "line":
+		fate_due = str(line_sq.get("then", ""))
+		line_sq = {}
+		return
 	g.pickups.drop(elite_pos, "chest", 1.0, "squad")
 	if rw == "double":
 		g.pickups.drop(elite_pos + Vector2(36, 0), "chest", 1.0, "squad")
@@ -578,8 +658,12 @@ func _event_ok(ev: Dictionary) -> bool:
 		return false
 	if ev.has("forbids_relic") and g.relics.has(str(ev.forbids_relic)):
 		return false
-	if ev.has("requires_flag") and not g.get(ev.requires_flag):
+	if ev.has("requires_flag") and not flag(str(ev.requires_flag)):
 		return false
+	if ev.has("forbids_flag") and flag(str(ev.forbids_flag)):
+		return false
+	if ev.has("cleared") and g.mode == g.Mode.PLAY and not all_unlocked and not (ev.cleared as Array).any(func(e): return Cfg.endings_cleared.has(str(e))):
+		return false   # 解锁顺序照原作（萨米：二要通一，三要通二，四通任一；docs/410 §7）
 	if g.guide.core_locked() and _gives_core(ev):
 		return false   # 选项写明给核心藏品的事件，核心解锁前不进卡组（docs/191 §6）
 	return true
@@ -687,6 +771,8 @@ func _blocked(op: Dictionary) -> String:
 		return "需要至少 1 名队友"
 	if nd.has("tradeable") and _tradeable().is_empty():
 		return "没有可交出的藏品"
+	if nd.has("relic") and not g.relics.has(str(nd.relic)):
+		return "需要「%s」" % str(g.rfx.db.get_relic(str(nd.relic)).get("name", ""))
 	if nd.has("later") and not _later_slot():
 		return "之后没有路口了"
 	if nd.has("room") and g.squad.is_full():
@@ -734,15 +820,17 @@ func _v2_chips(op: Dictionary) -> Array:
 			out.append(["回复 %d%%" % int(round(float(o.heal) * 100.0)), Color(0.55, 1.0, 0.6)])
 		if o.has("stat"):
 			out.append([str(o.stat.get("text", "")), C_COST if o.stat.get("cost", false) else C_GAIN])
-		if o.has("mech") and str(o.get("chip", "")) != "":
+		if (o.has("mech") or o.has("flag") or o.has("lose")) and str(o.get("chip", "")) != "":
 			out.append([str(o.chip), C_COST if float(o.get("v", 1.0)) < 0.0 else C_GAIN])   # 主题机制效果（萨米坍缩值 / 密文板 / 寒冷）：卡面字写在数据里
 	return out
 
 
 ## 选项还能不能给：给的藏品已经拥有且满级（抉择信物只有 1 级）就不出
 func _option_ok(op: Dictionary) -> bool:
+	if op.has("show") and not g.relics.has(str(op.show)):
+		return false   # 只在持有某件藏品时出现（重构里的安玛的爱 / 树痕之盔 / 无垠赠礼）
 	for o in op.get("ops", []):
-		if o.has("relic") and not g.progression.can_gain_relic(str(o.relic)):
+		if o.has("relic") and not o.has("or") and not g.progression.can_gain_relic(str(o.relic)):
 			return false
 	return true
 
@@ -757,10 +845,14 @@ func pick(o: Dictionary) -> bool:
 		return false
 	if parts[0] == "sub":
 		opened_id = parent
+		var then: String = str(sub_ctx.get("next", ""))
 		_sub_pick(parts[1], parts[2] if parts.size() > 2 else "")
 		if _next_sub():
 			return true
 		opened_id = ""
+		if then != "" and ev_by_id.has(then):
+			open(then)   # 选完离队的人，接着下一屏（重构第二处 → 第三处）
+			return true
 		return false
 	var ev: Dictionary = ev_by_id.get(parts[0], {})
 	var k := int(parts[1])
@@ -783,7 +875,7 @@ func pick(o: Dictionary) -> bool:
 			continue
 		_apply_op(x)
 	if not defer.is_empty():
-		sub_ctx = {"queue": defer, "promoted": ""}
+		sub_ctx = {"queue": defer, "promoted": "", "next": str(op.get("next", ev.get("next", "")))}
 		opened_id = str(ev.id)
 		if _next_sub():
 			return true
@@ -823,8 +915,8 @@ func _apply_op(x: Dictionary) -> void:
 		_recruit(x)
 	if x.has("gain"):
 		g.rfx._on_gain(str(x.gain), x.get("args", {}))
-	if x.has("relic"):
-		g.progression.gain_relic(str(x.relic), "event")
+	if x.has("relic") and not g.progression.gain_relic(str(x.relic), "event") and x.has("or"):
+		_apply_op(x["or"])   # 已经有这件了：改成等价的代价（重构每一处都要修得完，docs/410 §2.3）
 	if x.has("relic_choice"):
 		g.pending_chests += int(x.relic_choice)
 		for k in int(x.relic_choice):
@@ -881,6 +973,13 @@ func _apply_op(x: Dictionary) -> void:
 	if x.has("squad_now"):
 		squad_reward = "lane"
 		_spawn_elites()
+	if x.has("lose"):
+		if g.relics.has(str(x.lose)):
+			_lose_relic(str(x.lose))   # 交出结局线信物（萨米视界邀约、重构；docs/410 §2.3）
+		recalc()
+	if x.has("flag"):
+		flags[str(x.flag)] = true
+		recalc()
 	if x.has("mech"):
 		for m in g.mechs:
 			m.event_op(x.mech)   # 主题机制的事件效果（萨米：坍缩值 ±、发密文板、寒冷清零，docs/414）；水月没有 mech 键
@@ -1094,6 +1193,8 @@ func _lose_relic(rid: String) -> void:
 	g.stats.remove_source("relic:" + rid)
 	g.sync_stats()
 	g.rfx.refresh_relic_count()
+	for m in g.mechs:
+		m.on_relic_lost(rid)
 	g.vfx.show_banner("交出藏品：%s" % g.rfx.db.get_relic(rid).name)
 
 
@@ -1259,12 +1360,16 @@ func _recruit(x: Dictionary = {}) -> void:
 func bot_route() -> String:
 	if route != "" and route != "rand":
 		return route
-	return ["knight", "heart", "memory", "none"][absi(int(g.rng.seed)) % 4]
+	var rs: Array = deck_cfg.get("bot_routes", ["knight", "heart", "memory", "none"])
+	return str(rs[absi(int(g.rng.seed)) % rs.size()])
 
 
 ## 机器人在路口 / 事件面板选哪一项（不取随机数）
 func bot_choice() -> int:
 	var want := bot_route()
+	var ln := _bot_line(want)
+	if ln >= 0:
+		return ln
 	var b := _bot_v2(want)
 	if b >= 0:
 		return b
@@ -1317,17 +1422,44 @@ func bot_choice() -> int:
 	return 0
 
 
+## 商店里的结局线物件归不归这条路线（cross.shop_line.ends）
+func bot_wants_line() -> bool:
+	return (deck_cfg.get("shop_line", {}).get("ends", []) as Array).has(bot_route())
+
+
+## 主题写了 bot_routes 时（萨米，路线名 = 结局 id）：路口翻自己那条线的必出卡；事件按 bot = {路线: [选项序号…], "*": […]} 取第一个能选的。
+## 不归它管的返回 -1
+func _bot_line(want: String) -> int:
+	if not deck_cfg.has("bot_routes"):
+		return -1
+	if g.choice_kind == "cross":
+		for i in deck.size():
+			if deck[i].get("must", false) and (deck[i].get("ends", []) as Array).has(want):
+				return i
+		return -1
+	if g.choices.is_empty():
+		return -1
+	var eid: String = str(g.choices[0].get("id", "")).split(":")[0]
+	var by: Dictionary = ev_by_id.get(eid, {}).get("bot", {})
+	for k in by.get(want, by.get("*", [])):
+		var ci := _choice_index("%s:%d" % [eid, int(k)])
+		if ci >= 0 and not g.choices[ci].get("disabled", false):
+			return ci
+	return -1
+
+
 ## 改版机器人（docs/184 §7.2）：按 V 口径粗估每张卡 / 每个选项的净值取最大；结局线卡与结局事件仍按 bot_route 走（返回 -1 交给旧逻辑）。
 ## 稳妥档（bot/event_greedy = 0）只选不带代价的选项。不取随机数
 func _bot_v2(want: String) -> int:
 	var greedy: bool = Bal.vi("bot/event_greedy", 1) == 1
 	if g.choice_kind == "cross":
-		if deck.any(func(c): return c.get("must", false)):
+		var themed: bool = deck_cfg.has("bot_routes")
+		if not themed and deck.any(func(c): return c.get("must", false)):
 			return -1
 		var best := 0
 		var bv := -99.0
 		for i in deck.size():
-			var v := _card_value(deck[i], greedy)
+			var v: float = _card_value(deck[i], greedy) if not (themed and deck[i].get("must", false)) else -50.0
 			if v > bv:
 				bv = v
 				best = i
@@ -1504,11 +1636,23 @@ func _choice_index(id: String) -> int:
 ## 自动测试日志：ENDEV <动作> ...
 func _log(what: String) -> void:
 	if g.mode != g.Mode.PLAY:
-		print("ENDEV %s t=%.1f cur=%s relics=%s" % [what, g.t, cur, str(g.relics.filter(func(r): return ROUTE_RELICS.has(str(r))))])
+		print("ENDEV %s t=%.1f cur=%s relics=%s" % [what, g.t, cur, str(g.relics.filter(func(r): return is_route_relic(str(r))))])
 
 
 func is_route_relic(id: String) -> bool:
-	return ROUTE_RELICS.has(id)
+	return (deck_cfg.get("route_relics", ROUTE_RELICS) as Array).has(id)
+
+
+func line_ends(id: String) -> Array:
+	return (deck_cfg.get("line_ends", LINE_ENDS) as Dictionary).get(id, [])
+
+
+## 结局线标记：先看本局事件置的 flags，再看 game 上的同名属性（水月 knight_alive）
+func flag(k: String) -> bool:
+	if flags.has(k):
+		return bool(flags[k])
+	var v = g.get(k)
+	return v != null and bool(v)
 
 
 ## 藏品栏上限开着时（relic/carry_cap ≥ 0）为结局线留位：还没翻的路口各 1 格；骑士在场（含已入潮）再留 1 格给退行的罗辛南特
@@ -1541,7 +1685,7 @@ func _satisfied(e: Dictionary) -> bool:
 		return false
 	if req.has("relic_lv") and int(g.rfx.lv.get(str(req.relic_lv[0]), 0)) < int(req.relic_lv[1]):
 		return false
-	if req.has("flag") and not g.get(req.flag):
+	if req.has("flag") and not flag(str(req.flag)):
 		return false
 	for f in e.get("forbids", []):
 		if g.relics.has(str(f)):
@@ -1578,7 +1722,7 @@ func recalc() -> void:
 
 ## 9:00 终局预告
 func tick_final_warning() -> void:
-	if not warned_final and g.t >= 540.0:
+	if not warned_final and g.t >= 540.0 and not omen_wait():
 		warned_final = true
 		g.vfx.show_banner(endings.get(cur, {}).get("omen", "终局将至"))
 		Sfx.play("roar", -4.0, 0.6, 0.0)

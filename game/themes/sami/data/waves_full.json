@@ -642,16 +642,20 @@
     0.92,
     0.97
    ],
-   "omen": "",
+   "omen": "终局将至 —— 木裂正在走来",
    "requires": {
-    "flag": "sami_end_winter"
+    "relic": "3226",
+    "flag": "sami_helm_on"
    },
    "priority": 1,
    "gallery": {
-    "hint": "",
+    "hint": "在「低地市集」接过两块特别的密文板并宣告，从「木裂前兆」带走树痕之盔，9:00 戴上它。",
     "lore": "",
     "epilogue": ""
-   }
+   },
+   "token_relic": "3226",
+   "token_name": "树痕之盔",
+   "route_name": "直至冬夜降临"
   },
   "abyss": {
    "no": 3,
@@ -663,16 +667,22 @@
     0.92,
     0.4
    ],
-   "omen": "",
+   "omen": "终局将至 —— 无垠的回荡越来越近",
    "requires": {
-    "flag": "sami_end_abyss"
+    "relic": "3227"
    },
    "priority": 2,
    "gallery": {
-    "hint": "",
+    "hint": "在「探寻前路」征求凛视的意见，走完她在路口二画出的路，捧起祭坛上的花。",
     "lore": "",
     "epilogue": ""
-   }
+   },
+   "token_relic": "3227",
+   "token_name": "无垠赠礼",
+   "route_name": "自深处的一瞥",
+   "forbids": [
+    "3238"
+   ]
   },
   "eternal": {
    "no": 4,
@@ -684,13 +694,14 @@
     0.35,
     0.3
    ],
-   "omen": "",
+   "omen": "终局将至 —— 通往永恒之尘的路打开了",
    "requires": {
-    "flag": "sami_end_eternal"
+    "relic": "3238",
+    "flag": "sami_rebuilt"
    },
    "priority": 3,
    "gallery": {
-    "hint": "",
+    "hint": "向商人买下「视界邀约」，在「变化」里出示它，走出黄沙幻境，9:00 修好巨构的三处。",
     "lore": "",
     "epilogue": ""
    },
@@ -699,7 +710,10 @@
     "lion"
    ],
    "boss_map": "eternal_dust",
-   "_boss_map": "永恒之尘只换 Boss 战冻结场地（10:00 起），不做整局换图（docs/393 §8 第 6 条）；boss_map 代码未读。boss_group 有代码读：spawner._boss_group（刷怪）/ is_final_boss_type / final_group（按类型判最终 Boss）、mech_totem._final_boss、演练菜单 boss_trial_menu"
+   "_boss_map": "永恒之尘只换 Boss 战冻结场地（10:00 起），不做整局换图（docs/393 §8 第 6 条）；boss_map 代码未读。boss_group 有代码读：spawner._boss_group（刷怪）/ is_final_boss_type / final_group（按类型判最终 Boss）、mech_totem._final_boss、演练菜单 boss_trial_menu",
+   "token_relic": "3238",
+   "token_name": "维度流质",
+   "route_name": "终始"
   }
  },
  "cross_deck": {
