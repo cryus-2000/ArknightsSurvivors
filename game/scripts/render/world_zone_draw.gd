@@ -8,7 +8,8 @@ const A = preload("res://scripts/art.gd")
 const Game = preload("res://scripts/game.gd")   # 带类型：g.xxx 能推断类型，成员名拼错在加载时就报错
 
 
-static func draw_zone(wv: W) -> void:
+## part：0 = 圈外压暗 + 圈边（风雪：薄纱）、1 = 近层雪线、2 = 斜飞雪，分别画在 world 的三个慢变图层里；−1 = 一次画完
+static func draw_zone(wv: W, part := -1) -> void:
 	var g: Game = wv.g
 	if g.zone_state == 0:
 		return
@@ -18,7 +19,9 @@ static func draw_zone(wv: W) -> void:
 	var outer := g.zone_r + far + g.ppos.distance_to(g.zone_c)
 	var pulse := 0.5 + 0.5 * sin(g.t * 2.5)
 	if storm_on(g):
-		_storm_top(wv, outer)
+		_storm_top(wv, part)
+		return
+	if part > 0:
 		return
 	_zone_dark_fast(wv, seg, far, outer)
 	wv._pk("zo_dark")
@@ -222,7 +225,7 @@ static func _zone_dark_fast(wv: W, seg: int, far: float, outer: float) -> void:
 	cs.resize(k)
 	# docs/139 §6 试验旋钮 render/zone_dark_r / _g / _b：黑潮圈外压暗色（缺省原值紫 0.16, 0.03, 0.22）
 	cs.fill(Color(Bal.v("render/zone_dark_r", 0.03), Bal.v("render/zone_dark_g", 0.08), Bal.v("render/zone_dark_b", 0.12), 0.55))
-	RenderingServer.canvas_item_add_triangle_array(g.get_canvas_item(), PackedInt32Array(), out, cs)
+	RenderingServer.canvas_item_add_triangle_array(g.wcv.get_canvas_item(), PackedInt32Array(), out, cs)
 
 
 static func _zone_tab(wv: W, n: int) -> Array:
@@ -293,7 +296,7 @@ static func _zone_strips(wv: W, pin: PackedVector2Array, pmid: PackedVector2Arra
 	var pts := PackedVector2Array(pin)
 	pts.append_array(pmid)
 	pts.append_array(pout)
-	RenderingServer.canvas_item_add_triangle_array(g.get_canvas_item(), t[0], pts, t[1])
+	RenderingServer.canvas_item_add_triangle_array(g.wcv.get_canvas_item(), t[0], pts, t[1])
 
 
 ## 圆周分成 n 段时，镜头 vc（半径 view）附近那段弧的序号范围 [x, y]（y 可以超过 n，调用方取模）；整圈都要画时返回 [0, n]，
@@ -354,7 +357,6 @@ static func draw_storm_ground(wv: W) -> void:
 	var far: Array = zl.get("far", [0.9, 0.92, 0.95])
 	var shade: Array = zl.get("shade", [0.36, 0.4, 0.48])
 	var outer: float = _outer(g)
-	var tx: Dictionary = zl.get("tex", {})
 	# 墙脚冷影：缺省关（shade_a 0）。11-20 协调人：圈内到风墙之间不能有暗环，雪地直接过渡到白茫茫
 	var sha: float = float(zl.get("shade_a", 0.0))
 	if sha > 0.0:
@@ -365,11 +367,37 @@ static func draw_storm_ground(wv: W) -> void:
 	var iw0: float = float(zl.get("inner_from", -120.0))
 	var iwa: float = float(zl.get("inner_a", 0.22))
 	_storm_ring(wv, g.wcv, [[iw0, _scr(g, wall, 0.0)], [minf(-10.0, iw0 + 80.0), _scr(g, wall, iwa)], [26.0, _scr(g, wall, 0.72)], [110.0, _scr(g, wall, 0.9)], [320.0, _scr(g, far, 0.97)], [outer - g.zone_r, _scr(g, far, 0.97)]])
-	var wd: Vector2 = Vector2(1.0, -0.12)   # 贴图坐标随时间正向走 = 画面上向左（略向下）横扫
-	# 远山剪影：只在风雪深处若隐若现（圈外 120 像素起渐显，最多 0.5）
-	_storm_tex(wv, _stex(str(tx.get("sil", ""))), 0.45, wd * 6.0, 760.0, _scr(g, zl.get("sil_col", [0.92, 0.94, 0.97]), 1.0), [[120.0, 0.0], [420.0, 0.5]])
-	# 远层雪雾：圈边 20 像素起渐显，越往外越实
-	_storm_tex(wv, _stex(str(tx.get("far", ""))), 0.75, wd * float(zl.get("far_speed", 70.0)), 0.0, _scr(g, zl.get("fog_col", [1.0, 1.0, 1.02]), 1.0), [[-10.0, 0.0], [50.0, 0.7], [200.0, 0.95]])
+
+
+## 带视差的三张贴图（world 的 LAY_SIL / LAY_FAR / LAY_NEAR）：[贴图, 视差, 贴图坐标速度]。贴图坐标随时间正向走 = 画面上向左（略向下）横扫
+static func _storm_spec(zl: Dictionary, i: int) -> Array:
+	var tx: Dictionary = zl.get("tex", {})
+	match i:
+		W.LAY_SIL:
+			return [str(tx.get("sil", "")), 0.45, Vector2(1.0, -0.12) * 6.0]
+		W.LAY_FAR:
+			return [str(tx.get("far", "")), 0.75, Vector2(1.0, -0.12) * float(zl.get("far_speed", 70.0))]
+	return [str(tx.get("near", "")), 1.3, Vector2(1.0, -0.14) * 150.0]
+
+
+## 镜头走了 dc、过了 dt 秒，这张贴图在世界里该挪多少（_storm_tex 里 q = p + off 反过来）
+static func storm_shift(g: Game, i: int, dc: Vector2, dt: float) -> Vector2:
+	var sp: Array = _storm_spec(g.map.theme.get("zone_look", {}), i)
+	return dc * (1.0 - float(sp[1])) - (sp[2] as Vector2) * dt
+
+
+static func draw_storm_layer(wv: W, i: int) -> void:
+	var g: Game = wv.g
+	if g.zone_state == 0:
+		return
+	var zl: Dictionary = g.map.theme.zone_look
+	var sp: Array = _storm_spec(zl, i)
+	if i == W.LAY_SIL:   # 远山剪影：只在风雪深处若隐若现（圈外 120 像素起渐显，最多 0.5）
+		_storm_tex(wv, _stex(sp[0]), sp[1], sp[2], 760.0, _scr(g, zl.get("sil_col", [0.92, 0.94, 0.97]), 1.0), [[120.0, 0.0], [420.0, 0.5]])
+	elif i == W.LAY_FAR:   # 远层雪雾：圈边 20 像素起渐显，越往外越实
+		_storm_tex(wv, _stex(sp[0]), sp[1], sp[2], 0.0, _scr(g, zl.get("fog_col", [1.0, 1.0, 1.02]), 1.0), [[-10.0, 0.0], [50.0, 0.7], [200.0, 0.95]])
+	else:   # 近层雪线
+		_storm_tex(wv, _stex(sp[0]), sp[1], sp[2], 0.0, _scr(g, zl.get("fog_col", [1.0, 1.0, 1.02]), 1.0), [[-20.0, 0.0], [60.0, float(zl.get("near_a", 0.3))], [240.0, float(zl.get("near_a", 0.3))]])
 
 
 ## 换场外的景时顶层怎么退（萨米结局四：雪地 → 沙地，themes/sami/mech/mech_sand.gd 只在进场那 4 秒里设）：
@@ -382,7 +410,7 @@ static func _wipe(pts: PackedVector2Array, cs: PackedColorArray) -> void:
 
 
 ## 顶层（单位 / 弹幕之上）：薄纱（圈外单位读得清）+ 近层雪线贴图（快滚）+ 斜飞雪线粒子（圈边由疏到密）
-static func _storm_top(wv: W, _outer_r: float) -> void:
+static func _storm_top(wv: W, part: int) -> void:
 	var g: Game = wv.g
 	var zl: Dictionary = g.map.theme.zone_look
 	var c: Vector2 = g.zone_c
@@ -392,9 +420,12 @@ static func _storm_top(wv: W, _outer_r: float) -> void:
 	var vc: Vector2 = g.cam.position
 	var farc: Array = zl.get("far", [0.9, 0.92, 0.95])
 	var va: float = float(zl.get("veil_a", 0.4))
-	_storm_ring(wv, g.wcv, [[0.0, _scr(g, farc, 0.0)], [70.0, _scr(g, farc, va)], [_outer(g) - r, _scr(g, farc, va)]])
-	var tx: Dictionary = zl.get("tex", {})
-	_storm_tex(wv, _stex(str(tx.get("near", ""))), 1.3, Vector2(1.0, -0.14) * 150.0, 0.0, _scr(g, zl.get("fog_col", [1.0, 1.0, 1.02]), 1.0), [[-20.0, 0.0], [60.0, float(zl.get("near_a", 0.3))], [240.0, float(zl.get("near_a", 0.3))]])
+	if part <= 0:
+		_storm_ring(wv, g.wcv, [[0.0, _scr(g, farc, 0.0)], [70.0, _scr(g, farc, va)], [_outer(g) - r, _scr(g, farc, va)]])
+	if part < 0 or part == 1:
+		draw_storm_layer(wv, W.LAY_NEAR)
+	if part == 0 or part == 1:
+		return
 	# 斜飞雪：雪粒（2–4 像素方块，大小 / 快慢 / 角度各不同）+ 断续短线（亮、暗两种，暗的让白底上看得出在动）。
 	# 圈内 180 像素起出现，越近墙越密、越白；圈外满密度。11-20 协调人：水平细线像扫描线，改成斜飞雪粒
 	var sts: Array = zl.get("streak", [[1.0, 1.0, 1.0], [0.55, 0.6, 0.7]])

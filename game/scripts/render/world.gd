@@ -376,6 +376,7 @@ func update_visuals(dt: float) -> void:
 	if g.post != null and "crowd" in g.post:
 		g.post.crowd = dcrowd
 		g.post.bloom_cut = Dc.p("bloom_cut") * (LateRead.k("v3_bloom", 0.0) if lr_v3 else 1.0)   # V3：全屏辉光分不出层，拥挤削减改由装饰层自己变淡承担
+	layers_step()   # 慢变图层：该重画的排上重绘，先于 game 自己
 
 
 ## docs/251 V10：怪群密集时压暗环境。系数 = 1 − crowd_env_k（缺省 0.18）× env_crowd，env_crowd 按活敌数 crowd_env_from → +crowd_env_span 线性到 1、
@@ -535,38 +536,14 @@ func draw_world() -> void:
 	bbv2.frame(bulfx)   # 先注册出现 / 消失钩子、推进粒子时钟（render/boss_bullet_draw.gd）
 	bulfx.frame()   # 子弹出现 / 消失（render/bullet_fx.gd）：先认出本帧新弹 / 消失的弹，下面各遍画弹时乘出现缩放
 	scr_flash = maxf(0.0, scr_flash - g.get_process_delta_time())
-	if _dbg_ground:
-		g.wcv.draw_rect(view_rect(0.0), Color(0.16, 0.17, 0.2))   # --clutterdbg=noground（量测）：地面 / 地形道具换成平涂底色
-	else:
-		g.map.draw_ground(g.view_size())
-		_cover = null
-		for m in g.mechs:
-			m.draw_floor(self)   # 主题机制换地面（萨米结局四时光之沙）：紧贴地砖，在薄纱 / 压暗 / 终结技地面层之下
-			if m.floor_cover() > 0.0:
-				_cover = m
-		var env_on: bool = _cover == null or _cover.floor_cover() < 1.0   # 整片换完以后，主题自己的场外画法和雪原氛围都不画了
-		# 后期降噪（render/declutter ground_veil，缺省 0 = 不画）：拥挤时地面盖一层地面平均色的薄纱，压地砖 / 小道具纹理的对比，
-		# 让敌人、弹幕和预警从地上浮出来；在溟痕 / 地面预警 / 掉落之下，灯火照常照在上面
-		var gv: float = Dc.p("ground_veil") * dcrowd
-		if gv > 0.002:
-			var gm: Color = g.map.ground_mean()
-			g.wcv.draw_rect(view_rect(8.0), Color(gm.r, gm.g, gm.b, gv))
-		if env_dim < 0.999:
-			g.wcv.draw_rect(view_rect(8.0), Color(0.0, 0.0, 0.0, 1.0 - env_dim))   # docs/251 V10：地面 / 地形道具压暗（终结技地面层、干员地面特效、溟痕之后的一切都在这层之上）
-		if atmos != null and not g.map.look_off and env_on:
-			atmos.draw_floor(self)   # 萨米雪原：云影 / 贴地吹雪（单位之下，docs/396 §12）
-		if ZoneDraw.storm_on(g):
-			var gdim: float = float(g.map.theme.zone_look.get("ground_dim", 0.0))
-			if gdim > 0.0:
-				g.wcv.draw_rect(view_rect(8.0), Color(0.04, 0.05, 0.08, gdim))   # 12-03：最终 Boss 战圈内地面降一档（弹的暗边咬得住地面），主题 zone_look.ground_dim
-			if env_on:
-				ZoneDraw.draw_storm_ground(self)   # 萨米风雪边界：圈外厚风雪压在单位 / 弹幕之下（docs/396 §6）
-		if _cover != null:
-			_cover.draw_storm(self, false)
+	if _lay.is_empty():   # 没有分层（无界面跑、测试单独调）：各层照原来的先后画在这里
+		for i in LAY_BACK:
+			_lay_part(i, _cover != null)
+	_pk("")
 	if g.ult != null:
 		g.ult.draw_world_back(self)   # 终结技地面层帧条（刀痕残痕 / 领域 / 裂纹 / 海嗣水纹）
 	g.squad.draw_ground_fx()   # 干员紧贴地砖的大片地面特效（docs/61 §5.6 layer = ground）：压在溟痕 / 地面预警之下
-	_pk("ground")
+	_pk("ground_fx")
 	_draw_mires()
 	_pk("mi_mires")
 	for m in g.mechs:
@@ -617,19 +594,163 @@ func draw_world() -> void:
 	_pk("fx")
 	if not _ft_on:
 		_draw_foe_upper()
-	if _cover != null:
-		_cover.draw_storm(self, true)   # 换过地面：场外的景和飘雪由它画（萨米结局四：暴风雪 → 沙尘暴）
-		_pk("zone")
-	else:
-		ZoneDraw.draw_zone(self)
-		_pk("zone")
-		g.map.draw_snow()
-		if atmos != null and not g.map.look_off:
-			atmos.draw_top(self)   # 萨米雪原：近景大雪片
-	_pk("snow_tail")
+	if _lay.is_empty():
+		for i in range(LAY_BACK, LAY_N):
+			_lay_part(i, _cover != null)
+	tb_flush()
 
 
 var _cover = null   # 正在换 / 换过地面的主题机制（theme_mechanic.floor_cover；没有 = null，走主题自己的场外画法）
+
+
+## ---- 慢变图层（docs/50 §54.8，render/slow_layers）----
+## 地面、贴地吹雪和雪雾、黑潮圈边这些自己慢慢变的大片画面，各占一个画布节点，画在世界坐标里，隔帧重画；中间那帧留着上一次的绘制命令。
+## 镜头照常每帧动，所以和角色不会错开。带视差的三张贴图（远山 / 远雾 / 近雪线）中间那帧只挪节点，挪的就是贴图这一帧该走的量。
+## 节点的先后 = 原来画在世界里的先后：前五层垫在 game 自己下面，后三层压在它上面、加色层之下；材质、光照同 game。
+## 旋钮 0 = 每帧都重画（还是这几层，画面逐像素不变）。主题正在换地面、不在对局中、图鉴演示：一律每帧重画
+const LAY_TILES := 0   # 地砖 + 小道具：内容钉在地上，四帧重画一次
+const LAY_FLOOR := 1   # 主题机制换地面 / 雪崩砸坑：里头有自己的时钟，每帧都画
+const LAY_VEIL := 2    # 薄纱 / 压暗 / 贴地吹雪 / 风雪渐白底
+const LAY_SIL := 3     # 远山剪影（视差）
+const LAY_FAR := 4     # 远层雪雾（视差）
+const LAY_BACK := 5    # 以上几层在单位之下
+const LAY_ZONE := 5    # 黑潮圈外 + 圈边 / 风雪薄纱
+const LAY_NEAR := 6    # 近层雪线（视差）
+const LAY_SNOW := 7    # 飘的雪、浮游颗粒：跑得快，每帧都画
+const LAY_N := 8
+const LAY_EVERY := [4, 1, 2, 2, 2, 2, 2, 1]
+const LAY_AT := [1, 0, 0, 1, 1, 1, 1, 0]   # 轮到第几拍（错开，不挤在同一帧）
+const LAY_SLACK := 24.0   # 镜头离上次重画的位置超过这么远（闪现、换镜头）就马上重画；各层画到视野外的量都比它大
+var _lay: Array = []       # 各层的节点；空 = 不分层
+var _lay_rec: Array = []   # 各层上次重画时的 [镜头位置, 视野, 缩圈阶段, 是否并层, 局内时刻, 有没有风雪]
+var _lay_n := 0
+var _lay_pad := 0.0        # 地砖和小道具往视野外多画多少（隔几帧才重画，镜头这几帧会挪）
+var _lay_merge := false    # 正在换地面：带视差的几层并回去按原来的次序画（换地面的画法夹在它们中间）
+
+## 溟痕夹在世界绘制中间，不拆节点：隔一帧把上次交出去的三角形原样再交一遍（同 render/canon/canon_kit.gd taped）
+var _mire_hold := false    # 这一帧原样再交
+var _mire_cam: Array = []  # 上次重画时的 [镜头位置, 视野]
+var _mire_tape = null      # 上次的虚线和光尘 [[索引, 顶点, 颜色], …]；膜和发光记在 map._cm_kept。null = 没有能重用的
+
+## 每帧画面更新的末尾、排世界重绘之前调：该重画的层排上重绘（排在 game 前面，画的先后同原来），不该的只挪节点
+func layers_step() -> void:
+	if g.headless_batch or g.wcv != g or g._world_frozen():
+		return
+	if _lay.is_empty():
+		for i in LAY_N:
+			var nd := Node2D.new()
+			nd.use_parent_material = true
+			nd.show_behind_parent = i < LAY_BACK
+			nd.draw.connect(_lay_draw.bind(i))
+			g.add_child(nd)
+			if i >= LAY_BACK:
+				g.move_child(nd, g.fx_add.get_index())
+			_lay.append(nd)
+			_lay_rec.append([])
+	_lay_n += 1
+	_lay_merge = false
+	for m in g.mechs:
+		if m.floor_cover() > 0.0:
+			_lay_merge = true
+	var slow: bool = Bal.v("render/slow_layers", 1.0) > 0.0 and g.state == Game.S.PLAY and g.demo_op == "" and not _lay_merge
+	_lay_pad = LAY_SLACK if slow else 0.0
+	var cam: Vector2 = g.cam.position
+	var vs: Vector2 = g.view_size()
+	_mire_hold = slow and (_lay_n & 1) == 1 and not _mire_cam.is_empty() and _mire_cam[0].distance_to(cam) < LAY_SLACK and _mire_cam[1] == vs
+	if not _mire_hold:
+		_mire_cam = [cam, vs]
+	var storm: bool = ZoneDraw.storm_on(g)
+	var glow: bool = not storm and g.map.calm.is_empty()   # 旧溟痕的圈边每次画都要排一份发光（render/mire_calm 0）：不能隔帧
+	for i in LAY_N:
+		var nd: Node2D = _lay[i]
+		var r: Array = _lay_rec[i]
+		if not storm and not r.is_empty() and not r[5] and (i == LAY_SIL or i == LAY_FAR or i == LAY_NEAR):
+			continue   # 没有风雪的主题：带视差的三层一直是空的
+		if slow and not (glow and i == LAY_ZONE) and _lay_n % LAY_EVERY[i] != LAY_AT[i] and not r.is_empty() and r[0].distance_to(cam) < LAY_SLACK and r[1] == vs and r[2] == g.zone_state and not r[3] and r[5] == storm:
+			if i == LAY_SIL or i == LAY_FAR or i == LAY_NEAR:
+				nd.position = ZoneDraw.storm_shift(g, i, cam - r[0], g.t - r[4])
+			continue
+		_lay_rec[i] = [cam, vs, g.zone_state, _lay_merge, g.t, storm]
+		nd.position = Vector2.ZERO
+		nd.queue_redraw()
+
+
+func _lay_draw(i: int) -> void:
+	var t0 := Time.get_ticks_usec() if g.prof_on else 0
+	_pk("")
+	g.wcv = _lay[i]
+	g.draw_off = Vector2.ZERO
+	_lay_part(i, _lay_merge)
+	tb_flush()
+	g.wcv = g
+	if g.prof_on:
+		g.prof_add("draw_layers", t0)
+
+
+func _lay_part(i: int, merge: bool) -> void:
+	if _dbg_ground and i < LAY_BACK:
+		if i == LAY_TILES:
+			g.wcv.draw_rect(view_rect(LAY_SLACK), Color(0.16, 0.17, 0.2))   # --clutterdbg=noground（量测）：地面 / 地形道具换成平涂底色
+		return
+	match i:
+		LAY_TILES:
+			g.map.draw_ground(g.view_size() + Vector2(_lay_pad, _lay_pad) * 2.0)
+			_pk("la_tiles")
+		LAY_FLOOR:
+			_cover = null
+			for m in g.mechs:
+				m.draw_floor(self)   # 主题机制换地面（萨米结局四时光之沙）：紧贴地砖，在薄纱 / 压暗 / 终结技地面层之下
+				if m.floor_cover() > 0.0:
+					_cover = m
+			_pk("la_floor")
+		LAY_VEIL:
+			var env_on: bool = _cover == null or _cover.floor_cover() < 1.0   # 整片换完以后，主题自己的场外画法和雪原氛围都不画了
+			# 后期降噪（render/declutter ground_veil，缺省 0 = 不画）：拥挤时地面盖一层地面平均色的薄纱，压地砖 / 小道具纹理的对比，
+			# 让敌人、弹幕和预警从地上浮出来；在溟痕 / 地面预警 / 掉落之下，灯火照常照在上面
+			var gv: float = Dc.p("ground_veil") * dcrowd
+			var vr: Rect2 = view_rect(8.0 + LAY_SLACK)
+			if gv > 0.002:
+				var gm: Color = g.map.ground_mean()
+				g.wcv.draw_rect(vr, Color(gm.r, gm.g, gm.b, gv))
+			if env_dim < 0.999:
+				g.wcv.draw_rect(vr, Color(0.0, 0.0, 0.0, 1.0 - env_dim))   # docs/251 V10：地面 / 地形道具压暗（终结技地面层、干员地面特效、溟痕之后的一切都在这层之上）
+			if atmos != null and not g.map.look_off and env_on:
+				atmos.draw_floor(self)   # 萨米雪原：云影 / 贴地吹雪（单位之下，docs/396 §12）
+			_pk("la_atmos")
+			if ZoneDraw.storm_on(g):
+				var gdim: float = float(g.map.theme.zone_look.get("ground_dim", 0.0))
+				if gdim > 0.0:
+					g.wcv.draw_rect(vr, Color(0.04, 0.05, 0.08, gdim))   # 12-03：最终 Boss 战圈内地面降一档（弹的暗边咬得住地面），主题 zone_look.ground_dim
+				if env_on:
+					ZoneDraw.draw_storm_ground(self)   # 萨米风雪边界：圈外厚风雪压在单位 / 弹幕之下（docs/396 §6）
+					if merge:
+						ZoneDraw.draw_storm_layer(self, LAY_SIL)
+						ZoneDraw.draw_storm_layer(self, LAY_FAR)
+			if merge and _cover != null:
+				_cover.draw_storm(self, false)
+			_pk("la_storm")
+		LAY_SIL, LAY_FAR:
+			if not merge and ZoneDraw.storm_on(g):
+				ZoneDraw.draw_storm_layer(self, i)
+			_pk("la_storm")
+		LAY_ZONE:
+			if not merge:
+				ZoneDraw.draw_zone(self, 0)
+			_pk("zone")
+		LAY_NEAR:
+			if not merge:
+				ZoneDraw.draw_zone(self, 1)
+			_pk("zone")
+		LAY_SNOW:
+			if merge:
+				if _cover != null:
+					_cover.draw_storm(self, true)   # 换过地面：场外的景和飘雪由它画（萨米结局四：暴风雪 → 沙尘暴）
+			else:
+				ZoneDraw.draw_zone(self, 2)
+				g.map.draw_snow()
+				if atmos != null and not g.map.look_off:
+					atmos.draw_top(self)   # 萨米雪原：近景大雪片
+			_pk("snow_tail")
 
 
 func _atmos_tick(dt: float) -> void:
@@ -667,10 +788,21 @@ func _dev_env_hooks() -> void:
 
 ## 溟痕：地面贴图 + 视野内的气泡（上限 MIRE_BUBBLE_MAX）+ 光尘（docs/54）；tb 批在气泡前提交
 func _draw_mires() -> void:
+	var calm: bool = not g.map.calm.is_empty() and not _dbg_mire
+	if _mire_hold and calm and _mire_tape != null:
+		g.map.calm_again()
+		var ci: RID = g.wcv.get_canvas_item()
+		for q in _mire_tape:
+			RenderingServer.canvas_item_add_triangle_array(ci, q[0] if q[0] is PackedInt32Array else PackedInt32Array(), q[1], q[2])
+		g.map.calm_step(view_rect(4.0 + LAY_SLACK))
+		return
+	if calm:   # 安静的溟痕全在三次提交里（膜、发光、光尘），录下来隔帧再交
+		tb_flush()
+		_tbb.tape = []
 	var mvr: Rect2 = view_rect(40.0)
 	var bubbles: Array = []
 	var mote_budget: int = MIRE_MOTE_MAX if g.vfx.ambient_ok() and g.vfx._kv("mire_motes", 3.0) > 0.0 else 0   # docs/54 溟痕光尘（高画质、非触屏）
-	var vr0: Rect2 = view_rect(4.0)
+	var vr0: Rect2 = view_rect(4.0 + LAY_SLACK)
 	g.map.mire_group_begin()   # docs/444 OPT_MIREMERGE：互不重叠的相邻几片溟痕的格合成一次提交
 	for m in g.mires:
 		# 屏幕外的溟痕不画（性能，docs/50 §11；贴图 ±1.15 r、判定圈 r + 0.75，外扩到 1.2 r 再加 4 像素，屏幕内画面不变）
@@ -684,6 +816,8 @@ func _draw_mires() -> void:
 				mote_budget -= g.vfx.mire_motes(m, mote_budget)
 	g.map.mire_group_end()
 	tb_flush()
+	_mire_tape = _tbb.tape if calm else null
+	_tbb.tape = null
 	if not _dbg_mire:
 		_draw_mire_bubbles(bubbles)
 

@@ -444,7 +444,7 @@ func draw_ground(vs: Vector2) -> void:
 		for ky in range(k0.y, k1.y + 1):
 			var ch: Array = _ground_chunk(Vector2i(kx, ky))
 			if ch[0] != null:
-				g.draw_texture_rect(ch[0], Rect2(Vector2(kx, ky) * CHUNK, Vector2(CHUNK, CHUNK)), false, grade)
+				g.wcv.draw_texture_rect(ch[0], Rect2(Vector2(kx, ky) * CHUNK, Vector2(CHUNK, CHUNK)), false, grade)
 			for pr in ch[1]:
 				# 只收原来逐格范围内的道具（和原来画出的集合一样）
 				if pr[3] >= x0 and pr[3] < x0 + nx and pr[4] >= y0 and pr[4] < y0 + ny:
@@ -520,7 +520,7 @@ func _draw_ground_noise(vs: Vector2, cp: Vector2) -> void:
 	var y0 := floori((cp.y - vs.y / 2.0) / S) - 1
 	for ix in range(x0, x0 + int(vs.x / S) + 3):
 		for iy in range(y0, y0 + int(vs.y / S) + 3):
-			g.draw_texture_rect(nt, Rect2(Vector2(ix, iy) * S, Vector2(S, S)), false, Color(grade.r, grade.g, grade.b, a))
+			g.wcv.draw_texture_rect(nt, Rect2(Vector2(ix, iy) * S, Vector2(S, S)), false, Color(grade.r, grade.g, grade.b, a))
 
 
 ## 地面的平均色（后期降噪 render/declutter ground_veil 用：拥挤时在地面上盖一层同色薄纱，压地砖 / 小道具的纹理对比，不改明暗）。
@@ -952,9 +952,9 @@ func _draw_patches(vs: Vector2) -> void:
 			var p := Vector2(cx * PATCH, cy * PATCH)
 			var fx_: float = -1.0 if h % 2 == 0 else 1.0
 			var fy_: float = -1.0 if (h / 2) % 2 == 0 else 1.0
-			g.draw_set_transform(p + Vector2(PATCH, PATCH) / 2.0, 0.0, Vector2(fx_, fy_))
-			g.draw_texture_rect_region(pt, Rect2(Vector2(-PATCH, -PATCH) / 2.0, Vector2(PATCH, PATCH)), Rect2(kind * src, 0, src, src))
-			g.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+			g.wcv.draw_set_transform(p + Vector2(PATCH, PATCH) / 2.0, 0.0, Vector2(fx_, fy_))
+			g.wcv.draw_texture_rect_region(pt, Rect2(Vector2(-PATCH, -PATCH) / 2.0, Vector2(PATCH, PATCH)), Rect2(kind * src, 0, src, src))
+			g.wcv.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
 ## 2.5D 排序后绘制一个道具（由 game.gd 的深度排序循环调用）
@@ -1043,7 +1043,7 @@ func _spr(name: String, frames: int, frame: int, pos: Vector2, flip: bool, fade_
 		var pw := width / float(frames) * px * 0.5
 		if pos.y > ppos.y and absf(pos.x - ppos.x) < pw + 10.0 and pos.y - ppos.y < fh * px:
 			col.a = 0.4
-	FD.blit(g, tx, FD.src(fw, fh, frames, frame), pos + g.draw_off, Vector2(fw, fh) * px, Vector2(0.5, 1.0), flip, col)   # 脚底锚点
+	FD.blit(g.wcv, tx, FD.src(fw, fh, frames, frame), pos + g.draw_off, Vector2(fw, fh) * px, Vector2(0.5, 1.0), flip, col)   # 脚底锚点
 
 
 # ------------------------------------------------------------------ 大型景物与碰撞
@@ -1299,7 +1299,7 @@ func draw_snow() -> void:
 	for i in nvis:
 		var s: Dictionary = snow[i]
 		var c := Color(sc[0], sc[1], sc[2], (0.25 + 0.15 * sin(s.s * 2.0)) * sk)
-		g.draw_rect(Rect2((s.p + Vector2(sin(s.s) * 6.0, 0)).round(), Vector2(2, 2)), c)
+		g.wcv.draw_rect(Rect2((s.p + Vector2(sin(s.s) * 6.0, 0)).round(), Vector2(2, 2)), c)
 
 
 ## 2.5D 远景光束（画在加法层 ci 上）
@@ -1580,7 +1580,7 @@ func draw_mire_cells(cells: Array, f: int, col: Color) -> void:
 		var gy: int = c.y * MIRE_CELL
 		var src := Rect2((_mire_var(gx, gy) * 2 + f) * 64 + posmod(gx, 64), posmod(gy, 64), MIRE_CELL, MIRE_CELL)
 		var dst := Rect2(Vector2(c) * cw, Vector2(cw, cw))
-		g.draw_texture_rect_region(_mire_ab, dst, src, col)
+		g.wcv.draw_texture_rect_region(_mire_ab, dst, src, col)
 		if glow:
 			g.glow_tex_next.append([_mire_ab_e, dst, src, gc])
 	for b in cells[1]:
@@ -1589,7 +1589,7 @@ func draw_mire_cells(cells: Array, f: int, col: Color) -> void:
 		var ph: int = (posmod(gx, 64) / MIRE_CELL) * 4 + posmod(gy, 64) / MIRE_CELL
 		var src := Rect2(ph * MIRE_CELL, ((_mire_var(gx, gy) * 12 + b.z) * 2 + f) * MIRE_CELL, MIRE_CELL, MIRE_CELL)
 		var dst := Rect2(Vector2(b.x, b.y) * cw, Vector2(cw, cw))
-		g.draw_texture_rect_region(_mire_edge, dst, src, col)
+		g.wcv.draw_texture_rect_region(_mire_edge, dst, src, col)
 		if glow and _mire_edge_e != null:
 			g.glow_tex_next.append([_mire_edge_e, dst, src, gc])
 
@@ -1605,7 +1605,7 @@ func _mire_cells_tri(cells: Array, f: int, col: Color, glow: bool, gc: Color) ->
 	if _mg_on:
 		_mire_group_add(geo, f, col, glow, gc)
 		return
-	var ci: RID = g.get_canvas_item()
+	var ci: RID = g.wcv.get_canvas_item()
 	var cs := PackedColorArray([col])
 	var pb: PackedVector2Array = geo[0]
 	if not pb.is_empty():
@@ -1632,6 +1632,7 @@ var _mg_glow := false
 
 func mire_group_begin() -> void:
 	_cm_clear()
+	_cm_kept = []
 	_mg_on = mire_v2 and g.world != null and g.world.wd_new(4) and not (g.opt_old & g.OPT_MIREMERGE)
 
 
@@ -1680,7 +1681,7 @@ func _mire_group_add(geo: Array, f: int, col: Color, glow: bool, gc: Color) -> v
 
 func _mire_group_flush() -> void:
 	_mg_boxes.clear()
-	var ci: RID = g.get_canvas_item()
+	var ci: RID = g.wcv.get_canvas_item()
 	for spec in [[_mg_b, _mire_ab, _mire_ab_e], [_mg_e, _mire_edge, _mire_edge_e]]:
 		var grp: Array = spec[0]
 		if (grp[0] as PackedVector2Array).is_empty():
@@ -1866,10 +1867,31 @@ func _calm_flush() -> void:
 	var b: Array = _cm[2]
 	for i in 3:
 		b[i].append_array(_cm[0][i])
-	RenderingServer.canvas_item_add_triangle_array(g.get_canvas_item(), PackedInt32Array(), b[0], b[2], b[1], PackedInt32Array(), PackedFloat32Array(), tex["mire2_web"].get_rid())
-	if not (_cm[1][0] as PackedVector2Array).is_empty():
-		g.glow_tex_next.append([tex["mire2_web_emit"], _cm[1][0], _cm[1][1], _cm[1][2], true])
+	_cm_kept = [b, null if (_cm[1][0] as PackedVector2Array).is_empty() else [tex["mire2_web_emit"], _cm[1][0], _cm[1][1], _cm[1][2], true]]
+	calm_again()
 	_cm_clear()
+
+
+## 把上一次那两批（膜、发光）原样交出去：隔帧重画时中间那帧只调它（world._draw_mires）
+var _cm_kept: Array = []
+
+func calm_again() -> void:
+	if _cm_kept.is_empty():
+		return
+	var b: Array = _cm_kept[0]
+	RenderingServer.canvas_item_add_triangle_array(g.wcv.get_canvas_item(), PackedInt32Array(), b[0], b[2], b[1], PackedInt32Array(), PackedFloat32Array(), tex["mire2_web"].get_rid())
+	if _cm_kept[1] != null:
+		g.glow_tex_next.append(_cm_kept[1])
+
+
+## 原样再交的那一帧也照常重算一滩正在长大 / 挪动的（一帧一滩，见 _calm_geo），不然几滩一起长时边缘会慢一倍
+func calm_step(vr: Rect2) -> void:
+	for m in g.mires:
+		var mr: float = float(m.r) * 1.2
+		if vr.intersects(Rect2(m.pos - Vector2(mr, mr), Vector2(mr, mr) * 2.0)):
+			_calm_geo(m, "_cq", m.pos, m.r, float(m.get("seed", 0.0)))
+			if _cm_f == Engine.get_process_frames():
+				return
 
 
 ## 灯标清掉一滩（world_fx_draw 的 mire_recoil）：膜从外往里收、同时变淡。lp = 0–1
@@ -1898,7 +1920,7 @@ func _calm_band(cells: Array, col: Color) -> void:
 				var at: Vector2i = Vector2i(ph.x * 8 + ph.y, c.z) if i == 0 else ph
 				_quad_uv(geo[i * 2 + 1], Rect2(Vector2(at) * MIRE_CELL, Vector2(MIRE_CELL, MIRE_CELL)), tz)
 		cells.append(geo)
-	var ci: RID = g.get_canvas_item()
+	var ci: RID = g.wcv.get_canvas_item()
 	for i in 2:
 		var pts: PackedVector2Array = cells[2][i * 2]
 		if not pts.is_empty():
@@ -1944,14 +1966,14 @@ func draw_mire(m: Dictionary) -> void:
 		# 溟痕贴图（2 帧脉动）：按判定半径缩放，外圈画判定提示
 		var fw := mt.get_width() / 2
 		var sz := Vector2(m.r * 2.3, m.r * 2.3)
-		g.draw_texture_rect_region(mt, Rect2(m.pos - sz / 2.0, sz), Rect2(fw * (int(t * 2.0 + m.seed) % 2), 0, fw, mt.get_height()), Color(ek, ek, ek, a) * mire_tint())
+		g.wcv.draw_texture_rect_region(mt, Rect2(m.pos - sz / 2.0, sz), Rect2(fw * (int(t * 2.0 + m.seed) % 2), 0, fw, mt.get_height()), Color(ek, ek, ek, a) * mire_tint())
 		g.world.tb_ring(m.pos, m.r, 1.5, Color(0.7, 0.4, 1.2, 0.35 * a) * mire_tint(), 36)   # 判定圈进 world 的无贴图合批，调用方画完所有溟痕后一次提交（性能 9/30）
 		return
 	for k in 7:
 		var off: Vector2 = Vector2.from_angle(k * 0.9 + m.seed) * m.r * 0.45
-		g.draw_circle(m.pos + off, m.r * (0.55 + 0.1 * sin(t + k)), Color(0.08, 0.03, 0.12, 0.55 * a))
-	g.draw_circle(m.pos, m.r * 0.7, Color(0.12, 0.04, 0.16, 0.6 * a))
+		g.wcv.draw_circle(m.pos + off, m.r * (0.55 + 0.1 * sin(t + k)), Color(0.08, 0.03, 0.12, 0.55 * a))
+	g.wcv.draw_circle(m.pos, m.r * 0.7, Color(0.12, 0.04, 0.16, 0.6 * a))
 	for k in 10:
 		var p: Vector2 = m.pos + Vector2.from_angle(k * 2.39 + m.seed) * m.r * (0.3 + 0.07 * k)
 		var gl := 0.5 + 0.5 * sin(t * 2.0 + k)
-		g.draw_rect(Rect2(p.round(), Vector2(2, 2)), Color(0.5, 0.9, 0.9, 0.6 * gl * a))
+		g.wcv.draw_rect(Rect2(p.round(), Vector2(2, 2)), Color(0.5, 0.9, 0.9, 0.6 * gl * a))
