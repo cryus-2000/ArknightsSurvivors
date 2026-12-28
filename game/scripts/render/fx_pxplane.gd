@@ -192,6 +192,8 @@ static func px_paths(cid: String) -> Array:
 static func px_warm(ids: Array) -> void:
 	_ULTOPS.warm(ids)   # 各人终结技招式文件（docs/415 第 5 步）跟着一起读 / 放
 	for cid in ids:
+		if not OS.has_feature("web"):
+			_entries(str(cid))
 		match str(cid):
 			"gladiia":
 				_GL()
@@ -228,6 +230,9 @@ static func px_warm(ids: Array) -> void:
 ## 跨局：放掉不在 keep（干员 id → true）里的各人文件（实例里缓存的 _exm 等随对局一起销毁）
 static func px_release(keep: Dictionary) -> void:
 	_ULTOPS.release(keep)
+	for owner in _entries_memo.keys():
+		if not keep.has(owner):
+			_entries_memo.erase(owner)
 	if not keep.has("gladiia"):
 		_p_GL = null
 	if not keep.has("ulpianus"):
@@ -394,6 +399,21 @@ func _meta(k: String) -> Dictionary:
 	if _meta_loaded.has(owner):
 		return {}
 	_meta_loaded[owner] = true
+	var entries: Dictionary = _entries(owner)
+	var key_prefix := prefix + "_" if META_PREFIXED.has(prefix) else ""
+	for local_key in entries:
+		if local_key != "_doc":
+			meta[key_prefix + str(local_key)] = entries[local_key]
+	return meta.get(k, {})
+
+
+## 某位干员的帧条资料（解析一份 5–11 毫秒，不等第一次放招才读，docs/50 §54.19）：编队 / 候选名单备文件时（px_warm）先解析好；
+## 只读不写，精英化演出的演示局和正局用同一份。网页不留，照旧用到才读
+static var _entries_memo := {}
+
+static func _entries(owner: String) -> Dictionary:
+	if _entries_memo.has(owner):
+		return _entries_memo[owner]
 	var path := "res://data/pxp_%s.json" % owner
 	var text: String
 	if FileAccess.file_exists(path):
@@ -404,13 +424,11 @@ func _meta(k: String) -> Dictionary:
 		text = packed.decompress_dynamic(-1, FileAccess.COMPRESSION_GZIP).get_string_from_utf8()
 	else:
 		return {}
-	var entries = JSON.parse_string(text)
-	if entries is Dictionary:
-		var key_prefix := prefix + "_" if META_PREFIXED.has(prefix) else ""
-		for local_key in entries:
-			if local_key != "_doc":
-				meta[key_prefix + str(local_key)] = entries[local_key]
-	return meta.get(k, {})
+	var j = JSON.parse_string(text)
+	var out: Dictionary = j if j is Dictionary else {}
+	if not OS.has_feature("web"):
+		_entries_memo[owner] = out
+	return out
 
 
 ## 帧条按用到才读、60 秒（TEX_KEEP，局内时间）没画过就放掉（docs/287 §3 ⑥：原来读了整局不放，三人编队最重约 150 MB）；

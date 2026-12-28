@@ -78,7 +78,11 @@ func _demo_go(vp: SubViewport, sg: Node) -> void:
 
 func demo_stop() -> void:
 	if show_vp != null:
-		show_vp.queue_free()
+		# 先停跑停画，隔几帧再拆：拆一局（近两百个节点、10 MB 贴图）不和回到战斗的那一帧挤在一起（docs/50 §54.19）
+		show_vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
+		if is_instance_valid(show_game):
+			show_game.process_mode = Node.PROCESS_MODE_DISABLED
+		g.get_tree().create_timer(0.06, true, false, true).timeout.connect(show_vp.queue_free)
 	show_vp = null
 	show_game = null
 

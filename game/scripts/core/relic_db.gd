@@ -36,11 +36,20 @@ static func fill_desc(s: String) -> String:
 	return preload("res://scripts/characters/character.gd").fill_line(s, text_base())
 
 
+static var _memo: Array = []   # [用到的路径和旋钮, items, lane_names]
+
+
 func load_files(meta_path: String = "", fx_path: String = "") -> int:
 	if meta_path == "":
 		meta_path = ThemePack.path("relics")   # 缺省读当前主题的藏品表（docs/359 §2）
 	if fx_path == "":
 		fx_path = ThemePack.path("relic_effects")
+	# 精英化演出每次都新建一局：同一张表、同样的旋钮只算一次，给出去的是整份拷贝（docs/50 §54.19；网页不留底）
+	var key: Array = [meta_path, fx_path, VBal.v("relic/visible_growth", 1.0), text_base()]
+	if not _memo.is_empty() and _memo[0] == key:
+		items = _memo[1].duplicate(true)
+		lane_names = _memo[2].duplicate()
+		return items.size()
 	items.clear()
 	var meta = _read_json(meta_path)
 	var fx = _read_json(fx_path)
@@ -77,6 +86,8 @@ func load_files(meta_path: String = "", fx_path: String = "") -> int:
 			"filler": bool(e.get("filler", false)),  # 填充件：出现权重 × relic/filler_weight（build_guide.relic_pool_ids）
 			"shield_layer": (e.get("effects", []) as Array).any(func(x): return x is Dictionary and x.get("type") == "stat" and x.get("stat") == "shield_max" and float(x.get("value", 0)) > 0.0),   # 给护盾层数（relic/shield_weight）
 		}
+	if meta_path.begins_with("res://") and not OS.has_feature("web"):
+		_memo = [key, items.duplicate(true), lane_names.duplicate()]
 	return items.size()
 
 

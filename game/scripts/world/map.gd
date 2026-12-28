@@ -90,11 +90,18 @@ func _dim_props() -> void:
 		pr.tex = theme.dim.get(pr.tex, pr.tex)
 
 
+static var _file_memo: Array = []   # [地图 json 的路径, 解析结果]：精英化演出每次都新建一局，不重复解析（给出去的是整份拷贝；网页不留底）
+
+
 func load_theme(theme_id: String) -> void:
 	id = theme_id
 	var path := ThemePack.map_path(theme_id)
-	var f := FileAccess.open(path, FileAccess.READ)
-	theme = JSON.parse_string(f.get_as_text()) if f != null else {}
+	if _file_memo.is_empty() or _file_memo[0] != path:
+		var f := FileAccess.open(path, FileAccess.READ)
+		_file_memo = [path, JSON.parse_string(f.get_as_text()) if f != null else {}]
+	theme = _file_memo[1].duplicate(true)
+	if OS.has_feature("web"):
+		_file_memo = []
 	_dim_props()
 	if theme.is_empty():
 		push_error("map theme missing: " + path)
@@ -146,8 +153,9 @@ func load_theme(theme_id: String) -> void:
 	for n in theme.get("foreground", {}).get("tex", []):
 		_load(n)
 		if tex[n] != null:
-			fg_tex.append(_blur_silhouette(tex[n], _frames_of(n)))
-			fg_px.append(_px_silhouette(tex[n], _frames_of(n)))
+			var sil := _silhouettes(tex[n], _frames_of(n))
+			fg_tex.append(sil[0])
+			fg_px.append(sil[1])
 	snow.clear()
 	var sn: Dictionary = theme.get("snow", {})
 	for i in int(sn.get("count", 0)):
@@ -164,7 +172,13 @@ func load_theme(theme_id: String) -> void:
 	shadow_atlas = null
 	_shadow_fine_tex = null
 	if shadow_img != null and Bal.v("render/shadow_fine", 0.0) > 0.0:
-		_build_shadow_atlas(theme.shadow)
+		if _shadow_memo.get("def") != theme.shadow:
+			_build_shadow_atlas(theme.shadow)
+			_shadow_memo = {"def": theme.shadow, "atlas": shadow_atlas, "fine": _shadow_fine_tex, "cells": shadow_cells, "ix": _shadow_ix}
+		shadow_atlas = _shadow_memo.atlas
+		_shadow_fine_tex = _shadow_memo.fine
+		shadow_cells = _shadow_memo.cells
+		_shadow_ix = _shadow_memo.ix
 	apply_shadow()
 
 
@@ -260,6 +274,8 @@ func shadow_fine_now() -> bool:
 		apply_shadow()
 	return _shadow_was
 
+
+static var _shadow_memo := {}   # 上一次生成的那套，参数没变就接着用（精英化演出每次都新建一局，docs/50 §54.19）
 
 ## 十几档大小的影子排进一张图。偏移按半径走、封顶 3 格：一侧露出一点当投影，脚底始终踩在影子里
 const SHADOW_RX := [3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 16, 18, 20, 22, 25, 28, 32, 36, 42]
@@ -1377,6 +1393,18 @@ func draw_foreground(ci: CanvasItem, vs: Vector2, cp: Vector2) -> void:
 			ci.draw_set_transform(wp, sway, Vector2(-1.0 if h % 2 == 0 else 1.0, 1.0))
 			ci.draw_texture_rect(tx, Rect2(Vector2(-size.x / 2.0, -size.y), size), false, Color(col[0], col[1], col[2], a))
 			ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
+## 前景两种剪影 [虚化, 像素]：同一张原图只算一次（精英化演出每次都新建一局，原来次次重算 5 毫秒，docs/50 §54.19）；网页不留底
+static var _sil_memo := {}   # 原图 → [帧数, 虚化, 像素]
+
+static func _silhouettes(src: Texture2D, frames: int) -> Array:
+	var m = _sil_memo.get(src)
+	if m == null or int(m[0]) != frames:
+		m = [frames, _blur_silhouette(src, frames), _px_silhouette(src, frames)]
+		if not OS.has_feature("web"):
+			_sil_memo[src] = m
+	return [m[1], m[2]]
 
 
 ## 像素剪影（光学观感用）：取第一帧，alpha > 0.5 的像素填白、其余透明，原尺寸（放大交给绘制时整数倍 + 最近邻）

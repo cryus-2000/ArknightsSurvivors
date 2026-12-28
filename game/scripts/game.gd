@@ -3122,7 +3122,8 @@ var doc_face := 1.0
 func _exit_tree() -> void:
 	if Cfg.test_speed() > 1.0:
 		Engine.time_scale = 1.0   # 无敌测试包倍速只管局内
-	intro_screen.release_transport()
+	if _lz_intro_screen != null:
+		_lz_intro_screen.release_transport()
 	if Cfg.dev_args().has("--cyclefind"):
 		print("PF CYCLEFIND ", JSON.stringify(enemies_sys.cyc_stat))   # 成环排查（docs/50 §52）：本局死掉的敌人里还指回自己的路径
 	for e in enemies:   # 离局时还活着的成对 Boss：拆掉互相引用，不然这两份字典留到进程结束（docs/50 §52）
