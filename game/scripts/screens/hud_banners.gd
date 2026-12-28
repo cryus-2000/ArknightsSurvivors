@@ -695,7 +695,8 @@ func _magnets_tidy(vs: Vector2, ct: Transform2D, pulse: float) -> void:
 	for m in g.pickups.magnets:
 		if not m.dead and not Rect2(Vector2(24, 24), vs - Vector2(48, 48)).has_point(ct * (m.pos as Vector2)):
 			ps.append(m.pos)
-	for q in _tidy_groups(vs, ct, ps, 44.0, 130.0):
+	# 只指最近的那一处（12-29）：后期地上常留着三四块，每块一个圈，和灯标、商人的圈挤满屏幕下沿；捡掉一块自然指下一块
+	for q in _tidy_groups(vs, ct, ps, 44.0, 130.0).slice(0, 1):
 		var ed: Vector2 = _tidy_place(vs, q[2], q[0], 44.0, 34.0, 34.0, 34.0)
 		_magnet_ptr(ed, ct * (q[1] as Vector2), MagnetDraw.tex(), pulse)
 		if q[2].size() > 1:
@@ -958,9 +959,12 @@ func draw_zone_warning(vs: Vector2) -> void:
 			# 顶栏楼层条下方；有 Boss 血条时再往下让出位置
 			var zy: float = _zone_y()
 			if g.zone_state == 1 and TT.t("zone.soon", "黑潮将至  %d") != "":   # 萨米：空串 = 不画（mech_cold 自己出「风雪将至」横幅，docs/412 B16）
-				UI.text(g.hud, g.font, Vector2(0, zy), TT.t("zone.soon", "黑潮将至  %d") % int(ceil(20.0 - g.zone_t)), 15, Color(0.9, 0.6, 1.0), HORIZONTAL_ALIGNMENT_CENTER, vs.x, 3)
+				var zs: String = TT.t("zone.soon", "黑潮将至  %d") % int(ceil(20.0 - g.zone_t))
+				_hint_band(vs, g.font.get_string_size(zs, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x, Rect2(0, zy - 18.0, 0, 25.0), 0.7)
+				UI.text(g.hud, g.font, Vector2(0, zy), zs, 15, Color(0.9, 0.6, 1.0), HORIZONTAL_ALIGNMENT_CENTER, vs.x, 3)
 			elif g.zone_state == 2:
-				UI.text(g.hud, g.font, Vector2(0, zy), "安全区收缩中", 15, Color(0.9, 0.6, 1.0, 0.6 + 0.4 * sin(g.t * 6.0)), HORIZONTAL_ALIGNMENT_CENTER, vs.x, 3)
+				_hint_band(vs, g.font.get_string_size("安全区收缩中", HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x, Rect2(0, zy - 18.0, 0, 25.0), 0.7)   # 紫字落在雪地和深海底上都看不清（12-29）
+				UI.text(g.hud, g.font, Vector2(0, zy), "安全区收缩中", 15, Color(0.9, 0.6, 1.0, 0.85 + 0.15 * sin(g.t * 6.0)), HORIZONTAL_ALIGNMENT_CENTER, vs.x, 3)
 
 
 ## 横幅通知（Boss 登场名片 / 大群横幅在场时让位或下移）

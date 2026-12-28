@@ -127,6 +127,7 @@ var boss_seen: Array = []        # Boss 换幕 / 倒下演出的观察表：[bos
 var scr_flash := 0.0              # 全屏闪光剩余秒（hud 画）：换幕洋红、Boss 倒下白
 var scr_flash_max := 1.0
 var scr_flash_col := Color.WHITE
+var scr_flash_k := 1.0
 var _gc_sink = null   # GroundCrack.TbSink（_init 里建）
 var ecrowd := 0.0                 # 敌人密度 0–1（活着的敌人 90 → 210）：普通怪描边随之变淡
 ## docs/251 V10（render/crowd_env_dim，缺省 0 = 关）：怪群密集时环境（地面 / 溟痕 / 环境颗粒）压暗的系数，1 = 不压。
@@ -448,7 +449,9 @@ func watch_bosses() -> void:
 				boss_down_fx(b)
 
 
-func _flash(col: Color, t: float) -> void:
+## k：四边的浓度（灯标点亮用 0.45：原来四边糊成一圈实金，边上的敌人看不见，12-29）
+func _flash(col: Color, t: float, k := 1.0) -> void:
+	scr_flash_k = k
 	scr_flash = t
 	scr_flash_max = t
 	scr_flash_col = col
