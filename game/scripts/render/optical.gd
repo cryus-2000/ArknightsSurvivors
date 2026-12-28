@@ -646,9 +646,8 @@ func _draw_glow() -> void:
 	if grains != null:
 		grains.draw_material_glow(glow_node)
 	_draw_ground_glow()
-	for p in g.glow_cur:
-		glow_node.draw_rect(Rect2(p[0], Vector2(p[1], p[1])), p[2])
 	var gci: RID = glow_node.get_canvas_item()
+	_draw_glow_pts(gci)
 	for q in g.glow_tex_cur:
 		if q.size() == 5:   # 溟痕一整片的贴图三角形（map._mire_cells_tri，docs/319 §22 ③）
 			RenderingServer.canvas_item_add_triangle_array(gci, PackedInt32Array(), q[1], q[3] if q[3] is PackedColorArray else PackedColorArray([q[3]]), q[2], PackedInt32Array(), PackedFloat32Array(), (q[0] as Texture2D).get_rid())   # 第 4 项为逐顶点色：溟痕合并组（map._mire_group_flush，docs/444）
@@ -660,6 +659,60 @@ func _draw_glow() -> void:
 		_draw_trails(g.bullets, false)
 		_draw_trails(g.ebullets, true)
 	_pt("op_glow_draw", pt)
+
+
+## 发光点：一帧三四百个小方块攒成一次提交（docs/50 §54.17），次序同原来逐个 draw_rect。
+## glow_cur 每条是一个点 [位置, 边长, 颜色]，或一张帧条的整批点 [各点偏移, 边长, 各点颜色, 左上角]（fx_pxplane._emit）
+const GLOW_PAD := 64          # 块数凑到 64 的倍数，索引表只有十来种
+static var _gl_ix := {}       # 块数 → 索引：四个角各占一段
+
+func _draw_glow_pts(gci: RID) -> void:
+	var c0 := PackedVector2Array()   # 左上、右上、右下、左下
+	var c1 := PackedVector2Array()
+	var c2 := PackedVector2Array()
+	var c3 := PackedVector2Array()
+	var cols := PackedColorArray()
+	for p in g.glow_cur:
+		var s: float = p[1]
+		if p.size() == 4:
+			var q: Vector2 = p[3]
+			var at: PackedVector2Array = Transform2D(0.0, q) * (p[0] as PackedVector2Array)
+			c0.append_array(at)
+			c1.append_array(Transform2D(0.0, Vector2(s, 0.0)) * at)
+			c2.append_array(Transform2D(0.0, Vector2(s, s)) * at)
+			c3.append_array(Transform2D(0.0, Vector2(0.0, s)) * at)
+			cols.append_array(p[2])
+		else:
+			var a: Vector2 = p[0]
+			c0.append(a)
+			c1.append(Vector2(a.x + s, a.y))
+			c2.append(Vector2(a.x + s, a.y + s))
+			c3.append(Vector2(a.x, a.y + s))
+			cols.append(p[2])
+	var n: int = c0.size()
+	if n == 0:
+		return
+	var m: int = ceili(n / float(GLOW_PAD)) * GLOW_PAD
+	var ix = _gl_ix.get(m)
+	if ix == null:
+		ix = PackedInt32Array()
+		ix.resize(m * 6)
+		for i in m:
+			var j: int = i * 6
+			ix[j] = i
+			ix[j + 1] = m + i
+			ix[j + 2] = m * 2 + i
+			ix[j + 3] = i
+			ix[j + 4] = m * 2 + i
+			ix[j + 5] = m * 3 + i
+		_gl_ix[m] = ix
+	c0.resize(m)
+	c1.resize(m)
+	c2.resize(m)
+	cols.resize(m)
+	var cs: PackedColorArray = cols + cols + cols
+	cs.append_array(cols.slice(0, n))
+	RenderingServer.canvas_item_add_triangle_array(gci, ix if n == m else ix.slice(0, n * 6), c0 + c1 + c2 + c3, cs)
 
 
 ## ⑧ 投射物发光像素拖尾：每颗弹沿速度反方向 5 个 2 px 像素、由亮到灭，吸附到 2 世界像素格；

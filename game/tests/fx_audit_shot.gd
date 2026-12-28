@@ -115,8 +115,14 @@ func _probe() -> String:
 	var glow := 0
 	var emit := 0
 	var gc = g.glow_cur if "glow_cur" in g else []
-	glow = gc.size()
 	for q in gc:
+		if q.size() == 4:   # 一张帧条的整批点（fx_pxplane._emit）
+			glow += q[0].size()
+			for c in q[2]:
+				if absf(c.a - _emit_a) < 0.002:
+					emit += 1
+			continue
+		glow += 1
 		if absf((q[2] as Color).a - _emit_a) < 0.002:
 			emit += 1
 	var ns: Array = []
