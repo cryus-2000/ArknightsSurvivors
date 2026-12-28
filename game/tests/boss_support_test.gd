@@ -67,6 +67,13 @@ func check_ptr_bar(g) -> void:
 		ok(not Rect2(b.x - 62.0, b.y - 40.0, 124.0, 80.0).intersects(horde), "marker from x=%d stays off the horde line (%s)" % [int(x), b])
 	g.zone_state = zs0
 	g.horde_warn = hw0
+	# 屏外 Boss 的红圈（带箭头和名字）不压源石锭 / 藏品那一行（12-29）
+	bn.ptr_begin(vs)
+	var rt: Rect2 = bn._placed[-1]
+	for x in [rt.position.x - 30.0, rt.get_center().x, 1180.0]:
+		bn.ptr_begin(vs)
+		var a: Vector2 = bn._tidy_place(vs, ["boss0"], Vector2(x, 72.0), 72.0, 82.0, 54.0, 62.0)
+		ok(not Rect2(a.x - 41.0, a.y - 52.0, 82.0, 93.0).intersects(rt), "boss marker from x=%d stays off the ingot row (%s, row %s)" % [int(x), a, rt])
 
 ## 血条旁「破绽 N 秒 · 受伤 +M%」要等于真打出来的差（docs/449 §5）：同样一下，破绽前后各打一次，比扣血
 func check_break_label(g) -> void:

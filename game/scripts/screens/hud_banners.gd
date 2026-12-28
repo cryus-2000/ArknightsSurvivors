@@ -739,6 +739,8 @@ func draw_boss_pointers(vs: Vector2, ct: Transform2D) -> void:
 			edge = _dodge(vs, e0, 40.0, 72.0, ex)
 		if not far.is_empty():
 			edge = far.pop_front()
+		elif _tidy:   # 同其他指示圈一起排：连箭头、名字和 Boss 血条都算占位（12-29：红圈正好盖住源石锭的数字）
+			edge = _tidy_place(vs, ["boss%d" % placed.size()], e0, 72.0, 82.0, 54.0, 62.0)
 		d = (sp - edge).normalized()
 		placed.append(edge)
 		_big_pointer(vs, edge, d, b.tex, label, BOSS_PTR_COL)
