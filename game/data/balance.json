@@ -1293,6 +1293,7 @@
   "text_nudge_t": 0.6,
   "text_nudge_max": 5,
   "text_crowd": 30,
+  "weak_words": 3,
   "tell_lead_r": 16,
   "tell_margin": 24,
   "tell_full_max": 4,
