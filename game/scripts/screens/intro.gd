@@ -608,9 +608,27 @@ func _draw_touch_keys() -> void:
 	_lbl(62, 128, "按住拖方向")
 
 
+## 「指挥台」示意图里灯火那一行
+func _lamp_row(lx0: float, lx1: float) -> void:
+	_lbl(lx0, -6, "灯火", UI.GOLD, 12, false)
+	var bx := lx0 + 30.0
+	if UI.Loc.on():   # 外文「灯火」长：条从字后面起
+		bx = lx0 + maxf(30.0, UI.word_fit(g.font, UI.Loc.s("灯火"), UI._ks(g.hud, 12), 250.0 * _s, UI.fs(10))[2] / _s + 5.0)
+	var lamp_k: float = 0.55 + 0.25 * sin(g.intro_t * 1.3)
+	g.hud.draw_rect(Rect2(_p(bx, -14), Vector2((lx1 - bx) * _s, 7.0)), Color(0, 0, 0, 0.55))
+	g.hud.draw_rect(Rect2(_p(lx1 - (lx1 - bx) * lamp_k, -13), Vector2((lx1 - bx) * lamp_k * _s, 5.0)), UI.GOLD)
+	for tv in [0.3, 0.7]:
+		var tx4: float = lx1 - (lx1 - bx) * tv
+		g.hud.draw_line(_p(tx4, -16), _p(tx4, -5), Color(1, 1, 1, 0.6), 1.0)
+
+
 func draw_icon(kind: String, _c0: Vector2) -> void:
 	match kind:
 		"bars":
+			var sl = g.hud_view.v3.slot()
+			if sl != null:   # 主题自己的机制（萨米坍缩值）：没有灯火、照亮、溟痕，图也换
+				sl.guide_bars(self)
+				return
 			# 生命 / 灯火两条（灯火 30、70 两道刻度）+ 照亮圈随灯火变化 + 一片溟痕
 			var lamp_k: float = 0.5 + 0.22 * sin(g.intro_t * 1.1)
 			var x0 := -120.0
@@ -688,16 +706,11 @@ func draw_icon(kind: String, _c0: Vector2) -> void:
 			var lx1 := -48.0
 			_lbl(lx0, -36, "生命", UI.SUB, 12, false)
 			g.hud.draw_rect(Rect2(_p(lx0, -26), Vector2((lx1 - lx0) * _s, 3.0)), INK)
-			_lbl(lx0, -6, "灯火", UI.GOLD, 12, false)
-			var bx := lx0 + 30.0
-			if UI.Loc.on():   # 外文「灯火」长：条从字后面起
-				bx = lx0 + maxf(30.0, UI.word_fit(g.font, UI.Loc.s("灯火"), UI._ks(g.hud, 12), 250.0 * _s, UI.fs(10))[2] / _s + 5.0)
-			var lamp_k: float = 0.55 + 0.25 * sin(g.intro_t * 1.3)
-			g.hud.draw_rect(Rect2(_p(bx, -14), Vector2((lx1 - bx) * _s, 7.0)), Color(0, 0, 0, 0.55))
-			g.hud.draw_rect(Rect2(_p(lx1 - (lx1 - bx) * lamp_k, -13), Vector2((lx1 - bx) * lamp_k * _s, 5.0)), UI.GOLD)
-			for tv in [0.3, 0.7]:
-				var tx4: float = lx1 - (lx1 - bx) * tv
-				g.hud.draw_line(_p(tx4, -16), _p(tx4, -5), Color(1, 1, 1, 0.6), 1.0)
+			var sl4 = g.hud_view.v3.slot()
+			if sl4 != null:   # 主题自己的机制（萨米坍缩值）占灯火那一行
+				sl4.guide_row(self, lx0, lx1)
+			else:
+				_lamp_row(lx0, lx1)
 			_lbl(lx1 - 34 if not UI.Loc.on() else lx0, 22, "冲刺", UI.SUB, 12, false, 56.0)
 			for q in 2:
 				var px := _p(lx1 - (50 if not UI.Loc.on() else 10) - q * 11, 16)   # 外文：字靠左写，箭头挪到右端，不叠在字上

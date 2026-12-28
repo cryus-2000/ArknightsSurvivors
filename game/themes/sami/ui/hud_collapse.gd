@@ -1,5 +1,5 @@
 extends RefCounted
-## 指挥台左翼的坍缩值区（docs/397 §11，样张：ui/hud_slot = 1 才用，缺省 0）：顶掉水月的马灯、「灯火」那一行和状态行里的灯火档。
+## 指挥台左翼的坍缩值区（docs/397 §11，12-28 用户定稿；开关 ui/hud_slot，0 = 退回马灯）：顶掉水月的马灯、「灯火」那一行和状态行里的灯火档。
 ## 照 docs/397 §7.3 C8 定稿：黑八边徽章（白描烟环 8 段 = 坍缩等级 0–8，中间写等级）+「坍缩」一行 8 格（到了的格坍缩紫，正在涨的那格按进度填）+ 右边坍缩值；
 ## 状态行开头是坍缩范式图标：紫底白线，照原作五枚的主形用线重画（PRTS「集成战略 4 坍缩范式 2 / 3 / 4 / 6 / 9」），右侧两颗点 = 普通一亮一暗、加深两亮（原作图鉴同样写法）。
 ## 只画不改规则：坍缩值、等级、范式都读 mech_collapse。挂法：主题清单 ui.hud_slot → hud_v3.slot()；画的时候由 hud_v3 把自己传进来，不存引用（免得互相引用收不掉）。
@@ -12,8 +12,8 @@ const NAME_T := 4.0                            # 新得到 / 加深的范式：�
 
 ## 图标线段（单位框 0..1）：[亮线, 淡线]，两点一段。照原作的主形，小到 15 像素还认得出，细碎的放射线 / 漩涡只留一点意思
 const ICONS := {
-	"chaos_2": [[0.18, 0.40, 0.18, 0.64, 0.34, 0.24, 0.34, 0.80, 0.50, 0.10, 0.50, 0.90, 0.66, 0.20, 0.66, 0.74, 0.82, 0.36, 0.82, 0.60],   # 实质性坍缩：一排高低竖线
-		[0.02, 0.56, 0.18, 0.46, 0.82, 0.50, 0.98, 0.42, 0.26, 0.88, 0.34, 0.94, 0.66, 0.08, 0.74, 0.12]],
+	"chaos_2": [[0.0, 0.42, 0.0, 0.62, 0.25, 0.25, 0.25, 0.80, 0.50, 0.04, 0.50, 0.96, 0.75, 0.18, 0.75, 0.72, 1.0, 0.36, 1.0, 0.58],   # 实质性坍缩：一排高低竖线（隔四分之一格，15 像素时正好隔两像素，不糊成一团）
+		[0.12, 0.92, 0.25, 0.98, 0.75, 0.02, 0.88, 0.08]],
 	"chaos_3": [[0.04, 0.50, 0.96, 0.50, 0.30, 0.42, 0.40, 0.58, 0.40, 0.42, 0.30, 0.58, 0.45, 0.42, 0.55, 0.58, 0.55, 0.42, 0.45, 0.58, 0.60, 0.42, 0.70, 0.58, 0.70, 0.42, 0.60, 0.58],   # 非线性移动：缝住的眼睛
 		[0.14, 0.50, 0.32, 0.30, 0.32, 0.30, 0.50, 0.24, 0.50, 0.24, 0.68, 0.30, 0.68, 0.30, 0.86, 0.50, 0.14, 0.50, 0.32, 0.70, 0.32, 0.70, 0.50, 0.76, 0.50, 0.76, 0.68, 0.70, 0.68, 0.70, 0.86, 0.50,
 			0.50, 0.02, 0.50, 0.14, 0.20, 0.10, 0.27, 0.20, 0.80, 0.10, 0.73, 0.20, 0.50, 0.86, 0.50, 0.98, 0.20, 0.90, 0.27, 0.80, 0.80, 0.90, 0.73, 0.80]],
@@ -36,6 +36,8 @@ var _lv_t := -99.0           # 等级升降的时刻（徽章闪一下）
 var _new_t := {}             # 范式 id → 得到 / 加深的时刻
 var _new_id := ""            # 最近得到 / 加深的那条（写名字）
 var _pts := {}               # "id/淡/边长" → 摆好的线段（原点在图标左上角），免得每帧重算
+var _bg_key := ""            # 徽章的点（圆心在原点）：等级或缩放变了才重算
+var _bg := {}
 
 
 func _init(game) -> void:
@@ -97,25 +99,15 @@ func draw_badge(c, p: Vector2, s: float) -> void:
 	var hud: CanvasItem = g.hud
 	var R: float = 17.0 * s
 	var o: Vector2 = p - Vector2(0, R * 0.93)
-	var oc := PackedVector2Array()
-	for i in 9:
-		oc.append(o + Vector2.from_angle(PI / 8.0 + PI / 4.0 * i) * R)
-	hud.draw_colored_polygon(oc.slice(0, 8), Color(0, 0, 0, 0.9))
-	hud.draw_polyline(oc, c.WHITE, 1.6, true)
-	var lit := PackedVector2Array()
-	var dim := PackedVector2Array()
 	var lv: int = int(cm.level)
-	for i in 8:
-		var a0: float = -PI / 2.0 + PI / 4.0 * i + 0.09
-		for j in 3:
-			var a: float = a0 + 0.2 * j
-			var on: bool = i < lv
-			var q := [o + Vector2.from_angle(a) * R * 0.70, o + Vector2.from_angle(a + 0.2) * R * 0.70]
-			(lit if on else dim).append_array(PackedVector2Array(q))
-	if not dim.is_empty():
-		hud.draw_multiline(dim, Color(1, 1, 1, 0.24), 1.0)
-	if not lit.is_empty():
-		hud.draw_multiline(lit, c.WHITE, 2.2)
+	var b: Dictionary = _badge(lv, R)
+	var tf := Transform2D(0.0, o)
+	hud.draw_colored_polygon(tf * (b.oct as PackedVector2Array), Color(0, 0, 0, 0.9))
+	hud.draw_polyline(tf * (b.edge as PackedVector2Array), c.WHITE, 1.6, true)
+	if not b.dim.is_empty():
+		hud.draw_multiline(tf * (b.dim as PackedVector2Array), Color(1, 1, 1, 0.24), 1.0)
+	if not b.lit.is_empty():
+		hud.draw_multiline(tf * (b.lit as PackedVector2Array), c.WHITE, 2.2)
 	c.h.v2.big(o + Vector2(0, 4.6 * s), str(lv), 12.5 * s, c.WHITE, 1)
 	var k: float = (g.t - _lv_t) / 0.6
 	if k >= 0.0 and k < 1.0 and not Cfg.reduce_motion:   # 等级变了：八边框往外扩一圈淡掉
@@ -123,6 +115,77 @@ func draw_badge(c, p: Vector2, s: float) -> void:
 		for i in 9:
 			ex.append(o + Vector2.from_angle(PI / 8.0 + PI / 4.0 * i) * R * (1.0 + 0.45 * k))
 		hud.draw_polyline(ex, Color(PURPLE_HI, 1.0 - k), 2.0, true)
+
+
+## 徽章的点：八边、亮的烟环段、暗的烟环段，圆心在原点
+func _badge(lv: int, R: float) -> Dictionary:
+	var key := "%d/%.2f" % [lv, R]
+	if key == _bg_key:
+		return _bg
+	var edge := PackedVector2Array()
+	for i in 9:
+		edge.append(Vector2.from_angle(PI / 8.0 + PI / 4.0 * i) * R)
+	var lit := PackedVector2Array()
+	var dim := PackedVector2Array()
+	for i in 8:
+		var a0: float = -PI / 2.0 + PI / 4.0 * i + 0.09
+		for j in 3:
+			var a: float = a0 + 0.2 * j
+			var q := PackedVector2Array([Vector2.from_angle(a) * R * 0.70, Vector2.from_angle(a + 0.2) * R * 0.70])
+			if i < lv:
+				lit.append_array(q)
+			else:
+				dim.append_array(q)
+	_bg_key = key
+	_bg = {"oct": edge.slice(0, 8), "edge": edge, "lit": lit, "dim": dim}
+	return _bg
+
+
+# ================================================================ 局内指南的示意图（screens/intro.gd 的 bars / console 两张，水月画的是灯火）
+
+## 一排 8 格，k = 填到几成
+func _cells(hud: CanvasItem, r: Rect2, k: float) -> void:
+	hud.draw_rect(r.grow(1.0), Color(0, 0, 0, 0.55))
+	var cw: float = (r.size.x - 14.0) / 8.0
+	for i in 8:
+		var q := Rect2(r.position + Vector2(i * (cw + 2.0), 0), Vector2(cw, r.size.y))
+		var f: float = clampf(k * 8.0 - i, 0.0, 1.0)
+		hud.draw_rect(q, Color(1, 1, 1, 0.16))
+		if f > 0.0:
+			hud.draw_rect(Rect2(q.position, Vector2(cw * f, q.size.y)), PURPLE if f >= 1.0 else PURPLE_HI)
+
+
+## 「生命与寒冷」页：生命条 + 坍缩 8 格 + 白色虚线的安全区，圈外飘雪
+func guide_bars(it) -> void:
+	var hud: CanvasItem = g.hud
+	var sc: float = it._s
+	it._lbl(-120.0, -104, "生命", UI.SUB, 13, false)
+	hud.draw_rect(Rect2(it._p(-120.0, -96), Vector2(240.0 * sc, 4)), Color(1, 1, 1, 0.12))
+	hud.draw_rect(Rect2(it._p(-120.0, -96), Vector2(240.0 * 0.72 * sc, 4)), it.INK)
+	it._lbl(-120.0, -62, "坍缩", UI.SUB, 13, false)
+	_cells(hud, Rect2(it._p(-120.0, -54), Vector2(240.0 * sc, 8)), 0.42 + 0.2 * sin(g.intro_t * 0.8))
+	var o: Vector2 = it._p(0, 56)
+	var rad: float = (62.0 + 6.0 * sin(g.intro_t * 0.9)) * sc
+	for i in 36:   # 圈外的雪，慢慢往左下飘
+		var u: float = fposmod(float(i * 97 % 260) - g.intro_t * 14.0, 260.0) - 130.0
+		var v: float = fposmod(float(i * 53 % 150) + g.intro_t * 20.0, 150.0) - 20.0
+		var p: Vector2 = it._p(u, v)
+		if p.distance_to(o) > rad + 4.0:
+			hud.draw_rect(Rect2(p, Vector2(2, 2)), Color(0.82, 0.9, 1.0, 0.55))
+	var seg := PackedVector2Array()
+	for i in 24:
+		var a: float = TAU * i / 24.0
+		seg.append(o + Vector2.from_angle(a) * rad)
+		seg.append(o + Vector2.from_angle(a + 0.16) * rad)
+	hud.draw_multiline(seg, Color(1, 1, 1, 0.85), 2.0)
+	UI.diamond(hud, o, 6.0, it.INK)
+	it._lbl(0, 88, "安全区")
+
+
+## 「指挥台」页：生命下面那一行
+func guide_row(it, x0: float, x1: float) -> void:
+	it._lbl(x0, -6, "坍缩", UI.SUB, 12, false)
+	_cells(g.hud, Rect2(it._p(x0 + 30.0, -13), Vector2((x1 - x0 - 30.0) * it._s, 5.0)), 0.5 + 0.2 * sin(g.intro_t * 0.8))
 
 
 ## 图标边长：桌面 12 号（× 1.25），手机按字号下限跟着大一点

@@ -95,7 +95,7 @@ func _key(action: String) -> String:
 	return Pad.hint(PlayKeys.hint(action, true, false), PlayKeys.hint(action, true, true))
 
 
-## 主题自己的机制区（清单 ui.hud_slot 给脚本；样张旋钮 ui/hud_slot，缺省 0 = 现状）：没有灯火的主题（萨米）用它顶掉马灯、
+## 主题自己的机制区（清单 ui.hud_slot 给脚本；开关 ui/hud_slot，0 = 走原画法）：没有灯火的主题（萨米）用它顶掉马灯、
 ## 灯火一行和状态行里的灯火档（docs/397 §11 坍缩值）。清单没写（水月）恒为 null = 走原画法
 var _slot = null
 var _slot_done := false
