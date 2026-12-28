@@ -46,4 +46,27 @@ static func run(check: Callable) -> void:
 		g.ensure_white(body)
 		g.boss_intro.prewarm(kind)
 		check.call(g.tex.get(body) != null and g.world._lazy_tex(special) != null and g.tex.get(portrait) != null, kind + " reloads all three on next appearance")
+	# 变形态的 Boss：旧形态放掉时，名字更长的新形态正在场上，不能一起放（12-29：伊莎玛拉变身后倒下那一帧取不到倒地帧条，正式包会退出）
+	for cfg in [["ishar", "e_skad", "e_skad_t"], ["knight", "e_donq", "e_donq_ride"]]:
+		var old: String = cfg[1]
+		var now: String = cfg[2]
+		for n in [old, now]:
+			g.ensure_white(n)
+			g._load_enemy_tex(n)
+			for v in g.world.BossPose.strips(n):
+				g.world._lazy_tex(v)
+		g.world._ol_cache[now + "#4"] = GradientTexture1D.new()
+		var mine: Array = g.tex.keys().filter(func(k): return str(k) == now or str(k).begins_with(now + "_"))
+		check.call(g.tex.get(now + "_death") != null, cfg[0] + " second form has a death strip")
+		for pressure in [false, true]:
+			g.t += 100.0
+			g.enemies = [{"tex": now}]
+			for i in (1 if pressure else 12):   # 平时每轮只放一种，多走几轮
+				g._white_release(5.0, pressure)
+			check.call(mine.all(func(k): return g.tex.has(k)) and g.world._ol_cache.has(now + "#4"), "%s second form keeps its strips while on stage (pressure=%s): lost %s" % [cfg[0], pressure, mine.filter(func(k): return not g.tex.has(k))])
+			check.call(not g.tex.has(old), cfg[0] + " first form is still released")
+		g.enemies = []
+		g.t += 100.0
+		g._white_release(5.0, true)
+		check.call(not g.tex.has(now) and not g.tex.has(now + "_death"), cfg[0] + " second form is released once gone")
 	g.free()

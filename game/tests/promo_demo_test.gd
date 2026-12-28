@@ -4,6 +4,7 @@ extends Node
 ## 12-29：演示刷的怪写死成水月的 bone，萨米没有这种怪；编辑器里只报错，打包版整个游戏直接退出（docs/50 §54.16）。
 ## 普通跑局（--balance）不开这段演出，所以单独查。全部通过时打印 "PROMO DEMO checks=N failures=0"。
 const D = preload("res://scripts/data.gd")
+const ThemePack = preload("res://scripts/core/theme_pack.gd")
 const OPS := ["mizuki", "wisadel", "skadi", "logos", "saria"]   # 近战 / 远程 / 重装各有
 
 var checks := 0
@@ -45,6 +46,7 @@ func _ready() -> void:
 	g2.set_process(false)
 	var e: Dictionary = g2.spawner.spawn_enemy("no_such_enemy", g2.ppos + Vector2(200, 0))
 	ok(str(e.get("type", "")) == str(D.CAP_FALLBACK.early), "没有的怪名换成保底怪")
+	ok(str(g2.telemetry._meta("quit").map) == str(ThemePack.manifest().get("maps", {}).get("default", "")), "对局记录写的是本主题的地图")   # 12-29：萨米的局也记成 deep_sea
 	g2.queue_free()
 	await _repeat()
 	print("PROMO DEMO checks=%d failures=%d" % [checks, failures])

@@ -940,6 +940,14 @@ func choice_bot() -> int:
 
 # ---------- 面板（玩家） ----------
 
+## 自动玩家（run/auto_play.gd）：手里有能配的一对就照玩家那样打开面板；选哪对走机器人策略（choice_pick 的 "auto"）
+func auto_open() -> bool:
+	if pairs_n() <= 0:
+		return false
+	open_panel()
+	return true
+
+
 func on_key(k: int) -> bool:
 	if k != KEY_T or g.state != g.S.PLAY or g.bot != null:
 		return false
