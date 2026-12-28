@@ -897,7 +897,7 @@ func _pa(t0: float, delay: float, dur: float) -> float:
 	return _p(t0, delay, dur)
 
 
-## 招牌动效进行中：这时的任意输入只跳到终态（docs/62 §2.5），不算操作
+## 招牌动效进行中：这时的输入先把画面跳到终态，再照常算操作（docs/62 §2.5，12-29 改）
 func _busy() -> bool:
 	if _still():
 		return false
@@ -1051,9 +1051,7 @@ func _gui_input(event: InputEvent) -> void:
 		if event.button_index == MOUSE_BUTTON_LEFT:
 			drag_acc = 0.0
 			if _busy():
-				_skip()
-				accept_event()
-				return
+				_skip()   # 入场 / 换分类的动画立刻到位，这一下照样算点击（12-28 用户：「第一下没有任何反馈感觉是没点到」）
 			var p := _design(event.position)
 			press_p = p
 			press_row = -1
@@ -1122,8 +1120,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		return
 	get_viewport().set_input_as_handled()
 	if _busy():
-		_skip()
-		return
+		_skip()   # 同上：键盘也不吃掉第一下
 	var k: int = Pad.kc(event)
 	if rail_focus:
 		match k:

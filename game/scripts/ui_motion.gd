@@ -11,6 +11,7 @@ const T2 := 0.22   # 短：单个元素进出
 const T3 := 0.38   # 中：面板进出、一组元素的整段
 const T4 := 0.60   # 招牌：每个界面的招牌动效整段（≤ 0.9）
 
+static var force_play := false   # 只给测试：无头下也真的播动效（tests/first_click_test）
 static var _clock := 0.0
 static var _frame := -1
 
@@ -48,7 +49,7 @@ static func rm() -> bool:
 
 ## 无头批跑：界面动效整段跳过
 static func skip_all() -> bool:
-	return DisplayServer.get_name() == "headless"
+	return not force_play and DisplayServer.get_name() == "headless"
 
 
 static func out_cubic(x: float) -> float:

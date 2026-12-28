@@ -1309,6 +1309,7 @@ SCENE_REGRESSIONS = {
     "mizuki_skill_anim": ("水月原生像素起手、命中、收势和持续变体", "mizuki_skill_anim_test", r"MIZUKI SKILL ANIM failures=0", ["--balance", "--op=mizuki", "--squad=skadi"]),
     "fps_pace": ("桌面自动帧率跟着屏幕刷新率走（除以整数、不低于约 60），手选照旧", "fps_pace_test", r"FPS_PACE_OK", []),
     "settle_leave": ("结算页按钮真的回到主界面，离场那一帧不再碰战斗画面（12-28：打包版点「返回主界面」直接关游戏）", "settle_leave_test", r"SETTLE LEAVE failures=0", []),
+    "first_click": ("入场动画还在放时第一下点击 / 按键就生效：图鉴 / 寻访 / 蚀刻章 / 危机合约 / 暂停（docs/62 §2.5，12-28 用户「第一下没有任何反馈」）", "first_click_test", r"FIRST CLICK failures=0", ["--roster=start5"]),
     "settlement": ("结算：历史编队滚动、评级与视觉 RNG", "settlement_test", r"SETTLEMENT failures=0", []),
     "run_stats": ("作战记录：统计守恒（占比合计 100%、来源相加、按干员拆 = dmg_out）+ 界面打开 / 导航 / 桌面与手机排版", "run_stats_test", r"RUN STATS failures=0", ["--balance", "--op=mizuki", "--squad=skadi"]),
     "summon_visual": ("Summon visual clock and native source timeline", "summon_visual_test", r"SUMMON VISUAL failures=0", []),

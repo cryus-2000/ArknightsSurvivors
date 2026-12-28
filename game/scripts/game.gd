@@ -2396,8 +2396,8 @@ func _input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 
-## 招牌动效进行中（docs/62 §2.5）：任意按键 / 点击 / 触屏 = 立即跳到终态，不算操作，下一次输入才算。
-## 选卡（升级发牌翻面 / 藏品光柱 / 招募落地）任意键都跳；暂停表盘、失败结算只有点击 / 触屏 / 确认键跳，Esc 与字母快捷键照常（暂停里 Esc = 继续）。
+## 招牌动效进行中（docs/62 §2.5）：选卡和失败结算里，任意按键 / 点击 / 触屏 = 立即跳到终态，不算操作，下一次输入才算。
+## 选卡（升级发牌翻面 / 藏品光柱 / 招募落地）任意键都跳；失败结算只有点击 / 触屏 / 确认键跳；暂停表盘跳到终态的同时照常生效（12-29 改）；Esc 与字母快捷键照常（暂停里 Esc = 继续）。
 ## 商人不拦（从第一帧起就能买）。手柄的 Ⓐ 由 Pad 注入成 Enter，走按键这一支
 func _motion_skip(event: InputEvent) -> bool:
 	var press: bool = (event is InputEventKey and event.pressed and not event.echo) or (event is InputEventScreenTouch and event.pressed) \
@@ -2412,6 +2412,8 @@ func _motion_skip(event: InputEvent) -> bool:
 		if event is InputEventKey and not (Pad.kc(event) in [KEY_ENTER, KEY_KP_ENTER, KEY_SPACE]):
 			return false
 		ui_skip = true
+		if state == S.PAUSE:
+			return false   # 暂停菜单：表盘跳到终态，这一下照样点到按钮（12-28 用户：第一下没反应像没点到）
 	else:
 		return false
 	_skip_frame = Engine.get_process_frames()

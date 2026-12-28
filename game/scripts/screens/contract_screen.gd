@@ -100,7 +100,7 @@ func _open(m: String) -> void:
 	_res_step = _dev_step if m == "res" else 0
 
 
-## 本屏入场动效结束时刻（之前的第一下按键 / 点击只跳到定格）
+## 本屏入场动效结束时刻（在这之前有点击 / 按键就直接跳到定格）
 func _anim_end(m := "") -> float:
 	match m if m != "" else mode:
 		"hub": return HUB_END
@@ -140,9 +140,10 @@ func _process(dt: float) -> void:
 func _gui_input(e: InputEvent) -> void:
 	if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
 		if t < _anim_end():
-			t = _anim_end()
-			accept_event()
-			return
+			t = _anim_end()   # 主页 / 条目板：跳到定格，这一下照样点到按钮（命中区一直是定格位置）；结算页只跳，免得还没看就点走
+			if mode == "res":
+				accept_event()
+				return
 		for h in _hits:
 			if (h[0] as Rect2).has_point(e.position):
 				accept_event()
@@ -158,9 +159,10 @@ func _unhandled_input(e: InputEvent) -> void:
 	if not visible or not (e is InputEventKey and e.pressed and not e.echo):
 		return
 	get_viewport().set_input_as_handled()
-	if t < _anim_end():   # 入场动效可跳过：第一下只跳到定格（docs/62 §2.5）
+	if t < _anim_end():   # 入场动效可跳过（docs/62 §2.5）：返回键照常生效；确认 / 清空只跳，免得连按误触
 		t = _anim_end()
-		return
+		if mode == "res" or Pad.kc(e) != KEY_ESCAPE:
+			return
 	match Pad.kc(e):
 		KEY_ESCAPE:
 			_button("back")

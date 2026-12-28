@@ -480,6 +480,10 @@ func _act(a) -> void:
 			elif a == "ok":
 				_tap()
 		"summary":
+			if a is String and a == "back":   # Esc：不等落卡，直接离开（原来没有反应）
+				if ten and not _sum_done():
+					_sum_finish()
+				a = "ok"
 			if a == "ok" and ten and not _sum_done():
 				_sum_finish()   # 十人总览还在落卡：先全部到位，再按一次才离开
 				return
@@ -500,8 +504,8 @@ func input(event: InputEvent) -> bool:
 	if intro.active():
 		if (event is InputEventMouseButton or event is InputEventScreenTouch or event is InputEventKey or event is InputEventJoypadButton) and event.pressed:
 			intro.skip()
-			# 11-06 用户「十连要点两次」：鼠标左键点下去既收起入场动画、也照常点到按钮（键盘 / 手柄仍只收起）
-			if not (event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT):
+			# 11-06 用户「十连要点两次」：鼠标左键点下去既收起入场动画、也照常点到按钮；返回键也一样。其他键只收起，免得连按确认误花凭证
+			if not (event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT) and not (event is InputEventKey and Pad.kc(event) == KEY_ESCAPE):
 				return true
 		else:
 			return event is InputEventMouseButton or event is InputEventScreenTouch
@@ -521,8 +525,8 @@ func input(event: InputEvent) -> bool:
 				_act(act)
 			return true
 	if _tr != "" and (event is InputEventKey or event is InputEventMouseButton or event is InputEventScreenTouch) and event.is_pressed():
-		_tr = ""   # 转场中任意键 / 点按：直接到位；键盘这次输入不再往下传，鼠标左键照常点到按钮（11-06 用户「十连要点两次」）
-		if not (event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT):
+		_tr = ""   # 转场中任意键 / 点按：直接到位；鼠标左键和返回键照常生效（11-06 用户「十连要点两次」），其他键这次不再往下传
+		if not (event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT) and not (event is InputEventKey and Pad.kc(event) == KEY_ESCAPE):
 			return true
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 		var p: Vector2 = (event.position / Cfg.ui_k - _off) / _k

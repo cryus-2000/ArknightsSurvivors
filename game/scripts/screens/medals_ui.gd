@@ -10,7 +10,7 @@ extends Control
 ##   进场约 1.1 秒——背景从黑淡入并开始流动 → 左栏标题 / 统计按像素格步进滑入 → 三组（套组 / 结局 / 探索）的分组框依次横向展开后淡出 →
 ##   章按组、组内按列错开 60 ms 压入（已解锁的落定时闪一下亮光，空插槽只淡入）→ 记录栏淡入。
 ##   切换选中：记录栏分层换入（名称 → 条件 → 进度格逐格点亮 → 日期），选中框两档收紧；跨组时新组的框闪一下。
-##   进场中点击 / 任意键 = 直接到终态（docs/62 §2.5）；减少动态效果：全部只留 0.12 秒淡入。
+##   进场中点击 / 任意键 = 直接到终态、同时照常生效（docs/62 §2.5）；减少动态效果：全部只留 0.12 秒淡入。
 ## 操作：点章 / 方向键选中（按几何方向找最近的一枚）；右上「返回」/ Esc / 退格返回（11-01 docs/213 P9 前是左上「‹ 行动履历」）。
 const ThemePack = preload("res://scripts/core/theme_pack.gd")   # 主题数据路径门面（docs/359 §2）
 signal closed
@@ -575,9 +575,7 @@ func _input(event: InputEvent) -> void:
 		back_hot = back_rect.has_point(lp)
 		return
 	if open_t < ENTER_END and ((event is InputEventMouseButton and event.pressed) or (event is InputEventKey and event.pressed and not event.echo)):
-		open_t = ENTER_END   # 进场中：这一下只用来跳到终态（docs/62 §2.5）
-		get_viewport().set_input_as_handled()
-		return
+		open_t = ENTER_END   # 进场中：先跳到终态，这一下照样算操作（docs/62 §2.5，12-29 改）
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 		var lp := get_local_mouse_position()
 		if back_rect.has_point(lp):
