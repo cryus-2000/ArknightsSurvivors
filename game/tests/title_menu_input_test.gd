@@ -215,6 +215,16 @@ func one_layout(tag: String) -> void:
 	await key(KEY_ENTER)
 	await wait_idle()
 	check(not title.guide, tag + ": any key closes guide")
+	# 开场还没播完：点空处只是跳过；点在已经滑进来的入口上，第一下就进去（12-28 用户「第一下没有任何反馈」）
+	title.intro = 2.25
+	await click(Vector2(title.size.x * 0.6, title.size.y * 0.5))
+	check(title.intro >= title.INTRO_LEN and not title.guide, tag + ": click on empty space only skips the opening")
+	title.intro = 2.25
+	await click(center(3))
+	await wait_idle()
+	check(title.guide, tag + ": first click on a visible entry works during the opening")
+	await key(KEY_ENTER)
+	await wait_idle()
 	# 难度页
 	Cfg.diff_unlocked = 1
 	title.diff_sel = 0

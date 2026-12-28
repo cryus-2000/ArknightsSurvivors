@@ -101,6 +101,37 @@ def check_dev_scripts(game=GAME):
     return errs
 
 
+def check_optional_fonts(game=GAME):
+    """OPTIONAL_FONTS 不进包：除了开关后面那几处，别的脚本读它在包里会拿到空字体，一画字游戏就关掉（12-28 切换主题页）。
+    切换主题页用的小子集 ui_heavy_pick.ttf 要盖住各主题名（盖不住的字得在 ui_fallback 里）"""
+    errs = []
+    ok = {"scripts/ui.gd", "scripts/settings.gd", "scripts/core/loc.gd"}   # 前两处由 ui/font_ark 开关守着，loc.gd 先问 exists
+    for root, dirs, files in os.walk(game):
+        rel_root = os.path.relpath(root, game).replace("\\", "/")
+        if rel_root.split("/")[0] in ("tests", "tools", "addons", ".godot", "build", "bin", "art"):
+            dirs[:] = []
+            continue
+        for f in files:
+            rel = f if rel_root == "." else rel_root + "/" + f
+            if not f.endswith((".gd", ".tscn", ".tres")) or rel in ok:
+                continue
+            txt = open(os.path.join(root, f), encoding="utf-8", errors="replace").read()
+            for o in OPTIONAL_FONTS:
+                if '"res://%s"' % o in txt:
+                    errs.append("%s 读了不进包的字体 %s" % (rel, o))
+    from fontTools.ttLib import TTFont
+    pick = os.path.join(game, "fonts", "ui_heavy_pick.ttf")
+    if not os.path.isfile(pick):
+        return errs + ["缺 fonts/ui_heavy_pick.ttf（tools/make_pick_font.py 生成）"]
+    have = set(TTFont(pick).getBestCmap()) | set(TTFont(os.path.join(game, "fonts", FALLBACK_FONT)).getBestCmap())
+    import glob as _g
+    for p in _g.glob(os.path.join(game, "themes", "*", "theme.json")):
+        miss = [c for c in str(json.load(open(p, encoding="utf-8")).get("name", "")) if ord(c) not in have]
+        if miss:
+            errs.append("主题名缺字 %s（%s）：重跑 tools/make_pick_font.py" % ("".join(miss), os.path.relpath(p, game)))
+    return errs
+
+
 # ---------- 运行时文本 ----------
 
 def gd_split(txt):
@@ -492,6 +523,7 @@ def check(report=False):
         errs.append("审阅图规则排除了运行时文本里引用到的贴图：%s" % f)
     errs += check_presets()
     errs += check_dev_scripts()
+    errs += check_optional_fonts()
     ferrs, finfo = check_fonts(report=report)
     errs += ferrs
     rb = sum(s for _, s in rep["review"])

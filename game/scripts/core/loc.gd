@@ -111,7 +111,7 @@ static func _l10n_font(lg: String) -> void:
 	if not (ja_f is Font):
 		return
 	l10n_fonts.append(ja_f)
-	for fp in ["res://fonts/ui.ttf", "res://fonts/serif.ttf", "res://fonts/ui_heavy.ttf", "res://fonts/ui_fallback.otf"]:
+	for fp in ["res://fonts/ui.ttf", "res://fonts/serif.ttf", "res://fonts/ui_heavy.ttf", "res://fonts/ui_heavy_pick.ttf", "res://fonts/ui_fallback.otf"]:
 		if not ResourceLoader.exists(fp):
 			continue
 		var ff = load(fp)

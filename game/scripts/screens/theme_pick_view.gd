@@ -111,7 +111,7 @@ func _info(tid: String) -> Dictionary:
 	if ep != "" and ResourceLoader.exists(ep):
 		em = load(ep)
 	return {"name": str(man.get("name", tid)), "en": str(pk.get("en", "")), "en_pre": str(pk.get("en_pre", "")),
-		"font": _font("res://fonts/ui_heavy.ttf" if str(pk.get("name_font", "")) == "heavy" else "res://fonts/serif.ttf"),
+		"font": _font("res://fonts/ui_heavy_pick.ttf" if str(pk.get("name_font", "")) == "heavy" else "res://fonts/serif.ttf"),
 		"en_font": _font("res://fonts/montserrat_bold.ttf" if str(pk.get("en_font", "")) == "montserrat" else "res://fonts/serif.ttf"),
 		"emblem": em, "accent": accent(tid), "fx": str(pk.get("fx", ""))}
 
@@ -120,7 +120,8 @@ func _info(tid: String) -> Dictionary:
 func _font(path: String) -> Font:
 	if _fonts.has(path):
 		return _fonts[path]
-	var f = load(path)
+	# 包里没有的字体读出来是空的，拿去画字整个游戏会直接关掉（12-28 打包实测）：退回界面字体
+	var f = load(path) if ResourceLoader.exists(path) else load("res://fonts/ui.ttf")
 	if f is FontFile and (f as FontFile).fallbacks.is_empty():
 		(f as FontFile).fallbacks = [load("res://fonts/ui_fallback.otf")]
 	_fonts[path] = f

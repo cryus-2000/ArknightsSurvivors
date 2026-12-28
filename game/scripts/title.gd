@@ -826,11 +826,18 @@ func _input(event: InputEvent) -> void:
 	if leaving >= 0.0 or transition.busy or _overlay_open() or _intro0 >= 0.0:   # _intro0 ≥ 0：启动页还盖着，不收输入
 		return
 	if intro < INTRO_LEN:
-		# 开场动画中：按键 / 点击直接跳到完成态，本次输入不再传给菜单
+		# 开场动画中：按键 / 点击直接跳到完成态，本次输入不再传给菜单；
+		# 点在已经看得见的入口上就照常进去（12-28 用户「第一下没有任何反馈感觉是没点到」：菜单滑进来了、点下去却只跳过了开场）
+		var hit := false
+		if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+			for i in item_rects.size():
+				if item_rects[i].has_point(make_input_local(event).position) and _item_a(i) > 0.3:
+					hit = true
 		if (event is InputEventKey and event.pressed and not event.echo) \
 				or (event is InputEventMouseButton and event.pressed):
 			intro = INTRO_LEN
-		return
+		if not hit:
+			return
 	if credits:
 		_credits_input(event)
 		return
