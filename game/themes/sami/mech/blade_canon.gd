@@ -1287,7 +1287,7 @@ func _kingdoms(now: float) -> void:
 		o[3] = fr
 		kds[key] = o
 		if seen(k.pos, float(k.r) + 40.0):
-			_ice(k.pos, float(k.r), c, float(o[5]), now - float(o[4]))
+			_ice(k.pos, float(k.r), c, float(o[5]), now - float(o[4]), o)
 	for key in kds.keys():
 		var o: Array = kds[key]
 		if fr - int(o[3]) > 1:
@@ -1296,10 +1296,36 @@ func _kingdoms(now: float) -> void:
 				_shatter(o[0], float(o[1]), now)
 
 
-func _ice(p: Vector2, r: float, c: float, c0: float, since: float) -> void:
+## o = 这片国度在 kds 里那一条；[6] 记着上一次画的冰面：[心, 半径, 长了多少, 三角形, 颜色, 前沿那圈点]。
+## 冰窜完以后到下一次击杀之前一点不变，直接把上次的三角形交上去（docs/50 §54.20）
+func _ice(p: Vector2, r: float, c: float, c0: float, since: float, o: Array) -> void:
 	var w = g.world
 	var sd: int = h2(int(p.x), int(p.y)) % 9973
 	var on: float = lerpf(c0, c, ease_out(since / 0.22))   # 每杀一只往里窜一截
+	var had: Array = o[6] if o.size() > 6 else []
+	if had.is_empty() or had[0] != p or had[1] != r or had[2] != on:
+		had = _ice_face(w, p, r, on, sd)
+		o.resize(7)
+		o[6] = had
+	else:
+		w.tb_raw(had[3], had[4])
+	if since < 0.16:   # 往里窜的那一下前沿才亮
+		w.tb_lines(had[5], Color(1.3, 1.3, 1.3), 3.0, true)
+	w.tb_flush()
+	var m: int = clampi(int(r * r / 1500.0), 7, 24)   # 冰晶：先到的留在后面，新长的立在前沿
+	for i in m:
+		var need: float = (float(i) + 0.5) / float(m)
+		if need > on:
+			break
+		var h: int = h2(sd, i + 31)
+		var q: Vector2 = gp(p, r * 0.92 * sqrt(1.0 - 0.94 * need), TAU * float(i) * 0.38197 + float(h % 40) / 80.0)
+		if seen(q, 40.0):
+			var fresh: bool = need > c0 and since < 0.12
+			stand("frost", h % 4, q, FOOT.frost, Color(1.35, 1.35, 1.35) if fresh else lit(q), h % 2 == 0, 20.0 * (1.0 - ease_out(since / 0.14)) if need > c0 else 0.0)
+
+
+func _ice_face(w, p: Vector2, r: float, on: float, sd: int) -> Array:
+	var mk: int = w.tb_mark()
 	var ri: float = r * 0.95 * sqrt(maxf(0.0, 1.0 - 0.97 * on))
 	var out := PackedVector2Array()
 	var mid0 := PackedVector2Array()
@@ -1322,19 +1348,7 @@ func _ice(p: Vector2, r: float, c: float, c0: float, since: float) -> void:
 		for z in 5:
 			q.append(gp(p, lerpf(r * 0.95, x1, float(z) / 4.0), a + (float(h2(h, z) % 40) - 20.0) / 160.0))
 		rag(w, q, 0.0, 1.0, 2.6, h, [[1.0, Color(0.90, 0.96, 1.0, 0.75)]])
-	if since < 0.16:   # 往里窜的那一下前沿才亮
-		w.tb_lines(inn, Color(1.3, 1.3, 1.3), 3.0, true)
-	w.tb_flush()
-	var m: int = clampi(int(r * r / 1500.0), 7, 24)   # 冰晶：先到的留在后面，新长的立在前沿
-	for i in m:
-		var need: float = (float(i) + 0.5) / float(m)
-		if need > on:
-			break
-		var h: int = h2(sd, i + 31)
-		var q: Vector2 = gp(p, r * 0.92 * sqrt(1.0 - 0.94 * need), TAU * float(i) * 0.38197 + float(h % 40) / 80.0)
-		if seen(q, 40.0):
-			var fresh: bool = need > c0 and since < 0.12
-			stand("frost", h % 4, q, FOOT.frost, Color(1.35, 1.35, 1.35) if fresh else lit(q), h % 2 == 0, 20.0 * (1.0 - ease_out(since / 0.14)) if need > c0 else 0.0)
+	return [p, r, on, w.tb_cut(mk), w.tb_cut_cols(mk), inn]
 
 
 func _shatter(p: Vector2, r: float, now: float) -> void:

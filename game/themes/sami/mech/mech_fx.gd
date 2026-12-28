@@ -442,7 +442,12 @@ func _draw_ice_ground(w, now: float) -> void:
 		# 地上留霜：先从中心铺开（0.2 秒），3 秒后按像素蚀掉
 		var grow: float = clampf(age / 0.2, 0.0, 1.0)
 		var er: float = clampf((age - 2.6) / 1.4, 0.0, 1.0)
-		for f in ev[4]:
+		# 铺开以后、开始蚀掉之前一点不变：记下三角形接着用（docs/50 §54.20）
+		var hold: bool = grow >= 1.0 and er <= 0.0
+		if hold and ev.size() > 5:
+			w.tb_raw(ev[5][0], ev[5][1])
+		var mk: int = w.tb_mark()
+		for f in ([] if hold and ev.size() > 5 else ev[4]):
 			var q: Vector2 = f[0]
 			if q.length() > r * 0.85 * grow or float(f[1]) < er:
 				continue
@@ -452,6 +457,8 @@ func _draw_ice_ground(w, now: float) -> void:
 			if int(f[2]) == 0:
 				w.tb_quad(pp + Vector2(0, 2), pp + Vector2(sz, 2), pp + Vector2(sz, 4), pp + Vector2(0, 4), Color(0.55, 0.72, 0.88))   # 白霜下沿一道冰蓝影，亮雪地上读得出
 			w.tb_quad(pp, pp + Vector2(sz, 0), pp + Vector2(sz, 2), pp + Vector2(0, 2), cc)
+		if hold and ev.size() == 5:
+			ev.append([w.tb_cut(mk), w.tb_cut_cols(mk)])
 		# 冰块滑过的霜点 + 落地的冰块阴影
 		for c in ev[3]:
 			if int(c[4]) == 2:
