@@ -8,9 +8,8 @@ uniform float gust = 0.3;    // 风大时蹄子埋进贴地的吹雪里
 
 const vec3 TONE[4] = vec3[4](vec3(0.067, 0.075, 0.098), vec3(0.082, 0.098, 0.133), vec3(0.114, 0.133, 0.173), vec3(0.149, 0.173, 0.224));
 
-float solid(sampler2D tex, vec2 uv) {
-	return step(0.5, texture(tex, uv).a);
-}
+// 写成宏：TEXTURE 传进自己写的函数，着色器编译会报错（Godot 4.7 的 custom_samplers 检查）
+#define SOLID(uv) step(0.5, texture(TEXTURE, uv).a)
 
 void fragment() {
 	vec4 c = texture(TEXTURE, UV);
@@ -23,12 +22,12 @@ void fragment() {
 		float l = dot(c.rgb, vec3(0.299, 0.587, 0.114));
 		int k = l < 0.76 ? 0 : (l < 0.86 ? 1 : (l < 0.93 ? 2 : (l < 0.985 ? 3 : 1)));
 		vec3 col = TONE[k];
-		float up = solid(TEXTURE, UV - vec2(0.0, px.y));
-		float rt = solid(TEXTURE, UV + vec2(px.x * side, 0.0));
-		float dn = solid(TEXTURE, UV + vec2(0.0, px.y));
-		float dn2 = solid(TEXTURE, UV + vec2(0.0, px.y * 2.0));
-		float lf = solid(TEXTURE, UV - vec2(px.x * side, 0.0));
-		float lf2 = solid(TEXTURE, UV - vec2(px.x * side * 2.0, 0.0));
+		float up = SOLID(UV - vec2(0.0, px.y));
+		float rt = SOLID(UV + vec2(px.x * side, 0.0));
+		float dn = SOLID(UV + vec2(0.0, px.y));
+		float dn2 = SOLID(UV + vec2(0.0, px.y * 2.0));
+		float lf = SOLID(UV - vec2(px.x * side, 0.0));
+		float lf2 = SOLID(UV - vec2(px.x * side * 2.0, 0.0));
 		if (up < 0.5 && dn > 0.5 && dn2 > 0.5) {
 			col = vec3(0.592, 0.596, 0.627);   // 背脊
 		} else if (rt < 0.5 && lf > 0.5 && lf2 > 0.5) {
