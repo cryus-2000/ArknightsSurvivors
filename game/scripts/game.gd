@@ -1309,7 +1309,11 @@ func _retired_strips(n: String) -> Array:
 	if MID_BOSS_EXTRA_STRIPS.has(n):
 		names.append_array(MID_BOSS_EXTRA_STRIPS[n])
 	names.append_array(world.BossPose.strips(n).filter(func(v): return not names.has(v)))   # 照原作改的 Boss：出招帧条也跟着走
-	return names
+	# 变形态的 Boss，新形态的名字就是旧形态加后缀（e_skad → e_skad_t、e_donq → e_donq_ride）：新的那套还在用，放旧的时候别一起放（12-29）
+	var longer: Array = _white_alive.keys().filter(func(b): return str(b).begins_with(n + "_"))
+	if longer.is_empty():
+		return names
+	return names.filter(func(nm): return not longer.any(func(b): return nm == b or str(nm).begins_with(str(b) + "_")))
 
 
 ## 压力护栏可跳过 20/60 秒宽限；登场预热、名片和死亡帧条仍按正在使用处理。

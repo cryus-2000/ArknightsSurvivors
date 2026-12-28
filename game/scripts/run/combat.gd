@@ -1311,7 +1311,7 @@ func kill(e: Dictionary, h: Dictionary = {}) -> void:
 	var shattered := false   # 碎屑已交给死亡帧条最后一帧（vfx.update 到点喷）
 	if not body_on:
 		pass
-	elif e.get("tex_death", false) and g.V6_FRAMES.has(e.tex + "_death"):
+	elif e.get("tex_death", false) and g.V6_FRAMES.has(e.tex + "_death") and g.world._lazy_tex(e.tex + "_death") != null:   # 万一放掉了就当场补读：正式包里直接取一个没有的键会整个退出
 		var dtx: Texture2D = g.tex[e.tex + "_death"]
 		var foot: Vector2 = e.pos + Vector2(0, (31.0 if e.type == "ishar" else e.r) * 0.8 + 3.0 * g.PX)   # 伊莎玛拉变身后判定变大、脚底锚点不变（同 world._draw_enemy_full）
 		var dsc: float = g.PX * float(e.get("sc", 1.0))   # 怪物体型（spawner.escale）放大过的按同一倍数画

@@ -1228,6 +1228,8 @@ func draw_add_layer() -> void:
 
 ## 同 _spr，但画在指定节点上（用于叠加发光层）
 func spr_on(ci: CanvasItem, name: String, frames: int, frame: int, pos: Vector2, scale := Game.PX) -> void:
+	if g.tex.get(name) == null:
+		return
 	var tx: Texture2D = g.tex[name]
 	var fw: int = tx.get_width() / frames
 	var fh: int = tx.get_height()
