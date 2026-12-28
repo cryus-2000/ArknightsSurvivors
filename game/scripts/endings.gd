@@ -474,7 +474,19 @@ func flip(i: int) -> void:
 	if g.mode == g.Mode.BALANCE or DisplayServer.get_name() == "headless":
 		_resolve()
 	else:
+		_cg_ask({"incident": str(c.event) if c.has("event") else "", "rest": "rest", "wish": "wish_v2"}.get(str(c.type), ""))
 		g.get_tree().create_timer(1.15, true, false, true).timeout.connect(_resolve)   # 起手 → 翻转 → 揭示（node_cards_ui）走完再兑现
+
+
+## 翻牌的 1.15 秒里后台线程先读那个事件的插画（1120×1000，当场读要 20 毫秒上下，docs/50 §54.19）；画面板时 load 直接拿到。面板开出来就不再替它拿着
+func _cg_ask(id: String) -> void:
+	if id == "" or not g.ClickWarm.threads():
+		return
+	var ev: Dictionary = ev_by_id.get(id, {})
+	var p := "res://art/event_cg/hi/%s.webp" % (str(ev.cg) if str(ev.get("cg", "")) != "" else id)
+	if not ResourceLoader.exists(p) or ResourceLoader.load_threaded_request(p) != OK:
+		return
+	g.get_tree().create_timer(2.5, true, false, true).timeout.connect(func(): ResourceLoader.load_threaded_get(p))
 
 
 func _fog_type() -> String:

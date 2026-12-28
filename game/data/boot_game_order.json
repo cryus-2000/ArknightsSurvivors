@@ -94,6 +94,10 @@
 "作战流程"
 ],
 [
+"res://scripts/render/emit_pts.gd",
+"战场渲染"
+],
+[
 "res://scripts/run/click_warm.gd",
 "作战流程"
 ],

@@ -26,6 +26,7 @@ const FD = preload("res://scripts/render/frame_dst.gd")   # 精灵取帧 + 落�
 const GroundCrack = preload("res://scripts/render/ground_crack.gd")
 const FxU = preload("res://scripts/render/fx_unify.gd")   # 特效统一（docs/451 §1，fx/unify）
 const MagnetDraw = preload("res://scripts/render/magnet_draw.gd")   # 磁铁画法（docs/284 §2 A）
+const EmitPts = preload("res://scripts/render/emit_pts.gd")
 const EnemyAtlas = preload("res://scripts/render/enemy_atlas.gd")
 const TeleDraw = preload("res://scripts/render/telegraph_draw.gd")   # 预警填充层（docs/101 B2，原 boss_ai.draw_warns）
 const LAMP_READ_EXT := 1.6   # 可读灯圈：余光延到灯半径的倍数，game.gd 的灯光贴图按它生成
@@ -3404,45 +3405,9 @@ func _glow_pts(name: String, frames: int, pos: Vector2, sc: float, flip: bool, a
 
 
 ## 重画帧条的发光层（name_emit，同帧索引、同原点）：每帧取发光像素按 6 美术像素格归并，取像素最多的至多 4 团的重心。
-## 缓存 name -> 每帧点表；没有 _emit 图（旧帧条）返回 null，调用方退回旧的最亮像素法
-var _emit_cache := {}
-
+## 点表在 render/emit_pts.gd（开局后分帧提前算好，docs/50 §54.19）；没有 _emit 图（旧帧条）返回 null，调用方退回旧的最亮像素法
 func _emit_pts(name: String, frames: int, frame: int):
-	var ent = _emit_cache.get(name)
-	if ent == null:
-		ent = []
-		# 网页：发光层只在这里读一次像素算点表，不留在贴图缓存里（原来每种怪每个动作的 _emit 图整局占着显存，docs/319 §12）
-		var tx: Texture2D = A.tex(name + "_emit", not OS.has_feature("web")) if A.has_override(name + "_emit") else null
-		if tx != null:
-			var img: Image = tx.get_image()
-			if img != null and not img.is_empty():
-				if img.is_compressed():
-					img.decompress()
-				var dens: float = A.hires_of(tx)
-				var n: int = maxi(1, frames)
-				var fw: int = img.get_width() / n
-				var fh: int = img.get_height()
-				var cell: int = int(6.0 * dens)
-				for fi in n:
-					var cl := {}
-					for y in fh:
-						for x in range(fw * fi, fw * (fi + 1)):
-							var c: Color = img.get_pixel(x, y)
-							if c.a < 0.5:
-								continue
-							var key := Vector2i((x - fw * fi) / cell, y / cell)
-							var a: Array = cl.get(key, [0, 0.0, 0.0, c])
-							a[0] += 1
-							a[1] += float(x - fw * fi)
-							a[2] += float(y)
-							cl[key] = a
-					var lst: Array = cl.values()
-					lst.sort_custom(func(p, q): return p[0] > q[0])
-					var fpts: Array = []
-					for k in mini(4, lst.size()):
-						fpts.append([Vector2(lst[k][1] / lst[k][0], lst[k][2] / lst[k][0]), lst[k][3], Vector2(fw, fh), dens])
-					ent.append(fpts)
-		_emit_cache[name] = ent
+	var ent: Array = EmitPts.of(name, frames)
 	if ent.is_empty():
 		return null
 	return ent[clampi(frame, 0, ent.size() - 1)]

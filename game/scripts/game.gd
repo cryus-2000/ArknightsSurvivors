@@ -857,6 +857,9 @@ static func _web_early_enemy_tex() -> Dictionary:
 ## 场上没有这种怪满 WHITE_KEEP 秒就把它的白剪影丢掉（g.tex 里的键也删，画白闪处按 has() 判断，场上没有就不会去画）。画面不变
 var lazy_white: bool = (Cfg.mobile_web() and Cfg.mobile_knob("mobile_lazy_white", 1.0)) or Cfg.native_lean("native_lazy_white") or Cfg.dev_args().has("--evicttest")   # --evicttest：桌面上试按需建 / 释放
 var _white_alive := {}    # 帧条本体名 -> 最近一次在场的 g.t
+## 不在场也留着的帧条（桌面的普通怪 / 精英，run/click_warm.gd 备齐时登记）：一种连白剪影约 0.1 MB，放掉省不出内存，再刷出来却要当场重读重建、
+## 卡 10–25 毫秒（docs/50 §54.19）。大张的 Boss 照旧放；内存护栏（now）也照旧全放
+var keep_tex := {}
 var _white_t := 0.0
 const WHITE_KEEP := 20.0
 const ENEMY_KEEP := 60.0
@@ -1111,7 +1114,7 @@ func _warm_step() -> void:
 	if _warm == null:
 		_warm_done = not ClickWarm.wanted(self)
 		if not _warm_done:
-			_warm = ClickWarm.new()
+			_warm = ClickWarm.new(self)
 	else:
 		_warm_done = _warm.tick()
 
@@ -1345,6 +1348,8 @@ func _white_release(delta: float, now := false) -> void:
 	# 最终阶段 3 秒就放，前十分钟的普通怪几十种在同一帧整批 uncache（贴图 + 白剪影 + 描边）。分摊到每 5 秒一种，内存照样腾出来，只是晚几十秒
 	var ev_left: int = 1000000 if now or Bal.v("web/evict_one_per_pass", 1.0) <= 0.0 else 1
 	for n in _white_alive.keys():
+		if keep_tex.has(n) and not now:
+			continue
 		var idle := t - float(_white_alive[n])
 		if idle > keep_w and MID_BOSS_EXTRA_STRIPS.has(n) and _mid_boss_tex_in_use(n):
 			continue

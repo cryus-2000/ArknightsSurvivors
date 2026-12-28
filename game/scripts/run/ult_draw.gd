@@ -491,10 +491,18 @@ static func _sf_white(uv: U, tx: Texture2D) -> Texture2D:
 			if img.is_compressed():
 				img.decompress()
 			img.convert(Image.FORMAT_RGBA8)
-			for y in img.get_height():
-				for x in img.get_width():
-					var a: float = img.get_pixel(x, y).a
-					img.set_pixel(x, y, Color(1, 1, 1, 1.0 if a > 0.3 else 0.0))
+			if img.detect_alpha() == Image.ALPHA_BIT:   # 只有全透明 / 不透明两种像素（待机帧条都是）：整块抠着盖，和下面逐字节相同（docs/50 §54.19：22 → 3 毫秒）
+				var full := Image.create_empty(img.get_width(), img.get_height(), false, Image.FORMAT_RGBA8)
+				var out := full.duplicate()
+				full.fill(Color.WHITE)
+				out.fill(Color(1, 1, 1, 0))
+				out.blit_rect_mask(full, img, Rect2i(Vector2i.ZERO, img.get_size()), Vector2i.ZERO)
+				img = out
+			else:
+				for y in img.get_height():
+					for x in img.get_width():
+						var a: float = img.get_pixel(x, y).a
+						img.set_pixel(x, y, Color(1, 1, 1, 1.0 if a > 0.3 else 0.0))
 			uv._sf_wcache[key] = ImageTexture.create_from_image(img)
 	return uv._sf_wcache[key]
 

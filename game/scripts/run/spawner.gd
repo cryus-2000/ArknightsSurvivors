@@ -43,6 +43,8 @@ func _init(game: Game) -> void:
 	g = game
 
 
+	if DmgCurve.norm_full():
+		DmgCurve.target_eff(0.0)   # 900 秒的伤害表建局时先算好（约 8 毫秒）：原来第一只怪刷出来那一帧才算（docs/50 §54.19）
 func edge_pos() -> Vector2:
 	var ang: float = g.rng_spawn.randf() * TAU
 	var dist: float = g.rng_spawn.randf_range(720.0, 820.0)
