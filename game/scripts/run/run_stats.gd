@@ -264,7 +264,7 @@ static func model(raw: Dictionary) -> Dictionary:
 		var srcs: Array = []
 		for s in r.src_d:
 			var v: float = float(r.src_d[s])
-			srcs.append({"name": str(s), "v": v, "share": v / r.dmg if r.dmg > 0.0 else 0.0,
+			srcs.append({"name": src_text(str(s)), "v": v, "share": v / r.dmg if r.dmg > 0.0 else 0.0,
 				"kind": ORIGIN_NAME.get(str(origin.get(s, "relic" if r.key == OTHER else "core")), "其他")})
 		srcs.sort_custom(func(a, b): return a.v > b.v or (a.v == b.v and a.name < b.name))
 		var sp := pct_ints(srcs.map(func(x): return x.v))
@@ -496,7 +496,7 @@ static func from_log(line: Dictionary, rl: Dictionary) -> Dictionary:
 		var c: Array = def.get("col", [0.6, 0.9, 1.0])
 		ops.append({"id": id, "name": str(def.get("name", id)), "en": str(def.get("en", id.to_upper())), "col": c,
 			"leader": id == lead_id, "t": float(s.get("join", 0)), "left": float(s.get("left", -1)), "elite": int(elites.get(id, 0))})
-		var top := str(s.get("top", ""))
+		var top := src_text(str(s.get("top", "")))
 		op_out[id] = {("合计（主要来源：%s）" % top if top != "" else "合计"): float(s.get("dmg", 0))}
 		kills[id] = int(s.get("kills", 0))
 		casts[id] = int(s.get("casts", 0))

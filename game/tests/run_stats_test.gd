@@ -188,6 +188,9 @@ func test_real() -> void:
 	# 对局记录（10-29）：存盘版原始数据过一遍 JSON 再还原，作战记录与当场打开的一致；旧行（没有 rs）走只有合计的还原
 	var live: Dictionary = RunStats.model(RunStats.snapshot(game))
 	var line: Dictionary = JSON.parse_string(JSON.stringify({"meta": {"result": "dead", "start_op": "mizuki"}, "run": {"rs": tm.rs_compact(), "op_stats": osum}}))
+	for r in live.rows:
+		for q in r.sources:
+			ok(not str(q.name).split("·").has(str(r.key)), "作战记录：「%s」的来源名不带干员 id（%s）" % [r.key, q.name])
 	var back: Dictionary = RunStats.model(RunStats.from_log(line, game.RL))
 	near(float(back.total), float(live.total), "对局记录：完整还原的全队伤害 = 当场", 0.001)
 	ok(back.rows.size() == live.rows.size() and int(back.rows[0].pct) == int(live.rows[0].pct) and (back.rows[0].sources as Array).size() == (live.rows[0].sources as Array).size(),
