@@ -45,5 +45,34 @@ func _ready() -> void:
 	g2.set_process(false)
 	var e: Dictionary = g2.spawner.spawn_enemy("no_such_enemy", g2.ppos + Vector2(200, 0))
 	ok(str(e.get("type", "")) == str(D.CAP_FALLBACK.early), "没有的怪名换成保底怪")
+	g2.queue_free()
+	await _repeat()
 	print("PROMO DEMO checks=%d failures=%d" % [checks, failures])
 	get_tree().quit(1 if failures > 0 else 0)
+
+
+## 一局里要开好几次演出，演示局有几张「只算一次、留着用」的表（地图、影子、剪影，docs/50 §54.19）：
+## 开很多次之后占用不能跟着次数涨。头两次是预热，后面 10 次每次平均多于 0.2 MB 算漏
+func _repeat() -> void:
+	var m0 := 0.0
+	var o0 := 0
+	for i in 12:
+		var g = load("res://game.tscn").instantiate()
+		g.demo_op = "mizuki"
+		g.demo_elite = 2
+		g.demo_sys.demo_skill = 2
+		add_child(g)
+		await get_tree().process_frame
+		g.set_process(false)
+		for k in 30:
+			g._update(1.0 / 60.0)
+		g.queue_free()
+		for k in 3:
+			await get_tree().process_frame
+		if i == 1:
+			m0 = OS.get_static_memory_usage() / 1048576.0
+			o0 = int(Performance.get_monitor(Performance.OBJECT_COUNT))
+	var per: float = (OS.get_static_memory_usage() / 1048576.0 - m0) / 10.0
+	var po: float = (Performance.get_monitor(Performance.OBJECT_COUNT) - o0) / 10.0
+	print("PROMO DEMO repeat: 每次多占 %.3f MB、%.1f 个对象" % [per, po])
+	ok(per < 0.2, "反复开演示每次多占 %.2f MB" % per)
