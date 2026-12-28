@@ -348,7 +348,7 @@ func ptr_begin(vs: Vector2) -> void:
 		_placed.append(Rect2((vs.x - bw) / 2.0, h.bars.BB_Y - 4.0, bw, h.bars.boss_bottom - h.bars.BB_Y + 4.0))
 	if g.banner_t > 0.0 or g.horde_warn > 0.0 or g.horde_hit > 0.0:   # 横幅 / 「敌群合围」那行字在场时，下方的圈往旁边让
 		_placed.append(Rect2(vs.x / 2.0 - 190.0, banner_y(vs) - 32.0, 380.0, 50.0))
-	if g.zone_state != 0:   # 「黑潮将至 / 安全区收缩中」那行字：磁铁圈常正好压在上面（12-29）
+	if g.zone_state != 0 and not g.spawner.boss_alive():   # 「黑潮将至 / 安全区收缩中」那行字：磁铁圈常正好压在上面（12-29）
 		_placed.append(Rect2(vs.x / 2.0 - 66.0, _zone_y() - 16.0, 132.0, 22.0))
 	_placed.append(h.v2.rt_box if h.v2.rt_box.has_area() else Rect2(float(P.left) - 200.0, 0.0, 200.0, float(P.y) + 40.0))
 
@@ -955,7 +955,7 @@ func draw_zone_warning(vs: Vector2) -> void:
 				h.edge_glow(vs, Color(0.55, 0.1, 0.8, 0.4 + 0.3 * pz), 140.0)
 			# 指向安全区的箭头与掉血倒计时见 draw_zone_hint
 			UI.text(g.hud, g.font, Vector2(0, vs.y * 0.5 - 130), TT.t("zone.out", "身处黑潮！返回安全区"), 20, Color(1.0, 0.7, 1.0, 0.7 + 0.3 * pz), HORIZONTAL_ALIGNMENT_CENTER, vs.x, 5)
-		else:
+		elif not g.spawner.boss_alive():   # Boss 在场时缩圈停着（_zone_schedule 的 paused），不能还写「收缩中」（12-29）
 			# 顶栏楼层条下方；有 Boss 血条时再往下让出位置
 			var zy: float = _zone_y()
 			if g.zone_state == 1 and TT.t("zone.soon", "黑潮将至  %d") != "":   # 萨米：空串 = 不画（mech_cold 自己出「风雪将至」横幅，docs/412 B16）
