@@ -97,6 +97,9 @@ var perf_line := false         # --perfline（docs/50 §26.9）：逐帧打印 P
 var perf_dump: FileAccess = null   # --perfdump=<路径>：逐帧 CSV（帧时间、各列表长度、--prof 分段）
 const PERF_DUMP_KEYS := ["engine", "draw_world", "draw_hud", "draw_fxadd", "draw_fg", "autotest", "pre", "spawn", "grid", "enemies", "squad", "bullets", "ebullets",
 	"relic", "misc", "fx", "cleanup", "visuals", "tail", "dw_sorted_entities", "dw_gems", "dw_ground", "dw_mire", "dw_zone", "dw_fx", "dw_bullets", "dw_shadows", "dw_warns_auras", "dw_ebullets_lobs_shocks", "dw_tells_outlines", "dw_snow_tail", "dw_shield_drones"]
+# --perfdump 的三段（毫秒）：ph_main 本帧脚本 + 发绘制命令，ph_draw 引擎画（含交换缓冲），ph_wait 画完到下一帧脚本开始（系统事件、别的节点）
+var ph_pre := 0
+var ph_post := 0
 var opticalab := -1           # --opticalab=N（docs/50 §25）：每 N 帧轮换光学观感原型开 / 关；-1 = 还没读参数
 var fx1ab := 0                # --fx1ab=N（docs/50 §25.2）：每 N 帧轮换特效处理第 1 步开 / 关（光学观感开着时）
 var partab := 0               # --partab=N（docs/136 §2 排查）：每 N 帧轮换光学 GPU 粒子开 / 关（--perf 分 /p1 /p0 两桶）
@@ -2373,7 +2376,9 @@ func _perf_sample() -> void:
 			elif a.begins_with("--perfdump="):
 				perf_dump = FileAccess.open(a.substr(11), FileAccess.WRITE)
 				if perf_dump != null:
-					perf_dump.store_line("frame,t,ft,rcpu,gpu,alt,steps,en,bul,ebul,fx,texts,gems,warns,mires,boss,final,dcalls,objs," + ",".join(PERF_DUMP_KEYS))
+					perf_dump.store_line("frame,t,ft,rcpu,gpu,alt,steps,en,bul,ebul,fx,texts,gems,warns,mires,boss,final,dcalls,objs,ph_main,ph_draw,ph_wait," + ",".join(PERF_DUMP_KEYS))
+					RenderingServer.frame_pre_draw.connect(func(): ph_pre = Time.get_ticks_usec())
+					RenderingServer.frame_post_draw.connect(func(): ph_post = Time.get_ticks_usec())
 	var now := Time.get_ticks_usec()
 	if perf_last > 0 and g.state == g.S.PLAY and not A_.late_log:
 		A_.late_log = true
@@ -2444,6 +2449,7 @@ func _perf_sample() -> void:
 				str(int(g.perf_alt) + 2 * int(g.opt_old != 0) + 4 * int(g.world.bulfx.off)), str(g.upd_n - perf_upd), str(g.enemies.size()), str(g.bullets.size()), str(g.ebullets.size()), str(g.fx.size()), str(g.texts.size()),
 				str(g.gems.size()), str(g.warns.size()), str(g.mires.size()), str(g.bosses.size()), str(int(g.final_boss != null and not g.final_boss.dead)),
 				str(int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME))), str(int(Performance.get_monitor(Performance.RENDER_TOTAL_OBJECTS_IN_FRAME)))])
+			row.append_array([str((ph_pre - perf_last) / 1000.0), str((ph_post - ph_pre) / 1000.0), str((now - ph_post) / 1000.0)])
 			for k in PERF_DUMP_KEYS:
 				row.append(str(snappedf(float(br.get(k, 0.0)), 0.01)))
 			perf_dump.store_line(",".join(row))
