@@ -1595,6 +1595,9 @@ func _emit(m: Dictionary, fi: int, tl: Vector2, w: float, flip: bool, cut := [])
 	if cut.is_empty():
 		var n: int = mini(at.size(), EMIT_CAP - _emit_n)
 		_emit_n += n
+		if n == at.size() and n > 1:   # 整张一条，画的时候整批平移（optical._draw_glow，docs/50 §54.17）
+			out.append([at, px, cl, tl])
+			return
 		for i in n:
 			out.append([tl + at[i], px, cl[i]])
 		return
