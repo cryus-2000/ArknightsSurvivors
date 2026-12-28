@@ -333,9 +333,9 @@ func _extras(v: Dictionary, br: Rect2, a: float) -> void:
 		ci.draw_rect(Rect2(br.position.x, br.end.y + 2.0, br.size.x * tk, 1.0), Color(0.95, 0.85, 0.55, a))
 	var ly: int = int(v.get("layers", -1))
 	if ly >= 0:
-		for q in 5:
+		for q in 5:   # 画在条下面：原来在上面，正好压住名字下沿（12-29）
 			var lit: bool = q < ly
-			UI.diamond(ci, Vector2(br.position.x + 4.0 + q * 9.0, br.position.y - 8.0), 3.0, Color(0.55, 1.0, 0.95, a) if lit else Color(1, 1, 1, 0.08 * a), Color(0.6, 1.0, 1.0, (0.8 if lit else 0.3) * a))
+			UI.diamond(ci, Vector2(br.position.x + 4.0 + q * 9.0, br.end.y + 7.0), 3.0, Color(0.55, 1.0, 0.95, a) if lit else Color(1, 1, 1, 0.08 * a), Color(0.6, 1.0, 1.0, (0.8 if lit else 0.3) * a))
 
 
 ## 击败：条碎成 8 段往下落、淡出；名字一起淡（ty = 名字那行的基线）
