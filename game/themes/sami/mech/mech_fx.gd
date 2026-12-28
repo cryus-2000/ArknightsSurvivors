@@ -180,6 +180,17 @@ func _init(game: Game) -> void:
 
 ## 雾贴图：分形噪声 × 边缘衰减（径向 / 上下），颜色在两档暗紫黑之间，alpha 量化 5 级
 func _fog_tex(w: int, h: int, seed: int, radial: bool, c_lo := Color(0.2, 0.13, 0.18), c_hi := Color(0.05, 0.035, 0.06)) -> Texture2D:
+	var key := "%d|%d|%d|%s|%s|%s" % [w, h, seed, radial, c_lo.to_html(), c_hi.to_html()]
+	if not _px_memo.has(key):
+		_px_memo[key] = _fog_tex_new(w, h, seed, radial, c_lo, c_hi)
+	return _px_memo[key]
+
+
+## 雾团 / 烟团只算一次：精英化演出、图鉴每搭一局演示都要新建本机制，原来每次重算十几张、约 10 毫秒（docs/50 §54.19）。算好只读，全部加起来不到 0.1 MB
+static var _px_memo := {}
+
+
+func _fog_tex_new(w: int, h: int, seed: int, radial: bool, c_lo: Color, c_hi: Color) -> Texture2D:
 	var n := FastNoiseLite.new()
 	n.seed = seed
 	n.frequency = 0.11 if radial else 0.05
@@ -207,6 +218,13 @@ func _fog_tex(w: int, h: int, seed: int, radial: bool, c_lo := Color(0.2, 0.13, 
 
 ## 像素烟团（11-30）：噪声扰动的圆团，硬边、不透明，3 档色（上沿受光 FOG[2] / 身 FOG[1] / 下沿暗 FOG[0]）+ 1 格深描边；1 纹素 = 2 世界像素
 func _smoke_tex(sz: int, seed: int) -> Texture2D:
+	var key := "s%d|%d" % [sz, seed]
+	if not _px_memo.has(key):
+		_px_memo[key] = _smoke_tex_new(sz, seed)
+	return _px_memo[key]
+
+
+func _smoke_tex_new(sz: int, seed: int) -> Texture2D:
 	var n := FastNoiseLite.new()
 	n.seed = seed
 	n.frequency = 0.16
@@ -1308,7 +1326,7 @@ var furrow_blob: Array = []
 func _furrow_blob(i: int) -> Texture2D:
 	if furrow_blob.is_empty():
 		for j in 4:
-			var img: Image = _ink_blob_bake(3301 + j * 17).get_image()
+			var img: Image = _ink_blob_img(3301 + j * 17)
 			var col: Color = Color(0.27, 0.23, 0.21) if j % 2 == 0 else Color(0.42, 0.45, 0.5)
 			for y in img.get_height():
 				for x in img.get_width():
@@ -2647,7 +2665,7 @@ func _wblob(i: int) -> Texture2D:
 		var arr: Array = []
 		var fc: Color = WPAL[wpal][0]
 		for j in 4:
-			var img: Image = _ink_blob_bake(3301 + j * 17).get_image()
+			var img: Image = _ink_blob_img(3301 + j * 17)
 			for y in img.get_height():
 				for x in img.get_width():
 					var c: Color = img.get_pixel(x, y)
@@ -2682,7 +2700,7 @@ var blood_blob: Array = []
 func _blood_blob(i: int) -> Texture2D:
 	if blood_blob.is_empty():
 		for j in 4:
-			var img: Image = _ink_blob_bake(3301 + j * 17).get_image()
+			var img: Image = _ink_blob_img(3301 + j * 17)
 			for y in img.get_height():
 				for x in img.get_width():
 					var c: Color = img.get_pixel(x, y)
@@ -2693,6 +2711,15 @@ func _blood_blob(i: int) -> Texture2D:
 
 
 func _ink_blob_bake(seed: int) -> Texture2D:
+	return ImageTexture.create_from_image(_ink_blob_img(seed))
+
+
+## 墨团底图：每张只算一次（墨色 / 犁沟 / 刑道 / 各家预警都用同样四张换色），给的是副本
+static var _ink_memo := {}
+
+static func _ink_blob_img(seed: int) -> Image:
+	if _ink_memo.has(seed):
+		return (_ink_memo[seed] as Image).duplicate()
 	var sz := 24
 	var n := FastNoiseLite.new()
 	n.seed = seed
@@ -2709,7 +2736,8 @@ func _ink_blob_bake(seed: int) -> Texture2D:
 			if a <= 0.0:
 				continue
 			img.set_pixel(x, y, Color(KD_INK.r, KD_INK.g, KD_INK.b, a))
-	return ImageTexture.create_from_image(img)
+	_ink_memo[seed] = img
+	return img.duplicate()
 
 var soft_wisp: Array = []
 
@@ -2742,9 +2770,8 @@ func _soft_wisp_bake(seed: int, var_i: int) -> Texture2D:
 
 
 func _kd_grid(cv, km, now: float) -> void:
-	if soft_wisp.is_empty():
-		for i in 4:
-			soft_wisp.append(_soft_wisp_bake(2501 + i * 29, i))
+	while not _wisp_step():
+		pass
 	var cells := {}
 	for k in km.list:
 		if k.kind == "nursery":
@@ -3042,8 +3069,16 @@ var f4_tex: Array = [[], [], []]
 
 
 func _fog4_bake() -> void:
+	while not _fog4_step():
+		pass
+
+
+## 一步烘一层；三层都有了返回 true
+func _fog4_step() -> bool:
 	var specs: Array = [[7601, 0.045, 1.0, 1.0, 0.24, 0.8, 0.4, 1, 0], [7655, 0.06, 1.0, 1.0, 0.3, 0.85, 0.34, -1, -2], [7701, 0.05, 0.4, 1.4, 0.55, 0.9, 0.32, 1, 0]]
 	for li in 3:
+		if not f4_tex[li].is_empty():
+			continue
 		var sp: Array = specs[li]
 		var w := 64
 		var h := 48
@@ -3057,6 +3092,8 @@ func _fog4_bake() -> void:
 				var c: Color = Color(0.13, 0.13, 0.15).lerp(Color(0.3, 0.3, 0.32), _f3_ss(0.55, 0.95, v)) if li < 2 else Color(0.28, 0.28, 0.3).lerp(Color(0.42, 0.42, 0.44), _f3_ss(0.7, 0.95, v))
 				base.set_pixel(x, y, Color(c.r, c.g, c.b, a))
 		f4_tex[li] = _f3_frames(base, int(sp[7]), int(sp[8]))
+		return li == 2
+	return true
 
 
 func _fog4_holes(w) -> void:
@@ -3163,19 +3200,34 @@ func _mk_lv(x: float, y: float) -> int:
 	return 2 if absf(x) < 14.0 else 1
 
 
+var _mk_job: Array = []   # 烘到一半：[墨团, 图集, 下一个角度]
+
+
 func _mk_bake() -> void:
+	while not _mk_step():
+		pass
+
+
+## 一步先出墨团、再每步烘 8 个角度；整张好了返回 true
+func _mk_step() -> bool:
+	if mk_tex != null:
+		return true
 	var lvs: Array = [1.0, 0.7, 0.3]
-	var puffs: Array = []
-	for i in 4:
-		var row: Array = []
-		for l in lvs:
-			row.append(_mk_puff_img(4101 + i * 23, 12, float(l)))
-		puffs.append(row)
-	var W: int = MK_RW * 8
-	var img := Image.create(W, MK_RH * 8 + 16, false, Image.FORMAT_RGBA8)
+	if _mk_job.is_empty():
+		var pl: Array = []
+		for i in 4:
+			var row: Array = []
+			for l in lvs:
+				row.append(_mk_puff_img(4101 + i * 23, 12, float(l)))
+			pl.append(row)
+		_mk_job = [pl, Image.create(MK_RW * 8, MK_RH * 8 + 16, false, Image.FORMAT_RGBA8), 0]
+		return false
+	var puffs: Array = _mk_job[0]
+	var img: Image = _mk_job[1]
+	var f0: int = _mk_job[2]
 	var glow := Color(0.4, 0.05, 0.07)
 	var nst := 120
-	for f in MK_FR:
+	for f in range(f0, mini(f0 + 8, MK_FR)):
 		var rot: float = float(f) / float(MK_FR) * TAU
 		var cx: float = float((f % 8) * MK_RW) + float(MK_RW) * 0.5
 		var cy: float = float((f / 8) * MK_RH) + float(MK_RH) * 0.5
@@ -3213,10 +3265,15 @@ func _mk_bake() -> void:
 			var y3: float = sin(ang3) * (ry2 + 0.72)
 			var l3: int = _mk_lv(x3, y3)
 			img.fill_rect(Rect2i(roundi(cx + x3) - 1, roundi(cy + y3) - 1, 2, 2), Color(MK_RED.r, MK_RED.g, MK_RED.b, float(lvs[l3])))
+	_mk_job[2] = f0 + 8
+	if f0 + 8 < MK_FR:
+		return false
 	# 烟缕用的小墨团：底行 4 个 16×16
 	for i in 4:
 		img.blit_rect(_mk_puff_img(4301 + i * 31, 16, 1.0), Rect2i(0, 0, 16, 16), Vector2i(i * 16, MK_RH * 8))
 	mk_tex = ImageTexture.create_from_image(img)
+	_mk_job.clear()
+	return true
 
 
 func _mk_tick(km) -> void:
@@ -3313,6 +3370,59 @@ func status_items() -> Array:
 	return out if not out.is_empty() else _NO_SORT
 
 
+## 第一次画到才烘的贴图提前一步一步烘好（docs/50 §54.19）：run/click_warm.gd 开局后每帧叫一次，都好了返回 true。一步 1–4 毫秒，不碰随机数和对局状态
+var _warm_l: Array = []
+var _warm_on := false
+
+
+func warm_step() -> bool:
+	if not _warm_on:
+		_warm_on = true
+		_warm_l = [_wisp_step, _fog3_step, _fog4_step, _mk_step, _blob_step]   # 只放方法，不放匿名函数：匿名函数会抓着自己，中途退出就放不掉
+	if not _warm_l.is_empty() and _warm_l[0].call():
+		_warm_l.pop_front()
+	return _warm_l.is_empty()
+
+
+func _wisp_step() -> bool:
+	if soft_wisp.size() < 4:
+		soft_wisp.append(_soft_wisp_bake(2501 + soft_wisp.size() * 29, soft_wisp.size()))
+	return soft_wisp.size() >= 4
+
+
+func _fog3_step() -> bool:
+	if f3_far.is_empty():
+		_fog3_bake()
+	return true
+
+
+## 小贴图一步一张：墨团底图四张、犁沟团、刑道团、照地冷光、像素光
+func _blob_step() -> bool:
+	for j in 4:
+		if not _ink_memo.has(3301 + j * 17):
+			_ink_blob_img(3301 + j * 17)
+			return false
+	if furrow_blob.is_empty():
+		_furrow_blob(0)
+		return false
+	if blood_blob.is_empty():
+		_blood_blob(0)
+		return false
+	if ice_band == null:
+		_fin_tex()
+		return false
+	_glow_tex()
+	_glow_px_tex()
+	return true
+
+
+## 某种 Boss 登场前 10 秒要备的（run/boss_ready.gd）：一样一样叫到返回 true 为止
+func warm_boss(type: String) -> Array:
+	if OWN.get(type) != "blade":
+		return []
+	return [_shade_step, _slash_ink_step.bind("slash_r70"), _slash_ink_step.bind("slash_r180"), _slash_ink_step.bind("slash_r300")]
+
+
 func draw_air(w) -> void:
 	_draw_air_fog(w)   # 先雾后标记：标记压在雾上
 	_mk_tick(g.mech("kingdom"))
@@ -3329,7 +3439,7 @@ func draw_air(w) -> void:
 func _draw_air_fog(w) -> void:
 	if f3_idx.is_empty() or f3_frame != Engine.get_process_frames() or f4_base.size() != f4_ca.size():
 		return
-	if f4_tex[0].is_empty():
+	if f4_tex[2].is_empty():
 		_fog4_bake()
 	_fog4_holes(w)
 	var cv = g.wcv
@@ -5965,29 +6075,63 @@ var SLASH_INK := {
 
 
 func _slash_tex_ink(nm: String) -> Texture2D:
+	while not _slash_ink_step(nm):
+		pass
+	return slash_px.get(nm + "#ink")
+
+
+var _ink_job := {}   # 换色换到一半：帧条名 → [像素, 下一个, 宽, 高, 颜色 → 换成哪个]
+const INK_STEP := 60000   # 一步换多少个像素（约 2 毫秒）
+
+
+## 一步换一段像素；整张好了（或没有这张图）返回 true
+func _slash_ink_step(nm: String) -> bool:
 	var key: String = nm + "#ink"
-	if not slash_px.has(key):
+	if slash_px.has(key):
+		return true
+	if not _ink_job.has(nm):
 		var src: Texture2D = _slash_tex(nm)
 		if src == null:
-			return null
+			return true
 		var img: Image = src.get_image()
 		if img.is_compressed():
 			img.decompress()
-		for y in img.get_height():
-			for x in img.get_width():
-				var c: Color = img.get_pixel(x, y)
-				if c.a <= 0.0:
-					continue
-				var best: Color = c
-				var bd := 9.0
-				for k in SLASH_INK:
-					var d: float = absf(c.r - k.r) + absf(c.g - k.g) + absf(c.b - k.b)
-					if d < bd:
-						bd = d
-						best = SLASH_INK[k]
-				img.set_pixel(x, y, Color(best, c.a))
-		slash_px[key] = ImageTexture.create_from_image(img)
-	return slash_px[key]
+		img.convert(Image.FORMAT_RGBA8)
+		_ink_job[nm] = [img.get_data().to_int32_array(), 0, img.get_width(), img.get_height(), {}]
+		return false
+	var job: Array = _ink_job[nm]
+	var px: PackedInt32Array = job[0]
+	var memo: Dictionary = job[4]   # 整张只有 7 种颜色，每种只比一次
+	var i1: int = mini(int(job[1]) + INK_STEP, px.size())
+	for i in range(int(job[1]), i1):
+		var v: int = px[i]
+		if v != 0:
+			if not memo.has(v):
+				memo[v] = _ink_of(v)
+			px[i] = memo[v]
+	job[0] = px
+	job[1] = i1
+	if i1 < px.size():
+		return false
+	slash_px[key] = ImageTexture.create_from_image(Image.create_from_data(job[2], job[3], false, Image.FORMAT_RGBA8, px.to_byte_array()))
+	_ink_job.erase(nm)
+	return true
+
+
+## 一个像素（RGBA8 按小端存成的整数）换成 SLASH_INK 里最接近的那种颜色，透明度不动
+func _ink_of(v: int) -> int:
+	var al: int = (v >> 24) & 255
+	if al == 0:
+		return v
+	var c := Color8(v & 255, (v >> 8) & 255, (v >> 16) & 255)
+	var best: Color = c
+	var bd := 9.0
+	for k in SLASH_INK:
+		var d: float = absf(c.r - k.r) + absf(c.g - k.g) + absf(c.b - k.b)
+		if d < bd:
+			bd = d
+			best = SLASH_INK[k]
+	return best.r8 | (best.g8 << 8) | (best.b8 << 16) | (al << 24)
 
 
 ## 刀带（大横斩 r300 / 收尾斩 r180 / 旋身斩一整圈 r200）：像素手绘 7 帧斩击帧条（tools: slashpix_gen.py），1 美术格 = 2 世界像素；
@@ -6150,11 +6294,13 @@ func _dither_fan(cv, pts: PackedVector2Array, col: Color) -> void:
 func _dither_poly(cv, pts: PackedVector2Array, col: Color) -> void:
 	if dither_tex == null:
 		var n := 512
-		var img := Image.create(n, n, false, Image.FORMAT_RGBA8)
-		for j in n:
-			for i in n:
-				img.set_pixel(i, j, Color.WHITE if (i + j) % 2 == 0 else Color(0, 0, 0, 0))
-		dither_tex = ImageTexture.create_from_image(img)
+		var px := PackedInt32Array([-1, 0])   # 白、透明相间一行，下一行错一格，翻倍铺满（逐个 set_pixel 要 9 毫秒）
+		while px.size() < n:
+			px.append_array(px)
+		px.append_array(px.slice(1) + PackedInt32Array([-1]))
+		while px.size() < n * n:
+			px.append_array(px)
+		dither_tex = ImageTexture.create_from_image(Image.create_from_data(n, n, false, Image.FORMAT_RGBA8, px.to_byte_array()))
 	var org: Vector2 = ((pts[0] - Vector2(DITHER_W, DITHER_W) * 0.5) * 0.5).floor() * 2.0   # 扇心居中（UV 不出 0–1，纹理不重复会夹边拉成竖条），对齐 2 像素美术格
 	var uv := PackedVector2Array()
 	for q in pts:
@@ -6853,77 +6999,96 @@ var shade_tex: Array = []    # 0..5 平常、6..11 举刀（暗红描边）
 var shade_ok := true
 
 
+var _shade_img: Image = null   # 烘到一半：原帧条
+
+
 func _shade_bake() -> void:
-	shade_ok = false
-	var src = load("res://art/enemies/sami/%s.png" % SHADE_SRC)
-	if src == null:
-		return
-	var img: Image = (src as Texture2D).get_image()
-	if img == null:
-		return
-	if img.is_compressed():
-		img.decompress()
-	img.convert(Image.FORMAT_RGBA8)
-	var rd: Dictionary = Art.enemy_redraw(SHADE_SRC)
-	var nfr: int = int(rd.get("frames", 6))
-	if nfr < 1 or img.get_width() % nfr != 0:
-		push_error("同行者帧条 %s 宽 %d 不能按 %d 帧整除（帧条换过帧数？）" % [SHADE_SRC, img.get_width(), nfr])
-		return
-	SHADE_N = nfr
-	shade_dt = float(rd.get("duration", 2.0)) / float(nfr)
+	while not _shade_step():
+		pass
+
+
+## 一步烘一帧（平常、举刀各 SHADE_N 帧）；都有了或没法烘返回 true
+func _shade_step() -> bool:
+	if not shade_ok or shade_tex.size() >= SHADE_N * 2:
+		return true
+	if _shade_img == null:
+		shade_ok = false
+		var src = load("res://art/enemies/sami/%s.png" % SHADE_SRC)
+		if src == null:
+			return true
+		var img: Image = (src as Texture2D).get_image()
+		if img == null:
+			return true
+		if img.is_compressed():
+			img.decompress()
+		img.convert(Image.FORMAT_RGBA8)
+		var rd: Dictionary = Art.enemy_redraw(SHADE_SRC)
+		var nfr: int = int(rd.get("frames", 6))
+		if nfr < 1 or img.get_width() % nfr != 0:
+			push_error("同行者帧条 %s 宽 %d 不能按 %d 帧整除（帧条换过帧数？）" % [SHADE_SRC, img.get_width(), nfr])
+			return true
+		SHADE_N = nfr
+		shade_dt = float(rd.get("duration", 2.0)) / float(nfr)
+		shade_ok = true
+		_shade_img = img
+		return false
+	var img: Image = _shade_img
+	var hot: int = shade_tex.size() / SHADE_N
+	var f: int = shade_tex.size() % SHADE_N
 	var fw: int = img.get_width() / SHADE_N
 	var fh: int = img.get_height()
 	var nw: int = int(round(float(fw) * 0.8))
 	var nh: int = int(round(float(fh) * 0.8))
-	for hot in 2:
-		for f in SHADE_N:
-			var fr: Image = img.get_region(Rect2i(f * fw, 0, fw, fh))
-			fr.resize(nw, nh, Image.INTERPOLATE_NEAREST)
-			var out := Image.create(nw, nh, false, Image.FORMAT_RGBA8)
-			var m := PackedByteArray()
-			m.resize(nw * nh)
-			for y in nh:
-				var fade: float = clampf((float(y) / float(nh) - 0.6) / 0.32, 0.0, 1.0)
-				for x in nw:
-					var c: Color = fr.get_pixel(x, y)
-					if c.a < 0.5:
-						continue
-					if float(absi(hash(Vector2i(x * 7 + f, y))) % 100) / 100.0 < fade:
-						continue
-					m[y * nw + x] = 1
-					var col: Color
-					if c.r > 0.3 and c.r > c.g * 1.8:
-						col = BLOOD[1]
-					elif c.b > 0.45 and c.g > 0.45 and c.r < 0.4:
-						col = BLOOD[2]
-					else:
-						var lum: float = 0.3 * c.r + 0.59 * c.g + 0.11 * c.b
-						col = SHADE_C[2] if lum > 0.5 else (SHADE_C[1] if lum > 0.22 else SHADE_C[0])
-					out.set_pixel(x, y, col)
-			for y in nh:
-				for x in nw:
-					if m[y * nw + x] == 1 and ((y > 0 and m[(y - 1) * nw + x] == 0) or (x > 0 and m[y * nw + x - 1] == 0)) and y < int(float(nh) * 0.6):
-						out.set_pixel(x, y, SHADE_RIM)
-			var oc: Color = BLOOD[2] if hot == 1 else OLC
-			for y in nh:
-				for x in nw:
-					if m[y * nw + x] == 1:
-						continue
-					for dd in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
-						var xx: int = x + dd.x
-						var yy: int = y + dd.y
-						if xx >= 0 and yy >= 0 and xx < nw and yy < nh and m[yy * nw + xx] == 1:
-							out.set_pixel(x, y, oc)
-							break
-			shade_tex.append(ImageTexture.create_from_image(out))
-	shade_ok = true
+	var fr: Image = img.get_region(Rect2i(f * fw, 0, fw, fh))
+	fr.resize(nw, nh, Image.INTERPOLATE_NEAREST)
+	var out := Image.create(nw, nh, false, Image.FORMAT_RGBA8)
+	var m := PackedByteArray()
+	m.resize(nw * nh)
+	for y in nh:
+		var fade: float = clampf((float(y) / float(nh) - 0.6) / 0.32, 0.0, 1.0)
+		for x in nw:
+			var c: Color = fr.get_pixel(x, y)
+			if c.a < 0.5:
+				continue
+			if float(absi(hash(Vector2i(x * 7 + f, y))) % 100) / 100.0 < fade:
+				continue
+			m[y * nw + x] = 1
+			var col: Color
+			if c.r > 0.3 and c.r > c.g * 1.8:
+				col = BLOOD[1]
+			elif c.b > 0.45 and c.g > 0.45 and c.r < 0.4:
+				col = BLOOD[2]
+			else:
+				var lum: float = 0.3 * c.r + 0.59 * c.g + 0.11 * c.b
+				col = SHADE_C[2] if lum > 0.5 else (SHADE_C[1] if lum > 0.22 else SHADE_C[0])
+			out.set_pixel(x, y, col)
+	for y in nh:
+		for x in nw:
+			if m[y * nw + x] == 1 and ((y > 0 and m[(y - 1) * nw + x] == 0) or (x > 0 and m[y * nw + x - 1] == 0)) and y < int(float(nh) * 0.6):
+				out.set_pixel(x, y, SHADE_RIM)
+	var oc: Color = BLOOD[2] if hot == 1 else OLC
+	for y in nh:
+		for x in nw:
+			if m[y * nw + x] == 1:
+				continue
+			for dd in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+				var xx: int = x + dd.x
+				var yy: int = y + dd.y
+				if xx >= 0 and yy >= 0 and xx < nw and yy < nh and m[yy * nw + xx] == 1:
+					out.set_pixel(x, y, oc)
+					break
+	shade_tex.append(ImageTexture.create_from_image(out))
+	if shade_tex.size() >= SHADE_N * 2:
+		_shade_img = null
+		return true
+	return false
 
 
 func _draw_shades(w, e: Dictionary, now: float) -> void:
 	var shs: Array = e.get("shades", [])
 	if shs.is_empty():
 		return
-	if shade_tex.is_empty():
+	if shade_tex.size() < SHADE_N * 2:
 		if not shade_ok:
 			return
 		_shade_bake()

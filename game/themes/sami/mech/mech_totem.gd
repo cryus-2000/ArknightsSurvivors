@@ -11,6 +11,7 @@ extends "res://scripts/core/theme_mechanic.gd"
 const Game = preload("res://scripts/game.gd")
 const D = preload("res://scripts/data.gd")
 const MJ := "res://themes/sami/data/mechanics.json"
+const WARM_SCRIPTS := ["res://themes/sami/ui/totem_panel.gd"]   # 开局后由后台线程先读（run/click_warm.gd）：原来第一次捡到密文板那一帧现读现编，80 毫秒
 const COLS := {"RED": Color(0.95, 0.42, 0.38), "GREEN": Color(0.45, 0.88, 0.5), "BLUE": Color(0.42, 0.66, 1.0), "ALL": Color(0.95, 0.85, 0.5), "NONE": Color(0.75, 0.75, 0.8)}
 const CN_COL := {"RED": "红", "GREEN": "绿", "BLUE": "蓝", "ALL": "全色", "NONE": "无色"}
 const CN_RAR := {"NORMAL": "普通", "RARE": "稀有", "SUPER_RARE": "超稀有"}
