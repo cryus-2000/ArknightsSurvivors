@@ -6036,6 +6036,7 @@ func _will_storm_ground(w, cv, e: Dictionary, bz: Dictionary, now: float) -> voi
 	var yn: float = float(bz.yn)
 	var ys: float = float(bz.ys)
 	var gt: Texture2D = _glow_tex()
+	var vr: Rect2 = w.view_rect(40.0)
 	var sp := 140.0
 	var base: float = now * 70.0
 	var iy := 0
@@ -6052,7 +6053,9 @@ func _will_storm_ground(w, cv, e: Dictionary, bz: Dictionary, now: float) -> voi
 			var edge: float = clampf((fr + 40.0 - pu) / 150.0, 0.0, 1.0) * clampf((pu + 90.0) / 90.0, 0.0, 1.0)
 			var sz: float = 280.0 + float(hs % 120)
 			var px: float = x0 + sd * pu
-			cv.draw_texture_rect(gt, Rect2(_snap(Vector2(px - sz * 0.5, py - sz * 0.32)), Vector2(sz, sz * 0.64)), false, Color(0.09, 0.13, 0.25, 0.5 * edge * al))
+			var rc := Rect2(_snap(Vector2(px - sz * 0.5, py - sz * 0.32)), Vector2(sz, sz * 0.64))
+			if vr.intersects(rc):
+				cv.draw_texture_rect(gt, rc, false, Color(0.09, 0.13, 0.25, 0.5 * edge * al))
 		yy += sp * 0.55
 		iy += 1
 	# 白化：顺风快漂的长条白雾带
@@ -6067,10 +6070,15 @@ func _will_storm_ground(w, cv, e: Dictionary, bz: Dictionary, now: float) -> voi
 			continue
 		var py2: float = yn + float((hm >> 10) % 1000) / 1000.0 * H
 		var px2: float = x0 + sd * pu2
-		cv.draw_texture_rect(gt, Rect2(_snap(Vector2(px2 - lm * 0.5, py2 - 14.0)), Vector2(lm, 30.0)), false, Color(0.88, 0.93, 1.0, 0.24 * al * k2))
+		var rc2 := Rect2(_snap(Vector2(px2 - lm * 0.5, py2 - 14.0)), Vector2(lm, 30.0))
+		if vr.intersects(rc2):
+			cv.draw_texture_rect(gt, rc2, false, Color(0.88, 0.93, 1.0, 0.24 * al * k2))
 
 
 ## 雪幕 v2：北 1/3 一堵白雾雪墙——雾从边界往北越来越浓（几排柔边白雾团，越北越浓），雾里斜飘雪；边界一排翻滚大雪团 + 宽冷影
+var _cs_tab: Array = []   # 雪幕里斜飘雪每一片不变的部分：[横向位置, 横向快慢, 竖向位置, 竖向快慢]
+
+
 func _will_curtain_ground(w, cv, e: Dictionary, now: float) -> void:
 	if int(e.get("gates_passed", 0)) < 2:
 		return
@@ -6080,10 +6088,15 @@ func _will_curtain_ground(w, cv, e: Dictionary, now: float) -> void:
 	var x0: float = cx - float(ar_d.ar) * 3.0
 	var x1: float = cx + float(ar_d.ar) * 3.0
 	var gt: Texture2D = _glow_tex()
+	var vr: Rect2 = w.view_rect(160.0)   # 雪幕铺满整个场地：屏幕外的不算也不画（docs/50 §54.20）
+	var vx0: float = vr.position.x
+	var vy0: float = vr.position.y
+	var vx1: float = vr.end.x
+	var vy1: float = vr.end.y
 	# 边界下沿宽冷影（柔边，贴着雾墙脚）
 	var xs: float = x0
 	while xs < x1:
-		if not _tree_shade(e, xs, cy):
+		if xs > vx0 and xs < vx1 and cy > vy0 and cy < vy1 and not _tree_shade(e, xs, cy):
 			cv.draw_texture_rect(gt, Rect2(_snap(Vector2(xs - 90.0, cy - 14.0)), Vector2(180, 44)), false, Color(0.2, 0.3, 0.42, 0.35))
 		xs += 70.0
 	for row in 6:
@@ -6095,16 +6108,36 @@ func _will_curtain_ground(w, cv, e: Dictionary, now: float) -> void:
 			var px: float = xx + float(hs % 40) - 20.0
 			var py: float = ry + float((hs / 40) % 30) - 15.0
 			var s: float = 260.0 + float(hs % 100)
+			if px + s * 0.5 < vx0 or px - s * 0.5 > vx1 or py + s * 0.3 < vy0 or py - s * 0.3 > vy1:
+				xx += 120.0
+				continue
 			var tk: float = 0.35 if _tree_shade(e, px, cy - 1.0) and row < 2 else 1.0
 			cv.draw_texture_rect(gt, Rect2(_snap(Vector2(px - s * 0.5, py - s * 0.3)), Vector2(s, s * 0.6)), false, Color(0.84, 0.9, 0.98, al * tk))
 			xx += 120.0
 	# 雾里斜飘雪
 	var top: float = cy - 460.0
+	if _cs_tab.is_empty():
+		var b0 := PackedFloat64Array()
+		var b1 := PackedFloat64Array()
+		var b2 := PackedFloat64Array()
+		var b3 := PackedFloat64Array()
+		for i in 300:
+			var hs2: int = absi(hash(Vector2i(i, 6113)))
+			b0.append(float(hs2 % 2000) / 2000.0)
+			b1.append(140.0 + float(hs2 % 80))
+			b2.append(float((hs2 / 2000) % 1000) / 1000.0)
+			b3.append(70.0 + float(hs2 % 40))
+		_cs_tab = [b0, b1, b2, b3]
+	var su: PackedFloat64Array = _cs_tab[0]
+	var sx: PackedFloat64Array = _cs_tab[1]
+	var sv: PackedFloat64Array = _cs_tab[2]
+	var sy: PackedFloat64Array = _cs_tab[3]
 	for i in 300:
-		var hs2: int = absi(hash(Vector2i(i, 6113)))
-		var px2: float = x0 + fposmod(float(hs2 % 2000) / 2000.0 * (x1 - x0) + now * (140.0 + float(hs2 % 80)), x1 - x0)
-		var py2: float = top + fposmod(float((hs2 / 2000) % 1000) / 1000.0 * (cy - top) + now * (70.0 + float(hs2 % 40)), cy - top)
-		if _tree_shade(e, px2, py2):
+		var px2: float = x0 + fposmod(su[i] * (x1 - x0) + now * sx[i], x1 - x0)
+		if px2 < vx0 or px2 > vx1:
+			continue
+		var py2: float = top + fposmod(sv[i] * (cy - top) + now * sy[i], cy - top)
+		if py2 < vy0 or py2 > vy1 or _tree_shade(e, px2, py2):
 			continue
 		w.tb_line(_snap(Vector2(px2, py2)), _snap(Vector2(px2 + 12.0, py2 + 7.0)), Color(1, 1, 1, 0.6), 2.0)
 	w.tb_flush()
@@ -6121,8 +6154,13 @@ func _will_curtain_front(w, cv, e: Dictionary, now: float) -> void:
 	var x: float = (ar_d.c as Vector2).x - float(ar_d.ar) * 3.0
 	var x1: float = (ar_d.c as Vector2).x + float(ar_d.ar) * 3.0
 	var col := 0
+	var vr: Rect2 = w.view_rect(220.0)
 	while x <= x1:
 		var hj: int = absi(hash(Vector2i(col, 733)))
+		if x < vr.position.x or x > vr.end.x:
+			x += 60.0 + float(hj % 20)
+			col += 1
+			continue
 		var roll: float = sin(now * 2.0 + float(col) * 0.7)
 		var yy: float = cy + 8.0 * sin(x * 0.03 + now * 1.4)
 		if not _tree_shade(e, x, yy - 1.0) and not _aval_gap(x, yy):   # 12-16 协调人：雪崩冲过雪幕边界处断开（雪团在地面层，雪幕边界在顶层会盖住它）
@@ -7434,6 +7472,10 @@ func _frozen_front(w) -> void:
 
 ## 暴风雪顶层（12-18 v9）：密集横飞的硬像素雪粒（长拖尾、略往南斜，顺风高速）铺满风雪区，越靠前沿越密；
 ## 前沿一道翻滚的碎雪墙（硬像素块参差堆叠、10 Hz 重排）标出风雪区边界。位置全按哈希 + 时间算
+var _bz_tab: Array = []   # 飞雪每一片不变的部分：[横向位置, 竖向位置, 快慢, 颜色 + 大小]
+var _bz_wall: Array = []  # 前沿碎雪墙这一拍的排法：[拍, 北界, 南界, 方向, 浓淡, …_bz_bits]
+
+
 func _blizzard(w, cv, e: Dictionary, bz: Dictionary, now: float) -> void:
 	var st: Array = g.bai.boss("will").bz_state(bz, now)
 	var fr: float = float(st[0])
@@ -7451,48 +7493,131 @@ func _blizzard(w, cv, e: Dictionary, bz: Dictionary, now: float) -> void:
 	#（docs/449 §7：补出来是一千六百多条，会盖花子弹和队长）。画质「低」没有这一层，拖尾原来就看得见，照旧
 	var tails: bool = not g.optical_lo or w._tbb.grid_lines
 	# 飞雪：铺满整区的 + 前沿 140 px 加密的一批
-	for gi in 1700:
-		var hg: int = absi(hash(Vector2i(gi, 9203)))
-		var u: float = float(hg % 1000) / 1000.0
-		var v: float = float((hg >> 10) % 1000) / 1000.0
-		var spd: float = 620.0 + float((hg >> 20) % 520)
-		var pu: float
-		if gi < 1200:
-			pu = fposmod(u * per + now * spd, per) - 40.0
-		else:
-			pu = fr - 140.0 + fposmod(u * 140.0 + now * spd, 140.0)
+	if _bz_tab.is_empty():
+		var b0 := PackedFloat64Array()
+		var b1 := PackedFloat64Array()
+		var b2 := PackedFloat64Array()
+		var b3 := PackedByteArray()
+		for gi in 1700:
+			var hg: int = absi(hash(Vector2i(gi, 9203)))
+			b0.append(float(hg % 1000) / 1000.0)
+			b1.append(float((hg >> 10) % 1000) / 1000.0)
+			b2.append(620.0 + float((hg >> 20) % 520))
+			b3.append((0 if (hg >> 6) % 4 != 0 else 1) + (0 if (hg >> 8) % 3 != 0 else 2))
+		_bz_tab = [b0, b1, b2, b3]
+	var tu: PackedFloat64Array = _bz_tab[0]
+	var tv: PackedFloat64Array = _bz_tab[1]
+	var ts: PackedFloat64Array = _bz_tab[2]
+	var tb: PackedByteArray = _bz_tab[3]
+	var vr: Rect2 = w.view_rect(110.0)
+	var vx0: float = vr.position.x
+	var vy0: float = vr.position.y
+	var vx1: float = vr.end.x
+	var vy1: float = vr.end.y
+	# 一千多片：先各写进定长数组，最后一次并进三角形批（逐片走 tb_quad 一帧要 7 毫秒多，docs/50 §54.20）
+	var fs: Array = [Color(ICEL[0], 0.55 * al), Color(ICEL[1], 0.55 * al)]   # 离前沿 300 像素以外：一个浓淡
+	var pts := PackedVector2Array()
+	var cols := PackedColorArray()
+	pts.resize(1700 * 6)
+	cols.resize(1700 * 6)
+	var n := 0
+	var fa: float = fr - 140.0
+	var last: int = 1700 if maxf(x0 + sd * fa, x0 + sd * fr) >= vx0 and minf(x0 + sd * fa, x0 + sd * fr) <= vx1 else 1200   # 前沿不在屏幕里：加密的那批整批不算
+	for gi in last:
+		var spd: float = ts[gi]
+		var pu: float = fposmod(tu[gi] * per + now * spd, per) - 40.0 if gi < 1200 else fa + fposmod(tu[gi] * 140.0 + now * spd, 140.0)
 		if pu > fr or pu < -40.0:
 			continue
-		var py: float = yn + fposmod(v * H + now * spd * wy, H)
-		var hx: Vector2 = Vector2(x0 + sd * pu, py)
-		var ga: float = (0.55 + 0.4 * clampf(1.0 - (fr - pu) / 300.0, 0.0, 1.0)) * al
-		var gc: Color = ICEL[0] if (hg >> 6) % 4 != 0 else ICEL[1]
-		if tails:
-			w.tb_line(_snap(hx - Vector2(sd, wy).normalized() * (spd * 0.07)), _snap(hx), Color(gc, 0.5 * ga), 2.0)
-		var gs: float = 2.0 if (hg >> 8) % 3 != 0 else 4.0
-		var q: Vector2 = _snap(hx)
-		w.tb_quad(q, q + Vector2(gs, 0), q + Vector2(gs, gs), q + Vector2(0, gs), Color(gc, ga))
-	# 前沿碎雪墙
+		var px: float = x0 + sd * pu
+		if px < vx0 or px > vx1:
+			continue
+		var py: float = yn + fposmod(tv[gi] * H + now * spd * wy, H)
+		if py < vy0 or py > vy1:
+			continue
+		var k: int = tb[gi]
+		var q: Vector2 = (Vector2(px, py) / PX).floor() * PX
+		var c: Color = fs[k & 1]
+		if fr - pu < 300.0:
+			c = Color(ICEL[k & 1], (0.55 + 0.4 * clampf(1.0 - (fr - pu) / 300.0, 0.0, 1.0)) * al)
+		var gs: float = 4.0 if k & 2 else 2.0
+		var q2: Vector2 = q + Vector2(gs, gs)
+		if tails:   # 画质「低」：一片一条尾巴，挨着画
+			var ga: float = (0.55 + 0.4 * clampf(1.0 - (fr - pu) / 300.0, 0.0, 1.0)) * al
+			w.tb_line(_snap(Vector2(px, py) - Vector2(sd, wy).normalized() * (spd * 0.07)), q, Color(c, 0.5 * ga), 2.0)
+			w.tb_quad(q, q + Vector2(gs, 0), q2, q + Vector2(0, gs), c)
+			continue
+		pts[n] = q
+		pts[n + 1] = q + Vector2(gs, 0)
+		pts[n + 2] = q2
+		pts[n + 3] = q
+		pts[n + 4] = q2
+		pts[n + 5] = q + Vector2(0, gs)
+		cols[n] = c
+		cols[n + 1] = c
+		cols[n + 2] = c
+		cols[n + 3] = c
+		cols[n + 4] = c
+		cols[n + 5] = c
+		n += 6
+	# 前沿碎雪墙：每秒重排 10 次，两次之间只跟着前沿平移
 	var fx: float = x0 + sd * fr
 	var tk: int = int(now * 10.0)
+	if last == 1700:
+		if _bz_wall.is_empty() or _bz_wall[0] != tk or _bz_wall[1] != yn or _bz_wall[2] != ys or _bz_wall[3] != sd or _bz_wall[4] != al:
+			_bz_wall = [tk, yn, ys, sd, al] + _bz_bits(yn, ys, sd, tk, al)
+		var wx: PackedFloat64Array = _bz_wall[5]
+		var wv: PackedFloat64Array = _bz_wall[6]
+		var ws: PackedFloat64Array = _bz_wall[7]
+		var wc: PackedColorArray = _bz_wall[8]
+		pts.resize(n + wx.size() * 6)
+		cols.resize(n + wx.size() * 6)
+		for i in wx.size():
+			if wv[i] < vy0 or wv[i] > vy1:
+				continue
+			var q: Vector2 = (Vector2(fx + wx[i], wv[i]) / PX).floor() * PX
+			var bs: float = ws[i]
+			var q2: Vector2 = q + Vector2(bs, bs)
+			var c: Color = wc[i]
+			pts[n] = q
+			pts[n + 1] = q + Vector2(bs, 0)
+			pts[n + 2] = q2
+			pts[n + 3] = q
+			pts[n + 4] = q2
+			pts[n + 5] = q + Vector2(0, bs)
+			cols[n] = c
+			cols[n + 1] = c
+			cols[n + 2] = c
+			cols[n + 3] = c
+			cols[n + 4] = c
+			cols[n + 5] = c
+			n += 6
+	pts.resize(n)
+	cols.resize(n)
+	w.tb_raw(pts, cols)
+	w.tb_flush()
+	if al > 0.5 and rng.randf() < 0.7:
+		_add(Vector2(fx, rng.randf_range(yn, ys)), Vector2(sd * rng.randf_range(160, 260), rng.randf_range(20, 60)), 0.35, ICEL[0], 2.0, 0)
+
+
+## 碎雪墙这 0.1 秒里的每一块：[离前沿多远, 高低, 边长, 颜色]
+func _bz_bits(yn: float, ys: float, sd: float, tk: int, al: float) -> Array:
+	var ox := PackedFloat64Array()
+	var oy := PackedFloat64Array()
+	var os := PackedFloat64Array()
+	var oc := PackedColorArray()
 	var yy: float = yn
 	var row := 0
 	while yy < ys:
 		var hb: int = absi(hash(Vector2i(row, tk)))
-		var nb: int = 3 + hb % 4
-		for j in nb:
+		for j in 3 + hb % 4:
 			var hj: int = absi(hash(Vector2i(row * 13 + j, tk + 7)))
-			var bs: float = [2.0, 4.0, 6.0][hj % 3]
-			var dx: float = -float(hj % 44) + 10.0   # 往风雪区里堆，少量探出前沿
-			var dy: float = float((hj >> 6) % 12) - 6.0
-			var bc: Color = ICEL[(hj >> 3) % 3]
-			var q2: Vector2 = _snap(Vector2(fx + sd * dx, yy + dy))
-			w.tb_quad(q2, q2 + Vector2(bs, 0), q2 + Vector2(bs, bs), q2 + Vector2(0, bs), Color(bc, (0.6 + 0.35 * float(hj % 2)) * al))
+			ox.append(sd * (-float(hj % 44) + 10.0))   # 往风雪区里堆，少量探出前沿
+			oy.append(yy + (float((hj >> 6) % 12) - 6.0))
+			os.append([2.0, 4.0, 6.0][hj % 3])
+			oc.append(Color(ICEL[(hj >> 3) % 3], (0.6 + 0.35 * float(hj % 2)) * al))
 		yy += 10.0
 		row += 1
-	w.tb_flush()
-	if al > 0.5 and rng.randf() < 0.7:
-		_add(Vector2(fx, rng.randf_range(yn, ys)), Vector2(sd * rng.randf_range(160, 260), rng.randf_range(20, 60)), 0.35, ICEL[0], 2.0, 0)
+	return [ox, oy, os, oc]
 
 
 ## ---- 雪崩 v4 / 冰凌列落砸坑（12-09 用户定）。雪崩 = 雾层之上、单位之下按前沿铺一层翻涌的雪团 + 投影 + 身后刨痕（_aval_lane）；
