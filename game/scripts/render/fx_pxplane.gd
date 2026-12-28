@@ -83,7 +83,26 @@ func mode() -> int:
 	return _mode
 
 
+static var _own_f := -1       # 这一帧问过的：干员 id → 接不接管（一帧要问七八十次；开关 mode() 本来就是每帧只读一次，docs/50 §54.13）
+static var _own_g = null
+static var _own := {}
+
 static func owns_id(game, oid: String) -> bool:
+	var fr: int = Engine.get_process_frames()
+	if fr == _own_f and is_same(game, _own_g):
+		var v = _own.get(oid)
+		if v != null:
+			return v
+	else:
+		_own_f = fr
+		_own_g = game
+		_own.clear()
+	var r: bool = _owns_now(game, oid)
+	_own[oid] = r
+	return r
+
+
+static func _owns_now(game, oid: String) -> bool:
 	if game == null or not IDS.has(oid):
 		return false
 	if oid in ["exusiai", "angelina", "saria", "suzuran", "irene", "kaltsit", "wisadel", "lappland", "typhon", "sbell2"]:   # 能天使（docs/262）/ 安洁莉娜（docs/267）/ 塞雷娅（docs/269）/ 艾丽妮（docs/272）没有「旧做法原样贴」对照：2 = 不接管（当前游戏原样）
@@ -545,6 +564,7 @@ static func _snap(v: Vector2) -> Vector2:
 
 # ================================================================ 事件（fx_recipe._ev 转来；只记画面）
 
+static var _p_R = null   # fx_recipe（它 preload 了本文件，这里只能运行时读；一次出手十来个事件，不每次按路径找）
 func ev(o, kind: String, d: Dictionary) -> void:
 	if kind == "node_cue":   # 成长节点通用提示（docs/310 §2）：所有干员共用，不进各人分发
 		if mode() == 1:
@@ -552,7 +572,9 @@ func ev(o, kind: String, d: Dictionary) -> void:
 		return
 	var raw: bool = mode() == 2
 	var t: int = tier(o)
-	var R = load("res://scripts/render/fx_recipe.gd").of(g)
+	if _p_R == null:
+		_p_R = load("res://scripts/render/fx_recipe.gd")
+	var R = _p_R.of(g)
 	var p: Dictionary = R.pal(o)
 	if str(o.id) == "hoshiguma":
 		_HSG()._ev_hsg(self, o, kind, d, raw, t, R, p)
@@ -1323,6 +1345,19 @@ func _draw_cut(ci, it: Dictionary) -> void:
 	var side := Color.html(str(it.get("c2", "#93b4f7"))) if f == 0 else Color.html(str(it.get("c3", "#598cf2")))
 	var lk: float = MI.lit_k(g)
 	var L: float = float(it.L) * [1.0, 0.8, 0.5][f] * (1.0 + (lk - 1.0) * 0.6)   # 打击感包开：斩痕长一点、亮一点
+	# 一条二三十格、逐格画：颜色先调好直接交引擎，发光色一条只算一次（docs/50 §54.13）
+	var ek: bool = it.has("emk")   # emk：斩痕白芯每格都进发光层、留两拍（德克萨斯，docs/270 §5「核心辉光 0」）
+	var em: bool = g.optical_on and (f == 0 or (ek and f == 1))
+	var ec := Color.WHITE
+	if em:
+		var k: float = (Bal.v("fx/px_plane_emit", 0.8) * float(g.world.lf_emit_k)) * lk
+		ec = Color(1, 1, 1, minf(1.0, k)) if not ek else Color(1.0, 0.9, 0.7, minf(1.0, k * (1.0 if f == 0 else 0.7)))
+	var nc: CanvasItem = _nc(ci)
+	if nc != null:
+		var pc: Array = _pal(ci, [core, side])
+		core = pc[0]
+		side = pc[1]
+	var cell := Vector2(px, px)
 	for d in dirs:
 		var dv: Vector2 = d
 		var nv := Vector2(-dv.y, dv.x)
@@ -1332,15 +1367,23 @@ func _draw_cut(ci, it: Dictionary) -> void:
 				continue
 			var w: float = 1.0 - absf(float(i)) / float(m + 1)   # 两头收尖
 			var p: Vector2 = _snap(c0 + dv * float(i) * px)
-			ci.draw_rect(Rect2(p, Vector2(px, px)), core if w > 0.25 else side)
-			if f == 0 and w > (0.55 if lk <= 1.0 else 0.3):
-				ci.draw_rect(Rect2(_snap(p + nv * px), Vector2(px, px)), side)
-			if f <= 1 and lk > 1.0 and w > 0.5:
-				ci.draw_rect(Rect2(_snap(p - nv * px), Vector2(px, px)), side)
-			var ek: bool = it.has("emk")   # emk：斩痕白芯每格都进发光层、留两拍（德克萨斯，docs/270 §5「核心辉光 0」）
-			if (f == 0 or (ek and f == 1)) and w > (0.25 if ek else 0.4) and g.optical_on and _emit_n < EMIT_CAP and ((i & 1) == 0 or ek):
+			var up: bool = f == 0 and w > (0.55 if lk <= 1.0 else 0.3)
+			var dn: bool = f <= 1 and lk > 1.0 and w > 0.5
+			if nc != null:
+				nc.draw_rect(Rect2(p, cell), core if w > 0.25 else side)
+				if up:
+					nc.draw_rect(Rect2(_snap(p + nv * px), cell), side)
+				if dn:
+					nc.draw_rect(Rect2(_snap(p - nv * px), cell), side)
+			else:
+				ci.draw_rect(Rect2(p, cell), core if w > 0.25 else side)
+				if up:
+					ci.draw_rect(Rect2(_snap(p + nv * px), cell), side)
+				if dn:
+					ci.draw_rect(Rect2(_snap(p - nv * px), cell), side)
+			if em and w > (0.25 if ek else 0.4) and _emit_n < EMIT_CAP and ((i & 1) == 0 or ek):
 				_emit_n += 1
-				g.glow_next.append([p, px, Color(1, 1, 1, minf(1.0, (Bal.v("fx/px_plane_emit", 0.8) * float(g.world.lf_emit_k)) * lk)) if not ek else Color(1.0, 0.9, 0.7, minf(1.0, (Bal.v("fx/px_plane_emit", 0.8) * float(g.world.lf_emit_k)) * lk * (1.0 if f == 0 else 0.7)))])
+				g.glow_next.append([p, px, ec])
 
 
 ## 立起件当前的排序位置：有 gyo（相对原点的脚底偏移）按当前原点 + gyo；有 gy 的跟着原点平移；斩痕按被砍那只的脚底；其余原点 + 1；再加 sk 偏移（星熊地刺）。

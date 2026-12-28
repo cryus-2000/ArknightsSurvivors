@@ -227,7 +227,7 @@ var _hr_sp_t := -1.0
 ## 无档命中火星限频（同原 GPU 迸溅 hit_spark 的 SPARK_GAP 口径）：每 hit_react_gap 秒（真实时间）至多一把，颗数不比原来多
 func _hr_spark_ok() -> bool:
 	var now: float = Wall.ms() / 1000.0
-	if now - _hr_sp_t < _hk("gap", 0.05):
+	if now - _hr_sp_t < float(Bal.s1("fx").get("hit_react_gap", 0.05)):
 		return false
 	_hr_sp_t = now
 	return true
@@ -319,56 +319,60 @@ func hit_react(e: Dictionary, crit: bool, weak: bool, hd: Dictionary = {}, dmg :
 	var h: Dictionary = hd if not hd.is_empty() else g.hit   # combat.damage 显式传这一下的描述符（docs/101 B7 ⑤）
 	var dot: bool = "dot" in h.get("tags", [])
 	var skill: bool = h.get("origin", "") == "skill" and not dot
-	var brk: bool = e.get("boss", false) and float(e.get("break_t", 0.0)) > 0.0
-	var fl: float = Bal.v("fx/flash_dot", 0.05) if dot else Bal.v("fx/flash_basic", 0.08)
-	var sq: float = Bal.v("fx/squash_dot", 0.08) if dot else Bal.v("fx/squash_basic", 0.14)
+	var fx: Dictionary = Bal.s1("fx")   # 这一趟要读十来个 fx 旋钮：段只取一次，值照样现读（docs/50 §54.13）
+	var boss: bool = e.get("boss", false)
+	var brk: bool = boss and float(e.get("break_t", 0.0)) > 0.0
+	var lead_h: bool = is_lead_hit(h)
+	var strong: bool = skill or crit or weak
+	var fl: float = float(fx.get("flash_dot", 0.05)) if dot else float(fx.get("flash_basic", 0.08))
+	var sq: float = float(fx.get("squash_dot", 0.08)) if dot else float(fx.get("squash_basic", 0.14))
 	if skill:
-		fl = maxf(fl, Bal.v("fx/flash_skill", 0.11))
-		sq = maxf(sq, Bal.v("fx/squash_skill", 0.18))
+		fl = maxf(fl, float(fx.get("flash_skill", 0.11)))
+		sq = maxf(sq, float(fx.get("squash_skill", 0.18)))
 	if crit or weak:
-		fl = maxf(fl, Bal.v("fx/flash_crit", 0.12))
-		sq = maxf(sq, Bal.v("fx/squash_skill", 0.18))
+		fl = maxf(fl, float(fx.get("flash_crit", 0.12)))
+		sq = maxf(sq, float(fx.get("squash_skill", 0.18)))
 	if brk and not dot:
-		fl = maxf(fl, Bal.v("fx/flash_break", 0.14))
+		fl = maxf(fl, float(fx.get("flash_break", 0.14)))
 	var tier: int = hit_tier(h, dmg, crit, weak)
 	if tier > 0:
 		fl = maxf(fl, [0.0, 0.06, 0.09, 0.13][tier])
-	if e.get("boss", false):
+	if boss:
 		boss_hit_flash(e, g.t, dot)   # Boss 白闪限频（docs/137）；普通怪 / 精英照旧
-	elif not dot and g.t - float(e.get("flash_at", -1000.0)) >= Bal.v("fx/flash_gap", 0.25):
+	elif not dot and g.t - float(e.get("flash_at", -1000.0)) >= float(fx.get("flash_gap", 0.25)):
 		# 12-07 用户「新的也在一直闪光」：小怪受击闪限频（同一只 0.25 秒内不重复闪、不续时），持续伤害不闪（同 Boss 口径）
 		e.flash_at = g.t
-		e.flash = maxf(float(e.get("flash", 0.0)), fl * Bal.v("fx/hit_flash_mul", 1.0))   # 审片演示可关（--bal=fx/hit_flash_mul=0），免得白闪盖住命中特效
+		e.flash = maxf(float(e.get("flash", 0.0)), fl * float(fx.get("hit_flash_mul", 1.0)))   # 审片演示可关（--bal=fx/hit_flash_mul=0），免得白闪盖住命中特效
 	# Boss 受击不压扁（用户 10-29「boss 受到攻击不变瘪」，docs/201）：中期 / 最终 Boss 各形态只留限频白闪；fx/boss_squash > 0 时按比例压，且两次至少隔 0.6 秒
-	if e.get("boss", false):
-		var bk: float = Bal.v("fx/boss_squash", 0.0)
+	if boss:
+		var bk: float = float(fx.get("boss_squash", 0.0))
 		if bk > 0.0 and g.t - float(e.get("bsq_at", -99.0)) >= 0.6:
 			e.bsq_at = g.t
 			e.squash = maxf(float(e.get("squash", 0.0)), sq * bk)
 	else:
 		e.squash = maxf(float(e.get("squash", 0.0)), sq)
-	if not dot and is_lead_hit(h):
+	if not dot and lead_h:
 		lead_mark(e)
 	if not dot and g.optical_on and g.optical != null and LateRead2.on("light_share"):
 		# docs/251 V4：我方命中照地。档：终结技期间 3 / 技能、暴击、弱点、三档命中 2 / 其余 1（optical.hit_light 里再判终结技）
-		g.optical.hit_light(e.pos, _op_col(h), 2 if (skill or crit or weak or tier >= 3) else 1)
+		g.optical.hit_light(e.pos, _op_col(h), 2 if (strong or tier >= 3) else 1)
 	if tier > 0:
 		_tier_fx(e, h, tier)
 		_leader_kick(h, e, tier)
 		var arc = _open_arcs.get(str(h.get("op", "")))
 		if arc != null and float(arc.t) == g.t:
 			arc.tier = maxi(int(arc.tier), tier)   # 同一挥砍里打出的最高档决定刀光粗细亮度
-			if float(arc.half) * 2.0 > deg_to_rad(Bal.v("fx/melee_arc_span", 105.0)) and not arc.get("aimed", false):
+			if float(arc.half) * 2.0 > deg_to_rad(float(fx.get("melee_arc_span", 105.0))) and not arc.get("aimed", false):
 				arc.ang = ((e.pos as Vector2) - (arc.org as Vector2)).angle()   # 宽扇形 / 360°：月牙只画在第一个被打中的敌人那一侧
 				arc.aimed = true
 	elif not dot and _hr_on() and g.optical_on and g.optical.grains != null and g.optical.grains.on() and not g.optical.grains.off and (e.pos as Vector2).distance_to(g.ppos) < 700.0:
 		# 受击反应第 1 档：普通（无档）命中的火星也沿出手方向一小把扇面、干员本人色（原来是限频的白色放射 GPU 迸溅，同样限频、颗数同量级）
 		if _hr_spark_ok():
 			var c0: Color = _op_col(h)
-			if not is_lead_hit(h) and g.world.mate_on:
+			if not lead_h and g.world.mate_on:
 				c0 = g.world.mate_col(c0)
 				c0.a = g.world.mate_dim
-			g.optical.grains.spark(e.pos + Vector2(0, -float(e.get("r", 12.0)) * 0.6), (e.pos as Vector2).y + float(e.get("r", 12.0)) * 0.8, c0, int(_hk("n0", 3)), hit_dir(e, h))
+			g.optical.grains.spark(e.pos + Vector2(0, -float(e.get("r", 12.0)) * 0.6), (e.pos as Vector2).y + float(e.get("r", 12.0)) * 0.8, c0, int(fx.get("hit_react_n0", 3)), hit_dir(e, h))
 	elif g.optical_on and g.optical.particles != null and not dot:
 		g.optical.particles.hit_spark(e.pos + Vector2(0, -e.r * 0.6), Color(1.0, 0.95, 0.85) if not (crit or weak) else Color(1.0, 0.8, 0.35))   # 光学观感原型：命中迸溅（限频，纯画面）
 	# 受击后坐（docs/53，纯画面）：本体沿「远离主控」的方向顶开 fx/recoil_px，fx/recoil_t 秒内回位；技能 / 暴击 / 弱点 ×fx/recoil_skill_k。
@@ -379,78 +383,62 @@ func hit_react(e: Dictionary, crit: bool, weak: bool, hd: Dictionary = {}, dmg :
 	# 抖动中的再次命中不重启（不嗡嗡响）。只挪画面，不碰位置 / 击退；Boss 不走普通怪缓存画法，不涉及 _dc_ok
 	# 10-29（docs/201）：试炼里没有杂兵分火，每秒约 10 下命中，原来只隔 0.1 秒就能再抖，Boss 三四成时间都在抖、看着一直在受击；
 	# 两次抖动起点至少隔 fx/boss_shake_gap 秒、幅度 fx/boss_shake_px 降到 2.5
-	if not dot and e.get("boss", false) and g.t - float(e.get("bh_at", -99.0)) >= maxf(Bal.v("fx/boss_shake_t", 0.1), Bal.v("fx/boss_shake_gap", 0.6)):
+	if not dot and boss and g.t - float(e.get("bh_at", -99.0)) >= maxf(float(fx.get("boss_shake_t", 0.1)), float(fx.get("boss_shake_gap", 0.6))):
 		var bd: Vector2 = (e.pos as Vector2) - g.ppos
 		e.bh_dir = bd.normalized() if bd.length_squared() > 1.0 else Vector2.RIGHT
 		e.bh_at = g.t
-		e.bh_px = Bal.v("fx/boss_shake_px", 2.5) *(1.5 if (skill or crit or weak or tier >= 2) else 1.0)
-		e.bh_t = Bal.v("fx/boss_shake_t", 0.1)
-	if not dot and not e.get("boss", false):
+		e.bh_px = float(fx.get("boss_shake_px", 2.5)) *(1.5 if (strong or tier >= 2) else 1.0)
+		e.bh_t = float(fx.get("boss_shake_t", 0.1))
+	if not dot and not boss:
 		var d: Vector2 = (e.pos as Vector2) - g.ppos
 		e.rc_dir = d.normalized() if d.length_squared() > 1.0 else Vector2(1.0, 0.0)
 		e.rc_at = g.t
-		e.rc_k = Bal.v("fx/recoil_skill_k", 1.6) if (skill or crit or weak) else 1.0
+		e.rc_k = float(fx.get("recoil_skill_k", 1.6)) if strong else 1.0
 		e.erase("rc_e")
 		# ③ 分档后坐（用户 10-24）：三档普攻按 轻 fx/recoil_px1 / 中 fx/recoil_px2 / 重 fx/recoil_px3 美术像素顶开、fx/recoil_tier_t 秒回弹（只挪画面）
 		var tpx: float = 0.0
 		if tier > 0:
-			tpx = Bal.v(["", "fx/recoil_px1", "fx/recoil_px2", "fx/recoil_px3"][tier], [0.0, 2.0, 3.0, 5.0][tier])   # 只读用得上的那一档（docs/50 §54.4）
+			tpx = float(fx.get(["", "recoil_px1", "recoil_px2", "recoil_px3"][tier], [0.0, 2.0, 3.0, 5.0][tier]))   # 只读用得上的那一档（docs/50 §54.4）
 			e.rc_k = tpx * Game.PX / maxf(0.01, g.world.rc_px)
-			e.rc_t = Bal.v("fx/recoil_tier_t", 0.08)
+			e.rc_t = float(fx.get("recoil_tier_t", 0.08))
 		else:
 			e.erase("rc_t")
 		if _hr_on() and g.world.rc_px > 0.0:   # 受击反应第 1 档：沿受力方向、全员、限同屏数
-			var lead_h: bool = is_lead_hit(h)
 			var dl: float = (e.pos as Vector2).distance_to(g.ppos)
 			if _hr_admit(e, (1.0e6 if lead_h else 0.0) - dl):
 				var fd: Vector2 = (e.pos as Vector2) - hit_src_pos(h)
 				if fd.length_squared() > 1.0:
 					e.rc_dir = fd.normalized()
-				var px: float = _hk("px", 4.0) * (_hk("skill_k", 1.35) if (skill or crit or weak) else 1.0)
+				var px: float = float(fx.get("hit_react_px", 4.0)) * (float(fx.get("hit_react_skill_k", 1.35)) if strong else 1.0)
 				if not lead_h:
-					px *= _hk("mate", 0.8)
+					px *= float(fx.get("hit_react_mate", 0.8))
 				e.rc_k = maxf(px, tpx) * Game.PX / g.world.rc_px
-				e.rc_t = _hk("t", 0.1)
+				e.rc_t = float(fx.get("hit_react_t", 0.1))
 				e.rc_e = true
 		# 重击真实击退（开关 fx/heavy_knockback，缺省 0 = 关；开了会改玩法）：重档普攻沿远离队长方向加击退速度
-		if tier == 3 and Bal.v("fx/heavy_knockback", 0.0) > 0.0 and not e.get("elite", false):
-			g.enemies_sys.apply_kb(e, e.rc_dir * Bal.v("fx/heavy_knockback", 0.0))   # 统一入口（cc_lint）：含失重倍率
+		if tier == 3 and float(fx.get("heavy_knockback", 0.0)) > 0.0 and not e.get("elite", false):
+			g.enemies_sys.apply_kb(e, e.rc_dir * float(fx.get("heavy_knockback", 0.0)))   # 统一入口（cc_lint）：含失重倍率
 	if (e.pos as Vector2).distance_to(g.ppos) > 700.0 or g.fx.size() > 380:
 		return
 	var head: Vector2 = e.pos + Vector2(0, -float(e.get("r", 12.0)) * 0.6)
 	if crit:
-		sparks(head, Vector2.ZERO, UI.GOLD, Bal.vi("fx/crit_sparks", 4), 170.0)
+		sparks(head, Vector2.ZERO, UI.GOLD, int(fx.get("crit_sparks", 4)), 170.0)
 	elif weak and not dot:
-		sparks(head, Vector2.ZERO, WEAK_SPARK.get(e.get("weak", ""), Color(1.0, 0.5, 0.8)), Bal.vi("fx/weak_sparks", 3), 130.0)
+		sparks(head, Vector2.ZERO, WEAK_SPARK.get(e.get("weak", ""), Color(1.0, 0.5, 0.8)), int(fx.get("weak_sparks", 3)), 130.0)
 	if brk and not dot:
 		var key: int = int(e.get("id", 0))
 		var prev: float = _break_fx_at.get(key, -99.0)
-		if g.t >= prev and g.t - prev < Bal.v("fx/break_every", 0.15):
+		if g.t >= prev and g.t - prev < float(fx.get("break_every", 0.15)):
 			return
 		_break_fx_at[key] = g.t
-		sparks(head, Vector2.ZERO, UI.GOLD, Bal.vi("fx/break_sparks", 6), 240.0)
+		sparks(head, Vector2.ZERO, UI.GOLD, int(fx.get("break_sparks", 6)), 240.0)
 		g.fx.append({"kind": "ring", "pos": head, "r": float(e.get("r", 20.0)) * 0.9 + 14.0, "life": 0.22, "max": 0.22, "col": Color(1.6, 1.25, 0.45), "op_hit": true})
-		impact_pause(Bal.v("fx/break_pause", 0.035))
+		impact_pause(float(fx.get("break_pause", 0.035)))
 
 
 ## 三档命中的画面 / 声音（hit_tier 定档后调；远处 / 特效过多时只留白闪）
 func _hr_on() -> bool:
-	return _hk("", 0.0) > 0.0 and not (g.opt_old & Game.OPT_HITREACT)
-
-
-## 受击反应旋钮每帧读一次（一帧几百次命中，不每次按路径查 balance）；k = "" 是总开关 fx/hit_react
-var _hk_f := -1
-var _hk_v := {}
-func _hk(k: String, d: float) -> float:
-	var fr: int = Engine.get_process_frames()
-	if fr != _hk_f:
-		_hk_f = fr
-		_hk_v.clear()
-	var v = _hk_v.get(k)
-	if v == null:
-		v = Bal.v("fx/hit_react" + ("_" + k if k != "" else ""), d)
-		_hk_v[k] = v
-	return float(v)
+	return float(Bal.s1("fx").get("hit_react", 0.0)) > 0.0 and not (g.opt_old & Game.OPT_HITREACT)
 
 
 ## 出手位置：伤害描述符里的干员（h.op）当前所在；找不到（召唤物 / 环境 / 藏品）退回队长位置
@@ -475,13 +463,14 @@ func hit_dir(e: Dictionary, h: Dictionary) -> Vector2:
 ## 同屏受击反应名额：已在反应里的续期；有空位直接进；满了挤掉优先级最低的（优先级 = 队长命中 + 离队长近）
 func _hr_admit(e: Dictionary, prio: float) -> bool:
 	var now: float = g.t
-	var t: float = _hk("t", 0.1)
+	var fx: Dictionary = Bal.s1("fx")
+	var t: float = float(fx.get("hit_react_t", 0.1))
 	if float(e.get("hr_until", -1.0)) > now:
 		e.hr_until = now + t
 		return true
-	var cap: float = _hk("cap_mobile", 12.0) if Cfg.mobile_web() else _hk("cap", 32.0)
+	var cap: float = float(fx.get("hit_react_cap_mobile", 12.0)) if Cfg.mobile_web() else float(fx.get("hit_react_cap", 32.0))
 	if g.world != null and g.world.late_k > 0.0:
-		cap *= lerpf(1.0, _hk("late", 0.5), g.world.late_k)
+		cap *= lerpf(1.0, float(fx.get("hit_react_late", 0.5)), g.world.late_k)
 	var capi: int = maxi(1, int(cap))
 	if _hr_list.size() >= capi and _hr_prune_f != Engine.get_process_frames():   # 满了每帧至多清一次过期（原地压缩，不建新数组）
 		_hr_prune_f = Engine.get_process_frames()
@@ -508,8 +497,9 @@ func _hr_admit(e: Dictionary, prio: float) -> bool:
 
 
 func _tier_fx(e: Dictionary, h: Dictionary, tier: int) -> void:
+	var fx: Dictionary = Bal.s1("fx")
 	if tier >= 2:
-		impact_pause(Bal.v("fx/hit_pause_h", 0.03) if tier == 3 else Bal.v("fx/hit_pause_m", 0.014))
+		impact_pause(float(fx.get("hit_pause_h", 0.03)) if tier == 3 else float(fx.get("hit_pause_m", 0.014)))
 	Sfx.play("hit", [0.0, -17.0, -12.0, -8.0][tier], [1.0, 1.25, 1.05, 0.85][tier])
 	if (e.pos as Vector2).distance_to(g.ppos) > 700.0 or g.fx.size() > 380:
 		return
@@ -517,8 +507,9 @@ func _tier_fx(e: Dictionary, h: Dictionary, tier: int) -> void:
 		return   # 配方接管的干员（docs/245）：命中颗粒 / 命中星由配方画；顿帧与命中音照旧
 	var col: Color = _op_col(h)
 	var head: Vector2 = e.pos + Vector2(0, -float(e.get("r", 12.0)) * 0.6)
-	var n: int = Bal.vi(["", "fx/hit_n1", "fx/hit_n2", "fx/hit_n3"][tier], [0, 3, 6, 12][tier])
+	var n: int = int(fx.get(["", "hit_n1", "hit_n2", "hit_n3"][tier], [0, 3, 6, 12][tier]))
 	var lead: bool = g.ch != null and str(h.get("op", "")) == str(g.ch.id)
+	var hd: Vector2 = hit_dir(e, h) if _hr_on() else Vector2.ZERO
 	if lead and g.world.lead_lv > 0:
 		col = g.world.lead_col(col)   # 队长命中颗粒 / 命中星：提亮 / 暖色（docs/139 §11）
 	if not lead and g.world.mate_on:
@@ -526,11 +517,11 @@ func _tier_fx(e: Dictionary, h: Dictionary, tier: int) -> void:
 		col.a = g.world.mate_dim
 
 	if (g.optical_on or Cfg.quality == "low") and g.optical.grains != null and g.optical.grains.on() and not g.optical.grains.off:   # 低档也走颗粒火星（按 low_grains 少量，docs/50 §36）
-		g.optical.grains.spark(head, (e.pos as Vector2).y + float(e.get("r", 12.0)) * 0.8, col, n, hit_dir(e, h) if _hr_on() else Vector2.ZERO)   # 刀光第四版：带重力、落到脚底高度停住冷却的火星（docs/136）
+		g.optical.grains.spark(head, (e.pos as Vector2).y + float(e.get("r", 12.0)) * 0.8, col, n, hd)   # 刀光第四版：带重力、落到脚底高度停住冷却的火星（docs/136）
 	elif g.optical_on and g.optical.particles != null:
 		g.optical.particles.tier_burst(head, col, tier)   # GPU 颗粒（池化、局部预算、中画质减半）
 	else:
-		sparks(head, hit_dir(e, h) if _hr_on() else Vector2.ZERO, col, n, [0.0, 90.0, 140.0, 200.0][tier])
+		sparks(head, hd, col, n, [0.0, 90.0, 140.0, 200.0][tier])
 	if tier >= 2:
 		var k: float = 1.3 if tier == 2 else 1.7
 		glow(head, [0.0, 6.0, 10.0, 16.0][tier], Color(col.r * k, col.g * k, col.b * k, 0.8 * col.a), [0.0, 0.06, 0.09, 0.14][tier])
@@ -797,8 +788,10 @@ func add_text(pos: Vector2, text: String, col: Color, size := 14) -> void:
 		_tlog("float", text)
 	if not pn.is_empty():
 		# 后期降噪（render/declutter num_merge_t / num_merge_r，缺省 = fx 段原值）：拥挤时合并窗口拉长、半径放大，同一片目标的数字并成一个
-		var mt: float = lerpf(Bal.v("fx/text_merge_t", TEXT_MERGE_T), maxf(Bal.v("fx/text_merge_t", TEXT_MERGE_T), Dc.p("num_merge_t")), g.world.dcrowd)
-		var mr: float = lerpf(Bal.v("fx/text_merge_r", TEXT_MERGE_R), maxf(Bal.v("fx/text_merge_r", TEXT_MERGE_R), Dc.p("num_merge_r")), g.world.dcrowd)
+		var mt0: float = Bal.v("fx/text_merge_t", TEXT_MERGE_T)
+		var mr0: float = Bal.v("fx/text_merge_r", TEXT_MERGE_R)
+		var mt: float = lerpf(mt0, maxf(mt0, Dc.p("num_merge_t")), g.world.dcrowd)
+		var mr: float = lerpf(mr0, maxf(mr0, Dc.p("num_merge_r")), g.world.dcrowd)
 		for i in range(g.texts.size() - 1, maxi(-1, g.texts.size() - 25), -1):
 			var t: Dictionary = g.texts[i]
 			if t.max - t.life > mt or t.col != col or t.get("base", t.size) != size:
@@ -825,8 +818,7 @@ func add_text(pos: Vector2, text: String, col: Color, size := 14) -> void:
 			var t: Dictionary = g.texts[i]
 			if t.max - t.life > nt:
 				continue
-			var tw: float = _text_w(str(t.text), int(t.size))
-			if absf(t.pos.x - pos.x) < (tw + w) * 0.5 and absf(t.pos.y - pos.y) < (float(t.size) + size) * 0.5 + 1.0:
+			if absf(t.pos.y - pos.y) < (float(t.size) + size) * 0.5 + 1.0 and absf(t.pos.x - pos.x) < (_text_w(str(t.text), int(t.size)) + w) * 0.5:   # 先比高低：不同行的不用量字宽
 				pos.y = t.pos.y - (float(t.size) + size) * 0.5 - 2.0
 				moved = true
 				tries -= 1

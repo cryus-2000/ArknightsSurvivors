@@ -645,8 +645,9 @@ func is_followup(h: Dictionary) -> bool:
 
 ## 敌人生命的时间倍率（不含难度）：藏品的直接伤害按它缩放，保证各时段同样「有感」
 func enemy_hp_time_mult() -> float:
-	var hk: float = Bal.v("enemy/hp_knee", 480.0)
-	return 1.0 + minf(g.t, hk) / Bal.v("enemy/hp_div", 110.0) + maxf(g.t - hk, 0.0) / Bal.v("enemy/hp_late_div", 120.0)
+	var es: Dictionary = Bal.s1("enemy")
+	var hk: float = float(es.get("hp_knee", 480.0))
+	return 1.0 + minf(g.t, hk) / float(es.get("hp_div", 110.0)) + maxf(g.t - hk, 0.0) / float(es.get("hp_late_div", 120.0))
 
 
 ## 主控实际每秒回复（生命 / 秒）：game._update 按它回血，属性面板、「自愈」卡预览、招募卡都读它，保证三处一致（docs/83 §2）。
@@ -1027,9 +1028,10 @@ func _damage(e: Dictionary, dmg: float, h: Dictionary = {}) -> void:
 			g.vfx.immune_spark(e)   # 终结技打到无敌 Boss：免疫火花 + 弹开声（docs/435 §四.2）
 		return
 	# 灯火照亮：光中的敌人受到的伤害 +25%，灯火通明（≥ 70）时 +40%（docs/222；流明光弹的「照亮」e.lit 同样视为在灯光内）
-	if g.has_lamp and (e.pos.distance_squared_to(g.ppos) < g.lamp_r() * g.lamp_r() or e.get("lit", 0.0) > 0.0):   # 没有灯火机制的主题不加（docs/391 T-R1）
+	var lamp_r: float = g.lamp_r() if g.has_lamp else 0.0   # 要把全队走一圈，一次命中只算一遍（docs/50 §54.13）
+	if g.has_lamp and (e.pos.distance_squared_to(g.ppos) < lamp_r * lamp_r or e.get("lit", 0.0) > 0.0):   # 没有灯火机制的主题不加（docs/391 T-R1）
 		var lb: float = Bal.v("lamp/lit_bonus_hi", 0.40) if g.lamp >= 70.0 else Bal.v("lamp/lit_bonus", 0.25)
-		if g.bot != null and e.get("lit", 0.0) > 0.0 and e.pos.distance_squared_to(g.ppos) >= g.lamp_r() * g.lamp_r():
+		if g.bot != null and e.get("lit", 0.0) > 0.0 and e.pos.distance_squared_to(g.ppos) >= lamp_r * lamp_r:
 			g.telemetry.sus_seg().lit += dmg * lb   # docs/88 遥测：只因「照亮」多打的伤害（只在 --balance 下记）
 		dmg *= 1.0 + lb
 		if g.lamp >= 70.0:
@@ -1061,21 +1063,21 @@ func _damage(e: Dictionary, dmg: float, h: Dictionary = {}) -> void:
 	if ty[1] != "真实":
 		# 养育者基因种（docs/57 P6）：无视敌人一部分防御（e.def < 1 的部分按比例折回）
 		var edef: float = e.def
+		var rules: Dictionary = g.rfx.rules
+		var edt: Dictionary = D.ENEMIES.get(e.type, {})
 		# 原作的防御只折算物理承伤；不改变法术与真实伤害。
 		if ty[1] == "物理":
-			var ed: Dictionary = D.ENEMIES.get(e.type, {})
 			if float(e.get("set_t", 0.0)) > 0.0:
-				edef *= float(ed.get("entrench_phys_taken", 1.0))
+				edef *= float(edt.get("entrench_phys_taken", 1.0))
 			if e.enraged:
-				edef *= float(ed.get("enrage_phys_taken", 1.0))
+				edef *= float(edt.get("enrage_phys_taken", 1.0))
 		if float(e.get("seal_t", 0.0)) > g.t and e.get("affix", "") == "armor":
 			edef /= Bal.v("enemy/affix_armor", 0.75)   # 封印（docs/61 §15 st.seal）：甲壳词条失效
-		var pierce: int = g.rfx.rule("def_pierce")
+		var pierce: int = int(rules.get("def_pierce", 0))
 		if pierce > 0 and edef < 1.0:
 			edef = 1.0 - (1.0 - edef) * (1.0 - 0.01 * pierce)
 		dmg *= edef * g.rfx.dmg_extra()
 		# 分类型抗性（enemies.json phys_taken / arts_taken，缺省 1 = 不变）：偏执泡影按原作防御 700 / 法抗 70（docs/170 §3v）
-		var edt: Dictionary = D.ENEMIES.get(e.type, {})
 		var tk_key: String = "phys_taken" if ty[1] == "物理" else "arts_taken"
 		dmg *= float(e[tk_key]) if e.has(tk_key) else float(edt.get(tk_key, 1.0))   # 12-22 docs/448 D1：Boss 脚本可按实例覆盖（克雷松读 boss/cresson_*_taken，缺省 = enemies.json）
 		if e.boss:
@@ -1084,7 +1086,7 @@ func _damage(e: Dictionary, dmg: float, h: Dictionary = {}) -> void:
 			dmg *= g.elite_mult   # 认知塑造「攻击性」（docs/109 §4）
 		# 弱点：对应类型伤害 +50%（藏品可加成 / 赋予双弱点）
 		var wk: String = e.get("weak", "")
-		if wk == ty[1] or (wk == "双" and ty[1] != "真实") or (g.rfx.rule("all_weak") > 0):
+		if wk == ty[1] or (wk == "双" and ty[1] != "真实") or int(rules.get("all_weak", 0)) > 0:
 			dmg *= 1.5 + (hop.stat(&"weak_bonus") if hop != null else g.weak_bonus)
 			weak_hit = true
 		if hop != null:

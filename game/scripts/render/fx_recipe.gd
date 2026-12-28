@@ -57,8 +57,18 @@ func enabled() -> bool:
 
 
 const _NONE := {}
+var _rc_f := -1    # 这一帧查过的转平面配方：干员 id → 配方（docs/50 §54.13）
+var _rc := {}
 
 func recipe(id: String) -> Dictionary:
+	var fr: int = Engine.get_process_frames()
+	if fr == _rc_f:
+		var hit = _rc.get(id)
+		if hit != null:
+			return hit
+	else:
+		_rc_f = fr
+		_rc.clear()
 	# 转平面试验（docs/246）的干员只在 fx/px_plane 开着时有配方（读 data/fx_pxplane/）；其余干员只在 fx/recipe 开着时有
 	# 推进之王（docs/264）、逻各斯（docs/258）原本有 docs/245 的配方：转平面关着时照旧走 fx/recipe 的配方（缓存键分开）
 	var px: bool = Pxp.IDS.has(id) and Pxp.owns_id(g, id)
@@ -75,6 +85,8 @@ func recipe(id: String) -> Dictionary:
 				d = v
 				_prep(d)
 		recipes[ck] = d
+	if px:   # 接不接管是每帧定一次的，这一帧里不会再变；fx/recipe 那条路照旧每次现读
+		_rc[id] = recipes[ck]
 	return recipes[ck]
 
 

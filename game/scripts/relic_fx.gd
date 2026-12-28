@@ -1258,7 +1258,7 @@ func king_low() -> bool:
 
 ## 黑色郁金香当前加成（技能生效时为 0；HUD 也读这个）
 func tulip_bonus() -> float:
-	if rule("black_tulip") <= 0 or tulip_t <= 0.0 or g.squad.any_skill_active():
+	if int(rules.get("black_tulip", 0)) <= 0 or tulip_t <= 0.0 or g.squad.any_skill_active():
 		return 0.0
 	var a: Dictionary = _rule_args("black_tulip")
 	return float(a.get("max", 0.6)) * tulip_t / float(a.get("t", 60.0))
@@ -1270,14 +1270,14 @@ func dmg_extra() -> float:
 	for x in temps:
 		if x.stat == "dmg":
 			m *= 1.0 + x.value
-	if rule("king_crown") > 0:
+	if int(rules.get("king_crown", 0)) > 0:
 		m *= (2.5 if king_n >= 3 else 1.5) if king_low() else 1.1
 	m *= 1.0 + tulip_bonus()
 	# 火油与药膏：低灯火时全队伤害 +50%（深蓝·低灯火不挑编队的收益）
-	if rule("low_light_sp") > 0 and g.lamp < DEEP_LAMP:
+	if int(rules.get("low_light_sp", 0)) > 0 and g.lamp < DEEP_LAMP:
 		m *= 1.5
 	# docs/57：古乔治营养原浆（生命越高伤害越高）、旗帜区域
-	if rule("hp_dmg") > 0:
+	if int(rules.get("hp_dmg", 0)) > 0:
 		m *= 1.0 + float(_rule_args("hp_dmg").get("max", 0.3)) * clampf(g.hp / maxf(1.0, g.max_hp), 0.0, 1.0)
 	if not zones.is_empty():
 		m *= 1.0 + _zone_bonus("dmg")
@@ -1298,7 +1298,7 @@ func hit_mult(h: Dictionary, e: Dictionary = {}) -> float:
 		m *= 1.0 + 0.05 * shatter
 	if has_relic("glory_ribbon") and not h.tags.has("area") and h.get("origin", "") != "relic":
 		m *= 1.5
-	if rule("far_dmg") > 0 and h.get("range", "") == "远程" and h.get("origin", "") != "relic" and not e.is_empty():
+	if int(rules.get("far_dmg", 0)) > 0 and h.get("range", "") == "远程" and h.get("origin", "") != "relic" and not e.is_empty():
 		var o = g.squad.get_op(str(h.get("op", "")))
 		if o != null and o.pos != Vector2.INF:
 			var a: Dictionary = _rule_args("far_dmg")
@@ -1595,7 +1595,7 @@ func on_hit(e: Dictionary, h: Dictionary, amount := 0.0) -> void:
 		return
 	_trim_on_hit(e, h, amount)   # 改打法件（docs/203）
 	# 吸血（docs/74 L1）：食腐者手杖的伤害显式排除（它的 origin 已是 relic，这里再保一道，防回路）
-	if amount > 0.0 and rule("lifesteal") > 0 and str(h.get("src", "")) != "食腐":
+	if amount > 0.0 and int(rules.get("lifesteal", 0)) > 0 and str(h.get("src", "")) != "食腐":
 		_lifesteal(minf(amount, maxf(0.0, float(e.get("hp", amount)))))
 	if has_relic("inquisition_fire"):
 		_budget_sp("229", "", 0.002, Bal.v("relic/judge_cap", 0.04))
@@ -1744,7 +1744,7 @@ func _is_weak_hit(e: Dictionary, h: Dictionary) -> bool:
 	if kind == "真实":
 		return false
 	var wk: String = str(e.get("weak", ""))
-	return wk == kind or (wk == "双") or rule("all_weak") > 0
+	return wk == kind or (wk == "双") or int(rules.get("all_weak", 0)) > 0
 
 
 func _ctrl_on(e: Dictionary) -> bool:
@@ -1756,7 +1756,7 @@ func _trim_mult(h: Dictionary, e: Dictionary) -> float:
 	var m := 1.0
 	if float(e.get("expose_t", 0.0)) > g.t:
 		m *= 1.0 + float(_rule_args("weak_expose").get("mult", 0.2))   # 残破合影：破绽
-	if rule("ctrl_amp") > 0 and _ctrl_on(e):
+	if int(rules.get("ctrl_amp", 0)) > 0 and _ctrl_on(e):
 		m *= 1.0 + float(_rule_args("ctrl_amp").get("mult", 0.2))   # 凯旋号角
 	if g.foe != null:
 		m *= g.foe.hit_mult(e)   # 主题藏品（萨米猎人的洞察，docs/414）；水月 g.foe 为 null
@@ -1764,13 +1764,13 @@ func _trim_mult(h: Dictionary, e: Dictionary) -> float:
 	if o == null:
 		return m
 	var rg: String = str(h.get("range", ""))
-	if rg == "近战" and rule("melee_crowd") > 0 and o.in_lane("melee"):
+	if rg == "近战" and int(rules.get("melee_crowd", 0)) > 0 and o.in_lane("melee"):
 		var a: Dictionary = _rule_args("melee_crowd")
 		m *= 1.0 + minf(float(a.get("cap", 0.3)), float(a.get("per", 0.03)) * float(_crowd(o, float(a.get("r", 140.0)))))
-	elif rg == "远程" and rule("multi_far") > 0 and o.in_lane("multi") and o.pos != Vector2.INF:
+	elif rg == "远程" and int(rules.get("multi_far", 0)) > 0 and o.in_lane("multi") and o.pos != Vector2.INF:
 		var a2: Dictionary = _rule_args("multi_far")
 		m *= 1.0 + float(a2.get("max", 0.3)) * clampf(o.pos.distance_to(e.pos) / float(a2.get("at", 300.0)), 0.0, 1.0)
-	if rule("weak_crit") > 0 and o.in_lane("weak") and _is_weak_hit(e, h):
+	if int(rules.get("weak_crit", 0)) > 0 and o.in_lane("weak") and _is_weak_hit(e, h):
 		var a3: Dictionary = _rule_args("weak_crit")
 		if g.rng.randf() < float(a3.get("chance", 0.25)):
 			m *= 2.0
@@ -1795,22 +1795,22 @@ func _trim_on_hit(e: Dictionary, h: Dictionary, amount: float) -> void:
 		return
 	var rg: String = str(h.get("range", ""))
 	if rg == "近战" and o.in_lane("melee"):
-		if rule("melee_sweep") > 0:
+		if int(rules.get("melee_sweep", 0)) > 0:
 			var a: Dictionary = _rule_args("melee_sweep")
 			if g.rng.randf() < float(a.get("chance", 0.15)):
 				trim_q.append(["splash", e, e.pos, float(a.get("r", 110.0)), amount * float(a.get("mult", 0.5)), -1])
-		if rule("melee_thrust") > 0:
+		if int(rules.get("melee_thrust", 0)) > 0:
 			var a2: Dictionary = _rule_args("melee_thrust")
 			thrust_n[o.id] = int(thrust_n.get(o.id, 0)) + 1
 			if int(thrust_n[o.id]) >= int(a2.get("every", 4)) and o.pos != Vector2.INF:
 				thrust_n[o.id] = 0
 				trim_q.append(["thrust", o.pos, (e.pos - o.pos).normalized(), float(a2.get("len", 220.0)), float(a2.get("w", 26.0)), amount * float(a2.get("mult", 1.0))])
-	elif rg == "远程" and rule("multi_split") > 0 and o.in_lane("multi"):
+	elif rg == "远程" and int(rules.get("multi_split", 0)) > 0 and o.in_lane("multi"):
 		var a3: Dictionary = _rule_args("multi_split")
 		trim_q.append(["splash", e, e.pos, float(a3.get("r", 140.0)), amount * float(a3.get("mult", 0.4)), int(a3.get("n", 2))])
-	if rule("weak_expose") > 0 and o.in_lane("weak") and _is_weak_hit(e, h):
+	if int(rules.get("weak_expose", 0)) > 0 and o.in_lane("weak") and _is_weak_hit(e, h):
 		e["expose_t"] = g.t + float(_rule_args("weak_expose").get("dur", 3.0))
-	if rule("summon_echo") > 0 and o.in_lane("summon") and g.combat.is_followup(h):
+	if int(rules.get("summon_echo", 0)) > 0 and o.in_lane("summon") and g.combat.is_followup(h):
 		if g.rng.randf() < float(_rule_args("summon_echo").get("chance", 0.2)):
 			trim_q.append(["splash", null, e.pos, 1.0, amount, 0, e])   # 再追击一次：只打这名敌人
 
