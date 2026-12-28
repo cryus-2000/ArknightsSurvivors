@@ -1,4 +1,6 @@
-"""萨米标题页图层烘焙（11-25，用户定方向 1「暴风雪原」；同日改静止画面 + 原地吃草）
+"""12-28 起标题页背景换成冰原断环（tools/title_bg_bake.py，docs/460）；这里只有角兽帧条和掉雪帧条还在用，far / mid / front / sway_* 已删。
+
+萨米标题页图层烘焙（11-25，用户定方向 1「暴风雪原」；同日改静止画面 + 原地吃草）
 源（不进 git）：GCP Vertex 上的 Gemini（gemini-3.1-flash-image，pixgen 走 gcloud 令牌）出的图
   build/imagegen/sami_t1_{far,mid,front}   分层背景
   build/sami_graze/base.png                吃草底图（sami_t_graze_sheet 里的抬头站姿，放在 1024 洋红画布）

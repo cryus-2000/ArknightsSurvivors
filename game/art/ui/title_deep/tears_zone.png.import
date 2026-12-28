@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://o7i4fnmfecfj"
-path="res://.godot/imported/plate_ice.png-0f97650b80f48598f414a74acc677bc9.ctex"
+uid="uid://b2u2swhkjyh73"
+path="res://.godot/imported/tears_zone.png-3baa124f148b4a3168138c22f9462d15.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://themes/sami/ui/title/plate_ice.png"
-dest_files=["res://.godot/imported/plate_ice.png-0f97650b80f48598f414a74acc677bc9.ctex"]
+source_file="res://art/ui/title_deep/tears_zone.png"
+dest_files=["res://.godot/imported/tears_zone.png-3baa124f148b4a3168138c22f9462d15.ctex"]
 
 [params]
 

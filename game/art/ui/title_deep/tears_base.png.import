@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://2p3gh63m0i74"
-path="res://.godot/imported/mask_ice.png-a6fd308e1aa1569f5360492fb33880bf.ctex"
+uid="uid://hxubkf170mo5"
+path="res://.godot/imported/tears_base.png-2a595614551c712e88d06c1401540943.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://themes/sami/ui/title/mask_ice.png"
-dest_files=["res://.godot/imported/mask_ice.png-a6fd308e1aa1569f5360492fb33880bf.ctex"]
+source_file="res://art/ui/title_deep/tears_base.png"
+dest_files=["res://.godot/imported/tears_base.png-2a595614551c712e88d06c1401540943.ctex"]
 
 [params]
 

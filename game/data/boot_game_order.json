@@ -2,6 +2,10 @@
 "_doc": "出发时载入页逐个预读的对局脚本（tools/gen_boot_order.py 生成，叶子在前、game.gd 整圈不列；勿手改）",
 "items": [
 [
+"res://scripts/render/foe_rise.gd",
+"战场渲染"
+],
+[
 "res://scripts/enemies/telegraph.gd",
 "海嗣"
 ],
@@ -30,10 +34,6 @@
 "作战流程"
 ],
 [
-"res://scripts/render/tri_batch.gd",
-"战场渲染"
-],
-[
 "res://scripts/touch.gd",
 "系统"
 ],
@@ -44,6 +44,10 @@
 [
 "res://scripts/world/map.gd",
 "战场"
+],
+[
+"res://scripts/render/adv_fx.gd",
+"战场渲染"
 ],
 [
 "res://scripts/enemies/enemy_ai.gd",
@@ -90,6 +94,10 @@
 "作战流程"
 ],
 [
+"res://scripts/run/click_warm.gd",
+"作战流程"
+],
+[
 "res://scripts/render/fx_grains.gd",
 "战场渲染"
 ],
@@ -103,6 +111,10 @@
 ],
 [
 "res://scripts/run/spawner.gd",
+"作战流程"
+],
+[
+"res://scripts/run/contract_foes.gd",
 "作战流程"
 ],
 [
@@ -186,10 +198,6 @@
 "界面"
 ],
 [
-"res://scripts/screens/hud_tris.gd",
-"界面"
-],
-[
 "res://scripts/screens/hud_squad.gd",
 "界面"
 ],
@@ -199,10 +207,6 @@
 ],
 [
 "res://scripts/screens/shop_screen.gd",
-"界面"
-],
-[
-"res://scripts/screens/hud_ult_v.gd",
 "界面"
 ],
 [
@@ -248,6 +252,10 @@
 [
 "res://scripts/screens/hud.gd",
 "界面"
+],
+[
+"res://scripts/render/px_shape.gd",
+"战场渲染"
 ],
 [
 "res://scripts/render/paranoia_bubble.gd",
@@ -307,6 +315,10 @@
 ],
 [
 "res://scripts/render/boss_bullet_draw.gd",
+"战场渲染"
+],
+[
+"res://scripts/render/src_crystal.gd",
 "战场渲染"
 ],
 [

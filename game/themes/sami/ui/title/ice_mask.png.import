@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bkl4qo478kus8"
-path="res://.godot/imported/sway_1.png-156d5680fd6f81e3fadeb1635973ab83.ctex"
+uid="uid://l1xeoyye82j6"
+path="res://.godot/imported/ice_mask.png-435f4451a7af924af0d8cb7b5294d3cb.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://themes/sami/ui/title/sway_1.png"
-dest_files=["res://.godot/imported/sway_1.png-156d5680fd6f81e3fadeb1635973ab83.ctex"]
+source_file="res://themes/sami/ui/title/ice_mask.png"
+dest_files=["res://.godot/imported/ice_mask.png-435f4451a7af924af0d8cb7b5294d3cb.ctex"]
 
 [params]
 

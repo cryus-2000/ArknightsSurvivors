@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dcf72qefqgdrt"
-path="res://.godot/imported/jelly_0c.png-8c22430ab9f653cd338400965b072822.ctex"
+uid="uid://dax4cq3lw0unn"
+path="res://.godot/imported/ice_base.png-fb0be3010c9539ed5773ae7cf5fef44e.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/ui/title_deep/jelly_0c.png"
-dest_files=["res://.godot/imported/jelly_0c.png-8c22430ab9f653cd338400965b072822.ctex"]
+source_file="res://themes/sami/ui/title/ice_base.png"
+dest_files=["res://.godot/imported/ice_base.png-fb0be3010c9539ed5773ae7cf5fef44e.ctex"]
 
 [params]
 

@@ -403,13 +403,16 @@ func _draw_panel(i: int, pn: Control) -> void:
 	var ts := Vector2(tex.get_size())
 	var sc := maxf(size.x / ts.x, size.y / ts.y) * 1.04
 	var rs := ts * sc
-	var rp := Vector2(cx - rs.x * 0.5, (size.y - rs.y) * 0.5)
+	var foc: float = th.bg.FOCUS.x if "FOCUS" in th.bg else 0.5   # 主体在画面里的横向位置：对准这一幕的中心；过场铺满整屏时回到正中
+	if going and i == go_i:
+		foc = lerpf(foc, 0.5, clampf(go_t / 0.45, 0.0, 1.0))
+	var rp := Vector2(cx - rs.x * foc, (size.y - rs.y) * 0.5)
 	var x0 := INF
 	var x1 := -INF
 	for p in poly:
 		x0 = minf(x0, p.x)
 		x1 = maxf(x1, p.x)
-	rp.x = clampf(rp.x, x1 - rs.x, x0)   # 画面中心对准这一幕的中心（水母 / 角兽在幕里），只保证盖满这一幕（不是整屏）
+	rp.x = clampf(rp.x, x1 - rs.x, x0)   # 画面中心对准这一幕的中心（灯塔 / 断环和角兽在幕里），只保证盖满这一幕（不是整屏）
 	var uvs := PackedVector2Array()
 	for p in poly:
 		uvs.append((p - rp) / rs)

@@ -1,12 +1,12 @@
-"""标题页新背景烘焙（12-28 用户「主页面的背景可以升级一下」，docs/460）
-源：art/incoming/title_bg_1228/{city,tide,ice,ice_day}.webp（谷歌云 gemini-3-pro-image 出的厚涂底图，构图照原作两张主视觉）
-出：game/art/ui/title_deep/plate_{city,tide}.png + mask_*.png（428×240，3 像素格）、jelly_0c.png
-    game/themes/sami/ui/title/plate_{ice,ice_day}.png + mask_*.png（640×360，2 像素格）
-像素化：每格取离中位最近的六成像素求均值（边缘不糊）→ 一套固定色板 → 清孤点；再手修读不清的地方。
-遮罩：R = 会摆的（水草 / 枝叶 / 草，值 = 幅度），G = 会流的（浪光 / 贴地雪），B = 灯火
+"""标题页背景烘焙（12-28 用户选定：水月蓝眼泪、萨米冰原断环，docs/460）
+源：art/incoming/title_bg_1228/{tears,ice}.webp（谷歌云 gemini-3-pro-image 出的厚涂底图，构图照原作两张主视觉）
+出：game/art/ui/title_deep/tears_{base,mask,zone}.png（428×240，3 像素格）
+    game/themes/sami/ui/title/ice_{base,mask}.png（640×360，2 像素格）
+像素化：每格取离中位最近的六成像素求均值（边缘不糊）→ 一套固定色板 → 清孤点；再手修读不清的地方。各通道的意思写在两个着色器开头
+（shaders/title_deep.gdshader、themes/sami/ui/title_ice.gdshader）。
 用法：python tools/title_bg_bake.py [--preview 目录]
 """
-import os, sys
+import heapq, os, sys
 import numpy as np
 import scipy.ndimage as ndi
 from PIL import Image, ImageDraw
@@ -83,69 +83,102 @@ def paint(a, x, y, rows, pal):
 LAMP = {"a": AMBER[0], "b": AMBER[1], "c": AMBER[2], "d": AMBER[3]}
 
 
-def city():
-    W, H = 428, 240
-    a, pal = pixelize(Image.open(os.path.join(SRC, "city.webp")).convert("RGB"), W, H, 26, AMBER)
-    a = a.copy()
-    # 塔脚那团明火和溅出来的暖点去掉（水里不该有明火），只留塔顶灯室
-    w = warm(a)
-    w[:120] = False
-    a = nearest_cool(a, ndi.binary_dilation(w, iterations=1) & (np.arange(H)[:, None] > 120))
-    yy, xx = np.mgrid[0:H, 0:W]
-    ring = np.hypot(xx - 278.0, (yy - 167) * 0.95) < 11.5   # 火苗周围那圈晕：换成塔身上面一段的石纹
-    a[ring] = a[np.clip(yy - 26, 0, H - 1), np.clip(xx + 7, 0, W - 1)][ring]
-    # 灯室：窗里的亮紫换成暖灯，由里往外三档
-    yy, xx = np.mgrid[0:H, 0:W]
-    room = poly(W, H, [(303, 44), (319, 47), (317, 60), (301, 56)]) & ((lum(a) > 78) | warm(a))
-    d = np.hypot(xx - 310.5, (yy - 51) * 1.1)
-    for lim, c in ((99, AMBER[2]), (5.2, AMBER[1]), (2.6, AMBER[0])):
-        a[room & (d < lim)] = c
-    m = np.zeros((H, W, 3), np.uint8)
-    dark = lum(a) < 13
-    # 水草：近景剪影，越往上摆幅越大（右下的珊瑚是硬的，不摆）
-    for pts, y0, y1, k in (([(66, 128), (118, 128), (108, 232), (60, 232)], 230, 132, 255),
-                           ([(158, 160), (210, 160), (212, 240), (158, 240)], 240, 166, 255)):
-        r = poly(W, H, pts)
-        g = np.clip((y0 - yy) / float(y0 - y1), 0, 1) ** 1.3 * k
-        near = ndi.binary_dilation(dark & r, iterations=2) & r
-        m[..., 0] = np.maximum(m[..., 0], (g * near).astype(np.uint8))
-    m[..., 1] = ((lum(a) < 13) & (yy > 112)) * 255   # 近景剪影：盖在水母前面
-    m[..., 2] = (room & warm(a)) * 255
-    return a, m
+def cells(im, w, h, k=5):
+    """每个美术像素对应的 k×k 个原图像素"""
+    s = max(w / im.width, h / im.height)
+    b = im.resize((round(im.width * s * k), round(im.height * s * k)), Image.LANCZOS)
+    x, y = (b.width - w * k) // 2, (b.height - h * k) // 2
+    a = np.asarray(b.crop((x, y, x + w * k, y + h * k))).astype(float)
+    return a.reshape(h, k, w, k, 3).transpose(0, 2, 1, 3, 4).reshape(h, w, k * k, 3)
 
 
-def tide():
-    W, H = 428, 240
-    a, pal = pixelize(Image.open(os.path.join(SRC, "tide.webp")).convert("RGB"), W, H, 26, AMBER)
-    a = a.copy()
-    rng = np.random.default_rng(1228)
-    # 半截石像、铁链、水里那根锈铁读不出是什么：换成同一行别处的海面（海面本来就是一道道横纹）
-    junk = poly(W, H, [(303, 113), (331, 113), (331, 146), (303, 146)]) | poly(W, H, [(278, 134), (304, 118), (304, 146), (278, 146)]) | poly(W, H, [(261, 126), (275, 126), (275, 147), (261, 147)])
-    for y in range(110, 148):
-        xs = np.nonzero(junk[y])[0]
-        if len(xs) == 0:
+def glow_of(c):
+    """荧光有多强 0–1：蓝绿比红多出多少，加上发白的浪尖"""
+    r, g, b = c[..., 0], c[..., 1], c[..., 2]
+    q = np.clip((0.55 * b + 0.45 * g - 1.2 * r - 16) / 135.0, 0, 1)
+    hot = np.clip((c @ np.array([.299, .587, .114]) - 92) / 110.0, 0, 1) * (b > r + 6)
+    return np.maximum(q, hot)
+
+
+def shore_distance(cost, H, W):
+    """离外海多远：沿水走便宜、翻石头贵；浪的亮头按这个距离推进"""
+    D = np.full((H, W), 1e9)
+    h = []
+    for x in range(250, W):
+        D[126, x] = 0
+        heapq.heappush(h, (0.0, 126, x))
+    step = [(dy, dx, 1.414 if dy and dx else 1) for dy in (-1, 0, 1) for dx in (-1, 0, 1) if dy or dx]
+    while h:
+        d, y, x = heapq.heappop(h)
+        if d > D[y, x]:
             continue
-        row = np.concatenate([a[y, 336:356], a[y, 336:356][::-1]] * 6)
-        o = int(rng.integers(0, 20))
-        x0, x1 = max(xs.min() - int(rng.integers(0, 9)), 0), xs.max() + int(rng.integers(0, 5))
-        fill = row[o:o + x1 - x0]
-        keep = np.array([junk[y, max(x - 6, 0):x + 7].any() for x in range(x0, x1)])   # 两段之间没有杂物的海面留着
-        a[y, x0:x1][keep] = fill[keep]
-    # 灯头：洇到塔外的橙色去掉，灯室重画
-    w = warm(a)
-    w[70:] = False
-    a = nearest_cool(a, ndi.binary_dilation(w, iterations=1) & (np.arange(H)[:, None] < 70))
-    paint(a, 362, 47, ["..k.k..", ".kkkkk.", ".kbabk.", ".kaaak.", ".kbabk.", "kkkkkkk", ".kkkkk."], dict(LAMP, k=(24, 22, 36)))
-    # 暖色只留灯在海面上的倒影那一条
+        for dy, dx, l in step:
+            v, u = y + dy, x + dx
+            if 112 <= v < H and 0 <= u < W and d + l * cost[v, u] < D[v, u]:
+                D[v, u] = d + l * cost[v, u]
+                heapq.heappush(h, (D[v, u], v, u))
+    D[D > 1e8] = 0
+    return D
+
+
+def tears():
+    W, H = 428, 240
+    c = cells(Image.open(os.path.join(SRC, "tears.webp")).convert("RGB"), W, H)
     yy, xx = np.mgrid[0:H, 0:W]
-    w = warm(a) & (yy > 70) & ~((xx > 356) & (xx < 374) & (yy > 112) & (yy < 152))
-    a = nearest_cool(a, w)
-    m = np.zeros((H, W, 3), np.uint8)
-    r, g, b = [a[..., i].astype(int) for i in range(3)]
-    foam = (yy > 128) & (b > 120) & (g > 82) & (b > r + 26)
-    m[..., 1] = foam * 255
-    m[..., 2] = warm(a) * 255
-    return a, m
+    med = np.median(c, axis=2, keepdims=True)
+    o = np.argsort(np.abs(c - med).sum(-1), axis=2)[:, :, :15]
+    m = np.take_along_axis(c, o[..., None], axis=2).mean(2)
+    m = np.clip(m + (m - ndi.gaussian_filter(m, (1.2, 1.2, 0))) * 0.5, 0, 255)
+    g = glow_of(m)
+    g[yy < 112] = 0
+    g[g < 0.05] = 0
+    amber = m[..., 0] > m[..., 2] + 20
+    g[amber] = 0
+    # 没亮的底：荧光只加了绿和蓝，红通道就是石头和海本来的明暗
+    r = m[..., 0]
+    lit = g > 0.12
+    r = np.where(lit, np.minimum(r, 26 + (r - 26).clip(0) * 0.12), r)
+    r = np.where(lit, ndi.gaussian_filter(r, 0.7), r)
+    k = np.clip(g / 0.12, 0, 1)[..., None]
+    k[yy < 112] = 0
+    base = m * (1 - k) + np.stack([r * 0.95, r * 0.95 + 2, r * 1.26 + 11], -1) * k
+    q = Image.fromarray(base.clip(0, 255).astype(np.uint8)).quantize(colors=30, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE)
+    pal = np.vstack([np.array(q.getpalette()[:90]).reshape(-1, 3).astype(float), np.array(AMBER, float)])
+    M, P = lab(base), lab(pal)
+    idx = ((M[:, :, None] - P[None, None]) ** 2).sum(-1).argmin(-1)
+    for _ in range(2):   # 清孤点
+        st = np.stack([np.roll(idx, 1, 0), np.roll(idx, -1, 0), np.roll(idx, 1, 1), np.roll(idx, -1, 1)], -1)
+        alone = (st != idx[..., None]).all(-1) & ~amber
+        best = idx.copy()
+        for j in range(4):
+            best = np.where(alone & ((st == st[..., j:j + 1]).sum(-1) >= 2), st[..., j], best)
+        idx = np.where(alone, best, idx)
+    a = pal[idx].astype(np.uint8)
+    # 灯头：洇到塔外的暖色去掉，灯室重画
+    w = warm(a)
+    w[yy > 70] = False
+    a = nearest_cool(a, ndi.binary_dilation(w, iterations=1) & (yy < 70))
+    paint(a, 362, 48, ["ddddd", "cbabd", "cabac", "cbabd"], LAMP)
+    # 荧光点：原图里单独的小亮点（一格里最亮的几个像素比中位亮出一大截），像素化会抹掉，另存成会闪的点
+    gh = glow_of(c)
+    pop = np.sort(gh, axis=2)[:, :, -4:].mean(2) - np.median(gh, axis=2)
+    sp = (pop > 0.30) & (ndi.maximum_filter(g, 5) < 0.42) & (yy > 125) & ~amber & (pop == ndi.maximum_filter(pop, 3))
+    tw = np.zeros((H, W), np.uint8)
+    tw[sp] = np.random.default_rng(1228).integers(24, 256, int(sp.sum()))
+    water = (a[..., 2].astype(int) - a[..., 0] > 14) & (yy > 112)
+    D = shore_distance(np.where(g > 0.07, 1.0, np.where(water, 1.2, 5.0)), H, W)
+    mask = np.stack([g * 255, np.clip(D, 0, 510) / 2, tw], -1).astype(np.uint8)
+    # 天：云慢慢飘。每格能挪多少 = 离天的边界多远，边上为 0，所以不会撕开
+    third = lambda pts: [(x / 3, y / 3) for x, y in pts]
+    sky = poly(W, H, third([(350, 0), (372, 100), (366, 186), (392, 186), (420, 172), (448, 205), (468, 318), (850, 318), (960, 292), (1030, 288), (1074, 250),
+                            (1080, 130), (1116, 130), (1120, 218), (1168, 222), (1174, 250), (1230, 236), (1284, 224), (1284, 0)]))
+    d = ndi.distance_transform_edt(np.pad(sky, ((40, 0), (0, 40)), mode="edge"))[40:, :W]
+    # 外海：浪线从远处往岸边一道道推
+    sea = poly(W, H, third([(700, 340), (1284, 340), (1284, 470), (1205, 462), (1130, 490), (1040, 500), (950, 505), (840, 488), (800, 442), (770, 440), (745, 440), (715, 395)]))
+    sea = ndi.binary_erosion(sea, iterations=1)
+    halo = np.clip(ndi.gaussian_filter(g * (g > 0.3), (3.2, 3.2)) * 3.2, 0, 1)
+    zone = np.stack([np.clip(d * 0.5, 0, 14) / 14 * 255, sea * 255, halo * 255], -1).astype(np.uint8)
+    return {"base": a, "mask": mask, "zone": zone}
 
 
 CREAM = [(243, 234, 218), (214, 203, 190), (190, 183, 178)]
@@ -181,41 +214,28 @@ def ice_mask(a, trunk, branch, rocks, grass, plain_y):
 
 def ice():
     a, _ = pixelize(Image.open(os.path.join(SRC, "ice.webp")).convert("RGB"), 640, 360, 34, CREAM)
-    return a, ice_mask(a, [(0, 0), (132, 0), (122, 110), (108, 165), (118, 262), (92, 262), (82, 300), (78, 360), (0, 360)], (128, 350, [(128, 0), (204, 0), (226, 26), (268, 52), (268, 70), (226, 72), (262, 84), (282, 90), (352, 108), (352, 126), (336, 144), (272, 164), (238, 150), (196, 156), (166, 158), (128, 150)]),
-                       [(292, 360), (322, 320), (356, 304), (360, 268), (420, 258), (505, 256), (532, 242), (598, 228), (640, 200), (640, 360)],
-                       [([(466, 228), (640, 228), (640, 360), (476, 360)], 352, 236), ([(396, 292), (470, 292), (470, 354), (396, 354)], 350, 296)], 186)
-
-
-def ice_day():
-    a, _ = pixelize(Image.open(os.path.join(SRC, "ice_day.webp")).convert("RGB"), 640, 360, 34, CREAM)
-    return a, ice_mask(a, [(0, 0), (92, 0), (76, 180), (66, 270), (92, 318), (0, 330)], (88, 222, [(88, 0), (150, 0), (196, 40), (222, 130), (216, 214), (150, 214), (88, 200)]),
-                       [(330, 360), (380, 312), (384, 280), (430, 260), (640, 224), (640, 360)],
-                       [([(318, 268), (396, 268), (396, 342), (330, 342)], 338, 276), ([(486, 234), (612, 234), (612, 326), (520, 326)], 322, 240)], 192)
-
-
-def jelly():
-    """主水母图层里混进了两片原背景礁石的亮边（跟着水母一起飘）：小块、离身体远、暗的去掉"""
-    j = np.asarray(Image.open(os.path.join(DEEP, "jelly_0.png")).convert("RGBA")).copy()
-    lb, n = ndi.label(j[..., 3] > 0, structure=np.ones((3, 3)))
-    for i in range(1, n + 1):
-        ys, xs = np.nonzero(lb == i)
-        if len(xs) < 400 and xs.min() > 62 and ys.min() > 92:
-            j[lb == i] = 0
-    Image.fromarray(j).save(os.path.join(DEEP, "jelly_0c.png"), optimize=True)
+    m = ice_mask(a, [(0, 0), (92, 0), (76, 180), (66, 270), (92, 318), (0, 330)], (88, 222, [(88, 0), (150, 0), (196, 40), (222, 130), (216, 214), (150, 214), (88, 200)]),
+                 [(330, 360), (380, 312), (384, 280), (430, 260), (640, 224), (640, 360)],
+                 [([(318, 268), (396, 268), (396, 342), (330, 342)], 338, 276), ([(486, 234), (612, 234), (612, 326), (520, 326)], 322, 240)], 192)
+    # 云能挪多少：离天的边界多远（边上为 0，不会撕开），太阳和日晕那一圈不挪
+    H, W = 360, 640
+    yy, xx = np.mgrid[0:H, 0:W]
+    sky = poly(W, H, [(168, 0), (202, 50), (210, 100), (226, 132), (214, 170), (222, 178), (330, 184), (366, 170), (420, 150), (434, 100), (452, 60), (456, 34),
+                      (476, 8), (496, 16), (500, 44), (476, 60), (472, 112), (486, 100), (512, 100), (520, 140), (534, 164), (552, 186), (640, 186), (640, 0)])
+    d = ndi.distance_transform_edt(np.pad(sky, ((40, 0), (0, 40)), mode="edge"))[40:, :W]
+    m[..., 2] = (np.clip(d * 0.5, 0, 16) / 16 * np.clip((np.hypot(xx - 460.0, yy - 118.0) - 104) / 80.0, 0, 1) * 255).astype(np.uint8)
+    return {"base": a, "mask": m}
 
 
 def main():
-    jelly()
-    prev = sys.argv[sys.argv.index("--preview") + 1] if "--preview" in sys.argv else ""
-    for name, fn, out in (("city", city, DEEP), ("tide", tide, DEEP), ("ice", ice, SAMI), ("ice_day", ice_day, SAMI)):
-        a, m = fn()
-        Image.fromarray(a).quantize(colors=64, dither=Image.Dither.NONE).convert("RGB").save(os.path.join(out, "plate_%s.png" % name), optimize=True)
-        Image.fromarray(m).save(os.path.join(out, "mask_%s.png" % name), optimize=True)
-        print(name, a.shape, len(np.unique(a.reshape(-1, 3), axis=0)), "色")
-        if prev:
-            k = 4 if a.shape[1] < 600 else 3
-            Image.fromarray(a).resize((a.shape[1] * k, a.shape[0] * k), Image.NEAREST).save(os.path.join(prev, name + "_x.png"))
-            Image.fromarray(m).resize((a.shape[1] * 2, a.shape[0] * 2), Image.NEAREST).save(os.path.join(prev, name + "_m.png"))
+    prev = sys.argv[sys.argv.index("--preview") + 1] if "--preview" in sys.argv else None
+    for name, fn, out in (("tears", tears, DEEP), ("ice", ice, SAMI)):
+        for k, x in fn().items():
+            Image.fromarray(x).save(os.path.join(out, "%s_%s.png" % (name, k)), optimize=True)
+            if prev:
+                os.makedirs(prev, exist_ok=True)
+                Image.fromarray(x).resize((1280, 720), Image.NEAREST).save(os.path.join(prev, "%s_%s.png" % (name, k)))
+            print(name, k, x.shape, len(np.unique(x.reshape(-1, 3), axis=0)), "色")
 
 
 if __name__ == "__main__":

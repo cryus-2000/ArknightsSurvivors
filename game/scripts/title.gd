@@ -1,5 +1,5 @@
 extends "res://scripts/screens/title_diff_pick.gd"
-## 标题界面：「方舟幸存者」Logo + 菜单；背景是深海沉船与水母（title_deep.gd，10-24 用户定，docs/67 §13）
+## 标题界面：「方舟幸存者」Logo + 菜单；背景按主题换：水月蓝眼泪、萨米冰原断环（12-28 用户定，docs/460）
 const HS = preload("res://scripts/screens/hh_style.gd")
 const FR = preload("res://scripts/core/frame_rec.gd")
 func _ready() -> void:
@@ -45,11 +45,11 @@ func _ready() -> void:
 	lg_img.generate_mipmaps()
 	tex_logo = ImageTexture.create_from_image(lg_img)
 	_prewarm()   # 标题页自己的几张图先取，预热名单里就不用再算
-	# 封面背景：深海沉船与水母（放在更底层的 CanvasLayer，菜单画在它上面）
+	# 封面背景放在更底层的 CanvasLayer，菜单画在它上面
 	var bg_layer := CanvasLayer.new()
 	bg_layer.layer = -1
 	add_child(bg_layer)
-	# 主题可换背景（清单 assets.title_bg_script：水月 = title_deep.gd 原样，萨米 = 暴风雪原 docs/396 §12）；没写就是深海水母
+	# 主题可换背景（清单 assets.title_bg_script：水月 = title_deep.gd，萨米 = themes/sami/ui/title_bg.gd）；没写就用水月那张
 	var tbg := str((preload("res://scripts/core/theme_pack.gd").manifest().get("assets", {}) as Dictionary).get("title_bg_script", ""))
 	title_bg = (load(tbg) if tbg != "" and ResourceLoader.exists(tbg) else preload("res://scripts/title_deep.gd")).new()
 	bg_layer.add_child(title_bg)

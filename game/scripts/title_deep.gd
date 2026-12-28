@@ -1,27 +1,14 @@
 extends Control
-## 标题页背景·深海水母（docs/67 §13，10-24 用户定：Codex 47-C 构图 + 方向二「青光航标」；v2 按游戏像素精度、水母会游）。
+## 水月标题页背景·蓝眼泪（用户 12-28 选定「夜潮海岸」并要求浪改成蓝眼泪，docs/460；之前的深海水母见 docs/67 §13）。
 ## 场景着色器（shaders/title_deep.gdshader）画进 428×240 的 SubViewport（1 美术像素 = 3 逻辑像素），最多每秒更新 30 次；
 ## 这里把它最近邻铺满屏幕（保持比例裁切），叠屏幕空间压暗（title_deep_view.gdshader）。
-## 减少动态效果：只画一次静帧。标题被别的界面整屏盖住时（paused）不再更新。素材由 art/archive/incoming_1028/title_jelly_1024/bake_v2.py 烘焙。
+## 减少动态效果：只画一次静帧。标题被别的界面整屏盖住时（paused）不再更新。素材由 tools/title_bg_bake.py 烘焙。
+## 同目录的 bg / jelly_* / jglow_* 是载入页（screens/loading_screen.gd、网页 loader）在用。
 
 const HZ := 30.0
 const GRID := Vector2i(428, 240)
 const DIR := "res://art/ui/title_deep/"
-## 三只水母图层的位置 / 伞顶锚点 / 主轴 / 伞体长度（美术像素；bake_v2.py 重烘后照它打印的参数改这里）
-const JELLY := [
-	{"rect": [196, 47, 135, 146], "anchor": [287.56, 57.51], "axis": [-0.5593, 0.829], "bell": 42.8},
-	{"rect": [165, 132, 34, 52], "anchor": [184.57, 131.74], "axis": [-0.1498, 0.9887], "bell": 14.71},
-	{"rect": [339, 60, 24, 36], "anchor": [348.42, 61.52], "axis": [-0.0499, 0.9988], "bell": 10.03},
-]
-## 新背景样片（12-28 用户「主页面的背景可以升级一下」，docs/460；开关 ui/title_bg，0 = 原样）：
-## 1 海底灯塔、2 夜潮海岸。jelly = 三只水母各自挪到哪（美术像素），null = 不放
-const PLATES := [
-	{},
-	{"tex": "city", "jelly": [Vector2(-64, -18), Vector2(-14, -108), Vector2(-206, 26)]},
-	{"tex": "tide", "jelly": [null, null, null]},
-]
-const GLOW_PAD := 12.0
-const SWAY := [3.0, 2.0, 1.5]   # 触须末端横摆幅度（美术像素）：主水母 / 近处小水母 / 远处小水母
+const FOCUS := Vector2(0.72, 0.5)   # 窗口比例不是 16:9 要裁掉一截时，围着这一点裁（灯塔和它前面的浪）
 var paused := false
 var fade := 0.0               # 开场黑幕 0–1（title.gd 每帧给）
 var corner := 0.0             # 手机版式：右下压暗（集结出发挪到右下）
@@ -31,10 +18,6 @@ var _view: TextureRect
 var _clock := 0.0
 var _acc := 0.0
 var _still := -1.0
-
-
-static func plate() -> int:
-	return clampi(int(preload("res://scripts/core/balance.gd").v("ui/title_bg", 0.0)), 0, PLATES.size() - 1)
 
 
 func _ready() -> void:
@@ -50,39 +33,37 @@ func _ready() -> void:
 	rect.size = Vector2(GRID)
 	_mat = ShaderMaterial.new()
 	_mat.shader = preload("res://shaders/title_deep.gdshader")
-	var pl: Dictionary = PLATES[plate()]
-	_mat.set_shader_parameter("bg", load(DIR + ("plate_%s.png" % pl.tex if not pl.is_empty() else "bg.png")))
-	_mat.set_shader_parameter("scene", plate())
-	if not pl.is_empty():
-		_mat.set_shader_parameter("mask", load(DIR + "mask_%s.png" % pl.tex))
-	for i in 3:
-		var m: Dictionary = JELLY[i]
-		_mat.set_shader_parameter("j%d" % i, load(DIR + ("jelly_0c.png" if i == 0 and not pl.is_empty() else "jelly_%d.png" % i)))
-		_mat.set_shader_parameter("g%d" % i, load(DIR + "jglow_%d.png" % i))
-		var r: Array = m.rect
-		var jo = pl.jelly[i] if not pl.is_empty() else Vector2.ZERO
-		if jo == null:
-			jo = Vector2(-2000, 0)
-		_mat.set_shader_parameter("rect%d" % i, Vector4(r[0] + jo.x, r[1] + jo.y, r[2], r[3]))
-		_mat.set_shader_parameter("pose%d" % i, Vector4(m.anchor[0] + jo.x, m.anchor[1] + jo.y, m.bell, SWAY[i]))
-		_mat.set_shader_parameter("axis%d" % i, Vector2(m.axis[0], m.axis[1]))
-	_mat.set_shader_parameter("glow_pad", GLOW_PAD)
+	for k in ["base", "mask", "zone"]:
+		_mat.set_shader_parameter(k, load(DIR + "tears_%s.png" % k))
 	rect.material = _mat
 	_vp.add_child(rect)
 	_view = TextureRect.new()
-	_view.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_view.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_view.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_view.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	_view.stretch_mode = TextureRect.STRETCH_SCALE
 	_view.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_view.texture = _vp.get_texture()
 	var vm := ShaderMaterial.new()
 	vm.shader = preload("res://shaders/title_deep_view.gdshader")
 	vm.set_shader_parameter("look", preload("res://scripts/screens/title_menu_look.gd").mode())
 	vm.set_shader_parameter("grid", Vector2(GRID))
-	vm.set_shader_parameter("foot", 0.0 if pl.is_empty() else 1.0)
 	_view.material = vm
 	add_child(_view)
+	resized.connect(_fit)
+	_fit()
+
+
+func _fit() -> void:
+	cover(_view, size, Vector2(GRID), FOCUS if size.x > size.y * 0.8 else Vector2(0.80, FOCUS.y))   # 竖屏只露得出一窄条：对准灯塔
+
+
+## 按比例放大到盖满 area，多出来的裁掉；裁的时候让 focus（画面里的位置，0–1）尽量留在中间。返回放大倍数
+static func cover(view: Control, area: Vector2, grid: Vector2, focus: Vector2) -> float:
+	var k := maxf(maxf(area.x / grid.x, area.y / grid.y), 0.001)
+	view.size = grid * k
+	view.position = (area * 0.5 - focus * view.size).clamp(area - view.size, Vector2.ZERO)
+	(view.material as ShaderMaterial).set_shader_parameter("tall", 1.0 if area.x < area.y * 0.8 else 0.0)
+	return k
 
 
 func _process(delta: float) -> void:
