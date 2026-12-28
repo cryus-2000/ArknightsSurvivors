@@ -28,7 +28,7 @@ static func kn(k: String, d: float) -> float:
 
 ## 形状流派（四条之一，或 ""）
 static func lane(o) -> String:
-	var x = Bal.sec("shape_lv").get("x_lane", {})
+	var x = Bal.s1("shape_lv").get("x_lane", {})
 	if x is Dictionary and x.has(str(o.id)):
 		var l := str(x[str(o.id)])
 		return "" if l == "none" else l
@@ -164,11 +164,12 @@ static func on_hit(o, e: Dictionary, dmg: float, h) -> void:
 	if "growth" in tags or "lshape" in tags:
 		return
 	var g = o.g
-	var sp: float = o.stat(&"op_splash") if splash_eater(o) else 0.0
-	var ch: int = int(round(o.stat(&"op_chain"))) if chain_eater(o) else 0
-	if sp <= 0.0 and ch <= 0:
-		return
 	if is_equal_approx(float(o.get_meta("ls_hf", -1.0)), float(g.t)):
+		return   # 这一帧触发过了：先问这句，不必每打中一名都查流派和属性（docs/50 §54.13）
+	var ln: String = lane(o)
+	var sp: float = o.stat(&"op_splash") if ln in ["melee", "summon", "control"] else 0.0   # 同 splash_eater
+	var ch: int = int(round(o.stat(&"op_chain"))) if ln == "multi" else 0   # 同 chain_eater
+	if sp <= 0.0 and ch <= 0:
 		return
 	o.set_meta("ls_hf", float(g.t))
 	if sp > 0.0:

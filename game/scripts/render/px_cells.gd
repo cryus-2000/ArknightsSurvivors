@@ -155,15 +155,26 @@ static func _grid(p: PackedVector2Array, px: float) -> PackedVector2Array:
 	return p
 
 
+const CHUNK := 2048   # 一次最多交几格（docs/50 §54.14）
+
 ## 左上角 tl、颜色 col、边长 sz（世界像素）的一批小方块。会往 tl / col 尾部补透明格凑到档位，调用方用完即弃
 static func quads(ci: RID, tl: PackedVector2Array, col: PackedColorArray, sz: float) -> void:
 	if tl.is_empty():
 		return
 	if tap != null:
 		tap.call(tl, col, sz)
-	var q: Array = _corners(tl, col, sz)
-	TriBatch.n_sub += 1
-	RenderingServer.canvas_item_add_triangle_array(ci, q[0], q[1], q[2])
+	var n: int = tl.size()
+	if n <= CHUNK:
+		var q: Array = _corners(tl, col, sz)
+		TriBatch.n_sub += 1
+		RenderingServer.canvas_item_add_triangle_array(ci, q[0], q[1], q[2])
+		return
+	var i := 0
+	while i < n:   # 大批切成几段按原先后交：下标表只要备到一段那么大（一万多格的表现算要两三毫秒，正好落在炸开那一帧）
+		var q2: Array = _corners(tl.slice(i, i + CHUNK), col.slice(i, i + CHUNK), sz)
+		TriBatch.n_sub += 1
+		RenderingServer.canvas_item_add_triangle_array(ci, q2[0], q2[1], q2[2])
+		i += CHUNK
 
 
 ## 同 quads，存成网格反复用（位置相对图形自己的原点）；没有格子 = null
@@ -357,13 +368,14 @@ static func hf(x: int, y: int, k: int) -> float:
 	return float(((x * 73856093) ^ (y * 19349663) ^ (k * 83492791)) & 0xFFFF) / 65535.0
 
 
-## 怪物崩解喷散（ult_px_* 的 _draw_sprays）里每颗不随时间变的量：[水平速度（含压扁）, 起跳速度, 落地时刻]
+## 怪物崩解喷散（ult_px_* 的 _draw_sprays）里每颗不随时间变的量：[水平速度（含压扁）, 起跳速度, 落地时刻, 最晚落地, spray 的存货]
 ## out 主方向、n 颗数、sd 散布种子、k 倍率；spread 张角、v0 / v1 速度下限与幅度、sq 压扁
 static func spray_tab(out: Vector2, n: int, sd: int, k: float, spread: float, v0: float, v1: float, sq: float) -> Array:
 	var v := PackedVector2Array()
 	var vh := PackedFloat32Array()
 	var tl := PackedFloat32Array()
 	var a0: float = out.angle()
+	var tm := 0.0
 	for q in n:
 		var ang: float = a0 + (hf(q, sd, 71) - 0.5) * spread
 		var spd: float = (v0 + v1 * hf(q, sd, 72)) * k
@@ -371,35 +383,70 @@ static func spray_tab(out: Vector2, n: int, sd: int, k: float, spread: float, v0
 		v.append(Vector2(cos(ang) * spd, sin(ang) * spd * sq))
 		vh.append(h)
 		tl.append(2.0 * h / 260.0)
-	return [v, vh, tl]
+		tm = maxf(tm, tl[q])
+	return [v, vh, tl, tm, {}]
 
 
-## 画一批喷散：base 已对齐格子的原点（世界坐标），col 怪物本色（四阶轮着用），al 透明度，is_hot = 每三颗一颗白芯（发光）
+## 画一批喷散：base 已对齐格子的原点（世界坐标），col 怪物本色（四阶轮着用），al 透明度，is_hot = 每三颗一颗白芯（发光）。
+## 落地的颗粒不再动，位置存着；颜色只在透明度 / 白芯变的那一拍重排（docs/50 §54.14）
 func spray(tab: Array, base: Vector2, age: float, col: Color, al: float, is_hot: bool) -> void:
 	var v: PackedVector2Array = tab[0]
-	var vh: PackedFloat32Array = tab[1]
 	var tl: PackedFloat32Array = tab[2]
 	var t: float = minf(age, 0.9)
 	var px: float = g.PX
-	var cols: Array = [Color(col.lightened(0.45), al), Color(col.lightened(0.15), al), Color(col, al), Color(col.darkened(0.3), al)]
-	var hot := Color(1, 1, 1, al)
-	for q in v.size():
-		var o: Vector2
+	var n: int = v.size()
+	var st: Dictionary = tab[4]
+	if st.get("al", -1.0) != al or st.hot != is_hot or st.col != col:
+		var cols: Array = [Color(col.lightened(0.45), al), Color(col.lightened(0.15), al), Color(col, al), Color(col.darkened(0.3), al)]
+		var a := PackedColorArray()
+		var b := PackedColorArray()
+		for q in n:
+			if q % 3 == 2:
+				a.append(cols[q % 4])
+			else:
+				b.append(Color(1, 1, 1, al) if is_hot and q % 3 == 0 else cols[q % 4])
+		st.al = al
+		st.hot = is_hot
+		st.col = col
+		st.c1 = a
+		st.c2 = b
+	c1.append_array(st.c1)
+	c2.append_array(st.c2)
+	var fin = st.get("fin")
+	if fin == null:   # 每颗落地后的位置
+		fin = PackedVector2Array()
+		var f1 := PackedVector2Array()
+		var f2 := PackedVector2Array()
+		for q in n:
+			var o: Vector2 = (v[q] * tl[q]).round() * px
+			fin.append(o)
+			if q % 3 == 2:
+				f1.append(o)
+			else:
+				f2.append(o)
+		st.fin = fin
+		st.f1 = f1
+		st.f2 = f2
+	if t >= float(tab[3]) and not is_hot:
+		var xf := Transform2D(0.0, base)
+		p1.append_array(xf * (st.f1 as PackedVector2Array))
+		p2.append_array(xf * (st.f2 as PackedVector2Array))
+		return
+	var vh: PackedFloat32Array = tab[1]
+	var dr: float = 130.0 * t * t
+	for q in n:
+		var p: Vector2
 		if t < tl[q]:
-			o = v[q] * t
-			o.y -= maxf(0.0, vh[q] * t - 130.0 * t * t)
+			p = v[q] * t
+			p.y -= maxf(0.0, vh[q] * t - dr)
+			p = base + p.round() * px
 		else:
-			o = v[q] * tl[q]
-		var p: Vector2 = base + o.round() * px
+			p = base + fin[q]
 		var m: int = q % 3
 		if m == 2:
 			p1.append(p)
-			c1.append(cols[q % 4])
 		else:
 			p2.append(p)
 			if m == 0 and is_hot:
-				c2.append(hot)
 				gp.append(p)
-				gc.append(hot)
-			else:
-				c2.append(cols[q % 4])
+				gc.append(Color(1, 1, 1, al))

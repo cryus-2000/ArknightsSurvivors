@@ -192,6 +192,16 @@ static func vi(path: String, default: int) -> int:
 	return int(v(path, float(default)))
 
 
+const _NO_SEC := {}
+## 一级段本身（"fx"、"ult"……），给一趟里要读同一段好几个键的热路径用：先拿段，再 float(段.get(键, 缺省))，每次约 0.08 微秒（v 约 0.5）。
+## 段是活的，只在当次调用里用、不要留到下一次：测试会整段换掉（docs/50 §54.13）
+static func s1(name: String) -> Dictionary:
+	if not _loaded:
+		_load()
+	var s = _data.get(name)
+	return s if s is Dictionary else _NO_SEC
+
+
 ## 整段（字典）；没有返回空字典
 static func sec(path: String) -> Dictionary:
 	_load()

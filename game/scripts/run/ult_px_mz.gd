@@ -71,6 +71,9 @@ func _ev(_u, kind: String, d: Dictionary) -> void:
 			sprays = []
 			binds = []
 			_cache = {}
+			_warm = []
+			if not (g.opt_old & g.OPT_ULTPX) and a.has("jl") and a.has("R"):
+				_warm = _warm_list()
 		"burst":
 			if a == null:
 				return
@@ -134,11 +137,113 @@ func _aurelia(Rb: float, ph: float, al: float, bright: float, sil: bool) -> Arra
 		return _cache[key]
 	if _cache.size() > 400:
 		_cache.clear()
-	var out: Array = _aurelia_cells(Rb, ph, al, bright, sil)
-	if fast:
-		out = PxCells.tab_of(out, g.PX)   # 只留展开好的，逐格清单用完即弃（清单一格一个小数组，比图案本身大几倍）
+	var out: Array = _aurelia_tab(Rb, ph, al, bright, sil, g.PX) if fast else _aurelia_cells(Rb, ph, al, bright, sil)
 	_cache[key] = out
 	return out
+
+
+## 同 PxCells.tab_of(_aurelia_cells(…))，逐项相同（docs/50 §54.14）。伞盖、腺环、缘须只跟大小有关，算一次留着；换一拍只有口腕在摆，
+## 只重算那 4 条；颜色只跟透明度和发白程度有关，按类别查表。原来九只每拍（15 帧每秒）各重建一千多格、一格一个小数组，一帧 4–9 毫秒
+static var _au_geo := {}   # 半径 → [固定部分的位置, 每格的颜色类别（含口腕）, 发光点位置, 发光点类别, 剪影的固定部分]
+static var _au_col := {}   # Vector3(半径, 透明度, 发白) → [逐格颜色, 发光色]
+
+static func _aurelia_tab(Rb: float, ph: float, al: float, bright: float, sil: bool, px: float) -> Array:
+	var geo = _au_geo.get(Rb)
+	if geo == null:
+		geo = _aurelia_geo(Rb, px)
+		_au_geo[Rb] = geo
+	var p: PackedVector2Array = geo[0].duplicate()
+	var sag: float = Rb * 0.08
+	var La: float = maxf(2.0, Rb * 1.15)
+	for i in 4:
+		var x0: float = (float(i) / 3.0 - 0.5) * Rb * 0.5
+		var ex: float = -1.0 if i < 2 else 2.0
+		for s in range(1, int(La) + 1):
+			var x: float = x0 + sin(s * 0.45 + i * 1.7 + ph) * (0.8 + 2.2 * s / La)
+			var y: float = sag + s
+			p.append(Vector2(x, y).round() * px)
+			if s < La * 0.6:
+				p.append(Vector2(x + 1, y).round() * px)
+			if s % 3 == 1 and not sil:
+				p.append(Vector2(x + ex, y).round() * px)
+	if sil:   # 剪影整张涂一个颜色，不看颜色也不发光
+		return [p, PackedColorArray(), PackedVector2Array(), PackedColorArray()]
+	var ck := Vector3(Rb, al, bright)
+	var cs = _au_col.get(ck)
+	if cs == null:
+		var rim: Color = CYL if bright < 0.5 else Color.WHITE
+		var pal: Array = [Color(rim, al), Color(1, 1, 1, al), Color(CY.lerp(Color.WHITE, bright), 0.55 * al), Color(AC, al), Color(C8[4], al), Color(CYL, al), Color(C8[5], al), Color(AC, al * 0.9)]
+		cs = [_paint(geo[1], pal), _paint(geo[3], pal)]
+		if _au_col.size() > 48:
+			_au_col.clear()
+		_au_col[ck] = cs
+	return [p, cs[0], geo[2], cs[1]]
+
+
+static func _paint(cls: PackedByteArray, pal: Array) -> PackedColorArray:
+	var c := PackedColorArray()
+	c.resize(cls.size())
+	var i := 0
+	for k in cls:
+		c[i] = pal[k]
+		i += 1
+	return c
+
+
+## 类别：0 边 1 高光 2 伞盖 3 腺环 4 缘须 5 口腕 6 口腕内侧 7 口腕旁的紫点；先后同 _aurelia_cells（透明的格子会叠）
+static func _aurelia_geo(Rb: float, px: float) -> Array:
+	var p := PackedVector2Array()
+	var cl := PackedByteArray()
+	var gp := PackedVector2Array()
+	var gk := PackedByteArray()
+	var hh: float = maxf(2.0, Rb * 0.46)
+	var sag: float = Rb * 0.08
+	var Ri: int = int(Rb)
+	for x in range(-Ri, Ri + 1):
+		var u: float = float(x) / Rb
+		var y0: int = int(roundf(-hh * pow(maxf(0.0, 1.0 - u * u), 0.6)))
+		var y1: int = int(roundf(sag * (1.0 - u * u)))
+		for y in range(y0, y1 + 1):
+			var v: Vector2 = Vector2(x, y).round() * px
+			var k: int = 0 if y == y0 or y == y1 or absi(x) >= Ri else (1 if y <= y0 + 1 and u > -0.65 and u < -0.1 else 2)
+			p.append(v)
+			cl.append(k)
+			if k == 1 or (k == 0 and y == y0 and x % 3 == 0):
+				gp.append(v)
+				gk.append(k)
+	var gy: float = -hh * 0.42
+	var rgx: float = Rb * 0.3
+	var rgy: float = hh * 0.42
+	var rh: float = maxf(0.8, Rb * 0.16)
+	for i in 4:
+		var an: float = float(i) / 4.0 * TAU
+		var gx: float = cos(an) * rgx
+		var gyy: float = gy + sin(an) * rgy
+		var b := 0.0
+		while b < TAU:
+			var rel: float = fposmod(b - (an + PI), TAU)
+			if rel >= 0.6 and rel <= TAU - 0.6:
+				var v: Vector2 = Vector2(gx + cos(b) * rh, gyy + sin(b) * rh * 0.7).round() * px
+				p.append(v)
+				cl.append(3)
+				gp.append(v)
+				gk.append(3)
+			b += 0.35 / rh
+	for x in range(-Ri + 1, Ri):
+		var u2: float = float(x) / Rb
+		var y: int = int(roundf(sag * (1.0 - u2 * u2))) + 1
+		for s in 1 + ((x + 9) % 2) + (1 if Rb >= 20.0 and x % 3 == 0 else 0):
+			p.append(Vector2(x, y + s).round() * px)
+			cl.append(0 if s == 0 else 4)
+	var La: float = maxf(2.0, Rb * 1.15)
+	for i in 4:
+		for s in range(1, int(La) + 1):
+			cl.append(5)
+			if s < La * 0.6:
+				cl.append(6)
+			if s % 3 == 1:
+				cl.append(7)
+	return [p, cl, gp, gk]
 
 
 func _aurelia_cells(Rb: float, ph: float, al: float, bright: float, sil: bool) -> Array:
@@ -361,6 +466,60 @@ func _coil(er: float, al := 1.0) -> Array:
 	return out
 
 
+## 同 _coil：形状一共 6 拍、只跟怪的大小有关，算一次留着；透明度只在末尾渐隐时变，按类别上色（docs/50 §54.14）。逐格相同
+static var _coil_geo := {}   # Vector2(半径, 拍) → [位置, 类别, 发光点位置]
+static var _coil_col := {}   # Vector3(半径, 拍, 透明度) → [逐格颜色, 发光色]
+
+func _coil_tab(er: float, al: float) -> Array:
+	var f: int = int(floor(g.t * 15.0)) % 6
+	var k := Vector2(er, f)
+	var geo = _coil_geo.get(k)
+	if geo == null:
+		geo = _coil_shape(er, f, g.PX)
+		if _coil_geo.size() > 96:
+			_coil_geo.clear()
+		_coil_geo[k] = geo
+	var ck := Vector3(er, f, al)
+	var cs = _coil_col.get(ck)
+	if cs == null:
+		cs = [_paint(geo[1], [Color(C8[1], al), Color(C8[2], al), Color(C8[3], al), Color(C8[5], al), Color(AC, al)]), PxCells.solid(geo[2].size(), Color(AC, al))]
+		if _coil_col.size() > 96:
+			_coil_col.clear()
+		_coil_col[ck] = cs
+	if al > 0.5:
+		return [geo[0], cs[0], geo[2], cs[1]]
+	return [geo[0], cs[0], PackedVector2Array(), PackedColorArray()]
+
+
+static func _coil_shape(er: float, f: int, px: float) -> Array:
+	var p := PackedVector2Array()
+	var cl := PackedByteArray()
+	var gp := PackedVector2Array()
+	var rx: float = er - [0.0, 1.0, 1.5, 1.0, 0.0, -0.5][f] * 0.6
+	var ry: float = rx * SQ * 0.62
+	var TURN: float = TAU * 1.25
+	var an := 0.0
+	while an < TURN:
+		var z: float = 3.0 + an / TURN * 5.0
+		var sn: float = sin(an)
+		var x: float = cos(an) * rx
+		var y: float = sn * ry - z
+		var front: bool = sn > 0.0
+		var wd: float = 3.0 - an / TURN * 1.2
+		var dd := 0.0
+		while dd < wd:
+			p.append(Vector2(x, y + dd - wd / 2.0).round() * px)
+			cl.append(0 if dd < 0.8 else ((2 if front else 1) if dd < wd - 1.0 else (3 if front else 2)))
+			dd += 1.0
+		if front and int(an * 3.0) % 4 == 0:
+			var v: Vector2 = Vector2(x, y).round() * px
+			p.append(v)
+			cl.append(4)
+			gp.append(v)
+		an += 0.5 / maxf(2.0, rx)
+	return [p, cl, gp]
+
+
 # ================================================================ 怪物崩解（同 ult_px_ir.gd：引擎击杀碎屑 + 本色像素喷散）
 
 func _monster_burst(e: Dictionary, c0: Vector2) -> void:
@@ -419,6 +578,9 @@ func _front_fast(w) -> void:
 	var c1: float = float(a.get("jl_c1", 0.77))
 	var cl = _cells()
 	if bursts_t < 0.0:
+		if not _warm.is_empty():
+			var wk: Vector2i = _warm.pop_back()
+			_ring_unit(wk.x, wk.y)
 		var kp: float = clampf((t - (c1 - 0.45)) / 0.45, 0.0, 1.0)
 		var kq: float = kp * kp
 		var ring := PackedVector2Array()
@@ -472,7 +634,7 @@ func _front_fast(w) -> void:
 		var e: Dictionary = bd.e
 		if age2 > float(bd.life) or e.get("dead", false):
 			continue
-		cl.list(_coil(float(e.get("r", 14.0)) * 0.5 + 2.0, _fade_al(age2, float(bd.life))), _base(e.pos))
+		cl.put_tab(_coil_tab(float(e.get("r", 14.0)) * 0.5 + 2.0, _fade_al(age2, float(bd.life))), _base(e.pos))
 	cl.flush(w)
 	cl.emit(EMIT_CAP, Bal.v("fx/px_plane_emit", 0.8))
 
@@ -508,6 +670,23 @@ func _ring_fast(cl, o0: Vector2, r0: float, r1: float, tau: float, thick: int, m
 			cl.put(u[1], Transform2D(Vector2(e1.x * r2, e1.y * r2 * SQ), Vector2(-e1.y * r2, e1.x * r2 * SQ), base), Color(C8[3], 0.45 * (1.0 - float(j2) / float(thick + 8))))
 
 
+## 这一次炸开会用到的采样表：水母还在升的时候一帧备一张，不留到炸开那几帧现算（一张 0.3–1 毫秒，挤在同一帧；docs/50 §54.14）
+var _warm: Array = []
+
+func _warm_list() -> Array:
+	var ks := {}
+	var add := func(r0: float, r1: float) -> void:
+		for n in range((int(r0 * 6.6) + 79) / 64 * 64, (int(r1 * 6.6) + 79) / 64 * 64 + 1, 64):
+			ks[Vector2i(n, 0)] = true
+		for gs in range(1, 5):
+			ks[Vector2i((int(r1 * 6.6) + 79) / 64 * 64, gs)] = true
+	var Rw: float = float(a.R)
+	add.call(Rw * 0.5 * 0.45, Rw * 0.5 * 1.02)
+	for i in a.jl.size():
+		add.call(8.0, 75.0 + 30.0 * _hf(i, 7, 8))
+	return ks.keys().filter(func(k): return not _runit.has(k))
+
+
 ## n 个采样点去掉断口后的单位圆：[全部, 隔一个取一个（地面一闪）, 每三个取一个（发光点）]；gs 断口档：0 = 平时约 8%，1–4 = 末两拍越来越碎
 static func _ring_unit(n: int, gs: int) -> Array:
 	var key := Vector2i(n, gs)
@@ -518,8 +697,10 @@ static func _ring_unit(n: int, gs: int) -> Array:
 	var all := PackedVector2Array()
 	var half := PackedVector2Array()
 	var third := PackedVector2Array()
+	var h5: int = (5 * 19349663) ^ (31 * 83492791)
+	var cut: int = ceili(thr * 65535.0)
 	for q in n:
-		if _hf(q, 5, 31) < thr:
+		if (((q * 73856093) ^ h5) & 0xFFFF) < cut:   # 同 _hf(q, 5, 31) < thr
 			continue
 		var d := Vector2.from_angle(TAU * q / n)
 		all.append(d)

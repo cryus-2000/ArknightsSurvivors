@@ -1479,6 +1479,7 @@ var _mire_edge_e: Texture2D
 
 
 func _mire_v2_load() -> void:
+	_cc_uv = [{}, {}]
 	calm = theme.get("mire_calm", {})
 	if not calm.is_empty():
 		for n in ["mire2_web", "mire2_web_emit", "mire2_edge"]:
@@ -1496,66 +1497,103 @@ func _mire_v2_load() -> void:
 
 ## 一组内区格（Dictionary Vector2i → true）补洞后求围边：[内区格 Array, 围边 Array[Vector3i(格 x, 格 y, 片号)]]。
 ## 补洞：圈外格四邻有对边一对或三面以上在内区的并进内区（否则没有对应边片）。片号同 HANDOFF：0 N 1 E 2 S 3 W、4–7 外角 NW NE SE SW、8–11 内角 NW NE SE SW
+## 查邻格走按包围盒铺开的字节格（1 = 内区，2 = 这一趟要补的洞，3 = 围边看过了），不逐个查字典；结果和次序与逐格查字典时相同（docs/50 §54.10）
 func mire_cells(ins: Dictionary) -> Array:
+	if ins.is_empty():
+		return [[], []]
+	var keys: Array = ins.keys()
+	var k0: Vector2i = keys[0]
+	var x0: int = k0.x
+	var x1: int = x0
+	var y0: int = k0.y
+	var y1: int = y0
+	for c: Vector2i in keys:
+		x0 = mini(x0, c.x)
+		x1 = maxi(x1, c.x)
+		y0 = mini(y0, c.y)
+		y1 = maxi(y1, c.y)
+	# 补洞只会补在包围盒里（要有对边一对），围边在盒外一格、它的邻格在盒外两格
+	x0 -= 2
+	y0 -= 2
+	var w: int = x1 - x0 + 3
+	var gr := PackedByteArray()
+	gr.resize(w * (y1 - y0 + 3))
+	var ids := PackedInt32Array()
+	for c: Vector2i in keys:
+		var i: int = (c.y - y0) * w + c.x - x0
+		gr[i] = 1
+		ids.append(i)
 	for _pass in 3:
-		var add: Array = []
-		for c in ins:
-			for d in [Vector2i(0, -1), Vector2i(1, 0), Vector2i(0, 1), Vector2i(-1, 0)]:
-				var q: Vector2i = c + d
-				if ins.has(q):
-					continue
-				var n: bool = ins.has(q + Vector2i(0, -1))
-				var s: bool = ins.has(q + Vector2i(0, 1))
-				var e: bool = ins.has(q + Vector2i(1, 0))
-				var w: bool = ins.has(q + Vector2i(-1, 0))
-				if (n and s) or (e and w) or int(n) + int(s) + int(e) + int(w) >= 3:
-					add.append(q)
+		var add := PackedInt32Array()
+		for i in ids:
+			# 格 i 自己就在内区：它的邻格 q 要补，只差 q 的另一头，或者 q 两侧都在
+			var q: int = i - w
+			if gr[q] == 0 and (gr[q - w] == 1 or (gr[q - 1] == 1 and gr[q + 1] == 1)):
+				gr[q] = 2
+				add.append(q)
+			q = i + 1
+			if gr[q] == 0 and (gr[q + 1] == 1 or (gr[q - w] == 1 and gr[q + w] == 1)):
+				gr[q] = 2
+				add.append(q)
+			q = i + w
+			if gr[q] == 0 and (gr[q + w] == 1 or (gr[q - 1] == 1 and gr[q + 1] == 1)):
+				gr[q] = 2
+				add.append(q)
+			q = i - 1
+			if gr[q] == 0 and (gr[q - 1] == 1 or (gr[q - w] == 1 and gr[q + w] == 1)):
+				gr[q] = 2
+				add.append(q)
 		if add.is_empty():
 			break
 		for q in add:
-			ins[q] = true
+			gr[q] = 1
+			var v := Vector2i(q % w + x0, q / w + y0)
+			ins[v] = true
+			keys.append(v)
+		ids.append_array(add)
 	var border: Array = []
-	var seen := {}
-	for c in ins:
-		for dy in range(-1, 2):
-			for dx in range(-1, 2):
-				var q: Vector2i = c + Vector2i(dx, dy)
-				if ins.has(q) or seen.has(q):
-					continue
-				seen[q] = true
-				var n: bool = ins.has(q + Vector2i(0, -1))
-				var s: bool = ins.has(q + Vector2i(0, 1))
-				var e: bool = ins.has(q + Vector2i(1, 0))
-				var w: bool = ins.has(q + Vector2i(-1, 0))
-				var t := -1
-				if s and e:
-					t = 8
-				elif s and w:
-					t = 9
-				elif n and w:
-					t = 10
-				elif n and e:
-					t = 11
-				elif s:
-					t = 0
-				elif w:
-					t = 1
-				elif n:
-					t = 2
-				elif e:
-					t = 3
-				if t >= 0:
-					border.append(Vector3i(q.x, q.y, t))
-					continue
-				if ins.has(q + Vector2i(1, 1)):
-					border.append(Vector3i(q.x, q.y, 4))
-				if ins.has(q + Vector2i(-1, 1)):
-					border.append(Vector3i(q.x, q.y, 5))
-				if ins.has(q + Vector2i(-1, -1)):
-					border.append(Vector3i(q.x, q.y, 6))
-				if ins.has(q + Vector2i(1, -1)):
-					border.append(Vector3i(q.x, q.y, 7))
-	return [ins.keys(), border]
+	var around := PackedInt32Array([-w - 1, -w, -w + 1, -1, 1, w - 1, w, w + 1])
+	for i in ids:
+		for d in around:
+			var q: int = i + d
+			if gr[q] != 0:
+				continue
+			gr[q] = 3
+			var n: bool = gr[q - w] == 1
+			var s: bool = gr[q + w] == 1
+			var e: bool = gr[q + 1] == 1
+			var o: bool = gr[q - 1] == 1
+			var qx: int = q % w + x0
+			var qy: int = q / w + y0
+			var t := -1
+			if s and e:
+				t = 8
+			elif s and o:
+				t = 9
+			elif n and o:
+				t = 10
+			elif n and e:
+				t = 11
+			elif s:
+				t = 0
+			elif o:
+				t = 1
+			elif n:
+				t = 2
+			elif e:
+				t = 3
+			if t >= 0:
+				border.append(Vector3i(qx, qy, t))
+				continue
+			if gr[q + w + 1] == 1:
+				border.append(Vector3i(qx, qy, 4))
+			if gr[q + w - 1] == 1:
+				border.append(Vector3i(qx, qy, 5))
+			if gr[q - w - 1] == 1:
+				border.append(Vector3i(qx, qy, 6))
+			if gr[q - w + 1] == 1:
+				border.append(Vector3i(qx, qy, 7))
+	return [keys, border]
 
 
 ## 按格画一组溟痕（内区先画、围边后画，各自同一张图集连续合批）；col 的 alpha = 淡入淡出
@@ -1911,20 +1949,35 @@ func calm_recoil(pos: Vector2, r: float, lp: float) -> void:
 func _calm_band(cells: Array, col: Color) -> void:
 	if cells.size() < 3:
 		var cw: float = MIRE_CELL * g.PX
-		var geo := [PackedVector2Array(), PackedVector2Array(), PackedVector2Array(), PackedVector2Array()]
+		var geo := []
+		var q := PackedVector2Array([Vector2.ZERO, Vector2(cw, 0.0), Vector2(cw, cw), Vector2.ZERO, Vector2(cw, cw), Vector2(0.0, cw)])
 		for i in 2:
-			var tz: Vector2 = Vector2.ONE / (tex["mire2_edge"] if i == 0 else tex["mire2_web"]).get_size()
+			var pts := PackedVector2Array()
+			var uvs := PackedVector2Array()
 			for c in cells[1 - i]:
-				_quad_pts(geo[i * 2], Rect2(Vector2(c.x, c.y) * cw, Vector2(cw, cw)))
-				var ph := Vector2i(posmod(c.x, 8), posmod(c.y, 8))
-				var at: Vector2i = Vector2i(ph.x * 8 + ph.y, c.z) if i == 0 else ph
-				_quad_uv(geo[i * 2 + 1], Rect2(Vector2(at) * MIRE_CELL, Vector2(MIRE_CELL, MIRE_CELL)), tz)
+				pts.append_array(Transform2D(0.0, Vector2(c.x * cw, c.y * cw)) * q)
+				uvs.append_array(_calm_cell_uv(i, posmod(c.x, 8), posmod(c.y, 8), c.z if i == 0 else 0))
+			geo.append(pts)
+			geo.append(uvs)
 		cells.append(geo)
 	var ci: RID = g.wcv.get_canvas_item()
 	for i in 2:
 		var pts: PackedVector2Array = cells[2][i * 2]
 		if not pts.is_empty():
 			RenderingServer.canvas_item_add_triangle_array(ci, PackedInt32Array(), pts, PackedColorArray([col]), cells[2][i * 2 + 1], PackedInt32Array(), PackedFloat32Array(), (tex["mire2_edge"] if i == 0 else tex["mire2_web"]).get_rid())
+
+
+## 圈边一格的六个 UV：只有 8×8 个相位（围边再乘 12 片），算过的留着
+var _cc_uv := [{}, {}]
+func _calm_cell_uv(i: int, px: int, py: int, z: int) -> PackedVector2Array:
+	var k: int = (px * 8 + py) * 12 + z
+	var uv = _cc_uv[i].get(k)
+	if uv == null:
+		uv = PackedVector2Array()
+		var at: Vector2i = Vector2i(px * 8 + py, z) if i == 0 else Vector2i(px, py)
+		_quad_uv(uv, Rect2(Vector2(at) * MIRE_CELL, Vector2(MIRE_CELL, MIRE_CELL)), Vector2.ONE / (tex["mire2_edge"] if i == 0 else tex["mire2_web"]).get_size())
+		_cc_uv[i][k] = uv
+	return uv
 
 
 func _mire_disc(m: Dictionary) -> Array:

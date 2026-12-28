@@ -174,23 +174,27 @@ func spent() -> bool:
 
 
 func _gain(v: float, src: String) -> void:
-	if v <= 0.0 or energy >= FULL or spent():
+	if v <= 0.0 or energy >= FULL:
+		return
+	var us: Dictionary = Bal.s1("ult")   # 每次命中都来一趟：这一趟只取一次段（docs/50 §54.13）
+	var mc: int = int(us.get("max_casts", 0))
+	if mc > 0 and casts_n >= mc:   # 同 spent()
 		return
 	var s := int(g.t)
 	if s != _sec:
 		_sec = s
 		_sec_gain = 0.0
-	if rw("freq"):
-		v *= Bal.v("ult/e_mult", 1.0) * Bal.v("ult/rw_e_mult", 1.0)
+	if int(us.get("rework", 0)) > 0 and float(us.get("rw_freq", 1.0)) > 0.0:   # 同 rw("freq")
+		v *= float(us.get("e_mult", 1.0)) * float(us.get("rw_e_mult", 1.0))
 		if src == "out" or src == "kill":
-			_rw_acc *= exp(-maxf(0.0, g.t - _rw_t) / maxf(0.1, Bal.v("ult/rw_tau", 10.0)))
+			_rw_acc *= exp(-maxf(0.0, g.t - _rw_t) / maxf(0.1, float(us.get("rw_tau", 10.0))))
 			_rw_t = g.t
 			var raw := v
-			v /= 1.0 + _rw_acc / maxf(0.01, Bal.v("ult/rw_soft", 6.0))
+			v /= 1.0 + _rw_acc / maxf(0.01, float(us.get("rw_soft", 6.0)))
 			_rw_acc += raw
-		v = minf(v, Bal.v("ult/rw_sec_cap", 1.2) - _sec_gain)
+		v = minf(v, float(us.get("rw_sec_cap", 1.2)) - _sec_gain)
 	else:
-		v = minf(v * Bal.v("ult/e_mult", 1.0), Bal.v("ult/e_sec_cap", 1.0) - _sec_gain)
+		v = minf(v * float(us.get("e_mult", 1.0)), float(us.get("e_sec_cap", 1.0)) - _sec_gain)
 	if v <= 0.0:
 		return
 	_sec_gain += v

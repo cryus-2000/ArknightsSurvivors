@@ -237,6 +237,17 @@ static func _px_disc(uv: U, w, c: Vector2, ro: float, ri: float, col: Color) -> 
 	if not (uv.g.opt_old & uv.g.OPT_ULTPX):   # 快写法（docs/449 §4，逐像素相同）：各行直接写进一个数组再一次进批
 		var out := PackedVector2Array()
 		var ye: float = c.y + ro
+		if ro > 600.0:   # 比屏幕还大（水月蓄力压暗整屏，半径 2600 = 1733 行）：看不见的行不切；屏幕整个在圆里就是一块矩形（docs/50 §54.14）
+			var vr: Rect2 = w.view_rect(240.0)
+			var far: Vector2 = Vector2(maxf(absf(vr.position.x - c.x), absf(vr.end.x - c.x)), maxf(absf(vr.position.y - c.y), absf(vr.end.y - c.y)))
+			if ri <= 0.0 and far.length() < ro - G * 2.0:
+				var tr := Vector2(vr.end.x, vr.position.y)
+				var bl := Vector2(vr.position.x, vr.end.y)
+				w._tbb.pts.append_array(PackedVector2Array([vr.position, tr, vr.end, vr.position, vr.end, bl]))
+				w._tbb.cols.append_array(PxCells.solid(6, col))
+				return
+			y = maxf(y, floorf(vr.position.y / G) * G)
+			ye = minf(ye, vr.end.y)
 		while y < ye:
 			var dy: float = y + G * 0.5 - c.y
 			if absf(dy) < ro:
@@ -273,6 +284,8 @@ static func _px_disc(uv: U, w, c: Vector2, ro: float, ri: float, col: Color) -> 
 
 ## 碎裂冲击波（不画整圆环）：沿圆周撒像素块，块大小 / 半径按序号确定性抖动、约三成留空，越往后块越碎小
 static func _px_frag(uv: U, w, c: Vector2, r: float, wd: float, col: Color, k: float) -> void:
+	if col.a <= 0.0:   # 只留着出声的隐形图形（转平面水母的收拢环）
+		return
 	var G: float = uv._pxg()
 	var n: int = clampi(int(TAU * r / (G * 5.0)), 8, 220)
 	for i in n:
