@@ -36,6 +36,7 @@ var _done_target = null
 var _clear_at := Vector2.INF   # 肃清目标格最近一次「亮起」的位置与时刻（毫秒）：下令 / 目标区挪动超过 2 格时整片亮 1.5 秒
 var _clear_ms := 0
 var _low := {}               # 小标正放在锁定框下面的敌人 id（_mark_at）
+var _tuck := {}              # 人在顶部计时块 / 指挥台后面、锁定框没画的中期 Boss id（_draw_boss_marks）
 # 触屏点选确认（docs/315）
 var tap := false            # 本次选点走「点选 → 预选 → 再点确认」
 var pre_set := false        # 已有预选
@@ -662,8 +663,13 @@ func _draw_boss_marks(hud: CanvasItem, ct: Transform2D) -> void:
 		var r0: float = float(b.r) * k
 		var sp: Vector2 = ct * (b.pos + Vector2(0, -r0 * 0.6))
 		var r: float = (r0 * 1.1 + 8.0) * ct.get_scale().x
-		if hide.any(func(q): return (q as Rect2).has_point(sp)):
-			continue   # 人在界面后面：框会画到队长头像、源石锭上（12-29）
+		# 人在界面后面：框会画到队长头像、源石锭上，不画（12-29）。藏起来以后要走出 16 像素才再画，站在边界上不会一闪一闪
+		var pad: float = 16.0 if _tuck.has(b.id) else 0.0
+		if hide.any(func(q): return (q as Rect2).grow(pad).has_point(sp)):
+			_tuck[b.id] = true
+			_low.erase(b.id)
+			continue
+		_tuck.erase(b.id)
 		var pu: float = 0.0 if Cfg.reduce_motion else 0.5 + 0.5 * sin(g.t * 3.0)
 		var col := Color(W.C_WARN.r, W.C_WARN.g, W.C_WARN.b, 0.8 + 0.2 * pu)
 		# 深色衬底再画亮色角（特效堆里也读得出来）
