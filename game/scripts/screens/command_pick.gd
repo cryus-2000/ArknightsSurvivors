@@ -649,6 +649,10 @@ func _draw_boss_marks(hud: CanvasItem, ct: Transform2D) -> void:
 		return
 	var W = g.wheel
 	var tgt = g.squad.order_target if g.squad.order_kind == "focus" else null
+	var v3 = g.hud_view.v3
+	var hide: Array = [Rect2(hud.size.x / 2.0 - 170.0, 0.0, 340.0, 64.0 if Cfg.phone_ui() else 82.0), g.hud_view.v2.rt_box]   # 顶部计时块、右上源石锭和藏品
+	if v3 != null and v3.on():
+		hide.append(v3.rect(hud.size))
 	for b in g.bosses:
 		if b.dead or b.get("friendly", false) or b.get("part", false) or is_same(b, tgt):
 			continue
@@ -658,6 +662,8 @@ func _draw_boss_marks(hud: CanvasItem, ct: Transform2D) -> void:
 		var r0: float = float(b.r) * k
 		var sp: Vector2 = ct * (b.pos + Vector2(0, -r0 * 0.6))
 		var r: float = (r0 * 1.1 + 8.0) * ct.get_scale().x
+		if hide.any(func(q): return (q as Rect2).has_point(sp)):
+			continue   # 人在界面后面：框会画到队长头像、源石锭上（12-29）
 		var pu: float = 0.0 if Cfg.reduce_motion else 0.5 + 0.5 * sin(g.t * 3.0)
 		var col := Color(W.C_WARN.r, W.C_WARN.g, W.C_WARN.b, 0.8 + 0.2 * pu)
 		# 深色衬底再画亮色角（特效堆里也读得出来）

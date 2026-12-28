@@ -323,6 +323,10 @@ func ptr_begin(vs: Vector2) -> void:
 	if h.bars.boss_bottom > 0.0:   # Boss 血条（上一帧排到哪）：不算进去的话，计时块把宝箱、灯标往下挤，正好压在血条上
 		var bw: float = minf(h.bars.BB_W_MAX, vs.x * 0.5) + 8.0
 		_placed.append(Rect2((vs.x - bw) / 2.0, h.bars.BB_Y - 4.0, bw, h.bars.boss_bottom - h.bars.BB_Y + 4.0))
+	if g.banner_t > 0.0 or g.horde_warn > 0.0 or g.horde_hit > 0.0:   # 横幅 / 「敌群合围」那行字在场时，下方的圈往旁边让
+		_placed.append(Rect2(vs.x / 2.0 - 190.0, banner_y(vs) - 32.0, 380.0, 50.0))
+	if g.zone_state != 0:   # 「黑潮将至 / 安全区收缩中」那行字：磁铁圈常正好压在上面（12-29）
+		_placed.append(Rect2(vs.x / 2.0 - 66.0, _zone_y() - 16.0, 132.0, 22.0))
 	_placed.append(h.v2.rt_box if h.v2.rt_box.has_area() else Rect2(float(P.left) - 200.0, 0.0, 200.0, float(P.y) + 40.0))
 
 
@@ -435,7 +439,8 @@ func draw_merchant_pointer(vs: Vector2, ct: Transform2D) -> void:
 			var c := vs / 2.0
 			var d := (sp - c).normalized()
 			var edge: Vector2 = _edge(vs, sp, 64.0)
-			_placed.append(Rect2(edge - Vector2(42, 42), Vector2(84, 84)))
+			if _tidy:   # 让开计时块、源石锭、按钮（12-29：商人在上方时圈一直压着源石锭和计时）
+				edge = _tidy_place(vs, ["merchant"], edge, 64.0, 42.0, 42.0, 42.0)
 			d = (sp - edge).normalized()
 			var pulse := 0.5 + 0.5 * sin(g.t * 6.0)
 			g.hud.draw_circle(edge, 30.0 + 4.0 * pulse + 6.0 * lk, Color(1.0, 0.7, 0.3, 0.12) if not leaving else Color(1.0, 0.4, 0.3, 0.25 * lk))
@@ -488,8 +493,15 @@ func _preview_line(at: Vector2, vs: Vector2, down := false) -> void:
 	var w := 320.0
 	var x: float = clampf(at.x - w / 2.0, 8.0, vs.x - w - 8.0)
 	var y: float = clampf(at.y, 24.0, vs.y - 8.0 - _console_lift(vs))
+	var tw: float = g.font.get_string_size(pv, HORIZONTAL_ALIGNMENT_LEFT, -1, UI._ks(g.hud, 13)).x + 16.0   # 占位照字的实际宽度算，不照 320 的排字宽
 	if _tidy:
-		_placed.append(Rect2(x, y - 16.0, w, 20.0))
+		var tr := Rect2(x + (w - tw) / 2.0, y - 16.0, tw, 22.0)
+		for o in _obstacles(vs) + h.v2.plates(vs).values().filter(func(q): return q is Rect2) + [h.v2.rt_box]:
+			if (o as Rect2).intersects(tr):
+				tr.position.x = o.end.x + 6.0 if tr.get_center().x > o.get_center().x and o.end.x + 6.0 + tw < vs.x else o.position.x - 6.0 - tw
+		x = tr.get_center().x - w / 2.0
+		_placed.append(tr)
+	UI.fade_band(g.hud, Rect2(x + (w - tw) / 2.0 - 10.0, y - 15.0, tw + 20.0, 21.0), Color(0.03, 0.035, 0.045, 0.5), 26.0)
 	UI.text(g.hud, g.font, Vector2(x, y), pv, 13, Color(1.0, 0.9, 0.6), HORIZONTAL_ALIGNMENT_CENTER, w, 3)
 
 
@@ -848,6 +860,11 @@ func draw_beacon_pointers(vs: Vector2, ct: Transform2D) -> void:
 	h.batch_end(mid)
 
 
+## 圈内时那行缩圈提示的基线
+func _zone_y() -> float:
+	return maxf(maxf(116.0, h.bars.boss_bottom + 22.0), h.bars.out_low() + 6.0)
+
+
 ## 黑潮：圈外警告大字 + 紫色边缘光（生命垂危的红暗角优先）；圈内时顶栏下方倒计时 / 收缩提示
 func draw_zone_warning(vs: Vector2) -> void:
 	# 黑潮：圈外警告 + 指向安全区
@@ -861,7 +878,7 @@ func draw_zone_warning(vs: Vector2) -> void:
 			UI.text(g.hud, g.font, Vector2(0, vs.y * 0.5 - 130), TT.t("zone.out", "身处黑潮！返回安全区"), 20, Color(1.0, 0.7, 1.0, 0.7 + 0.3 * pz), HORIZONTAL_ALIGNMENT_CENTER, vs.x, 5)
 		else:
 			# 顶栏楼层条下方；有 Boss 血条时再往下让出位置
-			var zy: float = maxf(maxf(116.0, h.bars.boss_bottom + 22.0), h.bars.out_low() + 6.0)
+			var zy: float = _zone_y()
 			if g.zone_state == 1 and TT.t("zone.soon", "黑潮将至  %d") != "":   # 萨米：空串 = 不画（mech_cold 自己出「风雪将至」横幅，docs/412 B16）
 				UI.text(g.hud, g.font, Vector2(0, zy), TT.t("zone.soon", "黑潮将至  %d") % int(ceil(20.0 - g.zone_t)), 15, Color(0.9, 0.6, 1.0), HORIZONTAL_ALIGNMENT_CENTER, vs.x, 3)
 			elif g.zone_state == 2:
@@ -1048,6 +1065,12 @@ func _ptr_lift(vs: Vector2) -> float:
 	return l
 
 
+## 开局操作提示的底：同横幅的渐隐暗带。雪地上浅色字没有底就看不清（12-29）
+func _hint_band(vs: Vector2, tw: float, r: Rect2, a: float) -> void:
+	var bw: float = tw + 120.0
+	UI.fade_band(g.hud, Rect2((vs.x - bw) / 2.0, r.position.y, bw, r.size.y), Color(0.03, 0.035, 0.045, 0.62 * a), 60.0)
+
+
 ## 开局提示：先移动，再提醒 Tab 属性面板；首次升级后再提醒一次
 func draw_open_hints(vs: Vector2) -> void:
 	# 开局提示：先移动，再提醒 Tab 属性面板；首次升级后再提醒一次
@@ -1059,12 +1082,17 @@ func draw_open_hints(vs: Vector2) -> void:
 		if g.t < 6.0:
 			# 普攻永远自动；按住瞄准改方向（10-31 取消手动普攻）
 			var ohint: String = "拖动摇杆移动 · 攻击自动 · 拖动瞄准键改方向" if (g.touch.active and Cfg.stick_fixed) else ("按住右半屏拖动移动 · 攻击自动 · 拖动瞄准键改方向" if preload("res://scripts/touch_layout.gd").cluster_left(Cfg.touch_layout) else "按住左半屏拖动移动 · 攻击自动 · 拖动瞄准键改方向") if g.touch.active else Pad.hint("%s 移动 · 攻击自动 · 按住%s朝光标瞄准" % [PlayKeys.move_text(), PlayKeys.primary("aim", false, true)], "左摇杆移动 · 攻击自动 · 右摇杆瞄准")
+			var oa: float = clampf((6.0 - g.t) / 0.4, 0.0, 1.0)   # 收尾淡出，不突然消失
 			if UI.Loc.on():   # 外文：两边让开按键，放不下折两行往上长
 				var oy: float = vs.y - 60 - _console_lift(vs)
 				var of: Dictionary = UI.fit_rows(g.font, ohint, 16, _free_w(vs, oy - 40.0, oy + 6.0), 2)
-				UI.draw_rows(g.hud, g.font, Vector2(0, oy - (of.lines.size() - 1) * float(of.lh)), of, Color(0.7, 0.85, 0.9, 0.8), HORIZONTAL_ALIGNMENT_CENTER, vs.x, 3)
+				var oh: float = (of.lines.size() - 1) * float(of.lh)
+				_hint_band(vs, float(of.w), Rect2(0, oy - oh - 21.0, 0, 30.0 + oh), oa)
+				UI.draw_rows(g.hud, g.font, Vector2(0, oy - oh), of, Color(0.88, 0.95, 0.97, 0.95 * oa), HORIZONTAL_ALIGNMENT_CENTER, vs.x, 3)
 			else:
-				UI.text(g.hud, g.font, Vector2(0, vs.y - 60 - _console_lift(vs)), ohint, 16, Color(0.7, 0.85, 0.9, 0.8), HORIZONTAL_ALIGNMENT_CENTER, vs.x, 3)
+				var hy: float = vs.y - 60 - _console_lift(vs)
+				_hint_band(vs, g.font.get_string_size(ohint, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x, Rect2(0, hy - 21.0, 0, 30.0), oa)
+				UI.text(g.hud, g.font, Vector2(0, hy), ohint, 16, Color(0.88, 0.95, 0.97, 0.95 * oa), HORIZONTAL_ALIGNMENT_CENTER, vs.x, 3)
 		elif (g.t < 16.0 and not g.tab_used) or g.tab_hint > 0.0:
 			var ha := clampf(minf(g.t - 6.0, 16.0 - g.t) / 0.5, 0.0, 1.0) if g.tab_hint <= 0.0 else clampf(g.tab_hint / 0.5, 0.0, 1.0)
 			var pulse := 0.5 + 0.5 * sin(g.t * 5.0)
@@ -1164,7 +1192,8 @@ func draw_command(vs: Vector2, ct: Transform2D) -> void:
 	var col: Color = CMD_COLS[st]
 	var hs: int = h.allyhp.style()   # 队友血条原型（docs/114 §19）：1–3 时屏外头像外圈画血量 / 复活弧，挤在一起的标记错开
 	# 标记框：避开顶栏（生命 / 击杀 / 藏品）与底部提示，标记沿「屏幕中心 → 队友」的射线贴到框边
-	var box := Rect2(Vector2(56, 128), vs - Vector2(112, 128 + 64))
+	# 指挥台开着时底边让到台子以上（12-29：队友在下方时头像圈正压着队长头像和血量）
+	var box := Rect2(Vector2(56, 128), vs - Vector2(112, 128 + maxf(64.0, _ptr_lift(vs) + 44.0 if _tidy else 0.0)))
 	var c: Vector2 = box.get_center()
 	var offs: Array = []
 	var edges: Array = []
@@ -1181,7 +1210,10 @@ func draw_command(vs: Vector2, ct: Transform2D) -> void:
 		var d := (sp - c).normalized()
 		offs.append([o, d])
 		edges.append(c + d * minf(absf(box.size.x / 2.0 / maxf(absf(d.x), 0.01)), absf(box.size.y / 2.0 / maxf(absf(d.y), 0.01))))
-	if hs >= 1:
+	if _tidy:
+		for k in edges.size():
+			edges[k] = _tidy_place(vs, [offs[k][0].id], edges[k], 56.0, 30.0, 34.0, 34.0)
+	elif hs >= 1:
 		edges = h.allyhp.spread(edges, box)
 	for k in offs.size():
 		var o = offs[k][0]

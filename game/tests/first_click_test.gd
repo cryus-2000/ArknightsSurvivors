@@ -75,6 +75,7 @@ func _gallery(title) -> void:
 	gal.open()
 	await _frames(4)
 	gal.intro.skip()   # 开场的权限板另算；这里查的是页面自己的入场
+	_ck(not gal.entries[gal.sel].get("locked", false), "图鉴：干员页一打开要停在已招募的干员上")
 	gal.open_t0 = gal._now()
 	_ck(gal._busy(), "图鉴：测试前提是入场动画还在放")
 	var want: int = gal.vlist[3]
@@ -111,6 +112,18 @@ func _hunt(title) -> void:
 	await _key(KEY_ESCAPE)
 	await _frames(2)
 	_ck(not host.visible, "寻访：第一下 Esc 要关掉")
+	hh.open = false
+	await _frames(4)
+	await _idle(title)
+	# 拉链袋：点一下回车就自动拉开（12-29：原来要按住，点一下没有任何反应）
+	host.open()
+	hh.intro.skip()
+	hh.results = [{"id": Roster.STARTERS[0]}]
+	hh._play()
+	_ck(hh.mode == "bag", "寻访：测试前提是进到拉链袋（现在 %s）" % hh.mode)
+	hh._tr = ""
+	await _key(KEY_ENTER)
+	_ck(hh._open_to == 1.0 or hh._open >= 1.0 or hh.mode != "bag", "寻访：拉链袋点一下回车要自动拉开")
 	hh.open = false
 	await _frames(4)
 	await _idle(title)

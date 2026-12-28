@@ -480,8 +480,9 @@ func _lr_vignette(amount: float) -> void:
 		g.hurt_vignette = maxf(g.hurt_vignette, LateRead.k("v1_pulse", 0.12))
 		return
 	var u: float = clampf((w - thr) / LateRead.k("v1_span", 0.12), 0.0, 1.0)
-	g.hurt_vignette = maxf(g.hurt_vignette, 0.4 + 0.6 * u)
-	g.red_flash = maxf(g.red_flash, 0.1 + 0.27 * u)
+	# 从淡脉冲接着往上长（12-29）：原来一过 3% 就跳到四成，小怪碰一下（掉 6%）也整屏泛红；一下打掉 15% 仍是满的
+	g.hurt_vignette = maxf(g.hurt_vignette, lerpf(LateRead.k("v1_pulse", 0.12), 1.0, u))
+	g.red_flash = maxf(g.red_flash, 0.37 * u)
 
 
 ## 受击扣血（伤害类型见 g.in_type、来源见 g.dmg_src）：藏品承伤、护甲、法抗算完后走 lose_hp。返回实际扣掉的生命

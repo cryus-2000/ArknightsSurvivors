@@ -1184,6 +1184,13 @@ func cutin_holds_banner() -> bool:
 	var vs: Vector2 = g.get_viewport_rect().size
 	if not (Cfg.phone_ui() or vs.y > vs.x):
 		return false
+	return cutin_on()
+
+
+## 立绘切入条带正在场（小条不算）
+func cutin_on() -> bool:
+	if cutins.is_empty():
+		return false
 	var now := UM.now()
 	for ci in cutins:
 		if not ci.get("small", false) and now >= float(ci.t0) - 0.05 and now <= float(ci.t0) + float(ci.dur) + 0.1:

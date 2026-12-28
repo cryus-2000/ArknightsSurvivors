@@ -537,6 +537,21 @@ func _warm_band(parent: Node, shader: Shader) -> void:
 	g.get_tree().create_timer(0.2, true, false, true).timeout.connect(w.queue_free)
 
 
+## 亮地面的主题（map json 的 panel_dim，萨米雪原）：面板开着时世界亮度乘这个系数，0.15 秒过去；没写的主题恒为 1。后期层每帧读（post_fx / optical）
+var _wdim := 1.0
+var _wdim_f := -1
+func world_dim() -> float:
+	var f: int = Engine.get_process_frames()
+	if f == _wdim_f:
+		return _wdim
+	_wdim_f = f
+	var to: float = 1.0
+	if g.map != null and g.panel != null and g.panel.visible:
+		to = float(g.map.theme.get("panel_dim", 1.0))
+	_wdim = move_toward(_wdim, to, g.get_process_delta_time() / 0.15 * 0.6)
+	return _wdim
+
+
 ## 压暗带与卡片容器的布局：选卡在顶栏与底栏之间；商人压暗到底部；事件整屏灰阶（C 版式）
 func layout(kind: String) -> void:
 	var vs: Vector2 = g.panel.size   # 触屏界面层放大后 = UI 逻辑尺寸（桌面就是视口尺寸）
@@ -557,6 +572,9 @@ func layout(kind: String) -> void:
 		fade = 0.0
 		desat = 1.0
 		dim = 0.46
+	if g.map != null and float(g.map.theme.get("panel_dim", 1.0)) < 1.0:   # 世界已经整体压暗：这里少去色、少压，留住夜雪的蓝
+		desat = minf(desat, 0.35)
+		dim = 0.66
 	if lay().touch:
 		# 手机：面板标题压在顶栏上（逻辑高只有约 481），压暗带从顶到底，顶栏一起变灰变暗
 		top = 0.0

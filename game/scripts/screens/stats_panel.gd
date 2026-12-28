@@ -880,7 +880,7 @@ func _v3_offense(x: float, top: float, w: float, bottom: float) -> void:
 			xx += w * f
 			if i < 3:
 				g.hud.draw_rect(Rect2(lx, y + 11, 6, 6), col)
-				var lab: String = "%s %d%%" % [ks[i], int(round(f * 100.0))]
+				var lab: String = "%s %d%%" % [preload("res://scripts/run/run_stats.gd").src_text(str(ks[i])), int(round(f * 100.0))]
 				_hv.v2.txt(Vector2(lx + 10, y + 18), lab, 11, Color(V3_WHITE.r, V3_WHITE.g, V3_WHITE.b, 0.85))
 				lx += _hv.v2.twidth(lab, 11) + 24.0
 		y += 34

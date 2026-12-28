@@ -216,6 +216,16 @@ static func crack_net(u, names: Array, c: Vector2, R: float, n: int, base: float
 		"col": hot, "col1": cold, "cold": grow + 0.45, "crop": crop, "small": 0.55 if not crop else 0.4})
 
 
+## 裂缝的颜色：亮地面（主题 map json 的 crack_tint = [r, g, b, a]，萨米雪原）上灰黑裂缝读成一整片死黑，换成冻土的深蓝灰、半透出地面；
+## hot = 刚裂开那一下：同色再亮一点、实一点。没写的主题原样返回 col
+static func ground_crack(u, col: Color, hot := false) -> Color:
+	var t: Array = u.g.map.theme.get("crack_tint", []) if u.g.map != null else []
+	if t.size() < 4:
+		return col
+	var k: float = 1.25 if hot else 1.0
+	return Color(float(t[0]) * k, float(t[1]) * k, float(t[2]) * k, minf(1.0, float(t[3]) * k))
+
+
 ## 不规整放射角度：n 条，从 a0 起均分、每条按哈希偏 ±0.35 格
 static func angles(n: int, a0: float, seed0: float) -> Array:
 	var out: Array = []

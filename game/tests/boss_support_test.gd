@@ -52,6 +52,21 @@ func check_ptr_bar(g) -> void:
 		var c: Vector2 = bn._tidy_place(vs, [Vector2(x, -900.0)], Vector2(x, 52.0), 52.0, 62.0, 40.0, 62.0)   # 宝箱那一档的占位
 		ok(not Rect2(c.x - 62.0, c.y - 40.0, 124.0, 102.0).intersects(bar), "marker from x=%d stays off the boss bar (%s)" % [int(x), c])
 	bars.boss_bottom = 0.0
+	# 「黑潮将至 / 安全区收缩中」和「敌群合围」两行字在场时，指示圈也要让开（12-29 整局录像：磁铁圈、宝箱圈正好压在字上）
+	var zs0: int = g.zone_state
+	var hw0: float = g.horde_warn
+	g.zone_state = 1
+	g.horde_warn = 1.0
+	var zone := Rect2(vs.x / 2.0 - 60.0, bn._zone_y() - 14.0, 120.0, 18.0)
+	var horde := Rect2(vs.x / 2.0 - 150.0, bn.banner_y(vs) - 24.0, 300.0, 34.0)
+	for x in [600.0, 640.0, 690.0]:
+		bn.ptr_begin(vs)
+		var a: Vector2 = bn._tidy_place(vs, [Vector2(x, -900.0)], Vector2(x, 52.0), 52.0, 20.0, 20.0, 34.0)
+		ok(not Rect2(a.x - 20.0, a.y - 20.0, 40.0, 54.0).intersects(zone), "marker from x=%d stays off the zone line (%s)" % [int(x), a])
+		var b: Vector2 = bn._tidy_place(vs, [Vector2(x, 900.0)], Vector2(x, horde.get_center().y), 52.0, 62.0, 40.0, 40.0)
+		ok(not Rect2(b.x - 62.0, b.y - 40.0, 124.0, 80.0).intersects(horde), "marker from x=%d stays off the horde line (%s)" % [int(x), b])
+	g.zone_state = zs0
+	g.horde_warn = hw0
 
 ## 血条旁「破绽 N 秒 · 受伤 +M%」要等于真打出来的差（docs/449 §5）：同样一下，破绽前后各打一次，比扣血
 func check_break_label(g) -> void:

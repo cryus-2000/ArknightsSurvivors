@@ -561,6 +561,7 @@ func _draw_under(vs: Vector2, ct: Transform2D) -> void:
 		g.hud.draw_rect(Rect2(Vector2.ZERO, vs), _warn(Color(0.8, 0.05, 0.1, g.red_flash * 0.16)))
 		edge_glow(vs, Color(0.9, 0.08, 0.12, g.red_flash * 0.9), 70.0)
 	g.post.hurt = g.hurt_vignette
+	g.post.dim = g.panel_ui.world_dim()
 	var wt: Array = g.map.theme.get("warn_tint", []) if g.map != null else []
 	g.post.hurt_col = Color(float(wt[0]), float(wt[1]), float(wt[2])) if wt.size() >= 3 else Color(0.9, 0.08, 0.12)
 	if g.state == Game.S.PLAY and g.hp < g.max_hp * 0.3 and g.hp > 0.0:

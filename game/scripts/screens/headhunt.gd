@@ -89,6 +89,7 @@ const OPEN_KEY := 0.9         # 按住键时每秒拉开的进度
 var _open := 0.0
 var _open_to := -1.0          # 松手后自动走向的目标（1 拉开 / 0 合上；−1 = 不动）
 var _odrag := {}              # 开包拖动：{x 按下处, p 按下时进度, moved 是否拖动过}
+var _okey_t := 0.0            # 这次按下键的时刻（点一下就松 = 自动拉开）
 var _okey := false            # 键盘 / 手柄按住拉开
 var _burst_t := -1.0          # 光炸开始的时刻（−1 = 还没到）
 var _zip_s := 0               # 上一帧的拉链档（档位变化时响一下拉链齿）
@@ -575,8 +576,9 @@ func input(event: InputEvent) -> bool:
 			_okey = event.pressed
 			if event.pressed:
 				_open_to = -1.0
+				_okey_t = _now()
 			elif _burst_t < 0.0:
-				_open_to = 1.0 if _open >= 0.5 else 0.0
+				_open_to = 1.0 if (_open >= 0.5 or _now() - _okey_t < 0.25) else 0.0   # 点一下键 = 自动拉开，同鼠标单点（12-29：原来点一下回车没有任何反应）
 			return true
 	if event is InputEventKey and event.pressed and not event.echo:
 		var k: int = Pad.kc(event)

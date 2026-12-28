@@ -482,6 +482,12 @@ func _build() -> void:
 			entry["locked"] = not Cfg.unlock_all and not Cfg.gallery_seen.has("item:" + str(entry.en))
 			entry["locked_text"] = "尚未发现，遇到后收录。"
 	sel = clampi(sel, 0, max(0, entries.size() - 1))
+	if tab == 0 and sel == 0 and not entries.is_empty() and entries[0].get("locked", false):
+		# 干员页缺省停在第一名：没招募时一打开就是灰影和「未招募」，改停在第一名已招募的（12-29）
+		for i in entries.size():
+			if not entries[i].get("locked", false):
+				sel = i
+				break
 	_rebuild_view()
 	if not vlist.is_empty() and not vlist.has(sel):
 		sel = vlist[0]

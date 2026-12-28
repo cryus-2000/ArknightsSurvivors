@@ -13,6 +13,7 @@ var crowd := 0.0       # 特效密度 0–1（render/world.gd 写入）：后期
 var bloom_cut := 0.5   # crowd = 1 时辉光减掉的比例（render/declutter 的 bloom_cut，world.gd 写入）
 var wave := Vector4(0.5, 0.5, -1.0, 0.0)   # 反色 / 去色波（逻各斯时停，ult.gd _wave_tick 写）：xy 屏幕 uv 圆心、z 半径（屏高为单位，< 0 关）、w 反色强度
 var wave_desat := 0.6                       # 波扫过的地方去色多少
+var dim := 1.0         # 世界亮度系数：亮地面主题开着选卡 / 商人 / 事件面板时压暗（choice_panel.world_dim，hud.gd 每帧写）
 var desat := 0.0       # 0..1 去色（最终 Boss 击破演出，screens/boss_intro.gd 写入；低画质恒 0）
 var zone_amt := 0.0    # 失色区强度 0..1（拉普兰德 S3「噤声」，ob_summon._mark_draw 每帧写；低画质恒 0）
 var zone_c := Vector2(0.5, 0.5)   # 屏幕 uv
@@ -164,7 +165,7 @@ func _process(delta: float) -> void:
 	mat.set_shader_parameter("bloom", 0.3 * (1.0 - bloom_cut * crowd) if Cfg.bloom and not crisp else 0.0)
 	mat.set_shader_parameter("filter_on", 1.0 if Cfg.water_filter and not crisp else 0.0)
 	# 全局亮度 = 玩家设置 × render/ambient_gain（界面与美术 10-01：整体略提亮；乘在最后，低灯和正常灯的明暗比例不变）
-	var br: float = Cfg.brightness * Bal.v("render/ambient_gain", 1.05)
+	var br: float = Cfg.brightness * Bal.v("render/ambient_gain", 1.05) * dim
 	mat.set_shader_parameter("brightness", br)
 	mat.set_shader_parameter("hurt", hurt)
 	mat.set_shader_parameter("hurt_col", Vector3(hurt_col.r, hurt_col.g, hurt_col.b))

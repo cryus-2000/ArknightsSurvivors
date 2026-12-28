@@ -16,6 +16,15 @@ const TAKEN_NAME := {"bullet": "敌方弹幕", "nerve": "神经损伤", "corrode
 const TAKEN_PREFIX := ["boss_", "atk_", "blast_", "contact_", "shock_"]
 
 
+## 伤害来源名给玩家看的写法：键里带着干员 id 的（「终结技·irene·行刑」「技能连携·<招名>·<id>」）去掉 id 那一节（12-29）；
+## 账目、遥测仍用原来的键
+static func src_text(k: String) -> String:
+	if not k.contains("·"):
+		return k
+	var Character = preload("res://scripts/characters/character.gd")
+	return "·".join(Array(k.split("·")).filter(func(x): return not Character.exists(str(x))))
+
+
 ## 对局 → 原始记录
 static func snapshot(g) -> Dictionary:
 	var tm = g.telemetry
@@ -334,7 +343,7 @@ static func model(raw: Dictionary) -> Dictionary:
 		{"label": "精英击杀", "v": float(raw.get("elites", 0)), "fmt": "n"},
 		{"label": "Boss 击破", "v": float(killed), "fmt": "n"},
 		{"label": "造成伤害", "v": total, "fmt": "n", "sub": ("DPS %d" if Loc.on() else "每秒 %d") % int(total / t_end)},
-		{"label": "最高单次伤害", "v": float(best.get("v", 0.0)), "fmt": "n", "sub": str(best.get("src", "")) + ("（%s）" % best_op if best_op != "" else "")},
+		{"label": "最高单次伤害", "v": float(best.get("v", 0.0)), "fmt": "n", "sub": src_text(str(best.get("src", ""))) + ("（%s）" % best_op if best_op != "" else "")},
 		{"label": "受到的伤害", "v": _sum(taken), "fmt": "n"},
 		{"label": "生命回复", "v": _sum(heal), "fmt": "n"},
 		{"label": "获得经验", "v": float(raw.get("xp", 0.0)), "fmt": "n", "sub": "Lv.%d" % int(raw.get("level", 1))},

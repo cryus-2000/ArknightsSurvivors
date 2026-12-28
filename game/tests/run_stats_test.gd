@@ -182,6 +182,9 @@ func test_real() -> void:
 		shs += float(o.share)
 	ok(osum.size() >= 2 and absf(shs - 1.0) < 0.01 and osum[0].id == "mizuki" and str(osum[0].top) != "", "真实局：runs.jsonl 按干员汇总（%d 行，占比合计 %.3f）" % [osum.size(), shs])
 	ok(float(tm.best_hit.get("v", 0.0)) > 0.0, "真实局：有最高单次")
+	# 伤害来源名给玩家看时不带干员 id（12-29：结算写成「终结技·irene·行刑」）
+	for pr in [["终结技·irene·行刑", "终结技·行刑"], ["技能连携·合击·siege", "技能连携·合击"], ["终结技·mizuki", "终结技"], ["裂潮", "裂潮"]]:
+		ok(RunStats.src_text(pr[0]) == pr[1], "伤害来源名「%s」→「%s」" % [pr[0], RunStats.src_text(pr[0])])
 	# 对局记录（10-29）：存盘版原始数据过一遍 JSON 再还原，作战记录与当场打开的一致；旧行（没有 rs）走只有合计的还原
 	var live: Dictionary = RunStats.model(RunStats.snapshot(game))
 	var line: Dictionary = JSON.parse_string(JSON.stringify({"meta": {"result": "dead", "start_op": "mizuki"}, "run": {"rs": tm.rs_compact(), "op_stats": osum}}))
