@@ -357,6 +357,12 @@ static func _top_n(cand: Array, n: int) -> Array:
 	return top
 
 
+## 进局时已经直接读了压阶版的（game._fx_tex）：记成换好了，换回原图时照旧重读
+func fxq_adopt(ns: Array) -> void:
+	for nm in ns:
+		_fxq_orig[nm] = null
+
+
 ## ① 压阶帧条换入 / 换回（g.tex 同名替换：所有绘制路径都读 g.tex，不用逐处改）
 func _fxq_step(on: bool) -> void:
 	if on:

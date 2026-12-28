@@ -905,6 +905,17 @@ func _drop_outlines(n: String) -> void:
 		if names.has(base):
 			world._ol_cache.erase(key)
 
+## 演示局（精英化演出）读特效帧条：正局换成压阶版后原图已经放掉（optical._fxq_drop），压阶版还在缓存里就直接用，
+## 不把原图逐张重读一遍再换掉（几十张约 40 毫秒，docs/50 §53.4）
+var _fxq_pre: Array = []
+
+func _fx_tex(n: String) -> Texture2D:
+	if demo_op != "" and not A.is_cached(n) and A.is_cached("optical_fx/" + n):
+		_fxq_pre.append(n)
+		return A.tex("optical_fx/" + n)
+	return A.tex(n)
+
+
 static func _lazy_fx_enabled() -> bool:
 	return Cfg.mobile_knob("mobile_lazy_fx", 1.0) or Cfg.dev_args().has("--lazyfx")   # 11-09 全平台（同 _op_tex_ids）
 
@@ -1516,7 +1527,7 @@ func _ready() -> void:
 	for wid in D.WEAPONS:
 		optional.append("weapon_" + wid)
 	for n in optional:
-		tex[n] = A.tex(n)
+		tex[n] = _fx_tex(n)
 	A.mark("tex_optional")
 	# 角色贴图集：按 data/characters/<id>.json 的 sprites / icons 覆盖 player_* / skill_s* 槽位
 	for o in squad.ops:
@@ -1559,7 +1570,7 @@ func _ready() -> void:
 			if vb == "" or (not v6_early.is_empty() and not v6_early.has(vb)):
 				tex_deferred[n] = true   # 别的主题（vb 为空）永远刷不出；本体推迟的随 ensure_enemy_tex 一起读（docs/50 §46）
 				continue
-		tex[n] = A.tex(n)
+		tex[n] = _fx_tex(n)
 		# 敌人的附加帧条（休眠 / 唤醒 / 狂暴）也要白色剪影：受击闪白与轮廓光用
 		if n.begins_with("e_") and tex[n] != null and not lazy_white:
 			tex[n + "_white"] = A.white_of(tex[n])
@@ -1671,6 +1682,7 @@ func _ready() -> void:
 	post.set_grade(str(map.theme.get("optical", {}).get("grade_tex", "")))   # 低画质（不走 optical）时的主题调色（docs/429 第 2 项）
 	optical = preload("res://scripts/render/optical.gd").new()
 	optical.g = self
+	optical.fxq_adopt(_fxq_pre)
 	add_child(optical)
 
 	var ul := CanvasLayer.new()

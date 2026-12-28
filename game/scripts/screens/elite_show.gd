@@ -47,18 +47,33 @@ func open(sc: Dictionary) -> void:
 	# 精英化演出：左侧放一个实机演示（demo 模式的 game.tscn），干员已在新阶段并循环施放新解锁的技能
 	demo_stop()
 	if sc.has("op") and int(sc.get("elite", 0)) > 0 and g.mode != g.Mode.BALANCE and DisplayServer.get_name() != "headless":   # 11-09 手机也放实机演示（左侧缩小，见 _phone）
-		show_vp = SubViewport.new()
-		show_vp.size = Vector2i(432, 240) if _phone() else Vector2i(540, 300)   # 手机画面缩小，渲染开销也小
-		show_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
-		show_vp.handle_input_locally = false
-		g.add_child(show_vp)
-		show_game = load("res://game.tscn").instantiate()
-		show_game.demo_op = sc.op.id
-		show_game.demo_elite = int(sc.elite)
-		show_game.demo_sys.demo_skill = int(sc.elite)   # 精一 → S2（序号 1），精二 → S3（序号 2）；demo_skill 在 run/demo.gd
-		show_vp.add_child(show_game)
+		g.get_tree().process_frame.connect(_demo_build.bind(sc), CONNECT_ONE_SHOT)   # 错开一帧：切整屏画面和搭演示局不挤在同一帧（docs/50 §53.4）
 	Sfx.play("relic", 0.0, 0.8, 0.0)
 	Sfx.play("levelup", -4.0, 0.7, 0.0)
+
+
+func _demo_build(sc: Dictionary) -> void:
+	if g.state != Game.S.SHOW or not is_same(sc, show_cur) or show_vp != null:   # 这一帧里已经关掉或换了一场
+		return
+	show_vp = SubViewport.new()
+	show_vp.size = Vector2i(432, 240) if _phone() else Vector2i(540, 300)   # 手机画面缩小，渲染开销也小
+	show_vp.render_target_update_mode = SubViewport.UPDATE_DISABLED   # 搭好的下一帧才开始跑和画（同上，别挤在一帧）
+	show_vp.handle_input_locally = false
+	g.add_child(show_vp)
+	show_game = load("res://game.tscn").instantiate()
+	show_game.demo_op = sc.op.id
+	show_game.demo_elite = int(sc.elite)
+	show_game.demo_sys.demo_skill = int(sc.elite)   # 精一 → S2（序号 1），精二 → S3（序号 2）；demo_skill 在 run/demo.gd
+	show_game.process_mode = Node.PROCESS_MODE_DISABLED
+	show_vp.add_child(show_game)
+	g.get_tree().process_frame.connect(_demo_go.bind(show_vp, show_game), CONNECT_ONE_SHOT)
+
+
+func _demo_go(vp: SubViewport, sg: Node) -> void:
+	if vp != show_vp or not is_instance_valid(sg):   # 这一帧里已经关掉
+		return
+	sg.process_mode = Node.PROCESS_MODE_INHERIT
+	vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 
 
 func demo_stop() -> void:

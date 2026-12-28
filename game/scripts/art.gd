@@ -1297,6 +1297,11 @@ static func hue_to(src: Texture2D, hue: float, lo: float, hi: float) -> Texture2
 static var _white_cache := {}   # 原贴图 instance id → 白色剪影（10-21：每建一局都从显存读回重算，图鉴演示每点一次卡 1–2 秒）
 
 
+## 这张图现在在不在缓存里（只问，不读盘）
+static func is_cached(name: String) -> bool:
+	return _cache.get(name) is Texture2D
+
+
 ## 帧条释放（手机网页 game._enemy_evict）：从缓存里拿掉，贴图在没人引用后释放；再要时 tex() 重新读
 static func uncache(name: String) -> void:
 	var t = _cache.get(name)
