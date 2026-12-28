@@ -29,6 +29,8 @@ var mid_used: Array = []
 ## 桌面不变（同种子 TRACE / 金样不受影响）。--bal=web/mobile_boss_prefetch=0 退回
 const PF_LEAD := 10.0
 const PF_LEAD_FINAL := 30.0   # 最终 Boss（10:00）提前 30 秒（9:30 起）分帧预读：帧条多、登场同时还要换最终曲（11-09 真机 10:02 被杀页，docs/319 §22）
+const BossReady = preload("res://scripts/run/boss_ready.gd")
+var _ready_boss = null   # 登场前 10 秒把动作帧条、白剪影、描边备好（桌面真人局）
 var _pre_group: Array = []
 var _pre_idx := -1
 var _pre_end := ""   # 定下 _pre_group 时的结局：之后结局又变了（萨米「重构」可能拖到 9:30 以后才修完）就重新定，不然登场的还是旧结局的 Boss
@@ -41,10 +43,10 @@ var next_chest := 20.0
 
 func _init(game: Game) -> void:
 	g = game
-
-
 	if DmgCurve.norm_full():
 		DmgCurve.target_eff(0.0)   # 900 秒的伤害表建局时先算好（约 8 毫秒）：原来第一只怪刷出来那一帧才算（docs/50 §54.19）
+
+
 func edge_pos() -> Vector2:
 	var ang: float = g.rng_spawn.randf() * TAU
 	var dist: float = g.rng_spawn.randf_range(720.0, 820.0)
@@ -435,6 +437,10 @@ func update(dt: float) -> void:
 				g.prefetch_enemy(str(D.ENEMIES[k].tex), float(D.BOSS_TIMES[boss_idx]) - PF_LEAD)
 				if not Cfg.dev_args().has("--nobossprewarm"):
 					g.boss_intro.prewarm(str(k))   # 登场名片音效 / 头像（docs/319 §20）
+	if _pre_idx == boss_idx + 1 and boss_idx < D.BOSS_TIMES.size() and g.t >= D.BOSS_TIMES[boss_idx] - BossReady.LEAD:
+		if _ready_boss == null:
+			_ready_boss = BossReady.new(g)
+		_ready_boss.step(_pre_group)
 	# Boss 按时间登场
 	if boss_idx < D.BOSS_TIMES.size() and g.t >= D.BOSS_TIMES[boss_idx]:
 		boss_idx += 1

@@ -114,6 +114,10 @@
 "作战主循环"
 ],
 [
+"res://scripts/run/boss_ready.gd",
+"作战流程"
+],
+[
 "res://scripts/run/spawner.gd",
 "作战流程"
 ],
