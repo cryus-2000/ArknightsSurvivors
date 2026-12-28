@@ -53,9 +53,15 @@ func move(dt: float) -> Vector2:
 
 ## 每帧（game._process，真实时间）
 var _log_t := 0.0
+var _fast: bool = Cfg.dev_args().has("--autoquit")
 func step(delta: float) -> void:
 	var rd: float = delta / maxf(0.01, Engine.time_scale)
 	var S = g.S
+	if _fast:   # 巡检：不锁帧、1.5 倍速（玩家也能开的那一档）
+		if Engine.max_fps != 0:
+			Engine.max_fps = 0
+			DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
+		Cfg.play_speed = 1.5
 	_log_t += rd
 	if _log_t >= 10.0:
 		_log_t = 0.0
@@ -141,6 +147,10 @@ func step(delta: float) -> void:
 				_looped = true
 				print("PF AUTOPLAY suite finished")
 				GodSuite.show_summary()   # 四局轮完：停在汇总页（网页 DOM 面板：复制全部 / 保存 / 重新连测）
+			if not _looped and _end_t >= END_WAIT and not g.victory.active and _fast:   # 本机整局巡检（tools/autoplay_sweep.py）：看完结算就退
+				_looped = true
+				print("PF AUTOPLAY done state=%d t=%.0f kills=%d lv=%d boss=%s" % [g.state, g.t, g.kills, g.level, str(g.final_boss.type) if g.final_boss != null else "-"])
+				g.get_tree().quit()
 			if Cfg.test_loop() and not _looped and _end_t >= END_WAIT and not g.victory.active:
 				_looped = true
 				print("PF AUTOPLAY restart t=%.0f" % g.t)
