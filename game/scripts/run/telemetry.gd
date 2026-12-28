@@ -908,7 +908,7 @@ func _log_path() -> String:
 func _meta(result: String) -> Dictionary:
 	return {"version": str(build.get("version", "dev")), "commit": str(build.get("commit", "dev")),
 		"platform": OS.get_name(), "time": Time.get_datetime_string_from_system(true), "seed": g.rng.seed,
-		"diff": g.diff, "map": Cfg.map_id, "start_op": g.ch.id if g.ch != null else "", "result": result}
+		"diff": g.diff, "map": g.map.id if g.map != null else Cfg.map_id, "start_op": g.ch.id if g.ch != null else "", "result": result}
 
 
 func save_local(result: String) -> void:
