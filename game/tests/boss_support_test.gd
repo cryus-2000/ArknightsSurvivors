@@ -70,10 +70,15 @@ func check_ptr_bar(g) -> void:
 	# 屏外 Boss 的红圈（带箭头和名字）不压源石锭 / 藏品那一行（12-29）
 	bn.ptr_begin(vs)
 	var rt: Rect2 = bn._placed[-1]
-	for x in [rt.position.x - 30.0, rt.get_center().x, 1180.0]:
+	var bb0: float = g.hud_view.bars.boss_bottom
+	g.hud_view.bars.boss_bottom = 118.0   # Boss 血条在场：圈往血条两头挪，不落到血条下面的战场里
+	for x in [rt.position.x - 30.0, rt.get_center().x, 1180.0, 640.0, 420.0]:
 		bn.ptr_begin(vs)
-		var a: Vector2 = bn._tidy_place(vs, ["boss0"], Vector2(x, 72.0), 72.0, 82.0, 54.0, 62.0)
+		bn._tidy_at = {}
+		var a: Vector2 = bn._along_place(vs, "boss0", Vector2(x, 72.0), 72.0, 82.0, 54.0, 62.0)
+		ok(a.y < 140.0, "boss marker from x=%d stays near the edge (%s)" % [int(x), a])
 		ok(not Rect2(a.x - 41.0, a.y - 52.0, 82.0, 93.0).intersects(rt), "boss marker from x=%d stays off the ingot row (%s, row %s)" % [int(x), a, rt])
+	g.hud_view.bars.boss_bottom = bb0
 
 ## 血条旁「破绽 N 秒 · 受伤 +M%」要等于真打出来的差（docs/449 §5）：同样一下，破绽前后各打一次，比扣血
 func check_break_label(g) -> void:

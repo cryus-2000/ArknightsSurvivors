@@ -436,6 +436,53 @@ func _tidy_place(vs: Vector2, keys: Array, e0: Vector2, m: float, half: float, u
 	return at
 
 
+## 屏外 Boss 的大圈：宁可沿屏幕边挪远，也不往战场里推（往里一格按四格算）。Boss 血条横在上沿时，_tidy_place 会把它推到血条下面、
+## 正好盖住队伍（12-29）。沿边一处都放不下才交给 _tidy_place
+func _along_place(vs: Vector2, key: String, e0: Vector2, m: float, half: float, up: float, down: float) -> Vector2:
+	var was: Array = _tidy_at.get(key, [])
+	if _taken(Rect2(e0.x - half, e0.y - up, half * 2.0, up + down)) or not was.is_empty():
+		var side: bool = absf(e0.x - vs.x / 2.0) / vs.x > absf(e0.y - vs.y / 2.0) / vs.y
+		var ins: Array = Cfg.hud_ins()
+		var lo := Vector2(m + float(ins[0]), m + float(ins[1]))
+		var hi := Vector2(vs.x - m - float(ins[2]), vs.y - m - float(ins[3]) - _ptr_lift(vs))
+		var along: Array = [e0.y if side else e0.x]
+		var deep: Array = [e0.x if side else e0.y]
+		var inw: float = signf((vs.x / 2.0 - e0.x) if side else (vs.y / 2.0 - e0.y))
+		for o in _placed:
+			var r: Rect2 = o
+			if side:
+				along.append_array([r.position.y - down - 1.0, r.end.y + up + 1.0])
+				deep.append((r.end.x + half + 1.0) if inw > 0.0 else (r.position.x - half - 1.0))
+			else:
+				along.append_array([r.position.x - half - 1.0, r.end.x + half + 1.0])
+				deep.append((r.end.y + up + 1.0) if inw > 0.0 else (r.position.y - down - 1.0))
+		var cand: Array = [] if was.is_empty() else [was[0]]
+		for v in deep:
+			if (float(v) - float(deep[0])) * inw >= 0.0 and absf(float(v) - float(deep[0])) <= 60.0:
+				for a in along:
+					cand.append(Vector2(v, a) if side else Vector2(a, v))
+		var best := INF
+		var out := Vector2.INF
+		for q in cand:
+			var p: Vector2 = q
+			var gone: Vector2 = (p - e0).abs()
+			var cost: float = (gone.y + gone.x * 4.0) if side else (gone.x + gone.y * 4.0)
+			if not was.is_empty() and p.distance_to(was[0]) < 60.0:
+				cost -= TIDY_STICK
+			if cost < best and p.x >= lo.x - 1.0 and p.x <= hi.x + 1.0 and p.y >= lo.y - 1.0 and p.y <= hi.y + 1.0 and not _taken(Rect2(p.x - half, p.y - up, half * 2.0, up + down)):
+				best = cost
+				out = p
+		if out == Vector2.INF:
+			return _tidy_place(vs, [key], e0, m, half, up, down)
+		var at: Vector2 = out if was.is_empty() else (was[1] as Vector2).lerp(out, 1.0 - exp(-14.0 * g.get_process_delta_time()))
+		if at.distance_to(out) < 1.0:
+			at = out
+		_placed.append(Rect2(out.x - half, out.y - up, half * 2.0, up + down))
+		_tidy_now[key] = [out, at]
+		return at
+	return _tidy_place(vs, [key], e0, m, half, up, down)
+
+
 ## 同一方向（屏幕边上相距 merge 以内）的并成一组：[[边上的位置, 最近那个的世界坐标, 这一组的世界坐标], …]，按离队长近的先
 func _tidy_groups(vs: Vector2, ct: Transform2D, pts: Array, m: float, merge: float) -> Array:
 	if pts.size() > 1:
@@ -769,7 +816,7 @@ func draw_boss_pointers(vs: Vector2, ct: Transform2D) -> void:
 		if not far.is_empty():
 			edge = far.pop_front()
 		elif _tidy:   # 同其他指示圈一起排：连箭头、名字和 Boss 血条都算占位（12-29：红圈正好盖住源石锭的数字）
-			edge = _tidy_place(vs, ["boss%d" % placed.size()], e0, 72.0, 82.0, 54.0, 62.0)
+			edge = _along_place(vs, "boss%d" % placed.size(), e0, 72.0, 82.0, 54.0, 62.0)
 		d = (sp - edge).normalized()
 		placed.append(edge)
 		_big_pointer(vs, edge, d, b.tex, label, BOSS_PTR_COL)
