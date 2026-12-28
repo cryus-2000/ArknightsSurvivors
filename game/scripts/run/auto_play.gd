@@ -53,6 +53,7 @@ func move(dt: float) -> Vector2:
 
 ## 每帧（game._process，真实时间）
 var _log_t := 0.0
+var _mech_t := 0.0
 var _fast: bool = Cfg.dev_args().has("--autoquit")
 var _die_at: float = _arg_f("--dieat=")
 static func _arg_f(k: String) -> float:
@@ -163,6 +164,15 @@ func step(delta: float) -> void:
 				_looped = true
 				print("PF AUTOPLAY restart t=%.0f" % g.t)
 				g._do_action.call_deferred("restart")   # 推迟到帧末（同上）；手机网页整页重载后直接同队出发（core/run_reload.gd）
+		S.PLAY:
+			_wait = 0.0
+			_mech_t += rd
+			if _mech_t >= 4.0:   # 主题自己的面板（萨米的密文板）：玩家要按键才开，自动玩家隔几秒问一次有没有东西能用
+				_mech_t = 0.0
+				for m in g.mechs:
+					if m.has_method("auto_open") and m.auto_open():
+						print("PF AUTOPLAY mech %s t=%.0f" % [str(m.id), g.t])
+						break
 		_:
 			_wait = 0.0
 	if g.state != S.CHOICE:
