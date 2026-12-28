@@ -64,6 +64,8 @@ func _edge(vs: Vector2, sp: Vector2, m: float) -> Vector2:
 
 ## 屏外指示让开的东西（11-09 截图：手机鸭爵指示的「鸭爵 29m」压在「指挥」键上、宝箱指示压在左下声呐上）：触屏按键（摇杆除外）与声呐小地图
 func _obstacles(vs: Vector2) -> Array:
+	if _pass_on:
+		return _pass_obs   # 只读：调用方要往里加东西的先复制
 	var out: Array = []
 	var mrad: float = 58.0 if Cfg.phone_ui() else 78.0   # 同 hud_bars.draw_minimap
 	var mc: Vector2 = h.bars.minimap_center(vs, mrad)
@@ -304,10 +306,31 @@ var _tidy_at := {}                 # 目标的世界坐标 → [上一帧定的�
 var _tidy_now := {}
 var _bcn_at := {}                  # 灯标的世界坐标 → 这一帧它的指示放哪
 
+## 一趟指示（ptr_begin 到 ptr_end）里不会变的几样只算一次：底边让多高、要让开的按键和小地图、在场的 Boss。
+## 趟外照旧现算（测试会单独调这些函数，还会在同一帧里改状态）
+var _pass_on := false
+var _pass_lift := 0.0
+var _pass_obs: Array = []
+var _pass_boss: Array = []
+
+func ptr_end() -> void:
+	_pass_on = false
+	_pass_boss = []
+
+
+func _bosses() -> Array:
+	return _pass_boss if _pass_on else h.bars.hostile_boss_bars()
+
+
 func ptr_begin(vs: Vector2) -> void:
+	_pass_on = false
 	_placed.clear()
 	_ptr_took.clear()
 	_tidy = Bal.vi("ui/hud_tidy", 0) in [1, 2] and not (g.opt_old & 72057594037927936)   # OPT_ART451
+	_pass_lift = _ptr_lift(vs)
+	_pass_obs = _obstacles(vs)
+	_pass_boss = h.bars.hostile_boss_bars()
+	_pass_on = true
 	if UI.Loc.on():
 		_ptr_room = Rect2(0, 0, vs.x, vs.y - _ptr_lift(vs))
 	if not _tidy:
@@ -315,7 +338,7 @@ func ptr_begin(vs: Vector2) -> void:
 	_tidy_at = _tidy_now
 	_tidy_now = {}
 	_bcn_at.clear()
-	_placed = _obstacles(vs)
+	_placed = _pass_obs.duplicate()
 	var P: Dictionary = h.v2.plates(vs)   # 右上：倍速 / 暂停 / 属性三块小牌 + 左边那行藏品和源石锭
 	for k in P:
 		if P[k] is Rect2:
@@ -363,8 +386,11 @@ func _tidy_place(vs: Vector2, keys: Array, e0: Vector2, m: float, half: float, u
 				lines.append(Vector2((r.end.x + half + 1.0) if e0.x < vs.x / 2.0 else (r.position.x - half - 1.0), e0.y))
 			elif not side and r.position.x < e0.x + half and r.end.x > e0.x - half:
 				lines.append(Vector2(e0.x, (r.end.y + up + 1.0) if e0.y < vs.y / 2.0 else (r.position.y - down - 1.0)))
-		lines.sort_custom(func(a, b): return (a as Vector2).distance_squared_to(e0) < (b as Vector2).distance_squared_to(e0))
+		if lines.size() > 1:
+			lines.sort_custom(func(a, b): return (a as Vector2).distance_squared_to(e0) < (b as Vector2).distance_squared_to(e0))
 		var best := INF
+		var has_was: bool = not was.is_empty()
+		var was0: Vector2 = was[0] if has_was else Vector2.ZERO
 		if not was.is_empty():
 			var w: Vector2 = was[0]
 			if w.x >= lo.x and w.x <= hi.x and w.y >= lo.y and w.y <= hi.y and not _taken(Rect2(w.x - half, w.y - up, half * 2.0, up + down)):
@@ -373,18 +399,20 @@ func _tidy_place(vs: Vector2, keys: Array, e0: Vector2, m: float, half: float, u
 		for b in lines:
 			if best < (b as Vector2).distance_to(e0) - TIDY_STICK:
 				break
-			var cand: Array = [b]
-			for o in _placed:
-				var r: Rect2 = o
-				if side and r.position.x < b.x + half and r.end.x > b.x - half:
-					cand.append(Vector2(b.x, r.position.y - down - 1.0))
-					cand.append(Vector2(b.x, r.end.y + up + 1.0))
-				elif not side and r.position.y < b.y + down and r.end.y > b.y - up:
-					cand.append(Vector2(r.position.x - half - 1.0, b.y))
-					cand.append(Vector2(r.end.x + half + 1.0, b.y))
-			for c in cand:
-				var cost: float = (c as Vector2).distance_to(e0)
-				if not was.is_empty() and (was[0] as Vector2).distance_to(c) < 60.0:
+			var c: Vector2 = b   # 先试这条线本身，再依次试每个挡路矩形的两侧
+			for i in range(-1, _placed.size() * 2):
+				if i >= 0:
+					var r: Rect2 = _placed[i >> 1]
+					if side:
+						if r.position.x >= b.x + half or r.end.x <= b.x - half:
+							continue
+						c = Vector2(b.x, r.position.y - down - 1.0 if i & 1 == 0 else r.end.y + up + 1.0)
+					else:
+						if r.position.y >= b.y + down or r.end.y <= b.y - up:
+							continue
+						c = Vector2(r.position.x - half - 1.0 if i & 1 == 0 else r.end.x + half + 1.0, b.y)
+				var cost: float = c.distance_to(e0)
+				if has_was and was0.distance_to(c) < 60.0:
 					cost -= TIDY_STICK
 				if cost < best and c.x >= lo.x and c.x <= hi.x and c.y >= lo.y and c.y <= hi.y and not _taken(Rect2(c.x - half, c.y - up, half * 2.0, up + down)):
 					best = cost
@@ -410,7 +438,8 @@ func _tidy_place(vs: Vector2, keys: Array, e0: Vector2, m: float, half: float, u
 
 ## 同一方向（屏幕边上相距 merge 以内）的并成一组：[[边上的位置, 最近那个的世界坐标, 这一组的世界坐标], …]，按离队长近的先
 func _tidy_groups(vs: Vector2, ct: Transform2D, pts: Array, m: float, merge: float) -> Array:
-	pts.sort_custom(func(a, b): return (a as Vector2).distance_squared_to(g.ppos) < (b as Vector2).distance_squared_to(g.ppos))
+	if pts.size() > 1:
+		pts.sort_custom(func(a, b): return (a as Vector2).distance_squared_to(g.ppos) < (b as Vector2).distance_squared_to(g.ppos))
 	var out: Array = []
 	for p in pts:
 		var e: Vector2 = _edge(vs, ct * (p as Vector2), m)
@@ -520,7 +549,7 @@ func draw_duck_pointer(vs: Vector2, ct: Transform2D) -> void:
 	if Rect2(Vector2(40, 40), vs - Vector2(80, 80)).has_point(sp):
 		return
 	var edge: Vector2 = _edge(vs, sp, 72.0)
-	for b in h.bars.hostile_boss_bars():   # 和 Boss 指示同一方向时沿屏幕边挪开
+	for b in _bosses():   # 和 Boss 指示同一方向时沿屏幕边挪开
 		var bs: Vector2 = _edge(vs, ct * b.pos, 72.0)
 		if bs.distance_to(edge) < 76.0:
 			var tn: Vector2 = Vector2(0, 1) if absf(edge.x - vs.x / 2.0) > absf(edge.y - vs.y / 2.0) * vs.x / vs.y else Vector2(1, 0)
@@ -711,9 +740,9 @@ func draw_boss_pointers(vs: Vector2, ct: Transform2D) -> void:
 	var far: Array = []      # 外文：先找空位再画，两只以上一起摆（_ptr_spread）
 	if UI.Loc.on():
 		_ptr_me = ct * g.ppos
-		var off: Array = h.bars.hostile_boss_bars().filter(func(q): return not Rect2(Vector2(40, 40), vs - Vector2(80, 80)).has_point(ct * q.pos))
+		var off: Array = _bosses().filter(func(q): return not Rect2(Vector2(40, 40), vs - Vector2(80, 80)).has_point(ct * q.pos))
 		far = _ptr_spread(vs, off.map(func(q): return _edge(vs, ct * q.pos, 72.0)), off.map(func(q): return _ptr_lab(_boss_label(q)))).duplicate()
-	for b in h.bars.hostile_boss_bars():
+	for b in _bosses():
 		var sp: Vector2 = ct * b.pos
 		if Rect2(Vector2(40, 40), vs - Vector2(80, 80)).has_point(sp):
 			continue
@@ -1061,6 +1090,8 @@ func _console_lift(vs: Vector2) -> float:
 
 ## 屏外指示的底边让出多高。收拾开着时从队长头像上的等级牌算起：它比指挥台的上沿还高出一截，箭头和「×N」会压在「LV」上
 func _ptr_lift(vs: Vector2) -> float:
+	if _pass_on:
+		return _pass_lift
 	var l: float = _console_lift(vs)
 	if _tidy and l > 0.0 and not h.v3._hov.is_empty():
 		l = maxf(l, vs.y - (h.v3._hov[0][0] as Rect2).position.y + 3.0)
