@@ -206,6 +206,8 @@
     "play_clock",
     "feedback",
     "feedback_code",
+    "promo_demo",
+    "promo_demo_sami",
     "input_buffer",
     "touch_command",
     "event_touch_layout",
