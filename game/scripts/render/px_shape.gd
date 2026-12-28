@@ -121,8 +121,12 @@ static func line(ci, pts: PackedVector2Array, s: float, col: Color) -> void:
 		if by.size() >= 48:
 			by.clear()
 		by[pts.duplicate()] = tr
-	if not tr.is_empty():
+	if tr.is_empty():
+		return
+	if ci is CanvasItem:
 		RenderingServer.canvas_item_add_triangle_array(ci.get_canvas_item(), PackedInt32Array(), tr, PackedColorArray([col]))
+	else:
+		ci.tris(tr, PackedColorArray([col]))   # 检查里的假画布：量的是同一份三角形（tests/warn_v2_contract）
 
 
 static func _line_tris(pts: PackedVector2Array, ss: float) -> PackedVector2Array:

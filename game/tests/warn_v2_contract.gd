@@ -8,6 +8,10 @@ class DrawSpy extends RefCounted:
 		calls.append({"points": points, "col": col, "width": width})
 	func draw_rect(rect, col, _filled := true, _w := -1.0):
 		calls.append({"rect": rect, "col": col, "width": rect.size.x})
+	## 折线整条一次提交（docs/50 §54）：六个顶点一块，拆回方块记下来
+	func tris(pts, cols):
+		for i in range(0, pts.size(), 6):
+			draw_rect(Rect2(pts[i], pts[i + 2] - pts[i]), cols[0])
 
 func _initialize() -> void:
 	var settings := Bal.sec("render")
