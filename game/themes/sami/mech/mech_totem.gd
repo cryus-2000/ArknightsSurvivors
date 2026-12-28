@@ -996,6 +996,10 @@ func status_items() -> Array:
 	return out
 
 
+func hud_key_live() -> bool:
+	return true
+
+
 ## 桌面底栏冲刺行左边的空位：有能宣告的一对时画「T 密文 ×n」（hud_v3 转来，p = 这一行的底线左端）
 func hud_key_row(hv, p: Vector2, s: float) -> void:
 	if g.touch.active or g.bot != null and not Cfg.dev_args().has("--totemkey"):

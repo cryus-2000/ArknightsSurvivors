@@ -1045,7 +1045,22 @@ func _pct_i(a: PackedInt32Array, q: float) -> int:
 
 
 ## 是不是结局的最终 Boss（偏执泡影 / 最后的骑士 / 伊莎玛拉 / 伊祖米克，按 waves.json 的结局表）；其余 Boss 都是中期 Boss
+## 按类型记住（docs/50 §54）：后期每帧问五十多次，结局表读进来以后不变；换了主题 / 换了表（不是同一份字典）就重记
+static var _fin := {}
+static var _fin_src = null
+
 func is_final_boss_type(type: String) -> bool:
+	if not is_same(_fin_src, D.ENDINGS):
+		_fin_src = D.ENDINGS
+		_fin = {}
+	var r = _fin.get(type)
+	if r == null:
+		r = _is_final_boss_type(type)
+		_fin[type] = r
+	return r
+
+
+func _is_final_boss_type(type: String) -> bool:
 	for k in D.ENDINGS:
 		if str(D.ENDINGS[k].get("boss", "")) == type:
 			return true

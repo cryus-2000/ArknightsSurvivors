@@ -133,7 +133,7 @@ func batch_end(mid: Array = []) -> void:
 ## 加一块：在 LAYER_ORDER 里按层次插一个键，在 _draw_body 里调 _layer；缺省（签名 null）最安全。要缓存时签名必须写全这块读到的状态，
 ## 连续量按像素量化（qpx），动画进行中把 g.t 放进签名；绘制时顺手写的状态（点击区域等）要挪到登记时算（例：relics.update_buttons）。
 ## --hudnocache：所有块每帧画（验收新界面时对照用：开 / 关画面应当一样）
-const LAYER_ORDER := ["under", "top_left", "minimap", "relics", "squad",
+const LAYER_ORDER := ["under", "top_left", "v3_lead", "v3_ring", "v3_leadt", "v3_left", "v3_lampr", "v3_dash", "v3_lamp", "v3_right", "v3_cmd", "v3_cmdt", "v3_tip", "minimap", "relics", "squad",
 	"pointers", "mid", "top", "boss", "squad_fr", "ult", "front", "status", "tail", "ult_cut"]
 var _layers := {}
 static var _nocache: int = -1

@@ -148,13 +148,14 @@ func draw(vs: Vector2) -> void:
 	if g.state == Game.S.OPENING or g.state == Game.S.INTRO or g.state == Game.S.SHOW:
 		return
 	_tick()
-	var L: Dictionary = h._layer_node("top_left")
-	L.node.modulate.a = _alpha
-	h._layer("top_left", null, func(): _console(vs))
+	_console(vs)
 
 
 # ================================================================ 指挥台
 
+## 整台拆成几块子画布（docs/50 §54，按 hud._layer 的签名缓存）：底衬 / 队长 / 左翼 / 马灯 / 右翼 / 刻度与悬停提示，次序同拆分前。
+## 签名写全各块读到的状态，条的长短按「吸到哪个屏幕像素」记（_px）——画出来会变才重画，画面与每帧画逐像素相同；
+## 带动画的状态（受击、低血、就绪脉动、倒地读秒等）进行中把 g.t 放进签名，等于每帧画
 func _console(vs: Vector2) -> void:
 	var s: float = k()
 	var cx: float = vs.x / 2.0
@@ -172,17 +173,87 @@ func _console(vs: Vector2) -> void:
 	var gap: float = 12.0 * s
 	var tile: float = 26.0 * s
 	var rush: String = _rush_text()
+	var ms: Array = _mates()
 	var blockw: float = tile + 8.0 * s + maxf(h.v2.twidth(rush, int(round(7.2 * s))), 60.0 * s)
-	var slots: int = maxi(maxi(1, g.squad.cap() - 1), _mates().size())   # 队友格数 = 编队上限 − 队长（常规 2 格，解锁第 4 位后 3 格）
+	var slots: int = maxi(maxi(1, g.squad.cap() - 1), ms.size())   # 队友格数 = 编队上限 − 队长（常规 2 格，解锁第 4 位后 3 格）
 	var right_ext: float = RR + 16.0 * s + slots * (sq + gap) + 2.0 * s + blockw
 	var lw: float = maxf(128.0 * s, right_ext - (RR + 16.0 * s + 56.0 * s))
 	var ext: float = maxf(right_ext, RR + 16.0 * s + lw + 56.0 * s)
-	_top = base - 50.0 * s   # 先给个缺省，_left 按实际字高覆盖
+	var c := Vector2(cx, by)
+	var ld = g.squad.leader()
 	_hov = []
-	# 底部渐变：只托字，不是底板
+	if ld != null:
+		_hov.append([Rect2(c - Vector2(RR, RR + 10.0 * s), Vector2(RR * 2.0, RR * 2.0 + 10.0 * s)), ld])
+	for i in ms.size():
+		var hy: float = base - sq - 5.0 * s
+		_hov.append([Rect2(cx + RR + 16.0 * s + i * (sq + gap), hy, sq, base + 12.0 * s - hy), ms[i]])
+	var gx: float = cx - RR - 16.0 * s
+	var qx: float = cx + RR + 16.0 * s
+	_pxf = g.hud.get_viewport_transform()
+	var bright: bool = h.bright_ground()
+	# 各块共用：版式、画面状态（从暂停 / 设置回来重画）、字号缩放、语言
+	var com: Array = [vs, s, cx, base, g.state, g.touch.active, Cfg.phone_ui(), UI.fk, UI.Loc.lang, Cfg.reduce_motion, _pxf, skills_mode(), lw, ext, slots]
+	if com != _com:
+		_com = com
+		_ver += 1
+		_top0 = _left_top(base, s)
+	_top = _top0 if slot() == null else _left_top(base, s)   # 有主题机制区时还看它的图标多高
+	_block("top_left", [_ver, bright], func(): _backing(vs, cx, ext, s, bright))
+	var u = g.ult
+	var lk: bool = u != null and h.ult != null and h.ult.v != null and h.ult.v.lock_on()   # 最终 Boss 无敌段锁 Q（docs/435 §四.2）：按未就绪画 + 冷灰封住刻度
+	var full: bool = u != null and u.full() and not lk
+	var ek: float = clampf(u.energy / 100.0, 0.0, 1.0) if u != null else 0.0
+	_block("v3_lead", _leader_sig(ld, ek, lk, full), func(): _leader(c, r, RR, s, ek, lk, full))
+	if u != null:   # 连续走的能量弧单独一块，刻度 / 头像 / 字不跟着每帧重画
+		_block("v3_ring", [_ver, ek, lk, full, u.spent(), g.t if lk or g.t - u.unlock_t < 0.35 else 0.0], func(): _leader_ring(c, RR, s, ek, lk, full))
+	_block("v3_leadt", _leader_text_sig(ld, ek, full, cx, s), func(): _leader_text(c, r, RR, base, s, ek, full))
+	_items = h.bars.status_items()
+	if slot() != null:   # 主题自己有机制区（萨米）：照旧每帧画
+		_block("v3_left", null, func(): _left(gx, base, lw, s))
+	else:
+		_block("v3_left", _left_sig(gx, lw), func(): _left(gx, base, lw, s))
+		_block("v3_lampr", _lamp_sig(), func(): _lamp_row(gx, base, lw, s))
+		_block("v3_dash", _dash_sig(), func(): _dash_block(gx, base, lw, s))
+		_block("v3_lamp", [_ver, _lantern_row(), _lantern_fi()], func(): _lantern(Vector2(gx - lw - 30.0 * s, base + 4.0 * s), s))   # 马灯：左翼最外侧，底座落在底线上
+	_block("v3_right", _right_sig(ms, qx, sq, gap, s), func(): _right(qx, base, sq, gap, s, slots))
+	if Squad.cmd_on():
+		var bx: float = qx + slots * (sq + gap) + 2.0 * s
+		_block("v3_cmd", [_ver, rush, md, _key("command")], func(): _cmd_block(bx, base, tile, rush, md, s))
+		if md > 0:   # 作战时限外框与集火目标：一直在变，单独一块
+			_block("v3_cmdt", null, func(): _cmd_live(bx, base, tile, md, s))
+	_block("v3_tip", null, func():
+		# 一对直角刻度
+		var tl := Vector2(cx - ext, _top)
+		var br := Vector2(cx + ext, base + 8.0 * s)
+		var tc := Color(1, 1, 1, 0.45)
+		g.hud.draw_polyline(PackedVector2Array([tl + Vector2(0, 7.0 * s), tl, tl + Vector2(7.0 * s, 0)]), tc, 1.0)
+		g.hud.draw_polyline(PackedVector2Array([br - Vector2(0, 7.0 * s), br, br - Vector2(7.0 * s, 0)]), tc, 1.0)
+		_hover_tip(vs, s))
+
+
+## 一块子画布：整台的不透明度乘在每块上
+func _block(key: String, sig, fn: Callable) -> void:
+	h._layer_node(key).node.modulate.a = _alpha
+	h._layer(key, sig, fn)
+
+
+var _com: Array = []   # 各块共用的那部分签名；变了 _ver 加一，各块签名只带 _ver
+var _ver := 0
+var _top0 := 0.0
+var _items: Array = []   # 本帧的状态行条目
+var _pxf := Transform2D()   # 界面坐标 → 屏幕像素
+var _lampx := Vector2.ZERO   # 灯火条上次画的右端 x、长度（只跟灯火整数走，整数变了本来就重画）
+
+## 横坐标吸到哪个屏幕像素（工程开了 snap_2d_vertices_to_pixel，顶点本来就吸到整像素）：没换像素，画出来就逐像素相同
+func _px(x: float) -> int:
+	return floori(_pxf.origin.x + x * _pxf.x.x + 0.5)
+
+
+## 底部渐变：只托字，不是底板
+func _backing(vs: Vector2, cx: float, ext: float, s: float, bright: bool) -> void:
 	var gh: float = 66.0 * s
 	var cols := PackedColorArray([Color(0.016, 0.024, 0.031, 0.0), Color(0.016, 0.024, 0.031, 0.0), Color(0.016, 0.024, 0.031, 0.62), Color(0.016, 0.024, 0.031, 0.62)])
-	if h.bright_ground():   # 雪地：上沿早一点进深色，两头渐隐，不留竖直硬边
+	if bright:   # 雪地：上沿早一点进深色，两头渐隐，不留竖直硬边
 		var kc := Color(0.03, 0.06, 0.1, 0.74)
 		var z := Color(kc, 0.0)
 		var xs := [cx - ext - 90.0, cx - ext + 40.0, cx + ext - 40.0, cx + ext + 90.0]
@@ -193,42 +264,115 @@ func _console(vs: Vector2) -> void:
 			g.hud.draw_polygon(PackedVector2Array([Vector2(q[0], q[2]), Vector2(q[1], q[2]), Vector2(q[1], q[3]), Vector2(q[0], q[3])]), PackedColorArray([q[4], q[5], q[6], q[7]]))
 	else:
 		g.hud.draw_polygon(PackedVector2Array([Vector2(cx - ext - 60.0, vs.y - gh), Vector2(cx + ext + 60.0, vs.y - gh), Vector2(cx + ext + 60.0, vs.y), Vector2(cx - ext - 60.0, vs.y)]), cols)
-	var pt := Time.get_ticks_usec() if g.prof_on else 0   # --prof：指挥台三块细分（hc_leader / hc_left / hc_right）
-	_leader(Vector2(cx, by), r, RR, base, s)
-	if g.prof_on:
-		pt = g.prof_add("hc_leader", pt)
-	_left(cx - RR - 16.0 * s, base, lw, s)
-	if g.prof_on:
-		pt = g.prof_add("hc_left", pt)
-	_right(cx + RR + 16.0 * s, base, sq, gap, tile, rush, md, s, slots)
-	if g.prof_on:
-		pt = g.prof_add("hc_right", pt)
-	# 一对直角刻度
-	var tl := Vector2(cx - ext, _top)   # _left 按实际字高排完后更新 _top
-	var br := Vector2(cx + ext, base + 8.0 * s)
-	var tc := Color(1, 1, 1, 0.45)
-	g.hud.draw_polyline(PackedVector2Array([tl + Vector2(0, 7.0 * s), tl, tl + Vector2(7.0 * s, 0)]), tc, 1.0)
-	g.hud.draw_polyline(PackedVector2Array([br - Vector2(0, 7.0 * s), br, br - Vector2(7.0 * s, 0)]), tc, 1.0)
-	_hover_tip(vs, s)
+
+
+## 一名干员三段技能细格的签名（_skill_segs 读到的全部）；x、w 同 _skill_segs
+func _segs_sig(o, x: float, w: float, s: float) -> Array:
+	var gp: float = maxf(2.0, 2.0 * s)
+	var sw: float = (w - gp * 2.0) / 3.0
+	var out: Array = []
+	for i in 3:
+		if not o.skill_unlocked(i):
+			out.append(-1)
+			continue
+		var x0: float = x + i * (sw + gp)
+		var left: float = o.skill_active_left(i)
+		if o.perm[i]:
+			out.append(-2)
+		elif left > 0.0:
+			out.append([_px(x0 + sw * clampf(left / maxf(0.01, float(o.skill_active_dur(i))), 0.0, 1.0)), int(ceil(left))])
+		else:
+			var need: float = o.sp_need(i)
+			var frac: float = clampf((o.sp[i] / need) if need > 0.0 else 1.0, 0.0, 1.0)
+			out.append(-3 if frac >= 1.0 else _px(x0 + sw * frac))
+	return out
+
+
+func _leader_sig(ld, ek: float, lk: bool, full: bool) -> Array:
+	var av = null
+	if ld != null and h.ult != null and h.ult.v != null:
+		var hd: Array = h.ult.v._hi_head(ld)
+		av = hd[0] if not hd.is_empty() else g.t   # 头像还没读到：每帧画，读到为止
+	return [_ver, ld.id if ld != null else "", av, g.ult != null, int(round(40 * ek)), lk, full, g.t if full else 0.0]
+
+
+func _leader_text_sig(ld, ek: float, full: bool, cx: float, s: float) -> Array:
+	return [_ver, ld.id if ld != null else "", g.ult != null, int(ek * 100.0), full, _key("ult"), g.level, g.hud_lv_flash,
+		_lead_segs(ld, cx, s) if ld != null and skills_mode() > 0 else [], g.t if ld != null and M3.present(ld) != null else 0.0]
+
+
+## 队长细格的横向位置跟着等级牌走（布局二）；布局一在环下居中
+func _lead_segs(ld, cx: float, s: float) -> Array:
+	if skills_mode() == 1:
+		var w1: float = 2.0 * 25.0 * s * 0.9
+		return _segs_sig(ld, cx - w1 / 2.0, w1, s)
+	var lw: float = UI.cwidth(g.font, "LV %d" % g.level, int(round(7.0 * s))) + 10.0
+	return _segs_sig(ld, cx - lw / 2.0 + lw + 4.0 * s, 30.0 * s, s)
+
+
+func _left_sig(gx: float, lw: float) -> Array:
+	var f: float = clampf(g.hp / g.max_hp, 0.0, 1.0)
+	var out: Array = [_ver, int(g.hp), int(g.max_hp), g.hp / g.max_hp < 0.3, _px(gx - lw * f), _px(gx - lw * clampf(g.hp_trail / g.max_hp, 0.0, 1.0)), g.hp_trail > g.hp,
+		g.shield, g.shield_max, _lantern_row(), g.t if g.t - _hit_t < 0.4 or g.hp_shake > 0.0 or g.corrode_pool > 0.0 else 0.0]
+	for it in _items:
+		out.append(it[0])
+		out.append(it[1])
+	return out
+
+
+func _lamp_sig() -> Array:
+	return [_ver, int(g.lamp), _px(_lampx.x - _lampx.y * clampf(g.lamp / 100.0, 0.0, 1.0)), g.lamp < 30.0, g.lamp < 70.0, g.t if g.lamp < 30.0 else 0.0]
+
+
+## 冲刺行 + 机制按键；有机制按键行的（hud_key_live）返回 null = 每帧画
+func _dash_sig():
+	for m in g.mechs:
+		if m.hud_key_live():
+			return null
+	var n: int = g.dash_left()
+	var mx: int = g.dash_max()
+	return [_ver, n, mx, g.dash_frac() if n < mx else 1.0, PlayKeys.cur("dash", "") if not g.touch.active else "", g.t if g.t - _dash_t < 0.3 else 0.0]
+
+
+func _right_sig(ms: Array, qx: float, sq: float, gap: float, s: float) -> Array:
+	var out: Array = [_ver]
+	for i in ms.size():
+		var o = ms[i]
+		var x: float = qx + i * (sq + gap)
+		var hd: Array = h.ult.v._hi_head(o) if h.ult != null and h.ult.v != null else []
+		if o.cmd_down > 0.0 or hd.is_empty() or M3.present(o) != null:   # 倒地读秒 / 头像还没读到 / Mon3tr 小牌：每帧画
+			out.append(g.t)
+		var hp: float = clampf(o.cmd_hp, 0.0, 1.0)
+		out.append_array([o.id, _px(x + sq * hp), hp < 0.35])
+		if skills_mode() > 0:
+			out.append_array(_segs_sig(o, x, sq, s))
+	return out
+
+
+## 整台上沿：左翼状态行的字顶（_left 同一套算法）
+func _left_top(base: float, s: float) -> float:
+	var lks: float = float(UI._ks(g.hud, int(round(7.5 * s))))
+	var dash_top: float = base + 9.0 * s - 0.85 * float(UI._ks(g.hud, int(round(8.5 * s))))
+	var lrow: float = dash_top - 4.0 - lks * 0.5
+	var hb: float = lrow - lks * 0.5 - 5.0 - 6.0 * s
+	var sy: float = minf(hb - 19.0 * s, hb - lks - 6.0)
+	var top: float = sy - 0.85 * float(UI._ks(g.hud, int(round(8.0 * k())))) - 4.0
+	var sl = slot()
+	return top if sl == null else minf(top, sy - sl.tag_h(self, s) - 3.0)
 
 
 ## 中：队长头像 + 终结技（外圈 40 格刻度 + 3 像素环）；头像下一行「Q 终结技 64%」，满了整环转青、外圈光环、「终结技 就绪」
-func _leader(c: Vector2, r: float, RR: float, base: float, s: float) -> void:
+## 分三块画（见 _console）：_leader 底盘 / 头像 / 刻度，_leader_ring 能量弧，_leader_text 字 / 等级 / 技能细格
+func _leader(c: Vector2, r: float, RR: float, s: float, ek: float, lk: bool, full: bool) -> void:
 	var ld = g.squad.leader()
-	var has_ult: bool = g.ult != null
-	var ek: float = clampf(g.ult.energy / 100.0, 0.0, 1.0) if has_ult else 0.0
-	var lk: bool = has_ult and h.ult != null and h.ult.v != null and h.ult.v.lock_on()   # 最终 Boss 无敌段锁 Q（docs/435 §四.2）：按未就绪画 + 冷灰封住刻度
-	var full: bool = has_ult and g.ult.full() and not lk
 	var pu: float = 0.5 if Cfg.reduce_motion else 0.5 + 0.5 * sin(g.t * 4.0)
 	if full:
 		g.hud.draw_circle(c, RR + 10.0 * s, Color(UI.CYAN.r, UI.CYAN.g, UI.CYAN.b, 0.10 + 0.12 * pu))
 		g.hud.draw_arc(c, RR + 6.0 * s + 3.0 * pu, 0.0, TAU, 48, Color(UI.CYAN.r, UI.CYAN.g, UI.CYAN.b, 0.5), 1.0, true)
 	g.hud.draw_circle(c, r + 1.0, Color(0, 0, 0, 0.62))
-	if ld != null:
-		_hov.append([Rect2(c - Vector2(RR, RR + 10.0 * s), Vector2(RR * 2.0, RR * 2.0 + 10.0 * s)), ld])
 	if ld != null and h.ult != null and h.ult.v != null:
 		h.ult.v._avatar_hi(ld, c, r)
-	if has_ult:
+	if g.ult != null:
 		var n := 40
 		for i in n:
 			var a: float = -PI / 2.0 + TAU * i / n
@@ -238,12 +382,20 @@ func _leader(c: Vector2, r: float, RR: float, base: float, s: float) -> void:
 			var col: Color = (UI.CYAN if full else (h.ult.v.LOCK_COL if lk else WHITE)) if lit else Color(1, 1, 1, 0.16)
 			g.hud.draw_line(c + Vector2.from_angle(a) * r0, c + Vector2.from_angle(a) * r1, col, 1.0)
 		g.hud.draw_arc(c, RR, 0.0, TAU, 56, Color(1, 1, 1, 0.2), 3.0, true)
-		if ek > 0.0 and not lk:
-			g.hud.draw_arc(c, RR, -PI / 2.0, -PI / 2.0 + TAU * ek, 56, UI.CYAN if full else WHITE, 3.0, true)
-		if not full and not lk:
-			g.hud.draw_circle(c + Vector2.from_angle(-PI / 2.0 + TAU * ek) * RR, 2.6, WHITE)
-		if h.ult != null and h.ult.v != null:
-			h.ult.v.lock_overlay(c, RR, s)
+
+
+func _leader_ring(c: Vector2, RR: float, s: float, ek: float, lk: bool, full: bool) -> void:
+	if ek > 0.0 and not lk:
+		g.hud.draw_arc(c, RR, -PI / 2.0, -PI / 2.0 + TAU * ek, 56, UI.CYAN if full else WHITE, 3.0, true)
+	if not full and not lk:
+		g.hud.draw_circle(c + Vector2.from_angle(-PI / 2.0 + TAU * ek) * RR, 2.6, WHITE)
+	if h.ult != null and h.ult.v != null:
+		h.ult.v.lock_overlay(c, RR, s)
+
+
+func _leader_text(c: Vector2, r: float, RR: float, base: float, s: float, ek: float, full: bool) -> void:
+	var ld = g.squad.leader()
+	if g.ult != null:
 		# 头像下：Q 键 + 终结技 + 百分比
 		var ly: float = base + 9.0 * s
 		var lab: String = ("就绪" if full else "%d%%" % int(ek * 100.0)) if g.touch.active else ("终结技 就绪" if full else "终结技 %d%%" % int(ek * 100.0))   # 触屏：「终结技」写在右手按键上，这里只写数
@@ -416,10 +568,7 @@ func _left(gx: float, base: float, lw: float, s: float) -> void:
 		UI.diamond(g.hud, Vector2(dx + q * 9.0, hb - 4.0), 3.0, Color(0.5, 0.85, 1.0) if q < g.shield else Color(1, 1, 1, 0.14), Color(0.6, 0.9, 1.0, 0.8))
 	var sy: float = minf(hb - 19.0 * s, hb - lks - 6.0)   # 状态行底线：在大数字之上
 	_status_line(Vector2(x0, sy), lw)
-	_top = sy - 0.85 * float(UI._ks(g.hud, int(round(8.0 * k())))) - 4.0   # 整台上沿（lift 用）
 	var sl = slot()
-	if sl != null:
-		_top = minf(_top, sy - sl.tag_h(self, s) - 3.0)   # 图标比字高
 	# 生命细线（从右往左长：靠头像那端是满的）
 	var f: float = clampf(g.hp / g.max_hp, 0.0, 1.0)
 	var tr: float = clampf(g.hp_trail / g.max_hp, 0.0, 1.0)
@@ -430,14 +579,20 @@ func _left(gx: float, base: float, lw: float, s: float) -> void:
 	if hit and not Cfg.reduce_motion:
 		g.hud.draw_rect(Rect2(gx - lw * f - 2.0, hy - 3.0, lw * f + 4.0, 7.6), Color(UI.RED.r, UI.RED.g, UI.RED.b, 0.25 * (1.0 - (g.t - _hit_t) / 0.4)))
 	h.corrode_seg(Rect2(Vector2(gx - lw * f, hy - 0.8), Vector2(lw * f, 3.2)), 1.0)
-	if sl != null:   # 主题自己的机制：同一行、同一个位置
+	if sl != null:   # 主题自己的机制：同一行、同一个位置（没有的走 _lamp_row / _dash_block）
 		sl.draw_row(self, x0, gx, lrow, lab, lks, s)
 		_dash_row(gx, base + 9.0 * s, s)
 		for m in g.mechs:
 			m.hud_key_row(self, Vector2(x0, base + 9.0 * s), s)
 		sl.draw_badge(self, Vector2(x0 - 30.0 * s, base + 4.0 * s), s)
-		return
-	# 灯火一行：标签（左）· 粗条（中，深色底槽 + 金色填充，同生命从右往左长）· 数字（右，金色）
+
+
+## 灯火一行：标签（左）· 粗条（中，深色底槽 + 金色填充，同生命从右往左长）· 数字（右，金色）
+func _lamp_row(gx: float, base: float, lw: float, s: float) -> void:
+	var x0: float = gx - lw
+	var lab: int = int(round(7.5 * s))
+	var lks: float = float(UI._ks(g.hud, lab))
+	var lrow: float = base + 9.0 * s - 0.85 * float(UI._ks(g.hud, int(round(8.5 * s)))) - 4.0 - lks * 0.5   # 同 _left 的 lrow
 	var lamp_low: bool = g.lamp < 30.0
 	var lc: Color = UI.GOLD if not lamp_low else UI.RED.lerp(UI.GOLD, 0.5 + 0.5 * sin(g.t * 8.0))
 	var lf: float = clampf(g.lamp / 100.0, 0.0, 1.0)
@@ -449,24 +604,26 @@ func _left(gx: float, base: float, lw: float, s: float) -> void:
 	var bw: float = maxf(8.0, bx1 - bx0)
 	var bh: float = maxf(4.0, 4.0 * s)
 	var br := Rect2(bx0, lrow - bh / 2.0, bw, bh)
+	_lampx = Vector2(br.end.x, bw)
 	g.hud.draw_rect(br.grow(1.0), Color(0.0, 0.0, 0.0, 0.55))
 	g.hud.draw_rect(br, Color(1.0, 0.8, 0.5, 0.14))
 	g.hud.draw_rect(Rect2(br.end.x - bw * lf, br.position.y, bw * lf, bh), lc)
 	for t in [0.3, 0.7]:
 		var tx: float = br.end.x - bw * t
 		g.hud.draw_rect(Rect2(tx - 0.5, br.position.y - 2.0, 1.0, bh + 4.0), Color(1, 1, 1, 0.55) if lf < t else Color(0, 0, 0, 0.6))
-	# 冲刺：和头像下「Q 终结技」同一条底线
+
+
+## 冲刺：和头像下「Q 终结技」同一条底线
+func _dash_block(gx: float, base: float, lw: float, s: float) -> void:
 	_dash_row(gx, base + 9.0 * s, s)
 	for m in g.mechs:
-		m.hud_key_row(self, Vector2(x0, base + 9.0 * s), s)
-	# 马灯：左翼最外侧，底座落在底线上
-	_lantern(Vector2(x0 - 30.0 * s, base + 4.0 * s), s)
+		m.hud_key_row(self, Vector2(gx - lw, base + 9.0 * s), s)
 
 
 ## 状态行：灯火档 + 状态效果，一行灰字，放不下收成「+N」
 func _status_line(p: Vector2, w: float) -> void:
 	var sl = slot()
-	var items: Array = ([h.v2.lamp_item()] if sl == null else []) + h.bars.status_items()
+	var items: Array = ([h.v2.lamp_item()] if sl == null else []) + _items
 	var fs: int = int(round(8.0 * k()))
 	var x: float = p.x if sl == null else sl.draw_tags(self, p, k())   # 主题机制的图标排在最前面，算第一项
 	for i in items.size():
@@ -560,9 +717,17 @@ func _trace(pts: PackedVector2Array, frac: float, col: Color, w: float) -> void:
 
 
 ## 马灯：四档帧条（通明 ≥ 70 / 摇曳 30–70 / 暗淡 < 30 / 寂灭 0），15 帧 / 秒循环；按整数倍像素画（桌面 4/3 逻辑像素 = 1080p 上 2 倍）
-func _lantern(p: Vector2, s: float) -> void:
-	var row: int = 0 if g.lamp >= 70.0 else (1 if g.lamp >= 30.0 else (2 if g.lamp > 0.0 else 3))
-	var fi: int = 0 if Cfg.reduce_motion else int(g.t * LANT_FPS) % LANT_N
+func _lantern_row() -> int:
+	return 0 if g.lamp >= 70.0 else (1 if g.lamp >= 30.0 else (2 if g.lamp > 0.0 else 3))
+
+
+func _lantern_fi() -> int:
+	return 0 if Cfg.reduce_motion else int(g.t * LANT_FPS) % LANT_N
+
+
+func _lantern(p: Vector2, _s: float) -> void:
+	var row: int = _lantern_row()
+	var fi: int = _lantern_fi()
 	var sc: float = 4.0 / 3.0 if not g.touch.active else 1.0
 	var src := Rect2(fi * LANT_FW, row * LANT_FH, LANT_FW, LANT_FH)
 	var dst := Rect2(p - LANT_PIVOT * sc, Vector2(LANT_FW, LANT_FH) * sc)
@@ -570,14 +735,13 @@ func _lantern(p: Vector2, s: float) -> void:
 
 
 ## 右：队友头像（同一套头部取景，大小一致）+ 血量细线；倒地灰掉 + 洋红线 + 读秒。然后是小队指令牌
-func _right(qx: float, base: float, sq: float, gap: float, tile: float, rush: String, md: int, s: float, slots: int) -> void:
+func _right(qx: float, base: float, sq: float, gap: float, s: float, slots: int) -> void:
 	var ms: Array = _mates()
 	for i in ms.size():
 		var o = ms[i]
 		var x: float = qx + i * (sq + gap)
 		var y: float = base - sq - 5.0 * s
 		var down: bool = o.cmd_down > 0.0
-		_hov.append([Rect2(x, y, sq, base + 12.0 * s - y), o])
 		g.hud.draw_rect(Rect2(x, y, sq, sq), Color(0, 0, 0, 0.5))
 		var hd: Array = h.ult.v._hi_head(o) if h.ult != null and h.ult.v != null else []
 		if not hd.is_empty():
@@ -605,8 +769,6 @@ func _right(qx: float, base: float, sq: float, gap: float, tile: float, rush: St
 		var y: float = base - sq - 5.0 * s
 		g.hud.draw_rect(Rect2(x, y, sq, sq), Color(1, 1, 1, 0.1), false, 1.0)
 		g.hud.draw_line(Vector2(x + sq * 0.4, y + sq * 0.5), Vector2(x + sq * 0.6, y + sq * 0.5), Color(1, 1, 1, 0.18), 1.0)
-	var mx: float = qx + maxi(slots, ms.size()) * (sq + gap) + 2.0 * s
-	_cmd_block(mx, base, tile, rush, md, s)
 
 
 func _rush_text() -> String:
@@ -619,15 +781,9 @@ func _rush_text() -> String:
 ## 小队指令牌：图标牌（出击类指令外框是作战时限）+ 指令名 / 英文 + 第二行（随行「队友不受伤」，出击类共用出击加成）
 ## + 四种指令小图标（当前那个亮）+ 指令键；集火时牌子上方一行目标与剩余生命
 func _cmd_block(x: float, base: float, tile: float, rush: String, md: int, s: float) -> void:
-	var sqd = g.squad
-	if not Squad.cmd_on():
-		return
 	var ty: float = base - tile - 2.0 * s
 	g.hud.draw_rect(Rect2(x, ty, tile, tile), Color(0, 0, 0, 0.5))
 	g.hud.draw_rect(Rect2(x, ty, tile, tile), Color(1, 1, 1, 0.24), false, 1.0)
-	if md > 0 and Squad.stamina_on():
-		_perimeter(Rect2(x, ty, tile, tile), clampf(sqd.stamina, 0.0, 1.0), WHITE, 1.6)
-		h.v2.cap(Vector2(x + tile, ty + tile + 8.5 * s), "%ds" % int(round(sqd.stamina * Bal.v("command/stamina_secs", 25.0))), 4.6 * s, GREY, 1.0, 2)
 	_icon(Vector2(x + tile / 2.0, ty + tile / 2.0), md, tile * 0.36, WHITE, 1.4)
 	var tx: float = x + tile + 8.0 * s
 	var nw: float = h.v2.twidth(h.v2.SEG_NAMES[md], int(round(12.0 * s)))
@@ -642,6 +798,15 @@ func _cmd_block(x: float, base: float, tile: float, rush: String, md: int, s: fl
 	var key: String = _key("command")
 	if key != "":
 		h.v2.cap(Vector2(tx + 4.0 * s + 4.0 * 13.0 * s + 2.0 * s, base + 3.0 * s), key, 5.0 * s, GREY, 1.2)
+
+
+## 指令牌上一直在变的两样：作战时限外框、集火目标与剩余生命
+func _cmd_live(x: float, base: float, tile: float, md: int, s: float) -> void:
+	var sqd = g.squad
+	var ty: float = base - tile - 2.0 * s
+	if Squad.stamina_on():
+		_perimeter(Rect2(x, ty, tile, tile), clampf(sqd.stamina, 0.0, 1.0), WHITE, 1.6)
+		h.v2.cap(Vector2(x + tile, ty + tile + 8.5 * s), "%ds" % int(round(sqd.stamina * Bal.v("command/stamina_secs", 25.0))), 4.6 * s, GREY, 1.0, 2)
 	if md == 3 and sqd.order_target != null and not sqd.order_target.dead:
 		var e = sqd.order_target
 		var nm: String = str(e.get("name")) if e.get("name") != null and str(e.get("name")) != "" else ("Boss" if e.boss else "精英")

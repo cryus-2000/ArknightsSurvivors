@@ -105,17 +105,50 @@ static func ring_tb(tb, p: Vector2, r: float, s: float, col: Color, sy := 1.0, r
 	tb.tris(pts, cs)
 
 
-## 像素折线：沿每段每 step 放一块边长 s 的方块
+## 像素折线：沿每段每 step 放一块边长 s 的方块。一条线一次提交（docs/50 §54）：方块、次序、重叠都同逐块 draw_rect，
+## 折线没变（预警框多半站着不动）就用上次算好的三角形
+static var _ln := {}   # 边长 → {折线 → 三角形}
+
 static func line(ci, pts: PackedVector2Array, s: float, col: Color) -> void:
 	var ss: float = _sz(s)
+	var by = _ln.get(ss)
+	if by == null:
+		by = {}
+		_ln[ss] = by
+	var tr = by.get(pts)
+	if tr == null:
+		tr = _line_tris(pts, ss)
+		if by.size() >= 48:
+			by.clear()
+		by[pts.duplicate()] = tr
+	if not tr.is_empty():
+		RenderingServer.canvas_item_add_triangle_array(ci.get_canvas_item(), PackedInt32Array(), tr, PackedColorArray([col]))
+
+
+static func _line_tris(pts: PackedVector2Array, ss: float) -> PackedVector2Array:
+	var out := PackedVector2Array()
 	var step: float = maxf(G, ss * 0.5)
+	var hs := Vector2(ss, ss) * 0.5
 	for i in pts.size() - 1:
 		var a: Vector2 = pts[i]
 		var b: Vector2 = pts[i + 1]
-		var L: float = a.distance_to(b)
-		var n: int = maxi(1, int(L / step))
+		var n: int = maxi(1, int(a.distance_to(b) / step))
+		var o: int = out.size()
+		out.resize(o + (n + 1) * 6)
 		for k in n + 1:
-			block(ci, a.lerp(b, float(k) / float(n)), ss, col)
+			var q: Vector2 = a.lerp(b, float(k) / float(n)) - hs   # 同 block()
+			var x0: float = floorf(q.x / G) * G
+			var y0: float = floorf(q.y / G) * G
+			var p0 := Vector2(x0, y0)
+			var p2 := Vector2(x0 + ss, y0 + ss)
+			out[o] = p0
+			out[o + 1] = Vector2(x0 + ss, y0)
+			out[o + 2] = p2
+			out[o + 3] = p0
+			out[o + 4] = p2
+			out[o + 5] = Vector2(x0, y0 + ss)
+			o += 6
+	return out
 
 
 ## n 块碎块从 p 往外推：u = 进度 0..1（推远、缩小）；dist 最远距离；s 初始块边；seed 定方向

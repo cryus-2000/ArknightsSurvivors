@@ -141,6 +141,11 @@ func hud_key_row(_hv, _p: Vector2, _s: float) -> void:
 	pass
 
 
+## hud_key_row 会画东西的机制返回 true：底栏左翼就每帧画，不走签名缓存（hud_v3._left_sig）
+func hud_key_live() -> bool:
+	return false
+
+
 func on_touch_btn() -> void:
 	pass
 
