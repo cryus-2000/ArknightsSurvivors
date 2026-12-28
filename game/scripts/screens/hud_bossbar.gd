@@ -60,7 +60,7 @@ func view_of(e: Dictionary) -> Dictionary:
 	return {"id": e.id, "type": str(e.type), "name": nt[0], "title": nt[1], "hp": clampf(e.hp / maxf(1.0, e.maxhp), 0.0, 1.0),
 		"gates": e.get("gates", []), "gp": int(e.get("gates_passed", 0)), "sh": int(e.get("shield_layers", 0)), "sh_max": int(e.get("shield_max", 0)),
 		"inv": bool(e.get("invuln", false)) or e.get("gate_hold", false), "hold": e.get("gate_hold", false), "brk": float(e.get("break_t", 0.0)),
-		"coma": e.get("coma", false), "layers": int(e.get("izu_layers", -1)) if e.has("izu_layers") else -1,
+		"weak": str(e.get("weak", "")), "coma": e.get("coma", false), "layers": int(e.get("izu_layers", -1)) if e.has("izu_layers") else -1,
 		"tough": clampf(float(e.get("tough", 0.0)) / float(e.tough_need), 0.0, 1.0) if float(e.get("tough_need", 0.0)) > 0.0 and float(e.get("break_t", 0.0)) <= 0.0 else 0.0}
 
 
@@ -239,6 +239,8 @@ func _row(v: Dictionary, r: Rect2, t: float) -> void:
 		UI.text(g.hud, g.font, Vector2(r.position.x + 10.0, r.position.y + 13.0), v.name, 15, Color(0.95, 0.95, 0.96, a), HORIZONTAL_ALIGNMENT_LEFT, -1, 2)
 		if v.title != "":
 			UI.text(g.hud, g.font, Vector2(r.position.x + 18.0 + nw, r.position.y + 13.0), v.title, 11, Color(0.6, 0.63, 0.66, a), HORIZONTAL_ALIGNMENT_LEFT, -1, 2)
+			nw += 8.0 + g.font.get_string_size(UI.Loc.s(v.title), HORIZONTAL_ALIGNMENT_LEFT, -1, UI.fs(11)).x
+		_weak(v, r, nw, a)
 		_status(v, r, a)
 		var br2 := _expand(Rect2(r.position.x + 10.0, r.position.y + 21.0, r.size.x - 20.0, 5.0), a)
 		_fill(v, br2, col, an[0], an[2], an[3], an[4], t, true)
@@ -271,6 +273,27 @@ func _row_pair(v1: Dictionary, v2: Dictionary, r: Rect2, t: float) -> void:
 	ci.draw_rect(Rect2(r.position.x + 6.0, b1.position.y + 0.5, 4.0, 4.0), lc)
 	ci.draw_rect(Rect2(r.position.x + 6.0, b2.position.y + 0.5, 4.0, 4.0), lc)
 	ci.draw_rect(Rect2(r.position.x + 7.5, b1.position.y + 2.0, 1.0, b2.position.y - b1.position.y), lc)
+
+
+## 弱点写在名字后面（12-29）：原来是 Boss 身上「弱物」两个 10 号字，压在贴图上看不清、缩写也看不懂；身上只留菱形，颜色和这里一致
+const WEAK_TXT := {"物理": "弱点：物理", "法术": "弱点：法术", "双": "弱点：物理、法术"}
+const WEAK_COL := {"物理": Color(1.0, 0.75, 0.3), "法术": Color(0.7, 0.55, 1.0), "双": Color(1.0, 0.5, 0.8)}
+
+
+func _weak(v: Dictionary, r: Rect2, nw: float, a: float) -> void:
+	var wk: String = v.get("weak", "")
+	if not WEAK_TXT.has(wk):
+		return
+	var x: float = r.position.x + 22.0 + nw
+	var tg: Array = v.get("sub", [])
+	if tg.is_empty() or str(tg[0]) == "":
+		tg = _tag(v)
+	var sw: float = 0.0 if tg.is_empty() else minf(300.0, g.font.get_string_size(UI.Loc.s(str(tg[0])), HORIZONTAL_ALIGNMENT_LEFT, -1, UI.fs(11)).x)
+	var w: float = g.font.get_string_size(UI.Loc.s(WEAK_TXT[wk]), HORIZONTAL_ALIGNMENT_LEFT, -1, UI.fs(11)).x
+	if x + w + 12.0 > r.end.x - sw:   # 外文名字和招式名都长时放不下：让招式名
+		return
+	var c: Color = WEAK_COL[wk]
+	UI.text(g.hud, g.font, Vector2(x, r.position.y + 13.0), WEAK_TXT[wk], 11, UI.small_ink(Color(c.r, c.g, c.b, 0.9 * a), 11), HORIZONTAL_ALIGNMENT_LEFT, -1, 2)
 
 
 ## 右侧状态小字：实战取 hud_bars._boss_sub（招式名 / 阶段说明 / 破绽…，v.sub），否则按状态生成
