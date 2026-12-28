@@ -8,6 +8,7 @@ extends RefCounted
 ## 每行几十个矩形 / 线 / 多边形，不建贴图，网页开销与旧条同级。--bbstyle=0（开发版）回旧细条；--bbdemo 画五只最终 Boss 的状态演示
 const UI = preload("res://scripts/ui.gd")
 const D = preload("res://scripts/data.gd")
+const TriBatch = preload("res://scripts/render/tri_batch.gd")
 const Wall = preload("res://scripts/core/wall.gd")   # 画面用真实时钟（逐像素对照时按帧数走）
 var g
 ## The HUD owns its sections; the return link must not retain it after a run.
@@ -380,55 +381,81 @@ func motif(type: String, r: Rect2, c: Color, t: float, emblem := false) -> void:
 				ci.draw_rect(Rect2(cc - Vector2(s, s) * 0.7, Vector2(s, s) * 1.4), c, false, 1.5)
 				ci.draw_rect(Rect2(cc - Vector2(s, s) * 0.3, Vector2(s, s) * 0.6), c)
 		return
-	match m:
-		"ice":
-			var x: float = r.position.x
-			var i := 0
-			while x < r.end.x - 4.0:
+	if m != "wave":
+		_motif_fast(m if MO_STEP.has(m) else "frac", r, c)
+		return
+	# wave 海浪：一条随时间起伏的折线
+	var pts := PackedVector2Array()
+	var x: float = r.position.x
+	while x <= r.end.x:
+		pts.append(Vector2(x, cy + sin(x * 0.35 + t * 3.0) * r.size.y * 0.35))
+		x += 4.0
+	if pts.size() > 1:
+		ci.draw_polyline(pts, c, 1.0)
+
+
+## 不随时间动的六种纹样：原来一条血条逐个画六十来个图元，每个单独算一次绘制；几何按 [纹样, 左上角, 高] 存着，按条的宽度取前几个，
+## 攒成一次提交（同引擎画法，render/tri_batch.gd；docs/50 §54.15）。值 = [第一个的偏移, 间隔, 离右端多远就不画了]
+const MO_STEP := {"ice": [0.0, 9.0, 4.0], "bubble": [4.0, 11.0, 3.0], "root": [6.0, 13.0, 4.0], "flame": [0.0, 10.0, 6.0], "cross": [5.0, 12.0, 3.0], "frac": [0.0, 8.0, 4.0]}
+var _mo := {}   # 键 → [已经算好几个, TriBatch（颜色只借来占位）]
+var _mo_tb = null
+
+func _motif_fast(m: String, r: Rect2, c: Color) -> void:
+	var sp: Array = MO_STEP[m]
+	var x0: float = r.position.x + sp[0]
+	var lim: float = r.end.x - sp[2]
+	var n: int = maxi(0, ceili((lim - x0) / sp[1]))
+	while x0 + n * sp[1] < lim:
+		n += 1
+	while n > 0 and x0 + (n - 1) * sp[1] >= lim:
+		n -= 1
+	if _mo_tb == null:
+		_mo_tb = TriBatch.new()
+	var tb = _mo_tb
+	var line: bool = m == "root" or m == "cross"   # 粗线的颜色要先量化（见 TriBatch.line）
+	if m == "root":
+		tb.line(Vector2(r.position.x, r.get_center().y), Vector2(r.end.x, r.get_center().y), c, 1.0)
+	if n > 0:
+		var key := [m, r.position, r.size.y]
+		var e = _mo.get(key)
+		if e == null or int(e[0]) < n:
+			if _mo.size() > 12:   # 入场展开时左上角每帧在变
+				_mo.clear()
+			e = [n, _motif_build(m, r, n)]
+			_mo[key] = e
+		var p: PackedVector2Array = e[1]
+		var k: int = p.size() / int(e[0]) * n
+		tb.pts.append_array(p if k == p.size() else p.slice(0, k))
+		var cs := PackedColorArray()
+		cs.resize(k)
+		cs.fill(TriBatch.half(c) if line else c)
+		tb.cols.append_array(cs)
+	tb.flush(g.hud)
+
+
+## 前 n 个图元的三角形，坐标写法同 motif 里逐个画的那几段
+func _motif_build(m: String, r: Rect2, n: int) -> PackedVector2Array:
+	var tb = TriBatch.new()
+	var cy: float = r.get_center().y
+	var c := Color.WHITE
+	for i in n:
+		var x: float = r.position.x + MO_STEP[m][0] + i * MO_STEP[m][1]
+		match m:
+			"ice":
 				var hgt: float = r.size.y * (0.6 if i % 2 == 0 else 1.0)
-				ci.draw_colored_polygon(PackedVector2Array([Vector2(x, r.end.y), Vector2(x + 3.0, r.end.y - hgt), Vector2(x + 6.0, r.end.y)]), c)
-				x += 9.0
-				i += 1
-		"bubble":
-			var x: float = r.position.x + 4.0
-			var i := 0
-			while x < r.end.x - 3.0:
-				ci.draw_arc(Vector2(x, cy + (1.5 if i % 2 == 0 else -1.5)), 2.0 if i % 3 else 3.0, 0.0, TAU, 8, c, 1.0)
-				x += 11.0
-				i += 1
-		"wave":
-			var pts := PackedVector2Array()
-			var x: float = r.position.x
-			while x <= r.end.x:
-				pts.append(Vector2(x, cy + sin(x * 0.35 + t * 3.0) * r.size.y * 0.35))
-				x += 4.0
-			if pts.size() > 1:
-				ci.draw_polyline(pts, c, 1.0)
-		"root":
-			ci.draw_line(Vector2(r.position.x, cy), Vector2(r.end.x, cy), c, 1.0)
-			var x: float = r.position.x + 6.0
-			var i := 0
-			while x < r.end.x - 4.0:
-				var dy: float = r.size.y * 0.45 * (1.0 if i % 2 == 0 else -1.0)
-				ci.draw_line(Vector2(x, cy), Vector2(x + 4.0, cy + dy), c, 1.0)
-				x += 13.0
-				i += 1
-		"flame":
-			var x: float = r.position.x
-			while x < r.end.x - 6.0:
-				ci.draw_polyline(PackedVector2Array([Vector2(x, r.end.y), Vector2(x + 3.0, r.position.y), Vector2(x + 6.0, r.end.y)]), c, 1.0)
-				x += 10.0
-		"cross":
-			var x: float = r.position.x + 5.0
-			while x < r.end.x - 3.0:
-				ci.draw_line(Vector2(x - 2.0, cy), Vector2(x + 2.0, cy), c, 1.0)
-				ci.draw_line(Vector2(x, cy - 2.0), Vector2(x, cy + 2.0), c, 1.0)
-				x += 12.0
-		_:
-			var x: float = r.position.x
-			while x < r.end.x - 4.0:
-				ci.draw_rect(Rect2(Vector2(x, cy - 1.5), Vector2(3, 3)), c)
-				x += 8.0
+				tb.pts.append_array(PackedVector2Array([Vector2(x, r.end.y), Vector2(x + 3.0, r.end.y - hgt), Vector2(x + 6.0, r.end.y)]))
+			"bubble":
+				tb.arc(Vector2(x, cy + (1.5 if i % 2 == 0 else -1.5)), 2.0 if i % 3 else 3.0, 0.0, TAU, 8, c, 1.0)
+			"root":
+				tb.line(Vector2(x, cy), Vector2(x + 4.0, cy + r.size.y * 0.45 * (1.0 if i % 2 == 0 else -1.0)), c, 1.0)
+			"flame":
+				tb.polyline(PackedVector2Array([Vector2(x, r.end.y), Vector2(x + 3.0, r.position.y), Vector2(x + 6.0, r.end.y)]), c, 1.0)
+			"cross":
+				tb.line(Vector2(x - 2.0, cy), Vector2(x + 2.0, cy), c, 1.0)
+				tb.line(Vector2(x, cy - 2.0), Vector2(x, cy + 2.0), c, 1.0)
+			"frac":
+				tb.rect(Rect2(Vector2(x, cy - 1.5), Vector2(3, 3)), c)
+	return tb.pts
 
 
 # ---------------------------------------------------------------- 演示（--bbdemo）
