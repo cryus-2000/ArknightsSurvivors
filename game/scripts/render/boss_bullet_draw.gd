@@ -1610,13 +1610,31 @@ func draw(w, pre = null) -> void:
 			by_t[t0y] = [b]
 	# ① 影子 + 地面光（弹脚下，椭圆；弹幕越密地面越亮）：烘成一格，一颗弹贴一次（原来现画三个椭圆，docs/453 §7）
 	var keep_mod: Color = _mod
+	var wcv = g.wcv
+	var doff: Vector2 = g.draw_off
 	_mod = Color.WHITE
 	for t in by_t:
 		var held: bool = _hold_own.has(t)
-		for b in by_t[t]:
+		var bs0: Array = by_t[t]
+		var ftx: Texture2D = null
+		var fc := {}   # 半径 → [格, 画多大, 一半]：同一种弹就那么几种大小，一帧各查一次（docs/50 §54.21）
+		var skt: float = g.shots.size_k({"boss": true, "src_type": t})
+		for b in bs0:
 			if held and float(b.get("hold", 0.0)) > 0.0:
 				continue   # 12-02：显形期不画影子 / 地面光（整圈刃波显形时一圈小黑团读成同心圈）
-			_blit(_tex_of(t), b.pos, _foot(t, g.shots.vis_r(b)))
+			var fr: float = (float(b.r) + 3.0) * skt - 3.0 if str(b.get("src_type", "")) == t and b.get("boss", false) and not b.has("wv") else g.shots.vis_r(b)   # = shots.vis_r
+			var fq = fc.get(fr)
+			var at: Vector2 = b.pos
+			if fq == null:   # 贴图先取、格后取：格是现补的话，这一颗照旧用补之前的贴图
+				ftx = _tex_of(t)
+				var frc: Rect2 = _foot(t, fr)
+				var fsz: Vector2 = frc.size * PX
+				fq = [frc, fsz, fsz * 0.5]
+				fc[fr] = fq
+				wcv.draw_texture_rect_region(ftx, Rect2(((at - fsz * 0.5) / PX).floor() * PX + doff, fsz), frc, _mod)
+				ftx = _tex_of(t)
+				continue
+			wcv.draw_texture_rect_region(ftx, Rect2(((at - fq[2]) / PX).floor() * PX + doff, fq[1]), fq[0], _mod)
 	_mod = keep_mod
 	# ② 弹体
 	for t in by_t:
@@ -1629,6 +1647,7 @@ func draw(w, pre = null) -> void:
 		# 先取格（缺格当帧补生成，烘好的图集齐全时没有这回事），再一次性取贴图提交
 		var rcs := []
 		var cores := []
+		var krs := []
 		for b in bs:
 			var kr = b.get("_bv2k")
 			if kr == null or kr.size() < 11:
@@ -1651,6 +1670,7 @@ func draw(w, pre = null) -> void:
 			k += ph * 2
 			if not cells.has(k):
 				_cell(t, kr[0], float(kr[1]) + (0.4 if k == int(kr[6]) and int(kr[3]) == _M_PULSE else 0.0), ph / 8, ph % 8, false, true)
+			krs.append(kr)
 			rcs.append(cells[k])
 			if kr[7]:
 				cores.append(cells[k + 1])
@@ -1672,17 +1692,22 @@ func draw(w, pre = null) -> void:
 			if hold and float(b.get("age", 0.0)) < float(b.hold):
 				dim = b.get("calm", false)
 				gs = (gs if gs >= 0.0 else 1.0) * (1.0 if dim else 0.75)   # 12-02：显形期（原地排出图案）画小一号、半透明，出发后才是实弹大小；calm 的弹本来就小，再缩花纹就糊了，只画半透明
-			var at: Vector2 = (b.pos as Vector2) + (_toss(b, b["_bv2k"][0]) if _TOSS.has(b["_bv2k"][0]) else LIFT)
-			if gs < 0.0:
-				_blit(tex, at, rcs[i])
+			var sh: String = krs[i][0]
+			var at: Vector2 = (b.pos as Vector2) + (_toss(b, sh) if _TOSS.has(sh) else LIFT)
+			if gs < 0.0:   # = _blit
+				var rc: Rect2 = rcs[i]
+				var sz: Vector2 = rc.size * PX
+				wcv.draw_texture_rect_region(tex, Rect2(((at - sz * 0.5) / PX).floor() * PX + doff, sz), rc, _mod)
 			else:
 				_blit_k(tex, at, rcs[i], gs, lerpf(0.45, 1.0, minf(1.0, gs)) * (0.55 if dim or (gs <= 0.76 and float(b.get("hold", 0.0)) > 0.0) else 1.0))   # 不压的话，长大时冲到 1.12 倍那一帧会亮一下
 			if cores[i] != null:
 				over.append([b.pos + LIFT, cores[i], gs])
 		if over.size() > 1:
 			for q in over:
-				if float(q[2]) < 0.0:
-					_blit(tex, q[0], q[1])
+				if q[2] < 0.0:   # = _blit
+					var rc: Rect2 = q[1]
+					var sz: Vector2 = rc.size * PX
+					wcv.draw_texture_rect_region(tex, Rect2(((q[0] - sz * 0.5) / PX).floor() * PX + doff, sz), rc, _mod)
 				else:
 					_blit_k(tex, q[0], q[1], float(q[2]), lerpf(0.45, 1.0, minf(1.0, float(q[2]))))
 	_draw_shards(vr)
@@ -1948,17 +1973,22 @@ func _step_parts(list: Array) -> void:
 		if sp < 2.0 and b.get("_bv2k") != null and _WHITE.has(b["_bv2k"][0]):
 			continue   # 同 pointed：停着的圆珠不撒碎光点
 		var u: Vector2 = vel / sp if sp > 1.0 else Vector2.ZERO
-		var r: float = g.shots.vis_r(b)
 		var fk := dt / 0.05   # 发射率按 20 帧 / 秒标定
 		var rate: float = (0.6 if float(b.r) <= 6.0 else (1.2 if float(b.r) < 10.0 else 2.0)) * fk * (0.5 if _mobile else 1.0)
 		var n := int(rate) + (1 if rng.randf() < rate - int(rate) else 0)
 		# 拖尾小点从弹尾边缘出（重弹走得慢，从弹心附近出的话一路盖在弹体上，看着像一根钟表指针）
-		var back: float = maxf(r * 0.6, tail_of(b))
+		var r := 0.0   # 弹的可见半径，要撒的时候才算（大多数帧一颗也不撒）
+		var back := 0.0
+		if n > 0:
+			r = g.shots.vis_r(b)
+			back = maxf(r * 0.6, tail_of(b))
 		for i in n:
 			var j := rng.randfn(0.0, r * 0.35)
 			_emit(t, b.pos - u * back + u.orthogonal() * j, 16.0, -vel * 0.12 + Vector2(rng.randfn(0, 14), rng.randfn(0, 14)), rng.randfn(0, 6), rng.randf_range(0.18, 0.45), 0)
 		var am: Array = AMB[t]
 		if rng.randf() < float(am[1]) * fk * (1.6 if float(b.r) >= 10.0 else 1.0) * (0.5 if _mobile else 1.0):
+			if n == 0:
+				r = g.shots.vis_r(b)
 			var L := rng.randf_range(am[2], am[3])
 			var kd: int = KINDS.find(am[0])
 			var jp := Vector2(rng.randfn(0, r * 0.5), rng.randfn(0, r * 0.5))
