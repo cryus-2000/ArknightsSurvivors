@@ -567,6 +567,26 @@ static func now(g, e: Dictionary) -> Dictionary:
 	return pick(nx.l, nx, t)
 
 
+## 骑着马的精英（e_donqe）不是 Boss，出招不走上面那套：冲刺读 enemy_ai 的蓄力 / 冲刺计时，掷枪和大群领头的冲撞读预警
+static func rider(g, e: Dictionary) -> Dictionary:
+	var t: float = g.t
+	var dash := line("e_donqe_dash")
+	if float(e.get("dash_w", 0.0)) > 0.0:
+		var rel: float = t + float(e.dash_w)
+		return pick(dash, {"rel": rel, "t0": rel - float(e.get("dash_w0", 0.6)), "fx": e.dash_dir.x}, t)
+	if float(e.get("dash_t", 0.0)) > 0.0:
+		var at: float = t + float(e.dash_t) - float(e.get("dash_dur", 0.35))
+		return pick(dash, {"rel": at, "t0": at, "hold": 9.0, "fx": e.dash_dir.x}, t)
+	for w in g.warns:
+		if not w.done and is_same(w.owner, e):
+			return pick(dash if str(w.act) == "dash" else line("e_donqe_throw"), {"rel": t + float(w.dur) - float(w.t), "t0": t - float(w.t), "fx": cos(float(w.get("ang", 0.0)))}, t)
+	var la = e.get("last_act")
+	if la is Dictionary and t - float(la.t) < 1.2 and str(la.act) in ["dash", "shot", "charge"]:
+		var shot: bool = str(la.act) == "shot"
+		return pick(line("e_donqe_throw") if shot else dash, {"rel": float(la.t), "t0": float(la.t), "hold": 0.15 if shot else float(e.get("dash_dur", 0.35)), "fx": cos(float(la.ang))}, t)
+	return {}
+
+
 ## 脚本点名的动作排队（boss_base.pose 调；一下还没打出来又点了下一下，两下都要做）：打过的只留最近一下
 static func queue(e: Dictionary, sp: Dictionary, now_t: float) -> void:
 	var q: Array = []

@@ -126,6 +126,7 @@ SYFRAC_LOOK = {"colors": 40, "outline": None, "own_outline": 0.42, "lift": 0.78,
 DONQ_LOOK = {"colors": 96, "outline": None, "own_outline": 0.42, "lift": 0.74, "keep": ["#eef3ff", "#b9c4dc", "#5a62d8", "#39429e"],
              "detail": [{"r": "F_Weapon", "lines": [[(3, 3), (102, 36)]], "w": 11, "c": "#d3dbee", "over": True}, {"r": "F_Weapon", "lines": [[(3, 3), (102, 36)]], "w": 7, "c": "#eef3ff", "over": True},   # 枪尖：贴图里这块转了半圈，尖在左上角
                         {"r": "F_Weapon", "pick": ("lum", .6, 1.0), "box": (60, 10, 230, 86), "grow": 2, "c": "#eef3ff"}, {"r": "F_Weapon", "pick": ("lum", .4, .6), "box": (60, 10, 230, 86), "grow": 1, "c": "#b9c4dc"}]}
+DONQ_S_LOOK = dict(DONQ_LOOK, detail=[dict(q, w=round(q["w"] * 1.7)) if "w" in q else q for q in DONQ_LOOK["detail"]])   # 小一号的两位：枪杆按原宽缩下来只剩描边，贴图上先加粗
 
 
 # 本作 id → 原作素材键（tools/prts_spine.py ENEMY 表）、尺度（Spine → @2x 像素，按 docs/399 §2 体型档定）、画布、动作
@@ -211,6 +212,9 @@ ENEMIES = {
     # 只从 spine_px_pose.py 出条（POSES 里连待机、走路一起列），out = 写到哪、用什么键、登记到哪个主题
     "donq": {"src": "sea_knight", "name": "最后的骑士（徒步）", "tier": "boss", "scale": 0.1982, "canvas": 512, **DONQ_LOOK, "acts": {}, "out": ["knight", "e_donq", "deep_sea"]},
     "donq_ride": {"src": "sea_knight", "name": "最后的骑士（骑马）", "tier": "boss", "scale": 0.1982, "canvas": 704, **DONQ_LOOK, "acts": {}, "out": ["knight", "e_donq_ride", "deep_sea"]},
+    # 同一个人的小一号（12-28，docs/448 §17.8）：跟着走的「猎潮的骑士」（和队长差不多高）、他倒下后回来的骑马精英。单独出图，不在游戏里缩——缩了像素会一格宽一格窄
+    "donqm": {"src": "sea_knight", "name": "猎潮的骑士（同伴）", "tier": "boss", "scale": 0.1586, "canvas": 512, **DONQ_S_LOOK, "acts": {}, "out": ["knight", "e_donqm", "deep_sea"]},
+    "donqe": {"src": "sea_knight", "name": "最后的骑士（骑马精英）", "tier": "boss", "scale": 0.1546, "canvas": 704, **DONQ_S_LOOK, "acts": {}, "out": ["knight", "e_donqe", "deep_sea"]},
     # 水月最终 Boss「伊莎玛拉，腐化之心」（12-25，docs/448 §18）：同一副骨骼两套动作——人形（Idle / Move / Attack / Skill）和变身以后（*_02）；Start = 变身
     "skad": {"src": "sea_ishar", "name": "伊莎玛拉（人形）", "tier": "boss", "scale": 0.2059, "canvas": 448, **SKAD_LOOK, "acts": {}, "out": ["ishar", "e_skad", "deep_sea"]},
     "skad_t": {"src": "sea_ishar", "name": "伊莎玛拉（变身后）", "tier": "boss", "scale": 0.2214, "canvas": 896, **SKAD_LOOK, "acts": {}, "out": ["ishar", "e_skad_t", "deep_sea"]},

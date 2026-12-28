@@ -44,10 +44,10 @@ var g: Game
 var atmos = null   # 地图 json 有 atmos 时建（萨米雪原），否则 null，水月不变
 var p_turn := 0.0                # 转身瞬间
 var p_was_moving := false
+var doc_was_moving := false
+var p_sq0 := Vector2.ONE        # 博士的挤压（不含转身那一下）
 var p_last_facing := 1.0
 var p_dust_t := 0.0
-var p_swing_prev := 0.0
-var p_hurt_prev := 0.0
 var cam_kick := Vector2.ZERO
 ## 开火微震（vfx._leader_kick）：方向（远离目标）、美术像素、剩余 / 总时长；cam.offset 按阶梯取整（1 px → 0；2 px → 1 → 0），不动 cam.position
 var _kick_dir := Vector2.ZERO
@@ -2780,6 +2780,7 @@ func _sink_k(e: Dictionary) -> float:
 
 
 func draw_enemy(e: Dictionary) -> void:
+	_sunk = 0.0   # 上一只（沉下去的残影、刚冒头的怪）留下的水面高度不带给这一只：挨打压扁的普通怪会被裁掉下半身（12-28 用户「怪物有时候会突然沉下去然后又出现」）
 	if e.type == "duck":
 		g.duck.draw(e, g.wcv)   # 鸭爵：静态图 + 代码跑动（run/duck_lord.gd）
 		return
@@ -3689,6 +3690,13 @@ func _draw_enemy_full(e: Dictionary) -> void:
 			name = ka.name
 			frames = ka.frames
 			frame = ka.frame
+	elif e.tex == "e_donqe":   # 同伴倒下后骑着马回来的精英（docs/448 §17.8）：蓄力、冲、掷枪，出手帧对着判定那一刻
+		var kr: Dictionary = BossPose.rider(g, e)
+		if not kr.is_empty() and _lazy_tex(kr.name) != null:
+			name = kr.name
+			frames = kr.frames
+			frame = kr.frame
+			flip = bool(kr.get("flip", flip))
 	# Codex V13 Boss 帧条（art/requests/v13_codex_boss_p2.md）：卡门斩击 / 伊比利亚射击与装填 / 伊祖米克地波蓄力与扎根 / 塑路者冲撞预警段
 	var ba := {} if sync else boss_strip_animation(e)
 	if not ba.is_empty() and g.tex.get(ba.name) != null:
@@ -3721,8 +3729,6 @@ func _draw_enemy_full(e: Dictionary) -> void:
 	# Boss 不换（docs/137）：白剪影跟当前动作走，密集命中时不在当前动作和单帧受击姿态之间来回跳
 	if e.flash > 0.0 and not e.boss and not e.chest and (name == e.tex or name == e.tex + "_move" or name.ends_with("_attack") or name == tbase or name == "e_paranoia2" or name.begins_with("e_knight")):
 		var wb: String = "e_paranoia_phase2" if name == "e_paranoia2" else (tbase if tbase != e.tex else e.tex)
-		if name.begins_with("e_knight_walk"):
-			wb = "e_knight_walk"
 		if _lazy_tex(wb + "_wound") != null:
 			name = wb + "_wound"
 			frames = 1
@@ -4972,7 +4978,9 @@ func _shield_edge(c: Vector2, radius: float, col: Color) -> void:
 
 
 ## 用 Sprite2D 的动画状态手动绘制水月，以便和怪物、海草按前后排序
-## 角色手感：起步拉伸、停步压扁、转身缩身、奔跑起伏与前倾、挥伞前倾、受击后坐、待机呼吸；脚下扬尘
+## 博士手感：起步拉伸、停步压扁、转身缩身、奔跑起伏与前倾、待机呼吸；队长脚下扬尘。
+## 只看博士自己的跑停和朝向（12-28）：原来用的是队长的——这个精灵最早画的是主控，09-26 换成博士后没跟着改——队长每次转身 / 出手 / 挨打，
+## 旁边的博士都跟着缩、跟着后坐；转身那一下还逐帧连乘，60 帧压到六成宽、143 帧压到不到四成，看着像一根灰柱子
 func update_player_feel(dt: float) -> void:
 	if dt <= 0.0:
 		return
@@ -4982,22 +4990,23 @@ func update_player_feel(dt: float) -> void:
 	if g.state == Game.S.OPENING:
 		return   # 开场演出期间的角色姿态由 intro.update_opening 摆（update_visuals 里先调）
 	# 转身
-	if g.facing != p_last_facing:
+	if g.doc_face != p_last_facing:
 		p_turn = 1.0
-		p_last_facing = g.facing
+		p_last_facing = g.doc_face
 	p_turn = maxf(0.0, p_turn - dt * 9.0)
-	# 起步 / 停步冲量
+	# 起步 / 停步冲量（博士自己的）
+	if g.doc_moving != doc_was_moving:
+		p_sq0 = Vector2(0.9, 1.1) if g.doc_moving else Vector2(1.1, 0.9)
+		doc_was_moving = g.doc_moving
+	if alive and g.doc_moving:
+		target_lean = 0.06 * g.doc_face
+	# 队长脚下的扬尘：照旧看队长自己
 	if g.moving and not p_was_moving:
-		g.p_sq = Vector2(0.84, 1.16)
 		p_dust_t = 0.0
 	elif not g.moving and p_was_moving:
-		g.p_sq = Vector2(1.18, 0.84)
 		feet_dust(4, 90.0)
 	p_was_moving = g.moving
 	if alive and g.moving and g.pstun <= 0.0:
-		var ph: float = absf(sin(g.walk_t))
-		target_sq = Vector2(1.0 + 0.05 * ph, 1.0 - 0.06 * ph)
-		target_lean = 0.09 * g.facing
 		# 扬尘只在对局里出（docs/305）：这里按真实时间走，暂停 / 三选一 / 属性面板时 g.moving 还停在 true，
 		# 原来每秒照出 10 颗、而 fx 寿命只在模拟里扣 —— 面板开多久就堆多久（实测 15 分钟 7600 个、网页帧时 25 → 90 ms）
 		if g.state == Game.S.PLAY:
@@ -5005,31 +5014,11 @@ func update_player_feel(dt: float) -> void:
 			if p_dust_t <= 0.0:
 				p_dust_t = 0.2
 				feet_dust(2, 60.0)
-	elif alive:
+	if alive and not g.doc_moving:
 		target_sq = Vector2(1.0 - 0.012 * sin(g.t * 2.2), 1.0 + 0.022 * sin(g.t * 2.2))
-	# 挥伞：出手瞬间前倾 + 拉伸，随后回弹
-	if g.swing_face > 0.0 and p_swing_prev <= 0.0:
-		g.p_sq = Vector2(1.12, 0.92)
-	if g.swing_face > 0.0:
-		target_lean += 0.13 * g.facing * (g.swing_face / 0.25)
-	p_swing_prev = g.swing_face
-	# 受击：向后坐一下，微微后仰
-	if g.hurt_flash > 0.12 and p_hurt_prev <= 0.12:
-		var away := Vector2(-g.facing, 0.0)
-		var nn = g.enemies_sys.nearest(1, 160.0)
-		if not nn.is_empty():
-			away = (g.ppos - nn[0].pos).normalized()
-		g.p_off = away * 9.0
-		g.p_sq = Vector2(1.1, 0.9)
-	p_hurt_prev = g.hurt_flash
-	if g.hurt_flash > 0.05:
-		target_lean -= 0.12 * g.facing
-	# 定身：轻微颤抖
-	if g.pstun > 0.0:
-		g.p_off.x += sin(g.t * 60.0) * 1.2
 	var k := 1.0 - exp(-dt * 16.0)
-	g.p_sq = g.p_sq.lerp(target_sq, k)
-	g.p_sq.x *= 1.0 - 0.3 * p_turn
+	p_sq0 = p_sq0.lerp(target_sq, k)
+	g.p_sq = Vector2(p_sq0.x * (1.0 - 0.3 * p_turn), p_sq0.y)   # 转身缩身按当前值乘一次，不存回去（存回去 = 每帧再乘一遍）
 	g.p_lean = lerpf(g.p_lean, target_lean, k)
 	g.p_off = g.p_off.lerp(Vector2.ZERO, 1.0 - exp(-dt * 12.0))
 

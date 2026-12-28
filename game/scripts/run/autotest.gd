@@ -1230,6 +1230,9 @@ func step() -> void:
 	if float(_spawn_at[0]) >= 0.0 and g.state == g.S.PLAY and g.t >= float(_spawn_at[0]):
 		for tok in str(_spawn_at[1]).split(";", false):
 			var ip: PackedStringArray = tok.split("@")
+			if tok == "knight_down":   # 同伴骑士倒下、敌对的那只出来（docs/448 §17.8 截图；配 --relics=222）
+				g.knight.die()
+				continue
 			var off := Vector2(220, -40)
 			if ip.size() > 1:
 				var xy: PackedStringArray = ip[1].split(":")

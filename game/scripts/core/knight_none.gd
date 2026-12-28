@@ -13,6 +13,11 @@ var st := 0.0
 var submerged := false
 var vanish_pos := Vector2.INF
 var fallen := false
+var cues: Array = []
+
+
+func foot() -> Vector2:
+	return pos
 
 
 func _init(game) -> void:

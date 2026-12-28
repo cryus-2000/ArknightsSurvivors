@@ -9,6 +9,8 @@ extends RefCounted
 const D = preload("res://scripts/data.gd")
 const UI = preload("res://scripts/ui.gd")
 const A = preload("res://scripts/art.gd")
+const BossPose = preload("res://scripts/render/boss_pose.gd")
+const FD = preload("res://scripts/render/frame_dst.gd")
 
 const R := 17.0            # 2026-09-27 画面缩到 0.7 后判定跟着缩一点（22 → 17，Boss与怪物建议 0.75–0.8）；冲锋命中半径按 R 算，同比变小
 const FOLLOW_SPD := 6.0
@@ -22,11 +24,11 @@ const STAB_HIT_T := 0.2      # 第 3 帧（零基 2）命中
 const FROST_T := 1.2
 const WALK_AT := 540.0       # 终局：9:00 起走向黑潮中心（2026-10-14 用户定，原 9:45）
 const WALK_SPD := 110.0
-const SINK_T := 1.0          # 入潮演出时长：寒冰重生环（缩小）+ 沉入淡出（制作人 10-14：0.6 → 1.0，镜头一瞥 0.35 秒到位后还能看到沉入主体段）
-## 画面缩放（2026-09-27 用户反馈：骑士帧 96×80 按 2 倍画约 192×160，是主控的两倍，挡视线）：画到 0.7 倍
-const DRAW_K := 0.7
-const ICE := Color(0.7, 0.9, 1.4)
-var trail: Array = []          # 冲锋残影：[pos, frame, life]
+const SINK_T := 1.0          # 入潮演出时长：水面翻涌、整个人沉下去（制作人 10-14：0.6 → 1.0，镜头一瞥 0.35 秒到位后还能看到沉入主体段）
+## 画面（12-28，docs/448 §17.8；用户「为什么最后的骑士还是老特效」）：身子是终局那位徒步造型的小一号 e_donqm（和队长差不多高，2026-09-27 用户反馈过大了挡视线），
+## 水、霜、雾由 mech/knight_canon.gd 画。这里只在出手的那一刻记一笔 cues，画的那边看完就清；没人画（无界面跑）时攒到 24 条就不再记
+const BODY := "e_donqm"
+var cues: Array = []           # [hit / stab / sink / fall / leave, 在哪, 朝哪, 几时]
 
 var g
 var alive := false
@@ -71,7 +73,11 @@ func spawn() -> void:
 	walked = false
 	submerged = false
 	vanish_pos = Vector2.INF
+	gone = ""
 	g.knight_alive = true
+	g._pf_q.append(["res", "e_donq"])   # 水和冰的小件、他倒下后那只精英的动作：趁他跑过来时一张张读好，不在出招那一帧卡
+	for n in ["e_donqe_dash", "e_donqe_throw"]:
+		g._pf_q.append(["strip", n])
 
 
 ## 骑士离队（选了深蓝之心）：无法接受海嗣的气息
@@ -80,9 +86,10 @@ func leave() -> void:
 		return
 	alive = false
 	g.knight_alive = false
-	leave_t = g.t   # 就地解散（11-02 用户「突然向上飞走」排查）：原来本体瞬间消失、12 颗火花向上喷 200，改为光圈收拢 + 泛青白淡出（draw）
+	leave_t = g.t   # 就地离开（11-02 用户「突然向上飞走」排查）：海雾合上来，雾散了人就不在了
+	gone = "leave"
+	_cue("leave", foot(), Vector2.RIGHT)
 	g.vfx.show_banner("骑士无法接受海嗣的气息 —— 他离开了")
-	g.vfx.sparks(pos, Vector2.ZERO, Color(0.6, 0.8, 1.0), 12, 70.0)   # 颗数不变（同 seed），改成四散慢飘
 	if not g.rfx.has_relic("rocinante"):
 		g.progression.gain_relic("223", "knight")
 
@@ -96,13 +103,9 @@ func die() -> void:
 	alive = false
 	fallen = true
 	g.knight_alive = false
-	var foot: Vector2 = pos + Vector2(0, R * 0.8 + 3.0 * g.PX * DRAW_K)
-	if g.tex.get("e_knight_walk_death") != null:
-		var tx: Texture2D = g.tex["e_knight_walk_death"]
-		var anchor := A.enemy_pixel_anchor("e_knight_walk_death", Vector2(0.5, 1.0))
-		var frame_size := Vector2(tx.get_width() / 4.0, tx.get_height()) / A.hires_of(tx)
-		g.vfx.fx_sprite("e_knight_walk_death", foot, g.PX * DRAW_K, 0.0, face < 0.0, false, Color.WHITE, false, anchor * frame_size)
-	g.vfx.sparks(pos, Vector2.ZERO, Color(0.7, 0.85, 1.0), 16, 220.0)
+	leave_t = g.t   # 佝下去，没进水里；敌对的那只从同一片水里骑着马出来（knight_canon._arrive）
+	gone = "fall"
+	_cue("fall", foot(), Vector2.RIGHT)
 	g.vfx.show_banner("骑士倒下了 —— 罗辛南特退行，黑潮中出现了敌对的骑士")
 	Sfx.play("boom", -2.0, 0.8, 0.0)
 	g.vfx.shake_screen(0.8)
@@ -134,7 +137,6 @@ func walk_to_center(target: Vector2) -> void:
 		walked = true
 		retreat_t = 0.0
 		dash_hit.clear()
-		trail.clear()
 
 
 ## 到达黑潮中心：入潮演出（SINK_T 秒），之后 _submerge 消失
@@ -144,11 +146,7 @@ func _arrive() -> void:
 	st = 0.0
 	vanish_pos = pos
 	g.camera_glance(pos)   # 镜头一瞥黑潮中心（用户 10-14：圈心通常在屏幕外，让玩家看见入潮；只动镜头）
-	# 寒冰重生环缩小、淡蓝；没有帧条就画一圈冰环。粒子向下沉
-	if not g.vfx.fx_sprite("fx_knight_rebirth", pos + Vector2(0, -12), g.PX * 0.8, 0.0, false, false, Color(0.75, 0.9, 1.2, 0.8)):
-		g.fx.append({"kind": "ring", "pos": pos, "r": 50.0, "life": SINK_T, "max": SINK_T, "col": Color(0.6, 0.9, 1.4)})
-	g.fx.append({"kind": "frost_step", "pos": pos + Vector2(0, R * 0.6), "life": 1.2, "max": 1.2, "r": 22.0})
-	g.vfx.sparks(pos + Vector2(0, -16), Vector2.DOWN, Color(0.6, 0.85, 1.3), 10, 120.0)
+	_cue("sink", foot(), Vector2.RIGHT)
 	Sfx.play("knight_frost", -6.0, 0.8, 0.0)
 
 
@@ -158,13 +156,11 @@ func _submerge() -> void:
 	alive = false
 	submerged = true
 	state = "idle"
-	trail.clear()
-	g.vfx.sparks(vanish_pos, Vector2.DOWN, Color(0.5, 0.8, 1.2), 6, 90.0)
 	g.vfx.show_banner("骑士没入了黑潮中心 —— 10:00 最后的骑士将在那里出现")
 
 
 ## 10:00：重生为 Boss，返回 Boss 的出现位置：黑潮中心（黑潮未启动时用入潮的位置；还没走到就在原地）。
-## 寒冰重生环与「寒冰重生」横幅照旧（横幅在 spawner）
+## 登场的水由 knight_canon._arrive 画，横幅在 spawner
 func take_over() -> Vector2:
 	var p: Vector2 = pos
 	if alive:
@@ -177,9 +173,6 @@ func take_over() -> Vector2:
 	submerged = false
 	state = "idle"
 	# knight_alive 保持 true：结局判定（requires flag）在 Boss 战期间不能回退
-	if not g.vfx.fx_sprite("fx_knight_rebirth", p + Vector2(0, -20), g.PX * 1.4, 0.0):
-		g.fx.append({"kind": "ring", "pos": p, "r": 90.0, "life": 0.6, "max": 0.6, "col": Color(0.6, 0.9, 1.4)})
-	g.vfx.sparks(p, Vector2.ZERO, Color(0.7, 0.9, 1.4), 24, 260.0)
 	g.vfx.shake_screen(1.2)
 	return p
 
@@ -249,12 +242,7 @@ func update(dt: float) -> void:
 				g.combat.damage(e, 45.0 * lvm * g.dmg_mult, g.combat.make_hit("骑士", ["ally", "charge"]))
 				if not e.dead:
 					g.enemies_sys.apply_kb(e, dash_dir * 260.0)
-				g.vfx.sparks(e.pos, dash_dir, ICE, 5, 160.0)
-				g.vfx.fx_sprite("fx_knight_impact", e.pos + Vector2(0, -e.r * 0.5), g.PX * 0.8, dash_dir.angle())   # 冲锋撞到的每个敌人都有冲击
-			# 冲锋残影（每 0.05 秒一个，0.25 秒淡出）+ 脚下冰霜拖尾
-			if trail.is_empty() or trail[trail.size() - 1][0].distance_to(pos) > 26.0:
-				trail.append([pos, 2 if st < CHARGE_T * 0.7 else 3, 0.25])
-				g.fx.append({"kind": "frost_step", "pos": pos + Vector2(0, R * 0.6), "life": 0.6, "max": 0.6, "r": 12.0})
+				_cue("hit", e.pos, dash_dir)   # 冲锋撞到的每个敌人都有冲击
 			if st >= CHARGE_T:
 				state = "stab"
 				st = 0.0
@@ -274,12 +262,8 @@ func update(dt: float) -> void:
 						nd = dd
 						ang = (ne.pos - pos).angle()
 				face = signf(cos(ang)) if absf(cos(ang)) > 0.05 else face
-				var tip: Vector2 = pos + Vector2.from_angle(ang) * 46.0 * DRAW_K / 0.7
-				if not g.vfx.fx_sprite("fx_knight_impact", tip, g.PX * 1.2, ang):
-					g.fx.append({"kind": "ring", "pos": tip, "r": 30.0, "life": 0.25, "max": 0.25, "col": ICE})
-				# 刺击刀光：沿判定扇形（半角 0.9、半径 92）画一道冰蓝弧光 + 一圈冰晶
-				g.vfx.slash_fx(pos, ang, 0.9, 92.0, Color(0.75, 0.95, 1.6), "slash", 0.24)
-				g.fx.append({"kind": "ring", "pos": tip, "r": 26.0, "life": 0.3, "max": 0.3, "col": ICE})
+				stab_at = g.t
+				_cue("stab", pos, Vector2.from_angle(ang))   # 往前推的一道水，扇面就是打得到的范围（半角 0.9、半径 92）
 				for e in g.enemies_sys.arc_hit(pos, ang, 0.9, 92.0):
 					if e.chest:
 						continue
@@ -293,15 +277,12 @@ func update(dt: float) -> void:
 				dash_hit.clear()
 	# 跟随、撤退、冲锋都约束位置；仅结束冲锋计时不能撤销本帧越界的位移。
 	if g.zone_state != 0:
-		# 整幅最远顶角而非半宽，圈顶也能容纳贴底立绘和描边。
-		var margin: float = (Vector2(48.0, 80.0) * g.PX * DRAW_K + Vector2(2.0, 2.0)).length()
+		# 整幅最远顶角而非半宽，圈顶也能容纳贴底立绘和描边。余量是换图前那张画布的（判定口径，不跟着图变）
+		var margin: float = (Vector2(48.0, 80.0) * g.PX * 0.7 + Vector2(2.0, 2.0)).length()
 		var limit := maxf(0.0, g.zone_r - margin)
 		var off: Vector2 = pos - g.zone_c
 		if off.length_squared() > limit * limit:
 			pos = g.zone_c + off.normalized() * limit
-	for tr in trail:
-		tr[2] -= dt
-	trail = trail.filter(func(tr): return tr[2] > 0.0)
 	# 移动量（帧条选择用）
 	var vel: Vector2 = (pos - prev) / maxf(dt, 0.0001)
 	mv = lerpf(mv, vel.length(), clampf(dt * 10.0, 0.0, 1.0))
@@ -354,7 +335,6 @@ func _hurt(v: float) -> void:
 		return
 	hp -= v
 	flash = 0.1
-	g.vfx.sparks(pos + Vector2(0, -24), Vector2.UP, Color(0.7, 0.85, 1.0), 3, 160.0)
 
 
 func heal(v: float) -> void:
@@ -376,140 +356,130 @@ func _target() -> Dictionary:
 	return best
 
 
-## 队友使用独立步行部件；敌对骑士仍使用 e_knight 骑乘帧条。
-const LEAVE_T := 0.35   # 离队就地解散的时长（纯画面）
+const GONE_T := {"leave": 0.45, "fall": 0.55}   # 离队 / 倒下以后还画多久（纯画面）
+var gone := ""
 var leave_t := -1.0
+var stab_at := -9.0            # 上一下刺出去是几时：收势接着放完
 
 
+## 不在队了、人还没消失的那一会儿（world 照常把他排进绘制顺序）
 func leaving() -> bool:
-	return not alive and leave_t >= 0.0 and g.t - leave_t < LEAVE_T
+	return not alive and gone != "" and g.t - leave_t < float(GONE_T[gone])
+
+
+## 脚踩在哪（世界坐标）
+func foot() -> Vector2:
+	return pos + Vector2(0, 18)
+
+
+func _cue(kind: String, p: Vector2, d: Vector2) -> void:
+	if cues.size() < 24:
+		cues.append([kind, p, d, g.t])
+
+
+## 这一刻画哪一帧。出手帧对着判定那一刻：冲出去的一刻枪正好递到头，一路端着；刺的那一下先收回来再递出去
+func pose_now() -> Dictionary:
+	var t: float = g.t
+	var th: Dictionary = BossPose.line(BODY + "_thrust")
+	var kn: Dictionary = BossPose.line(BODY + "_kneel")
+	var o := {}
+	if not alive:
+		o = BossPose.pick(kn, {"rel": leave_t, "t0": leave_t, "hold": 9.0}, t) if gone == "fall" else {}
+	else:
+		match state:
+			"wind":
+				o = BossPose.pick(th, {"rel": t + CHARGE_WIND - st, "t0": t - st}, t)
+			"charge":
+				o = BossPose.pick(th, {"rel": t - st, "t0": t - st, "hold": 9.0}, t)
+			"stab":
+				if st < STAB_HIT_T:
+					o = BossPose.pick(th, {"rel": t + STAB_HIT_T - st, "t0": t - st}, t)
+				else:
+					o = BossPose.pick(th, {"rel": t - st + STAB_HIT_T, "t0": t, "hold": 0.2}, t)
+			"idle":
+				if mv < 60.0 and t - stab_at < 1.0:
+					o = BossPose.pick(th, {"rel": stab_at, "t0": stab_at, "hold": 0.2}, t)
+			"retreat":
+				if mv < 40.0:   # 退到身后喘口气：佝着，肩膀一起一伏
+					o = BossPose.pick(kn, {"rel": t - 3.0 + retreat_t, "t0": t, "hold": 9.0}, t)
+	if o.is_empty():
+		var n: String = BODY + "_move" if alive and mv > 40.0 else BODY
+		o = {"name": n, "frames": A.enemy_frames(n, 8)}
+		o["frame"] = int((mt if mv > 40.0 else t) * A.enemy_loop_fps(n, 5.0)) % int(o.frames)
+		if flash > 0.0 and state != "sink" and g.tex.get(BODY + "_wound") != null:
+			o = {"name": BODY + "_wound", "frames": 1, "frame": 0}
+	return o
+
+
+## 没进水里多少（0 = 站着，1 = 全没了）
+func _sunk() -> float:
+	if not alive:
+		var u: float = g.t - leave_t
+		return clampf((u - 0.12) / 0.3, 0.0, 1.0) if gone == "leave" else clampf((u - 0.2) / 0.32, 0.0, 1.0)
+	return clampf((st - 0.15) / (SINK_T - 0.3), 0.0, 1.0) if state == "sink" else 0.0
+
+
+## 画一格：脚底对准 at，沉下去的那一截按美术像素从脚往上截掉
+func _blit(ci: CanvasItem, tx: Texture2D, o: Dictionary, at: Vector2, k: float, col: Color) -> void:
+	var den: float = A.hires_of(tx)
+	var fw: int = tx.get_width() / int(o.frames)
+	var fh: float = tx.get_height()
+	var anc: Vector2 = A.enemy_pixel_anchor(o.name, Vector2(0.5, 0.94))
+	var row: float = roundf(fh * anc.y)
+	if k > 0.0:
+		fh = row - floorf(row * k / den) * den
+		if fh <= 0.0:
+			return
+		anc.y = 1.0
+	else:
+		anc.y = row / fh
+	FD.blit(ci, tx, FD.src(fw, int(fh), int(o.frames), int(o.frame)), at, Vector2(fw, fh) * g.PX / den, anc, face < 0.0, col)
 
 
 func draw(mask: CanvasItem = null) -> void:
-	if not alive:
-		if mask == null and leave_t >= 0.0 and g.t - leave_t < LEAVE_T:
-			_draw_leave((g.t - leave_t) / LEAVE_T)
+	if not alive and (mask != null or not leaving()):
 		return
-	var name := "e_knight_walk"
-	var frames: int = A.enemy_frames(name, 2)
-	var frame := int(g.t * A.enemy_loop_fps(name, 3.0)) % frames
-	if state == "wind" or state == "charge":
-		if g.tex.get("e_knight_walk_charge") != null:
-			name = "e_knight_walk_charge"
-			frames = 4
-			frame = (0 if st < CHARGE_WIND * 0.5 else 1) if state == "wind" else (2 if st < CHARGE_T * 0.7 else 3)
-	elif state == "stab":
-		if g.tex.get("e_knight_walk_attack") != null:
-			# 重画攻击帧条 8 帧、出手帧 event_frames[0]（原来 4 帧）：旧口径帧号（10 帧/秒、第 3 帧 0.2 秒出手）按出手帧重映射，出手时刻不动
-			name = "e_knight_walk_attack"
-			frames = 4
-			frame = clampi(int(st * 10.0), 0, 3)
-	elif mv > 40.0 and g.tex.get("e_knight_walk_move") != null:
-		name = "e_knight_walk_move"
-		frames = A.enemy_frames(name, 4)
-		frame = int(mt * A.enemy_loop_fps(name, 8.0)) % frames
-	if flash > 0.0 and g.tex.get("e_knight_walk_wound") != null and state != "sink":
-		name = "e_knight_walk_wound"
-		frames = 1
-		frame = 0
-	var nfr: int = A.enemy_frames(name, frames)
-	if nfr != frames:
-		frame = A.enemy_remap_frame(name, frames, frame)
-		frames = nfr
-	if g.tex.get(name) == null:
-		(mask if mask != null else g).draw_circle(pos, R, Color(0.6, 0.8, 1.0))
+	var o: Dictionary = pose_now()
+	var tx: Texture2D = g.tex.get(o.name)
+	if tx == null:
 		return
-	var anc := A.enemy_pixel_anchor(name, Vector2(0.5, 77.0 / 80.0))
-	var sc: float = g.PX * DRAW_K * A.enemy_pixel_scale(name)
-	# @2x 高清帧条按密度减半画（同 world.gd draw_enemy / character._fx_strip 的口径）：敌对骑士已经这样处理，
-	# 这里漏了（Boss与怪物 10-15 发现）——e_knight@2x 交付后同伴骑士被画成 2 倍大，死亡帧另走 vfx.fx_sprite（已按密度画，不受影响）
-	var tsc: float = sc / A.hires_of(g.tex.get(name))
-	var bpos: Vector2 = pos + Vector2(0, R * 0.8 + 3.0 * sc)
-	var flip: bool = face < 0.0
-	# 保色遮罩复用同一动画选帧与脚底，只画身体，不重复触发火花、残影或血条。
+	var at: Vector2 = foot() + g.draw_off
+	var k: float = _sunk()
+	# 保色遮罩复用同一动画选帧与脚底，只画身体，不重复触发残影或血条。
 	if mask != null:
-		var tx: Texture2D = g.tex[name]
-		var sz := Vector2(float(tx.get_width()) / frames, tx.get_height())
-		var sink: float = clampf(st / SINK_T, 0.0, 1.0) if state == "sink" else 0.0
-		mask.draw_set_transform((bpos + g.draw_off + Vector2(0, 26.0 * sink)).round(), 0.0, Vector2(-tsc if flip else tsc, tsc))
-		mask.draw_texture_rect_region(tx, Rect2(-sz * anc, sz), Rect2(Vector2(sz.x * frame, 0), sz), Color(1, 1, 1, 1.0 - sink))
-		mask.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		_blit(mask, tx, o, at, k, Color.WHITE)
 		return
-	# 入潮演出：向下沉入 + 淡出，脚下一圈冰环收拢；不画描边 / 血条
-	if state == "sink":
-		var k: float = clampf(st / SINK_T, 0.0, 1.0)
-		var sink_col := Color(0.7, 0.85, 1.1, 1.0 - k)
-		g.vfx.spr(name, frames, frame, bpos + Vector2(0, 26.0 * k), tsc, flip, sink_col, anc)
-		g.draw_arc(pos + Vector2(0, R * 0.6), 26.0 * (1.0 - 0.6 * k), 0.0, TAU, 24, Color(0.6, 0.9, 1.4, 0.7 * (1.0 - k)), 2.0)
+	var ci: CanvasItem = g.wcv
+	var wh: Texture2D = g.tex.get(str(o.name) + "_white")
+	if wh != null and k <= 0.0:
+		if state == "charge":   # 残影：深水 → 浅水，越近越清楚（同终局那位）
+			for q in [[40.0, 0.24, Color8(86, 152, 182)], [23.0, 0.38, Color8(146, 198, 218)], [10.0, 0.5, Color8(208, 234, 244)]]:
+				if st * CHARGE_SPD > float(q[0]):
+					_blit(ci, wh, o, at - dash_dir * float(q[0]), 0.0, Color(q[2], q[1]))
+		elif Cfg.outline:
+			for d in [Vector2(g.PX, 0), Vector2(-g.PX, 0), Vector2(0, g.PX), Vector2(0, -g.PX)]:
+				_blit(ci, wh, o, at + d, 0.0, RIM)
+	_blit(ci, tx, o, at, k, Color(1.5, 1.5, 1.55) if flash > 0.0 else Color.WHITE)
+	if k > 0.0 or not alive or state in ["walk", "sink"]:
 		return
-	# 冲锋预警线（友方冰蓝，不伤水月）：蓄力时从骑士往外长出，冲锋终点一个小冰晶
-	if state == "wind":
-		var k: float = st / CHARGE_WIND
-		var end: Vector2 = pos + dash_dir * CHARGE_SPD * CHARGE_T
-		g.draw_line(pos, end, Color(0.6, 0.85, 1.3, 0.15 + 0.25 * k), 8.0 * k + 2.0)
-		g.draw_line(pos, pos + (end - pos) * k, Color(0.9, 1.1, 1.6, 0.8), 2.0)
-		UI.diamond(g, end, 4.0 + 3.0 * k, Color(0.9, 1.1, 1.6, 0.5 + 0.4 * k))
-	if state == "charge":
-		g.vfx.sparks(pos, -dash_dir, Color(0.8, 0.9, 1.4), 2, 110.0)
-	# 冲锋残影：冲锋帧条的白色剪影，冰蓝色、渐隐
-	if g.tex.has("e_knight_walk_charge_white"):
-		var trail_sc: float = sc / A.hires_of(g.tex.get("e_knight_walk_charge_white"))
-		for tr in trail:
-			g.vfx.spr("e_knight_walk_charge_white", 4, tr[1], tr[0] + Vector2(0, R * 0.8 + 3.0 * sc), trail_sc, flip, Color(0.55, 0.85, 1.4, tr[2] / 0.25 * 0.45), anc)
-	if Cfg.outline and g.tex.has(name + "_white"):
-		var ol_sc: float = sc / A.hires_of(g.tex.get(name + "_white"))
-		for d in [Vector2(g.PX, 0), Vector2(-g.PX, 0), Vector2(0, g.PX), Vector2(0, -g.PX)]:
-			g.vfx.spr(name + "_white", frames, frame, bpos + d * DRAW_K, ol_sc, flip, Color(1.2, 2.2, 3.2, 0.5), anc)
-	var col := Color.WHITE
-	if state == "retreat":
-		col = Color(0.8, 0.85, 0.95, 0.85)
-	g.vfx.spr(name, frames, frame, bpos, tsc, flip, col, anc)
-	if flash > 0.0 and g.tex.has(name + "_white"):
-		g.vfx.spr(name + "_white", frames, frame, bpos, sc / A.hires_of(g.tex.get(name + "_white")), flip, Color(1, 1, 1, 0.9), anc)
 	# 血条
-	var w := 48.0
-	var visible_height: float = float(A.enemy_pixel_spec(name).get("visible_height", 160.0))
-	var top: Vector2 = bpos + Vector2(-w / 2.0, -visible_height * tsc - 8.0)
-	g.draw_rect(Rect2(top, Vector2(w, 4)), Color(0, 0, 0, 0.6))
-	g.draw_rect(Rect2(top, Vector2(w * clampf(hp / maxhp, 0.0, 1.0), 4)), Color(0.6, 0.85, 1.0))
+	var w := 40.0
+	var top: Vector2 = (at + Vector2(-w / 2.0, -98.0)).round()
+	ci.draw_rect(Rect2(top, Vector2(w, 4)), Color(0, 0, 0, 0.6))
+	ci.draw_rect(Rect2(top, Vector2(w * clampf(hp / maxhp, 0.0, 1.0), 4)), Color(0.6, 0.85, 1.0))
 
 
-## 离队就地解散：脚下光圈收拢 + 本体泛青白淡出 + 身上 2 像素碎格四散（不抽随机数）
-func _draw_leave(k: float) -> void:
-	var name := "e_knight_walk"
-	if g.tex.get(name) == null:
-		return
-	var frames: int = A.enemy_frames(name, 2)
-	var anc := A.enemy_pixel_anchor(name, Vector2(0.5, 77.0 / 80.0))
-	var sc: float = g.PX * DRAW_K * A.enemy_pixel_scale(name)
-	var tsc: float = sc / A.hires_of(g.tex.get(name))
-	var bpos: Vector2 = pos + Vector2(0, R * 0.8 + 3.0 * sc)
-	g.draw_arc(pos + Vector2(0, R * 0.6), lerpf(30.0, 4.0, k), 0.0, TAU, 24, Color(0.6, 0.9, 1.4, 0.8 * (1.0 - k)), 2.0)
-	g.vfx.spr(name, frames, 0, bpos, tsc, face < 0.0, Color(1.0 + 0.6 * k, 1.0 + 0.7 * k, 1.0 + 0.8 * k, 1.0 - k), anc)
-	for q in 16:
-		var h: int = (q * 977 + 131) & 1023
-		var base := Vector2(float(h % 25) - 12.0, -float((h >> 3) % 44) - 6.0)
-		var pp: Vector2 = ((bpos + base + Vector2(base.x * 0.8, -8.0) * k) / g.PX).floor() * g.PX
-		g.draw_rect(Rect2(pp, Vector2(g.PX, g.PX)), Color(0.85, 1.2, 1.6, (1.0 - k) * (0.6 + 0.4 * float(q % 2))))
+const RIM := Color(0.85, 1.6, 2.1, 0.22)   # 我方的一圈淡青边
 
 
 ## HUD：援护栏右侧的骑士格（不占 3 个援护位）
 ## 已入潮（submerged）：格子不删，整格变灰，标「已入潮」——结局二仍按「骑士在」判定
-## HUD 圆头像的源矩形：行走帧条第 0 帧里非空像素的包围盒（帧数按 enemy_redraw / enemy_pixels 登记，缺省 2）；只算一次
-var _hud_rect := Rect2()
+## HUD 圆头像：待机第 0 帧里头和肩那一块（枪很长，整只塞进圈里人就看不清了）
 func _hud_src(at: Texture2D) -> Rect2:
-	if _hud_rect.has_area():
-		return _hud_rect
-	var n: int = maxi(1, A.enemy_frames("e_knight_walk", int(A.enemy_pixel_spec("e_knight_walk").get("frames", 2))))
-	var fw: int = at.get_width() / n
-	_hud_rect = Rect2(0, 0, fw, at.get_height())
-	var base: Texture2D = at.diffuse_texture if at is CanvasTexture else at   # 法线光照下是 CanvasTexture，取漫反射图读像素
-	var img: Image = base.get_image() if base != null else null
-	if img != null:
-		var used: Rect2i = img.get_region(Rect2i(0, 0, fw, img.get_height())).get_used_rect()
-		if used.has_area():
-			_hud_rect = Rect2(used)
-	return _hud_rect
+	var fw: float = float(at.get_width()) / A.enemy_frames(BODY, 8)
+	var h: float = minf(at.get_height(), fw) * 0.5
+	var x: float = fw * A.enemy_pixel_anchor(BODY, Vector2(0.45, 0.94)).x
+	return Rect2(roundf(x - h * 0.5), 0.0, h, h)
 
 
 func draw_hud(hud: CanvasItem, c: Vector2) -> void:
@@ -519,13 +489,11 @@ func draw_hud(hud: CanvasItem, c: Vector2) -> void:
 	var grey := Color(0.45, 0.5, 0.56)
 	var acol := grey if submerged else Color(0.6, 0.85, 1.0)
 	UI.ring(hud, c, 21.0, 1.0 if submerged else clampf(hp / maxhp, 0.0, 1.0), acol, false, submerged)
-	var at: Texture2D = g.tex.get("e_knight_walk")
+	var at: Texture2D = g.tex.get(BODY)
 	if at != null:
-		# 只取第 0 帧的非空包围盒，按宽高都放进圈内（直径 34）、居中（11-04：原来写死 2 帧，6 帧条会把前 3 帧一起塞进来、只按高缩放而横向出框）
 		var src: Rect2 = _hud_src(at)
-		var ks: float = 34.0 / maxf(src.size.x, src.size.y)
 		var mod := Color(0.4, 0.42, 0.46, 0.75) if submerged else Color.WHITE
-		hud.draw_texture_rect_region(at, Rect2((c - src.size * ks / 2.0).round(), src.size * ks), src, mod)
+		hud.draw_texture_rect_region(at, Rect2((c - Vector2(15, 15)).round(), Vector2(30, 30)), src, mod)
 	UI.text(hud, font, c + Vector2(-30, 36), "骑士", 11, grey if submerged else UI.TEXT, HORIZONTAL_ALIGNMENT_CENTER, 60, 2)
 	if submerged:
 		UI.text(hud, font, c + Vector2(-30, -40), "已入潮", 10, grey, HORIZONTAL_ALIGNMENT_CENTER, 60, 2)

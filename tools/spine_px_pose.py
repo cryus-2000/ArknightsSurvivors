@@ -213,6 +213,11 @@ POSES["donq_ride"] = {
 }
 
 
+# 小一号的两位（12-28，docs/448 §17.8）：招式少，只出用得上的
+POSES["donqm"] = {k: POSES["donq"][k] for k in ("", "move", "thrust", "kneel", "wound")}
+POSES["donqe"] = {k: POSES["donq_ride"][k] for k in ("", "move", "dash", "throw", "wound", "death")}
+
+
 # 伊莎玛拉（12-25，docs/448 §18）。变身以后头在右边那一端，嘴里亮着青光。原作 Attack_02 = 低头蜷身 → 昂起来张口 → 合口；
 # Die_02 = 低头甩尾 → 上身竖起来昂首 → 砸下去 → 趴平；Start = 人往前倾 → 巨兽从身后腾起来扑下去、砸在地上 → 起身
 SK, A2, D2, ST = "Skill", "Attack_02", "Die_02", "Start"

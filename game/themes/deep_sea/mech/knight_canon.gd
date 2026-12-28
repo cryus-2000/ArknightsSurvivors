@@ -65,6 +65,20 @@ static func on() -> bool:
 	return Bal.v("boss/knight_canon", 1.0) > 0.0
 
 
+## 归这里画的敌人：终局的他，和同伴倒下后骑着马回来的那只精英（12-28：原来精英还是旧图旧特效）
+static func mine(o) -> bool:
+	return o is Dictionary and str(o.get("type", "")) in ["knight_boss", "knight"]
+
+
+static func rider(e: Dictionary) -> bool:
+	return str(e.type) == "knight"
+
+
+## 个头不同，掀起来的水也跟着小
+static func size_of(e: Dictionary) -> float:
+	return 0.72 if rider(e) else float(e.get("cr_k", 1.0))
+
+
 func wave_pal(_q: Dictionary) -> Array:
 	return [Color(1.15, 1.22, 1.28), SEA[0], SEA[1], SEA[3], SEA[5]]
 
@@ -108,7 +122,7 @@ func ground(w, es: Array, now: float) -> void:
 	own = feet(es[0]) if not es.is_empty() else Vector2.INF
 	for t in g.warns:
 		var o = t.get("owner")
-		if not o is Dictionary or str(o.get("type", "")) != "knight_boss":
+		if not mine(o):
 			continue
 		if not t.has("cr_own"):
 			t["cr_own"] = _kind(t)
@@ -141,6 +155,7 @@ func ground(w, es: Array, now: float) -> void:
 				e.erase("sfx_sink")
 	while not rising.is_empty() and now - float(rising[0][1]) > 0.45:
 		(rising.pop_front()[0] as Dictionary).erase("dcs")
+	_mate_see(now)
 	_sheets(w, now)
 	_cold(w, es, now)
 	_rimes(now)
@@ -151,19 +166,24 @@ func mid(w, es: Array, now: float) -> void:
 	w.tb_flush()
 	# 前面压着队长的那些在 ground 开头清过了
 	for e in es:
-		_aura(e, now)
+		if not rider(e):
+			_aura(e, now)
 	stars_draw(w, now, DARK)
 	_waves(w, now)
 	_spins(w, now)
 	for e in es:
-		_storm(w, e, now)
+		if not rider(e):
+			_storm(w, e, now)
 		_rush(w, e, now)
+	if not mate.is_empty():
+		_rush(w, mate, now)
 	_hazards(w, now)
 	_falls(now)
 	w.tb_flush()
 	_swells(now)
 	for e in es:
-		_stones(w, e, now)
+		if not rider(e):
+			_stones(w, e, now)
 	_crests(now)
 	_sprays(now)
 	clods_draw(w, now)
@@ -180,6 +200,8 @@ func front(w, es: Array, now: float) -> void:
 	w.tb_flush()
 	for e in es:
 		_edge(w, e, now)
+	if not mate.is_empty():
+		_edge(w, mate, now)
 	_lances(w, now)
 	w.tb_flush()
 
@@ -433,7 +455,7 @@ func _warns(w, now: float) -> void:
 		if t.done or str(t.get("cr_own", "")) == "":
 			continue
 		var o = t.owner
-		if not o is Dictionary or str(o.get("type", "")) != "knight_boss":
+		if not mine(o):
 			continue
 		var ta: float = float(t.get("tell_after", 0.0))
 		if float(t.t) < ta:
@@ -984,6 +1006,8 @@ func _gone(h: Dictionary, now: float) -> void:
 ## ==== 人 ====
 ## 走到哪了：冲着、绕着场跑着
 func _dashing(e: Dictionary) -> bool:
+	if rider(e) and float(e.get("dash_t", 0.0)) > 0.0:
+		return true
 	return bool(e.get("kb_self", false)) and (e.kb as Vector2).length() > 60.0 or e.has("kn_lap") and str(e.kn_lap.stage) != "wind" or e.has("kn_drive") and g.t >= float(e.kn_drive.go)
 
 
@@ -1036,6 +1060,8 @@ func _watch(e: Dictionary, now: float) -> void:
 
 ## 现在往哪边冲
 func _going(e: Dictionary) -> Vector2:
+	if rider(e) and float(e.get("dash_t", 0.0)) > 0.0:
+		return e.dash_dir
 	if e.has("kn_lap"):
 		var q: Vector2 = e.pos - rushes.get(int(e.id), {}).get("was", e.pos)
 		if q.length() > 0.5:
@@ -1051,6 +1077,8 @@ func _left(e: Dictionary, now: float) -> float:
 	var o := INF
 	if now - hit_t < 0.3 and kick_id == int(e.id):
 		return o
+	if rider(e) and float(e.get("dash_w", 0.0)) > 0.0:
+		return float(e.dash_w)
 	for t in g.warns:
 		if not t.done and is_same(t.owner, e) and str(t.get("cr_own", "")) in ["dash", "drive", "track", "thrust", "lance", "mist", "sea", "crush", "sweep", "breaker", "wall"]:
 			o = minf(o, float(t.dur) - float(t.t))
@@ -1066,20 +1094,29 @@ func _rush(w, e: Dictionary, now: float) -> void:
 	var v: Vector2 = _going(e)
 	var a: float = v.angle()
 	var f: Vector2 = feet(e)
-	var tip: Vector2 = f + v * (70.0 if str(e.tex) == "e_donq_ride" else 56.0) + Vector2(0, -6)
+	var z: float = size_of(e)
+	var tip: Vector2 = f + v * (70.0 if str(e.tex) in ["e_donq_ride", "e_donqe"] else 56.0) * z + Vector2(0, -6)
 	var k: float = clampf((now - float(r.t0)) / 0.08, 0.3, 1.0)   # 头几帧长出来
-	_streaks(w, f - v * 23.0, a, 162.0 * k, 26.0, now, id, 9)
-	_prow(w, tip, a, 0.73 * k, now)
+	_streaks(w, f - v * 23.0 * z, a, 162.0 * k * z, 26.0 * z, now, id, 9 if z >= 1.0 else 6)
+	_prow(w, tip, a, 0.73 * k * z, now)
 	r["tip"] = tip
+	r["z"] = z
 	var nv: Vector2 = v.orthogonal()
 	while f.distance_to(r.last) > 40.0:
 		r.last = (r.last as Vector2).move_toward(f, 40.0) if f.distance_to(r.last) < 400.0 else f
 		r.n = int(r.n) + 1
 		var h: int = h2(id, int(r.n))
+		if z < 0.7:   # 跟着走的那位：立着的浪比他还高，只留地上的霜和崩起来的碎冰
+			if int(r.n) % 2:
+				rimes.append([(r.last as Vector2) + nv * (float(h % 21) - 10.0), h / 21 % 5, now, 0.7, h / 105 % 2 == 0])
+			clod(r.last, 2, -v, 150.0, 140.0, BITS)
+			continue
 		for s in [1.0, -1.0]:
+			if z < 1.0 and (h / 5 + (1 if s > 0.0 else 0)) % 2:
+				continue
 			if (h / (3 if s > 0.0 else 7)) % 5 == 0:
 				continue
-			surge((r.last as Vector2) + nv * s * (34.0 + float(h % 12)) + Vector2(0, 5), nv * s + v * 0.35, [1, 0, 1, 2][h / (11 if s > 0.0 else 13) % 4], now, 0.4)
+			surge((r.last as Vector2) + nv * s * (34.0 + float(h % 12)) + Vector2(0, 5), nv * s + v * 0.35, [1, 0, 1, 2][h / (11 if s > 0.0 else 13) % 4] if z >= 1.0 else 0, now, 0.4)
 		if int(r.n) % 2:
 			clod(r.last, 2, -v, 160.0, 170.0, BITS)
 
@@ -1088,12 +1125,71 @@ func _rush(w, e: Dictionary, now: float) -> void:
 func _edge(w, e: Dictionary, now: float) -> void:
 	var r = rushes.get(int(e.id))
 	if r is Dictionary and r.has("tip"):
-		_tipglint(w, r.tip, _going(e).angle(), 0.8, now)
+		_tipglint(w, r.tip, _going(e).angle(), 0.8 * float(r.get("z", 1.0)), now)
+
+
+## ==== 跟着走的他（猎潮的骑士，mod/knight.gd）====
+## 身子由那边画，这里只画水、雾、碎冰：和终局同一套料，小一圈，不带伤人的红。判定在 mod/knight.gd，这里只看它记下来的 cues
+const MATE := -77
+var mate := {}       # 冲着的时候当成一只在场的骑士喂给 _rush / _edge
+var mate_st := ""
+
+func _mate_see(now: float) -> void:
+	var k = g.knight
+	var s: String = k.state if k.alive else ""
+	if s != mate_st:
+		mate_st = s
+		var f0: Vector2 = k.foot()
+		match s:
+			"wind":
+				_ripple(f0, 40.0, now, MATE, k.CHARGE_WIND)
+			"charge":
+				clod(f0, 8, -k.dash_dir, 190.0, 180.0, BITS)
+				rushes[MATE] = {"t0": now, "last": f0, "n": 0, "a": 0.0}
+	if s == "charge":
+		mate = {"id": MATE, "type": "mate", "tex": "e_donqm", "pos": k.pos, "r": k.R, "kb": k.dash_dir * 100.0, "fx": k.face, "cr_k": 0.56}
+	elif not mate.is_empty():
+		mate = {}
+		rushes.erase(MATE)
+	for q in k.cues:
+		if now - float(q[3]) > 0.2 or not seen(q[1], 120.0):
+			continue
+		var p: Vector2 = q[1]
+		var d: Vector2 = q[2]
+		_sd += 1
+		match str(q[0]):
+			"hit":   # 冲过去撞到的
+				clod(p, 3, d, 210.0, 190.0, BITS)
+				if _sd % 2:
+					rimes.append([p + Vector2(0, 4), _sd / 2 % 5, now, 0.7, d.x < 0.0])
+			"stab":   # 刺出去那一下：扇面就是打得到的范围
+				waves.append({"p": p, "a": d.angle(), "half": 0.9, "r0": 24.0, "r1": 92.0, "t0": now, "dur": 0.2, "sd": _sd * 41})
+				clod(p + d * 60.0, 5, d, 200.0, 190.0, BITS)
+				hit.light(p + d * 50.0, 100.0, GLARE, 0.22)
+			"sink", "fall", "leave":   # 没进水里 / 倒下 / 走进雾里
+				var slow: float = {"sink": 0.9, "fall": 0.35, "leave": 0.4}[q[0]]
+				swell(p, now, slow)
+				for i in 3:
+					var h: int = h2(_sd, i)
+					mist(p + Vector2(float(i) * 30.0 - 30.0 + float(h % 12), 8.0 - 14.0 * float(i % 2)), now + slow * 0.3 * float(i), 0.8, Vector2(float(h / 12 % 24) - 12.0, -14.0))
+				if str(q[0]) != "leave":
+					spray(p + Vector2(0, 6), now + slow * 0.8)
+					_ripple(p, 80.0, now + slow * 0.5, _sd, 0.6)
+	k.cues.clear()
 
 
 ## 登场：水面涌起来，他从浪里站出来
 func _arrive(e: Dictionary, now: float) -> void:
 	var f: Vector2 = feet(e)
+	if rider(e):   # 同伴沉下去的那片水里，他骑着马冲出来
+		e["sfx_sink"] = -now - 0.3
+		swell(f, now, 0.3)
+		for i in 3:
+			var c: Vector2 = gp(f, 40.0, TAU * float(i) / 3.0 + 0.6)
+			surge(c, c - f, 0, now + 0.28 + 0.03 * float(i), 0.5)
+		spray(f + Vector2(0, 6), now + 0.28)
+		clod(f, 10, Vector2.ZERO, 200.0, 260.0, BITS)
+		return
 	e["sfx_sink"] = -now - 0.3   # 先涌水、起雾，再从水里站起来
 	for i in 5:
 		var a: float = TAU * (float(i) + float(h2(17, i) % 50) / 100.0) / 5.0
