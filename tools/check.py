@@ -1183,6 +1183,8 @@ SCENE_REGRESSIONS = {
     "squad_v2": ("小队指挥 v2（docs/209：护卫阵型站位、突击职业分工、部署阻挡、突击中吃敌弹 / 预警、残血撤回、医疗回血、圆盘随行合并归队、以施放者为中心、连携 v2 按姿态挑人、开关 command/v2）", "squad_v2_test", r"SQUAD V2 checks=\d+ failures=0", ["--regression", "--balance", "--seed=1", "--op=texas", "--squad=hoshiguma,exusiai"]),
     "promo_demo": ("精英化演出和图鉴里的干员实机演示：五名干员各两段跑通，刷的怪都是本主题的", "promo_demo_test", r"PROMO DEMO checks=\d+ failures=0", ["--regression", "--theme=deep_sea"]),
     "promo_demo_sami": ("同上，萨米（12-29：演示写死水月的怪，打包版一精英化整个退出）", "promo_demo_test", r"PROMO DEMO checks=\d+ failures=0", ["--regression", "--theme=sami"]),
+    "enemy_demo_all": ("图鉴里每只怪的实机演示都跑得通（水月）", "enemy_demo_all_test", r"ENEMY DEMO ALL done=\d\d", ["--regression", "--theme=deep_sea"]),
+    "enemy_demo_all_sami": ("图鉴里每只怪的实机演示都跑得通（萨米）", "enemy_demo_all_test", r"ENEMY DEMO ALL done=\d\d", ["--regression", "--theme=sami"]),
     "input_buffer": ("输入缓冲：冷却 / 能量只差一点时提前按冲刺或终结技也算数，按太早作废，机器人不受影响", "input_buffer_test", r"INPUT BUFFER checks=\d+ failures=0", ["--regression", "--balance", "--seed=1", "--op=skadi"]),
     "assault_dash": ("突击模式低频自冲刺（随行不冲、突击每 7 秒 / 德克萨斯 4.5 秒、归队后不冲）", "assault_dash_test", r"ASSAULT DASH checks=\d+ failures=0", ["--regression", "--balance", "--seed=1", "--op=skadi", "--squad=texas,lappland"]),
     # 以下旧系统（隐藏连携 / 响应动作 / 手动技能 / 契约试点的响应段）在 ult/on（docs/198 终结技，缺省开）下停用：测试固定 --bal=ult/on=0 守旧路径，旧系统删掉时连同测试一起删

@@ -208,6 +208,8 @@
     "feedback_code",
     "promo_demo",
     "promo_demo_sami",
+    "enemy_demo_all",
+    "enemy_demo_all_sami",
     "input_buffer",
     "touch_command",
     "event_touch_layout",
