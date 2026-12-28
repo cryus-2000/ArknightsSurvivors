@@ -1,6 +1,6 @@
 extends Node
 ## 打开页面、入场动画还在放时，第一下点击 / 按键就要生效（12-28 用户「第一下没有任何反馈感觉是没点到」，docs/62 §2.5）。
-## 图鉴点卡 / Esc、寻访 Esc（入口、本次寻访）、蚀刻章返回键 / Esc、危机合约主页返回 / Esc、暂停菜单「继续」。
+## 图鉴点卡 / Esc、寻访 Esc（入口、本次寻访）、蚀刻章返回键 / Esc、危机合约主页返回 / Esc、暂停菜单「继续」、不期而遇选项点一下就进下一步。
 ## 反例也查：寻访入口第一下按回车只收起开场，不能直接花掉凭证。
 const UIMo = preload("res://scripts/ui_motion.gd")
 const Roster = preload("res://scripts/core/roster.gd")
@@ -185,5 +185,28 @@ func _pause() -> void:
 			break
 	_ck(hit, "暂停：要有「继续」按钮（现有 %s）" % str(g.result_btns.map(func(x): return x[1])))
 	_ck(g.state == g.S.PLAY, "暂停：第一下点「继续」要回到对局（状态 %d）" % g.state)
+	await _event(g)
 	g.queue_free()
 	await _frames(3)
+
+
+## 不期而遇：弹出防误触的 0.3 秒过后，点一下选项就进下一步，不用再点「确定」
+func _event(g) -> void:
+	g.pending_levelups = 0
+	g.pending_chests = 0
+	g.show_queue.clear()
+	g.state = g.S.PLAY
+	g.endg.open("meeting")
+	await _frames(3)
+	_ck(g.state == g.S.CHOICE and g.choice_kind == "event", "不期而遇：测试前提是事件页开着")
+	await get_tree().create_timer(1.2, true, false, true).timeout
+	var i := -1
+	for k in g.choices.size():
+		if not g.choices[k].get("disabled", false):
+			i = k
+			break
+	var before: Array = g.choices.duplicate()
+	var card: Control = g.panel_col.get_child(i)
+	await _click(card.get_global_rect().get_center())
+	await _frames(3)
+	_ck(g.state != g.S.CHOICE or g.choices != before, "不期而遇：点一下选项就要生效（第 %d 项）" % i)
