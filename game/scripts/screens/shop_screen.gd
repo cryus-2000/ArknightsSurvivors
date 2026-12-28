@@ -137,6 +137,7 @@ func build(restart := false) -> void:
 					g.panel_ui.detail_i = -1
 					g.panel_ui.choose(i))
 		else:
+			card.action_mode = BaseButton.ACTION_MODE_BUTTON_PRESS   # 电脑：按下就生效，不等松开（同 choice_panel）
 			card.pressed.connect(g.panel_ui.choose.bind(i))
 		# 触屏说明字先试大 2 号（手机上 12 号只有约 6.5 pt），放不下再退回原字号；手机一句话 20 起、最小 17
 		var szs: Array = ([18, 17, 16, 15, 14] if touch else [14, 13, 12, 11]) if (Pad.touch_ui() and not sc_on) else ([14] if sc_on else [13])   # 电脑说明一律 13（docs/37 最小字号；D9 同排同字号）；触屏同版式整页缩小，大一号 14（11-08 用户），放不下写一句 +「详情」

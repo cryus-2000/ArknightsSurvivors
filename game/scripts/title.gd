@@ -544,7 +544,7 @@ func boot_reveal() -> void:
 	_bg_game()
 
 
-## 桌面：标题页一建好（启动页还盖着时就开始）就在后台线程把对局场景（game.gd 那一圈 41 个脚本）编译好，出发 / 图鉴演示时直接命中缓存；
+## 桌面：标题页一建好（启动页还盖着时就开始）就在后台线程把对局场景（game.gd 那一圈 41 个脚本）和其余对局脚本（title_base.pre_bg_step）编译好，出发 / 图鉴演示时直接命中缓存；
 ## 出发时还没编完，载入页照常动着等（_wl_pending）。
 ## 网页没有线程，照旧在第一次用到时编译（载入页 / 第一次开图鉴）。启动页不再读这一圈（docs/50 §29）
 var _bg_game_started := false
@@ -556,8 +556,37 @@ func _bg_game() -> void:
 	if not args.is_empty() and not args.has("--ftrec") and not args.has("--loadprof"):
 		return   # 截图 / 测试局常在一两秒内退出：后台还在编译时退出会报「Could not preload」，算快检失败；只在玩家路径和帧时测量里做
 	_bg_game_started = true
-	if not ResourceLoader.has_cached("res://game.tscn"):
-		ResourceLoader.load_threaded_request("res://game.tscn")
+	pre_bg_start("res://game.tscn")   # 场景编完，接着逐个编其余对局脚本（_process_main 里每帧推进一步）
+
+
+## 桌面：人还在标题页时，把图鉴 / 选人页第一眼要用的干员大图读好（后台线程解码）、外框算好；
+## 和编脚本同时进行，一帧最多做一件，点进去时就不用等（12-28：第一次开图鉴停 0.14 秒、选队长停 0.04 秒，都花在这里）
+var _pages_q: Array = []
+var _pages_begun := false
+
+func _bg_pages() -> void:
+	if not _pages_begun:
+		_pages_begun = true
+		for cid in Character.list_ids():
+			_pages_q.append(cid)
+	if _pages_q.is_empty():
+		return
+	if _pages_q[0] is Array:   # [立绘名, 文件, 帧数]：后台读好了就收下，顺手把它的外框也算好
+		var it: Array = _pages_q[0]
+		if ResourceLoader.load_threaded_get_status(it[1]) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+			return
+		var held = ResourceLoader.load_threaded_get(it[1])
+		_pages_q.pop_front()
+		var tx: Texture2D = A.tex_hi(it[0]) if held != null else null
+		if tx != null:
+			UI.idle_bb(tx, it[2] if it[2] > 0 else maxi(1, tx.get_width() / tx.get_height()))
+		A.tex(it[0])   # 图鉴「待机」格用的 1 倍帧条（小图，半毫秒）
+		return
+	var idle = gallery._op_def(_pages_q.pop_front()).get("sprites", {}).get("idle", "")
+	var n: String = idle if idle is String else str(idle.get("tex", ""))
+	var p: String = A.hi_path(n) if n != "" else ""
+	if p != "" and ResourceLoader.load_threaded_request(p) == OK:
+		_pages_q.push_front([n, p, int(idle.get("frames", 0)) if idle is Dictionary else 0])
 
 
 ## 整页重载回来的「再来一局」：同一名队长、同一难度，走标题页同一个载入页出发（同难度页「出发」，_diff_go）
@@ -695,6 +724,9 @@ func _process_main(delta: float) -> void:
 		logo_ci.size = size
 		logo_ci.queue_redraw()
 	A.prewarm_tick()
+	var bg_done: bool = not _bg_game_started or pre_bg_step()
+	if _bg_game_started and leaving < 0.0 and not auto_go:
+		_bg_pages()
 	if leaving >= 0.0 or auto_go:
 		if not _op_warm_begun:
 			_op_warm_begun = true
@@ -721,7 +753,7 @@ func _process_main(delta: float) -> void:
 				_game_warm = preload("res://scripts/render/shader_warm.gd").new()
 				_game_warm.parts = 1   # 光学 GPU 粒子的处理材质（render/shader_warm.gd PARTS_GAME，网页才有；桌面启动页已画过就是空的）：在载入页编译，不留到进局后
 				add_child(_game_warm)
-		if _wl_pending and not (_bg_game_started and ResourceLoader.load_threaded_get_status("res://game.tscn") == ResourceLoader.THREAD_LOAD_IN_PROGRESS):
+		if _wl_pending and bg_done:
 			_wl_pending = false
 			var wl: Array = _game().loading_warm_lists()   # game.gd 与各模块在这一帧按 boot_game_order 逐个编译（title_base.game_pre；桌面后台线程只编了 game.gd 本身），载入页停一下
 			A.warm_begin(wl[0], wl[1])   # 对局 _ready 要读的整批贴图也在这里分帧读完（以前在 _ready 里一口气读，网页冻住 ~32 秒，10-25）

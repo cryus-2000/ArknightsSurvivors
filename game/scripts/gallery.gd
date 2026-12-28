@@ -122,6 +122,7 @@ func open() -> void:
 ## 「演示」首点卡顿（10-21）：进图鉴后后台编译干员脚本、分帧把一局要用的贴图读进缓存（_process 里每帧 4 毫秒），
 ## 演示建局时就只剩建节点。只做一次；标题页启动不受影响。
 static var _warmed := false
+var _warm_wait := false   # 对局脚本还在后台编：编完再排贴图名单（_process）
 
 func _warm_demo() -> void:
 	if _warmed or DisplayServer.get_name() == "headless":
@@ -130,7 +131,16 @@ func _warm_demo() -> void:
 	ResourceLoader.load_threaded_request("res://scripts/characters/data_operator.gd")
 	if _mobile_trim():
 		return   # 手机网页不预读整局贴图（docs/319 §2：全员 V6 特效 + 全部敌人 + 白剪影约 260 MB，真机开局 600 MB 的大头）；演示首点现读，慢一点
-	var G = load("res://scripts/screens/title_base.gd")._game()   # 对局脚本逐个先读，game.gd 整圈最后编译（docs/50 §51）
+	var icons: Array = []
+	for r in relic_db.implemented():
+		icons.append("relic_" + str(r.id))
+	A.warm_begin(icons, [])   # 藏品页 260 多个图标先读：以前点进藏品页时一口气读，停 0.14 秒
+	_warm_wait = true
+
+
+func _warm_lists() -> void:
+	_warm_wait = false
+	var G = load("res://scripts/screens/title_base.gd")._game()   # 对局脚本桌面由标题页在后台编好（title_base.pre_bg_step）；网页在这里逐个读（docs/50 §51）
 	var enemies: Array = []   # 敌人帧条：一局开局要算白色剪影（受击闪白）
 	for k in D.ENEMIES:
 		var tn: String = D.ENEMIES[k].tex
@@ -154,7 +164,8 @@ func close() -> void:
 	visible = false
 	rail_focus = false
 	_demo_stop()
-	ev_cg.clear()
+	if OS.has_feature("web"):
+		ev_cg.clear()   # 桌面留着（23 张约 80 MB 显存，离开标题页就放）：再进事件页不用重读
 	Sfx.play("ui_ok")
 	if _mobile_trim() and not _pre_cache.is_empty():
 		var nd: int = A.drop_new(_pre_cache)
@@ -236,6 +247,8 @@ func _demo_stop() -> void:
 func _process(delta: float) -> void:
 	if not visible:
 		return
+	if _warm_wait and load("res://scripts/screens/title_base.gd").pre_bg_step():
+		_warm_lists()
 	A.warm_step(4000)
 	UIMo.advance(delta)
 	_intro_rec_tick()
@@ -260,8 +273,8 @@ func _process(delta: float) -> void:
 
 
 # ---------------------------------------------------------------- 数据
-func _anim(label: String, name: String, fps: float, loop := true) -> Dictionary:
-	var tx := A.tex(name)
+func _anim(label: String, name: String, fps: float, loop := true, fine := false) -> Dictionary:
+	var tx: Texture2D = A.tex_hi(name) if fine else A.tex(name)   # fine：博士没有「演示」，动作也用精细版，和旁边的干员一样细
 	var frames := 1
 	if tx != null:
 		frames = max(1, tx.get_width() / tx.get_height()) if tx.get_width() >= tx.get_height() * 2 else 1
@@ -305,10 +318,10 @@ func _sprite_form(label: String, v, fps: float, loop: bool) -> Dictionary:
 func _doctor_forms(dd: Dictionary) -> Array:
 	var sp: Dictionary = dd.get("sprites", {})
 	var out: Array = []
-	for kind in [["待机", "idle", 4, 4.0], ["跑步", "run", 8, 10.0], ["受击", "hurt", 2, 10.0], ["倒下", "death", 4, 6.0]]:
+	for kind in [["待机", "idle", 4.0], ["跑步", "run", 10.0], ["受击", "hurt", 10.0], ["倒下", "death", 6.0]]:
 		var n = sp.get(kind[1], "")
 		if n is String and n != "" and A.tex(n) != null:
-			out.append(_anim_n(kind[0], n, kind[2], kind[3], kind[1] != "death"))   # 倒下播一次停在末帧
+			out.append(_anim(kind[0], n, kind[2], kind[1] != "death", true))   # 倒下播一次停在末帧；帧数按图的宽高比算（12-28：待机换成 8 帧后这里还写着 4，一格里挤出两个博士）
 	return out
 
 
@@ -319,7 +332,7 @@ func _build() -> void:
 			# 干员：data/characters/*.json（新干员自动出现）；顺序同选人页：封面干员水月在前，其余按职业；博士放最后
 			var ops: Array = []
 			for cid in Character.list_ids():
-				var cdef: Dictionary = Character.load_def(cid)
+				var cdef: Dictionary = _op_def(cid)
 				if not bool(cdef.get("recruitable", true)) and Roster.active():   # 11-19：未上线（recruitable=false）的新干员不进图鉴，免得显示「用寻访凭证解锁」却永远抽不到；调试版 / 测试局照常显示
 					continue
 				var oe: Dictionary = _op_entry(cid, cdef)
@@ -475,6 +488,16 @@ func _build() -> void:
 	form = 0
 	form_t = 0.0
 	_follow()
+
+
+## 干员定义：图鉴里留一份，换页签回来不再重新解析 20 份 JSON（12-28：每次约 25 毫秒）；换语言重读
+var _defs := {}
+
+func _op_def(cid: String) -> Dictionary:
+	var k: String = UI.Loc.lang + ":" + cid
+	if not _defs.has(k):
+		_defs[k] = Character.load_def(cid)
+	return _defs[k]
 
 
 ## 干员条目：形态（专属动作帧条 + 实机演示）、名册卡 / 立绘源（待机帧条）、职业色、精英阶段数
@@ -675,7 +698,9 @@ var itab_from := 0.0
 var itab_prev := 0
 var cat_t0 := -100.0               # 非干员页：标本柜格子对角线启辉（docs/62 §3.5）
 var sel_t0 := -100.0               # 非干员页：详情灯箱
-var ev_cg := {}                    # 事件页插画缓存（按需读，关图鉴就放掉）
+var ev_cg := {}                    # 事件页插画缓存（按需读；网页关图鉴就放掉）
+var ev_ask := {}                   # 桌面：正在后台读的插画，键 -> 文件
+var ev_in := {}                    # 插画读到的时刻（t）：淡入用
 var ev_scroll := 0.0               # 事件详情选项列表的滚动（设计像素；手机拖动 / 滚轮）
 var ev_scroll_max := 0.0
 var ev_list_r := Rect2()           # 选项列表区域（设计坐标）：拖动 / 滚轮落在这里时滚列表而不是翻网格
@@ -2929,6 +2954,18 @@ func _ev_tex(key: String) -> Texture2D:
 	if ev_cg.has(key):
 		return ev_cg[key]
 	var p := "res://art/event_cg/%s/%s.webp" % ["web" if OS.has_feature("web") else "hi", key]
+	if OS.has_feature("threads") and not OS.has_feature("web") and DisplayServer.get_name() != "headless" and ResourceLoader.exists(p):
+		# 桌面交给后台线程，同时最多两张，读好了淡入（12-28：以前第一次进事件页一口气读 23 张，停 0.4 秒）
+		if not ev_ask.has(key):
+			if ev_ask.size() < 2 and ResourceLoader.load_threaded_request(p) == OK:
+				ev_ask[key] = p
+			return null
+		if ResourceLoader.load_threaded_get_status(p) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+			return null
+		ev_ask.erase(key)
+		ev_cg[key] = ResourceLoader.load_threaded_get(p)
+		ev_in[key] = t
+		return ev_cg[key]
 	var tx: Texture2D = load(p) if ResourceLoader.exists(p) else null
 	ev_cg[key] = tx
 	return tx
@@ -2936,7 +2973,8 @@ func _ev_tex(key: String) -> Texture2D:
 
 ## 把插画按 cover 裁进 dst（偏上取景：插画主体在上方 60%）；未解锁压成剪影色
 func _ev_blit(ci: CanvasItem, e: Dictionary, dst: Rect2, a: float, cover: bool) -> void:
-	var tx := _ev_tex(str(e.get("ev", {}).get("cg", e.get("id", ""))))
+	var ek := str(e.get("ev", {}).get("cg", e.get("id", "")))
+	var tx := _ev_tex(ek)
 	var locked: bool = e.get("locked", false)
 	ci.draw_rect(dst, UI.fa(UI.C_D_BG, a))
 	if tx == null:
@@ -2951,6 +2989,8 @@ func _ev_blit(ci: CanvasItem, e: Dictionary, dst: Rect2, a: float, cover: bool) 
 	else:
 		var k2: float = minf(dst.size.x / ts.x, dst.size.y / ts.y)
 		out = Rect2((dst.get_center() - ts * k2 / 2.0).round(), (ts * k2).round())
+	if ev_in.has(ek) and not UIMo.rm():
+		a *= clampf((t - float(ev_in[ek])) / 0.15, 0.0, 1.0)
 	var lk: Color = Color(0.13, 0.14, 0.17, a) if cover else Color(0.055, 0.06, 0.075, a)   # 未解锁：格子压暗、舞台再暗一档（只看得出轮廓，不剧透画面）
 	ci.draw_texture_rect_region(tx, out, src, lk if locked else Color(1, 1, 1, a))
 

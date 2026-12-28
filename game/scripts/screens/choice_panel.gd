@@ -87,7 +87,7 @@ var detail_i := -1
 ## 翻节点卡 / 商人货品）都分两步——第一次点卡、按数字键或方向键只选中（卡片高亮、底部操作条变「确定」），再点同一张、点「确定」
 ## 或按确认键（Enter / 手柄 Ⓐ）才生效；面板弹出后 CONFIRM_LOCK 秒内不接受确定。攻击 / 技能键不选不确定（game.gd _pick_key_blocked）。
 ## 入口统一走 choose(i) / confirm_key()（选卡与商人共用）；批跑 / 机器人直接调 progression.pick / shop_sys.buy，不受影响。
-## 开关 ui/pick_confirm（缺省 1；0 = 旧的一点就生效）
+## 开关 ui/pick_confirm：12-28 起为 0 = 点一下就生效（用户「点击两次才确认…第一下没有任何反馈」），误触由 _tap_ok 挡；1 = 上面说的选中再确定
 const CONFIRM_LOCK := 0.3
 var sel_i := -1          # 已选中、等确定的那一项（-1 = 还没选）
 var sel_t0 := -10.0      # 面板弹出（或商人开张 / 刷新）的界面时刻：之后 CONFIRM_LOCK 秒内不确定
@@ -287,10 +287,25 @@ func sel_reset(lock := true) -> void:
 	sel_i = -1
 	if lock:
 		sel_t0 = UM.now()
+		_tap_until = -10.0
 
 
 func _sel_ready() -> bool:
 	return UM.now() - sel_t0 >= CONFIRM_LOCK
+
+
+## 点一下就生效时的防误触（12-28 用户「点击两次才确认…第一下没有任何反馈」）：面板弹出 CONFIRM_LOCK 秒内的点击不算；
+## 打架时连点攻击撞上弹出的，每多点一下再往后锁 TAP_GAP 秒，最多锁到弹出后 TAP_MAX 秒——停手再点就是真的要选
+const TAP_GAP := 0.28
+const TAP_MAX := 1.1
+var _tap_until := -10.0
+
+func _tap_ok() -> bool:
+	var now: float = UM.now()
+	if now >= maxf(sel_t0 + CONFIRM_LOCK, _tap_until):
+		return true
+	_tap_until = minf(now + TAP_GAP, sel_t0 + TAP_MAX)
+	return false
 
 
 func _sel_count() -> int:
@@ -330,7 +345,11 @@ func choose(i: int) -> void:
 	if i < 0 or i >= _sel_count():
 		return
 	if not confirm_on():
-		_commit(i)
+		if _tap_ok():
+			_commit(i)
+		else:
+			g.nav_sel = i   # 还锁着：只把高亮移过去
+			_sel_redraw()
 		return
 	if i == sel_i and _sel_ready():
 		_commit(i)
@@ -344,7 +363,8 @@ func confirm_key() -> void:
 	if n <= 0:
 		return
 	if not confirm_on():
-		_commit(clampi(g.nav_sel, 0, n - 1))
+		if _tap_ok():
+			_commit(clampi(g.nav_sel, 0, n - 1))
 		return
 	if sel_i < 0 or sel_i >= n:
 		select(clampi(g.nav_sel, 0, n - 1))
@@ -1095,6 +1115,7 @@ func show_choices(title: String, opts: Array, kind: String, sub := "", quiet := 
 				elif not detail_close():
 					choose(i))
 		else:
+			card.action_mode = BaseButton.ACTION_MODE_BUTTON_PRESS   # 电脑：按下就生效，不等松开
 			card.pressed.connect(choose.bind(i))
 		# 说明文字：创建时按宽度排好版（放不下先缩字号）。选卡卡片三行还放不下就切紧凑布局——
 		# 图标缩小、名字上移，把位置让给说明；事件选项条则按行数加高

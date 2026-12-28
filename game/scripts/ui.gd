@@ -2573,6 +2573,9 @@ static func fit_h(bb: Rect2, fh: float, hi: float) -> float:
 static func idle_bb(tx: Texture2D, frames: int) -> Rect2:
 	if tx == null:
 		return Rect2()
+	var mk := StringName("_idle_bb_%d" % frames)   # 记在贴图上：选人 / 图鉴 / 编队各页共用，只从显存读回一次（12-28）
+	if tx.has_meta(mk):
+		return tx.get_meta(mk)
 	var fw: int = tx.get_width() / maxi(1, frames)
 	var out := Rect2(0, 0, fw, tx.get_height())
 	var img := tx.get_image()
@@ -2587,4 +2590,6 @@ static func idle_bb(tx: Texture2D, frames: int) -> Rect2:
 		var r := img.get_region(Rect2i(f * fw, 0, fw, img.get_height())).get_used_rect()
 		if r.size.x > 0:
 			u = r if u.size.x == 0 else u.merge(r)
-	return Rect2(u) if u.size.x > 0 else out
+	out = Rect2(u) if u.size.x > 0 else out
+	tx.set_meta(mk, out)
+	return out

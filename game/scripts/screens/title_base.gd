@@ -24,11 +24,48 @@ static func _game() -> GDScript:
 static var _pre_items = null
 static var _pre_held: Array = []
 
-static func game_pre() -> void:
+static func _pre_list() -> Array:
 	if _pre_items == null:
 		var d = JSON.parse_string(FileAccess.get_file_as_string("res://data/boot_game_order.json"))
 		_pre_items = d.get("items", []) if d is Dictionary else []
-	for it in _pre_items:
+	return _pre_items
+
+
+## 桌面：同一份表交给后台线程，一次编一个（12-28：第一次开图鉴在主线程上现编 56 个脚本，画面停住 4 秒）。
+## 标题页每帧调一次；返回 true = 全部编好。还没轮到就有人要用（game_pre），主线程照旧接着编剩下的。
+static var _pre_at := -1        # 表里编到第几个；-1 还没开始
+static var _pre_job := ""       # 正在后台编的脚本 / 场景
+
+static func pre_bg_start(first: String) -> void:
+	if _pre_at >= 0:
+		return
+	_pre_at = 0
+	if not ResourceLoader.has_cached(first) and ResourceLoader.load_threaded_request(first) == OK:
+		_pre_job = first
+
+
+static func pre_bg_step() -> bool:
+	if _pre_at < 0:
+		return true
+	if _pre_job != "":
+		if ResourceLoader.load_threaded_get_status(_pre_job) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+			return false
+		var r = ResourceLoader.load_threaded_get(_pre_job)
+		if r != null:
+			_pre_held.append(r)
+		_pre_job = ""
+	var items := _pre_list()
+	while _pre_at < items.size():
+		var p := str(items[_pre_at][0])
+		_pre_at += 1
+		if not ResourceLoader.has_cached(p) and ResourceLoader.exists(p) and ResourceLoader.load_threaded_request(p) == OK:
+			_pre_job = p
+			return false
+	return true
+
+
+static func game_pre() -> void:
+	for it in _pre_list():
 		var p := str(it[0])
 		if not ResourceLoader.has_cached(p) and ResourceLoader.exists(p):
 			_pre_held.append(load(p))

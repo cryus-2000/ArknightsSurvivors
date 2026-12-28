@@ -325,6 +325,12 @@ static func tex_hi(name: String, keep_cached := true) -> Texture2D:
 	return t
 
 
+## tex_hi 会去读的那个文件（查找顺序同 tex_hi）
+static func hi_path(name: String) -> String:
+	var q2: String = _packed_path(name + "@2x") if op_1x_on() and _packed_path(name + "@1x") != "" else ""
+	return q2 if q2 != "" else first_path(name)
+
+
 ## 已载入贴图（tex 取到的）换成同名的界面精细版；不认识的原样返回
 static func hi_of(t: Texture2D) -> Texture2D:
 	if t == null:
@@ -348,7 +354,7 @@ const NO_NORMAL_PREFIX := ["tiles", "terrain_", "fx_", "proj_", "relic_", "growt
 ## 等价于 Image.adjust_bcs(B, C, S)：B = 1/(1+black)，C = contrast×(1+black)/(1−black)，S = 1+sat（原生循环，18 种约 70 条帧条几毫秒）。
 ## 图鉴格子 / 展示台 / 实机演示 / 局内（图集与原路径）拿到的是同一份像素，逐帧零开销，不进画法缓存签名（docs/50 §9.9）；
 ## 受击白闪（白剪影只看 alpha）、法线图（只看 alpha）、描边 #080E18（近黑，黑位下压后仍近黑）、精英暖橙标识（高饱和，只更饱和）不受影响。
-## 名单 = D.ENEMIES 里非 Boss、非骑士（e_knight）的帧条本体（同 world.build_enemy_atlas 的入集规则），后缀同图集 + Game.ENEMY_SUFFIXES；
+## 名单 = D.ENEMIES 里非 Boss、非骑士（e_donqe）的帧条本体（同 world.build_enemy_atlas 的入集规则），后缀同图集 + Game.ENEMY_SUFFIXES；
 ## 干员 / 召唤物 / Boss / 特效 / 弹道不在名单。旋钮（balance.json，--bal= 可覆盖）：
 ##   常开（总开关 render/enemy_pop 10-29 已删；要关就把下面三个旋钮设成 0 / 1 / 0）
 ##   render/enemy_pop_black  黑位（缺省 0.10）     render/enemy_pop_contrast  对比（缺省 1.35）     render/enemy_pop_sat  饱和度增量（缺省 0.3）
@@ -377,7 +383,7 @@ static func _pop_setup() -> void:
 		return
 	for key in D.ENEMIES:
 		var d: Dictionary = D.ENEMIES[key]
-		if str(d.get("role", "")) == "boss" or d.get("boss", false) or str(d.get("tex", "")) in ["", "e_knight"]:
+		if str(d.get("role", "")) == "boss" or d.get("boss", false) or str(d.get("tex", "")) in ["", "e_donqe"]:
 			continue
 		for sfx in POP_SUFFIXES:
 			_pop_names[str(d.tex) + sfx] = true
@@ -1426,6 +1432,29 @@ static func warm_progress() -> Vector2i:
 	return Vector2i(_warm_n - _warm_q.size(), _warm_n)
 
 
+## 桌面：队列最前面几张先交给后台线程读文件和解码，主线程只收成品（12-28：一张大特效图在主线程上读要 10–18 毫秒，预算 4 毫秒也会卡一帧）
+const WARM_AHEAD := 6
+static var _warm_ask := {}   # 名字 -> 正在后台读的文件
+
+static func _warm_look() -> void:
+	for i in mini(WARM_AHEAD, _warm_q.size()):
+		var n: String = _warm_q[i]
+		if _warm_ask.has(n) or _cache.has(n):
+			continue
+		var p := first_path(n)
+		if p != "" and not ResourceLoader.has_cached(p) and ResourceLoader.load_threaded_request(p) == OK:
+			_warm_ask[n] = p
+
+
+## tex() 会先去读的那个文件（查找顺序同 tex）；没有返回 ""
+static func first_path(name: String) -> String:
+	for q in [name + "@1x" if op_1x_on() else "", name + "@h" if fx_half_on() else "", name + "@2x" if USE_HIRES else "", name]:
+		var p: String = _packed_path(q) if q != "" else ""
+		if p != "":
+			return p
+	return ""
+
+
 ## 每帧调一次：budget_usec 微秒内尽量多读；返回是否还有剩
 static func warm_step(budget_usec: int) -> bool:
 	if _warm_q.is_empty():
@@ -1433,7 +1462,17 @@ static func warm_step(budget_usec: int) -> bool:
 	if prewarm_busy():
 		return true
 	var t0 := Time.get_ticks_usec()
+	var thr: bool = OS.has_feature("threads") and not OS.has_feature("web") and DisplayServer.get_name() != "headless"
+	if thr:
+		_warm_look()
 	while not _warm_q.is_empty() and Time.get_ticks_usec() - t0 < budget_usec:
+		var held: Resource = null   # 拿在手里，下面 tex() 去读时直接就有
+		if _warm_ask.has(_warm_q[0]):
+			var ask: String = _warm_ask[_warm_q[0]]
+			if ResourceLoader.load_threaded_get_status(ask) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+				break   # 还没读好：这一帧先不等
+			held = ResourceLoader.load_threaded_get(ask)
+			_warm_ask.erase(_warm_q[0])
 		var n: String = _warm_q.pop_front()
 		var w0 := Time.get_ticks_usec()
 		var t := tex(n)
@@ -1441,6 +1480,9 @@ static func warm_step(budget_usec: int) -> bool:
 			print("WARMSLOW %s %.1fms" % [n, (Time.get_ticks_usec() - w0) / 1000.0])
 		if t != null and _warm_white.has(n) and not n.ends_with("_death"):
 			white_of(t)
+		held = null
+		if thr:
+			_warm_look()
 	return not _warm_q.is_empty()
 
 
@@ -1487,7 +1529,7 @@ static func mirror_strip(src: Texture2D, frames: int, keep_cached := true) -> Te
 
 # ---------------------------------------------------------------- 数据表（10-15 从 game.gd 搬来，docs/101 S5；game.gd 留同名别名）
 ## 开局固定预载的贴图（_ready；标题页预热法线图也按这份名单 + preload_tex_names）
-const BASE_TEX := ["e_knight_walk", "e_knight_walk_move", "e_knight_walk_attack", "e_knight_walk_charge", "e_knight_walk_death", "drifter", "dart", "crawler", "shell", "boss", "tiles", "seaweed", "coral", "shell_prop", "rock",
+const BASE_TEX := ["e_donqm", "e_donqm_move", "e_donqm_thrust", "e_donqm_kneel", "e_donqm_wound", "drifter", "dart", "crawler", "shell", "boss", "tiles", "seaweed", "coral", "shell_prop", "rock",
 			"gem_small", "gem_big", "oil", "chest", "slash", "tentacle", "jelly", "light", "shadow", "player",
 			"ally_sniper", "ally_caster", "ally_medic", "ally_support", "orb",
 			"e_bone", "e_slider", "e_stone", "e_offspring", "e_brood", "e_pocket", "e_skimmer", "e_mother", "e_chest", "e_mimic", "e_event",
@@ -1677,7 +1719,7 @@ const V6_FRAMES := {
 	"e_archon_death": [8, 8.0], "e_bishop_death": [8, 5.7], "e_bone_death": [6, 6.0], "e_brood_death": [6, 10.0],
 	"e_floater_death": [6, 5.0], "e_founder_death": [6, 6.0], "e_fractal_death": [6, 4.5], "e_immortal_death": [8, 8.0],
 	"e_ishar_death": [8, 8.0], "e_ishar_t_death": [8, 8.0], "e_skad_t_death": [11, 8.3], "e_izumik_death": [8, 3.7], "e_izu_death": [10, 8.3], "e_syboy_death": [11, 8.1], "e_syfrac_death": [6, 10.0], "e_syevil_death": [10, 8.93], "e_symon_death": [10, 9.6], "e_symonb_death": [10, 9.6], "e_udga_death": [12, 6.98], "e_udgb_death": [12, 6.98], "e_izukid_death": [6, 10.0], "e_knight_death": [4, 3.1], "e_donq_ride_death": [10, 7.7],
-	"e_knight_walk_death": [4, 6.0], "e_mimic_death": [8, 8.0], "e_mother_death": [8, 7.1], "e_nest_death": [6, 5.1],
+	"e_donqe_death": [10, 7.7], "e_mimic_death": [8, 8.0], "e_mother_death": [8, 7.1], "e_nest_death": [6, 5.1],
 	"e_offspring_death": [6, 6.0], "e_paranoia_death": [8, 8.0], "e_paranoia_phase2_death": [8, 8.0], "e_path_death": [8, 4.4],
 	"e_pocket_death": [8, 8.0], "e_reaper_death": [6, 6.0], "e_runner_death": [6, 6.0], "e_saint_dark_death": [8, 3.4],
 	"e_saint_death": [8, 3.4], "e_skimmer_death": [8, 8.0], "e_slider_death": [6, 3.6], "e_spitter_death": [6, 4.7],
