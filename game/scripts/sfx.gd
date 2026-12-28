@@ -196,6 +196,8 @@ func _play_raw(name: String, vol: float, pitch: float, pitch_var: float) -> void
 
 var streams := {}
 var players: Array = []
+var _v_grp := PackedStringArray()   # 各播放器正在放的音的分组 / 优先级（同 meta 里的 sname、prio）
+var _v_pri := PackedInt32Array()
 var next := 0
 var last := {}
 var op_limit := {}         # op_<干员>_<类别> -> 最短间隔（由 OP_LIMIT 展开）
@@ -1755,21 +1757,32 @@ func play(name: String, vol := 0.0, pitch := 1.0, pitch_var := 0.08, raw := fals
 	var low_prio := 99
 	var same := 0
 	var group := voice_group(name)
-	for i in players.size():
-		var c: AudioStreamPlayer = players[(next + i) % players.size()]
-		if not c.playing:
-			if p == null:
-				p = c
-				next = (next + i + 1) % players.size()
+	var np: int = players.size()
+	var i0: int = next
+	var pj := -1
+	var lj := -1
+	if _v_pri.size() != np:
+		_v_pri.resize(np)
+		_v_pri.fill(2)
+		_v_grp.resize(np)
+	for i in np:   # 一声要看一遍 32 个播放器：分组和优先级记在自己的数组里，不逐个翻 meta（docs/50 §54.4）
+		var j: int = (i0 + i) % np
+		if not players[j].playing:
+			if pj < 0:
+				pj = j
+				i0 = (i0 + i + 1) % np   # 原来就是取到空位后从新的起点接着数，照旧
+				next = i0
 			continue
 		busy += 1
-		var cg := voice_group(str(c.get_meta("sname", "")))
-		if cg == group:
+		if _v_grp[j] == group:
 			same += 1
-		var cp: int = c.get_meta("prio", 2)
-		if cp < low_prio:
-			low_prio = cp
-			lowest = c
+		if _v_pri[j] < low_prio:
+			low_prio = _v_pri[j]
+			lj = j
+	if pj >= 0:
+		p = players[pj]
+	if lj >= 0:
+		lowest = players[lj]
 	if VOICE_CAP.has(group) and same >= int(VOICE_CAP[group]):
 		sfx_stat.dropped += 1
 		_by(name, 3)
@@ -1786,6 +1799,7 @@ func play(name: String, vol := 0.0, pitch := 1.0, pitch_var := 0.08, raw := fals
 			_by(name, 3)
 			return
 		p = lowest
+		pj = lj
 		p.stop()
 		sfx_stat.stolen += 1
 		busy -= 1
@@ -1803,6 +1817,8 @@ func play(name: String, vol := 0.0, pitch := 1.0, pitch_var := 0.08, raw := fals
 	p.pitch_scale = pitch * prng.randf_range(1.0 - pitch_var, 1.0 + pitch_var)
 	p.set_meta("prio", prio)
 	p.set_meta("sname", name)
+	_v_pri[pj] = prio
+	_v_grp[pj] = group
 	p.play()
 	if trace_on:
 		trace.append([Engine.get_process_frames(), name, p.volume_db, p.pitch_scale])

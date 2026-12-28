@@ -72,15 +72,25 @@ static func hit(o, src: String, tags: Array, hits: Array) -> void:
 	_evo_hit(o, hits, 0.0, heavy, col)   # 打击感进化（docs/291）：全局顿帧停 g.t，自然停住
 
 
+static var _of_fr := -1
+static var _of_ti := 0.027
+static var _of_tb := 0.08
+
+
 ## world._eoff 叠加：推开 fx/melee_impact_push_in 秒、fx/melee_impact_push_back 秒弹回（画面位移，按美术像素取整）
 ## 11-05 用户「打击感现在又有点太钝了」：推开 0.04 → 0.027、弹回 0.12 → 0.08（时长约缩 1/3），位移 push 4 → 2.7 / 7 → 4.7
 static func off(g, e: Dictionary) -> Vector2:
-	if not e.has("mi_at") or not on(g):
+	if not e.has("mi_at"):
 		return Vector2.ZERO
+	var fr: int = Engine.get_process_frames()
+	if fr != _of_fr:   # 挨过一下的怪一直带着 mi_at，每帧都要来问：两个时长一帧读一次（docs/50 §54.4）
+		_of_fr = fr
+		_of_ti = maxf(0.001, Bal.v("fx/melee_impact_push_in", 0.027))
+		_of_tb = maxf(0.001, Bal.v("fx/melee_impact_push_back", 0.08))
 	var age: float = g.t - float(e.mi_at)
-	var ti: float = maxf(0.001, Bal.v("fx/melee_impact_push_in", 0.027))
-	var tb: float = maxf(0.001, Bal.v("fx/melee_impact_push_back", 0.08))
-	if age < 0.0 or age > ti + tb:
+	var ti: float = _of_ti
+	var tb: float = _of_tb
+	if age < 0.0 or age > ti + tb or not on(g):
 		return Vector2.ZERO
 	var k: float = age / ti if age < ti else 1.0 - (age - ti) / tb
 	return ((e.mi_dir as Vector2) * float(e.mi_px) * k / 2.0).round() * 2.0

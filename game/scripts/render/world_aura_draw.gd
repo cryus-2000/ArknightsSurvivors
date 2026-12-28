@@ -10,7 +10,7 @@ const Bal = preload("res://scripts/core/balance.gd")
 const LateRead2 = preload("res://scripts/render/late_read2.gd")   # 后期可读性第二批（docs/251：light_share / ground_ring_edge / crowd_env_dim）
 const PxShape = preload("res://scripts/render/px_shape.gd")   # 硬边像素环（12-06）
 const TriBatch = preload("res://scripts/render/tri_batch.gd")
-static var _atb = null   # 巢穴光环像素环的三角形批（docs/444 OPT_NESTAURA）
+static var _atb = null   # 巢穴光环像素环的方块批（PxShape.Rings；docs/444 OPT_NESTAURA）
 const Game = preload("res://scripts/game.gd")   # 带类型：g.xxx 能推断类型，成员名拼错在加载时就报错
 ## ---- 灯标（docs/49d §13.5 方案 C；逻辑在玩法系统，字段一律 get() 带缺省）：
 ## g.beacons 每项 {pos, lit, r 点燃光圈, clear_r 清痕半径, count_end / count_max 点燃进度, safe_end 安全区结束}
@@ -27,7 +27,7 @@ static func draw_nest_auras(wv: W) -> void:
 	# 画布上的先后与逐块画相同
 	var fast: bool = not (g.opt_old & Game.OPT_NESTAURA)
 	if fast and _atb == null:
-		_atb = TriBatch.new()
+		_atb = PxShape.Rings.new()
 	for e in g.enemies:
 		if e.dead:
 			continue
@@ -59,10 +59,10 @@ static func draw_nest_auras(wv: W) -> void:
 		var rot: float = g.t * 0.4 + e.id
 		var u: float = fmod(g.t * 0.5 + e.id * 0.17, 1.0)
 		if fast:
-			PxShape.ring_tb(_atb, e.pos, ar, 6.0, Color(0.05, 0.03, 0.09, 0.7 * ea), 1.0, rot, 3, e.id)
-			PxShape.ring_tb(_atb, e.pos, ar, 4.0, Color(ac.r, ac.g, ac.b, ea), 1.0, rot, 3, e.id)
+			_atb.ring(e.pos, ar, 6.0, Color(0.05, 0.03, 0.09, 0.7 * ea), 1.0, rot, 3, e.id)
+			_atb.ring(e.pos, ar, 4.0, Color(ac.r, ac.g, ac.b, ea), 1.0, rot, 3, e.id)
 			if not wv.fxu:   # 特效统一（docs/451 §1）：范围边界留着，往里收的第二圈不画（同心圈）
-				PxShape.ring_tb(_atb, e.pos, ar * (1.0 - u * 0.85), 4.0, Color(ac.r, ac.g, ac.b, 0.6 * (1.0 - u)), 1.0, -rot, 2, e.id + 1)
+				_atb.ring(e.pos, ar * (1.0 - u * 0.85), 4.0, Color(ac.r, ac.g, ac.b, 0.6 * (1.0 - u)), 1.0, -rot, 2, e.id + 1)
 			continue
 		PxShape.ring(g.wcv, e.pos, ar, 6.0, Color(0.05, 0.03, 0.09, 0.7 * ea), 1.0, rot, 3, e.id)
 		PxShape.ring(g.wcv, e.pos, ar, 4.0, Color(ac.r, ac.g, ac.b, ea), 1.0, rot, 3, e.id)

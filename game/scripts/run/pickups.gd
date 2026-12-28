@@ -217,6 +217,7 @@ func update(dt: float) -> void:
 	_recall_tick(dt)
 	var pr: float = _pick_r()
 	var pp: Vector2 = g.ppos
+	var pick_k: float = Bal.v("crate/pick_below", 0.9)
 	for g_item in g.gems:
 		if g_item.dead:
 			continue
@@ -230,7 +231,7 @@ func update(dt: float) -> void:
 		if stress:
 			continue
 		# 应急补给（docs/133 §6，用户 10-24：参照吸血鬼幸存者，满血不吃、留在地上等残血回头拿）：队长生命高于 crate/pick_below × 最大生命时不拾取、不被吸起
-		if g_item.kind == "pack" and g.hp > g.max_hp * Bal.v("crate/pick_below", 0.9):
+		if g_item.kind == "pack" and g.hp > g.max_hp * pick_k:
 			continue
 		var mag: bool = g_item.mag
 		var d: float = g_item.pos.distance_to(pp)

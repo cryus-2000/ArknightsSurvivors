@@ -406,10 +406,14 @@ func clear_nerve(at: Vector2, r: float) -> void:
 ## map.mire_new 落点检查：点燃的灯标周围禁刷期内不生成自然溟痕
 func blocks(p: Vector2) -> bool:
 	# beacon/block_r（缺省 0 = 关）：> 0 时禁刷半径改用它（取与清痕半径的较大者），同上留作旋钮
-	var cr: float = maxf(maxf(_k("clear_r", 260.0), _k("clear_all_r", 0.0)), _k("block_r", 0.0))
+	# 逼近的溟痕每片每帧都来问一次：没有点着的灯标就不用读半径（docs/50 §54.4）
+	var cr := -1.0
 	for b in g.beacons:
-		if b.lit and g.t - b.lit_t <= _k("block_t", 30.0) and b.pos.distance_to(p) < cr:
-			return true
+		if b.lit and g.t - b.lit_t <= _k("block_t", 30.0):
+			if cr < 0.0:
+				cr = maxf(maxf(_k("clear_r", 260.0), _k("clear_all_r", 0.0)), _k("block_r", 0.0))
+			if b.pos.distance_to(p) < cr:
+				return true
 	return false
 
 

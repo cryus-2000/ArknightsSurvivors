@@ -116,6 +116,7 @@ func _update_cols(dt: float) -> void:
 	var dh: float = fposmod(lerpf(Bal.v("render/optical_col_danger_h", 0.95), Bal.v("render/optical_col_horde_h", 1.0), _tide_k), 1.0)
 	col_danger = Color.from_hsv(dh, Bal.v("render/optical_col_danger_s", 0.85), Bal.v("render/optical_col_danger_v", 1.0))
 	col_ebullet = Color.from_hsv(_eb_key("h", 0.54), _eb_key("s", 0.8), _eb_key("v", 1.0))
+	_eb_dng = Bal.v("render/ebullet_boss_danger", 0.0) > 0.0   # eb_col 每颗弹要查几次，跟上面的颜色一起每帧读一次（docs/50 §54.4）
 
 
 ## ⑥ 动态照明：候选 = 一次性帧条特效（按剩余寿命衰减、半径随帧高）+ 我方弹 + 敌弹（危险色、弱）；按亮度取前 N 个
@@ -411,13 +412,16 @@ func _eb_key(c: String, dflt: float) -> float:
 	return Bal.v("render/optical_col_ebullet_" + c, dflt)
 
 
+var _eb_dng := false
+
+
 ## 某颗敌弹的光晕 / 弹芯 / 拖尾 / 地面光颜色（docs/139 §7.3）：杂兵弹 = 敌弹色（青蓝）；
 ## Boss 弹（docs/142b §8.4）：该 Boss 专属色（enemies.json bcol，vfx.boss_color；不加危险色外圈，用户 10-25「描边不要加」；
 ## 旧开关 render/ebullet_boss_own 10-29 已删）；render/ebullet_boss_danger 1 = 旧口径（Boss 弹统一危险洋红），缺省 0
 func eb_col(b: Dictionary) -> Color:
 	if not b.get("boss", false):
 		return col_ebullet
-	if Bal.v("render/ebullet_boss_danger", 0.0) > 0.0:
+	if _eb_dng:
 		return col_danger
 	return b.own_col if b.has("own_col") else g.vfx.boss_color(str(b.get("src_type", "")))   # own_col：伊祖米克分幕弹色（docs/170 §16）
 

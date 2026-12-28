@@ -333,6 +333,7 @@ func update(dt: float) -> void:
 	_ab_e.clear()
 	_ab_o.clear()
 	var _sq = g.get("squad")
+	var ag_rd := false   # 本趟读过仇恨旋钮没有（docs/50 §54.4）
 	var epf: bool = g.prof_on   # --prof：敌人段细分（en_a / en_pat / en_b / en_c / en_afx / en_grid）
 	var pt: int = Time.get_ticks_usec() if epf else 0
 	var pp := 0
@@ -487,7 +488,12 @@ func update(dt: float) -> void:
 			spd = g.foe.enemy_spd(e, spd, dist, edt)   # 主题敌人行为（萨米：受击暴冲 / 停火突进 / 馈赠 / 宝箱藤蔓逃跑，docs/392 §13）
 		var move_dir := dir
 		# 指挥模式仇恨（docs/114 §7）：突击中圈内一部分怪改追最近的突击队友（squad.aggro_target；不突击时不调用、不抽随机数）
-		var ag = _sq.aggro_target(e) if _sq != null and _sq.stance == 1 else null
+		var ag = null
+		if _sq != null and _sq.stance == 1:
+			if not ag_rd:
+				ag_rd = true
+				_sq.aggro_read()
+			ag = _sq.aggro_pick(e)
 		if e.feed and final_target_valid(e):
 			move_dir = (by_id(e.feed_to_id).pos - e.pos).normalized()
 		elif e.get("aggro", Vector2.INF) != Vector2.INF:

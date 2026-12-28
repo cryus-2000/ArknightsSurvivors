@@ -202,6 +202,8 @@ static func px_warm(ids: Array) -> void:
 				var ab: String = PX_OF.get(str(cid), "")
 				if ab != "" and not _px_hold.has(str(cid)):
 					_px_hold[str(cid)] = load("res://scripts/render/fx_pxplane_%s.gd" % ab)
+				if ab == "exu" and _px_hold.has(str(cid)) and _bg_threads():
+					_px_hold[str(cid)].bake_start(PXV.x)   # 光弹像素表交给后台线程，别在她开第一枪时现算（docs/50 §54.4）
 
 
 ## 跨局：放掉不在 keep（干员 id → true）里的各人文件（实例里缓存的 _exm 等随对局一起销毁）
@@ -233,7 +235,13 @@ static func px_release(keep: Dictionary) -> void:
 		_p_HSG = null
 	for k in _px_hold.keys():
 		if not keep.has(k):
+			if _px_hold[k].has_method("bake_join"):
+				_px_hold[k].bake_join()   # 后台还在算就等它算完再放
 			_px_hold.erase(k)
+
+
+static func _bg_threads() -> bool:   # 同 run/click_warm.gd threads()
+	return OS.has_feature("threads") and not OS.has_feature("web") and DisplayServer.get_name() != "headless"
 
 
 var _exm = null
@@ -484,7 +492,20 @@ func _reset_skipped_transform(ci, k: String) -> void:
 
 ## 动画时钟（fps）：15 = 统一节拍
 func clock() -> float:
-	return Bal.v("fx/px_plane_fps", 15.0)
+	if Engine.get_process_frames() != _kn_fr:
+		_knobs()
+	return _kn_fps
+
+
+## 每件特效每帧都要查的两个旋钮：一帧读一次（docs/50 §54.4）
+var _kn_fr := -1
+var _kn_fps := 15.0
+var _kn_tier := -1.0
+
+func _knobs() -> void:
+	_kn_fr = Engine.get_process_frames()
+	_kn_fps = Bal.v("fx/px_plane_fps", 15.0)
+	_kn_tier = Bal.v("fx/px_plane_tier", -1.0)
 
 
 ## 帧号：统一节拍时按全局 15 fps 拍子数（同屏同拍换帧）；否则按自己的年龄 × 小数帧率
@@ -496,7 +517,9 @@ func frame_of(t0: float) -> int:
 
 
 func tier(o) -> int:
-	var f: float = Bal.v("fx/px_plane_tier", -1.0)   # 三档图用：强制某一档画面（只改画面）
+	if Engine.get_process_frames() != _kn_fr:
+		_knobs()
+	var f: float = _kn_tier   # 三档图用：强制某一档画面（只改画面）
 	if f >= 0.0:
 		return clampi(int(f), 0, 2)
 	return clampi(int(o.elite), 0, 2)
@@ -765,6 +788,16 @@ func _push(it: Dictionary) -> void:
 			_upright_items.pop_front()
 	items.append(it)
 	_index_item(it)
+
+
+## 立刻收掉这名干员带 flag 的件（能天使每一枪换一团枪口焰）：就地拿走，次序不变；
+## 整张列表过滤再赋回去会把全部件重新登记一遍（docs/50 §54.4）
+func drop_tag(id: String, flag: String) -> void:
+	for l in [items, items_for(id), _upright_items]:
+		for i in range(l.size() - 1, -1, -1):
+			var it: Dictionary = l[i]
+			if it.has(flag) and str(it.oid) == id:
+				l.remove_at(i)
 
 
 ## 这名干员带 flag、比 keep_t 早的件让位：两拍里淡掉（render/fx_edge）；关着时照旧立刻收掉
@@ -1503,18 +1536,46 @@ func _emit(m: Dictionary, fi: int, tl: Vector2, w: float, flip: bool, cut := [])
 	if pts.is_empty():
 		return
 	var px: float = g.PX
-	var k: float = Bal.v("fx/px_plane_emit", 0.8)
-	for q in pts:
+	if fr != _emk_frame:
+		_emk_frame = fr
+		_emk = Bal.v("fx/px_plane_emit", 0.8)
+	# 每帧条每帧的偏移和颜色只跟素材、朝向有关：第一次画到时算好记在素材表里（docs/50 §54.4）
+	var tb: Dictionary = m.get_or_add("_ep", {})
+	var ek: int = fi * 2 + (1 if flip else 0)
+	var ep = tb.get(ek)
+	if ep == null or ep[0] != _emk or ep[1] != w or ep[2] != px:
+		ep = _emit_table(pts, w, flip, px)
+		tb[ek] = ep
+	var at: PackedVector2Array = ep[3]
+	var cl: PackedColorArray = ep[4]
+	var out: Array = g.glow_next
+	if cut.is_empty():
+		var n: int = mini(at.size(), EMIT_CAP - _emit_n)
+		_emit_n += n
+		for i in n:
+			out.append([tl + at[i], px, cl[i]])
+		return
+	for i in at.size():
 		if _emit_n >= EMIT_CAP:
 			return
-		var x: float = float(q[0])
-		if not cut.is_empty() and FxU.gone(cut, x, float(q[1])):
+		if FxU.gone(cut, float(pts[i][0]), float(pts[i][1])):
 			continue
 		_emit_n += 1
+		out.append([tl + at[i], px, cl[i]])
+
+
+## _emit 用的一帧：[亮度, 帧宽, 格边长, 各点相对左上角的偏移, 各点颜色]
+func _emit_table(pts: Array, w: float, flip: bool, px: float) -> Array:
+	var at := PackedVector2Array()
+	var cl := PackedColorArray()
+	for q in pts:
+		var x: float = float(q[0])
 		if flip:
 			x = w - 1.0 - x
 		var c: Color = _hexc(str(q[2]))
-		g.glow_next.append([tl + Vector2(x, float(q[1])) * px, px, Color(c.r, c.g, c.b, k)])
+		at.append(Vector2(x, float(q[1])) * px)
+		cl.append(Color(c.r, c.g, c.b, _emk))
+	return [_emk, w, px, at, cl]
 
 
 func _hexc(s: String) -> Color:
@@ -1724,7 +1785,10 @@ func _ey_strip_rot(ci, k: String, fi: int, gp: Vector2, flip: bool, ang: float, 
 		_emit_frame = fr
 		_emit_n = 0
 	var pts: Array = m.emit[fi] if fi < m.emit.size() else []
-	var ke: float = Bal.v("fx/px_plane_emit", 0.8)
+	if fr != _emk_frame:
+		_emk_frame = fr
+		_emk = Bal.v("fx/px_plane_emit", 0.8)
+	var ke: float = _emk
 	for q in pts:
 		if _emit_n >= EMIT_CAP:
 			return

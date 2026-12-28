@@ -114,13 +114,33 @@ func core_r(b: Dictionary) -> float:
 ## 最终 Boss 在场时用 boss/bullet_hit_k，否则 boss/bullet_hit_k_mid；倍率 0 = 照旧按弹芯（core_r）。画面上弹体可见外缘约为 弹体半径 + 3（深色外圈），
 ## pad 3 时倍率就是「占可见外缘的比例」，不超过 1 即不会「没碰到也中」。普通怪弹不变
 func hit_r(b: Dictionary) -> float:
-	if not core_hit_live():
+	hr_read()
+	return hit_rn(b)
+
+
+## hit_r 要的五个旋钮。逐颗弹算的地方（update_ebullets、render/boss_bullet_draw.gd）循环前读一次，循环里用 hit_rn（docs/50 §54.4）
+var _hr_core := true
+var _hr_scale := 0.6
+var _hr_kf := 0.0
+var _hr_km := 0.0
+var _hr_pad := 3.0
+
+func hr_read() -> void:
+	_hr_core = core_hit_live()
+	_hr_scale = Bal.v("enemy/bullet_hit_scale", 0.6)
+	_hr_kf = Bal.v("boss/bullet_hit_k", 0.0)
+	_hr_km = Bal.v("boss/bullet_hit_k_mid", 0.0)
+	_hr_pad = Bal.v("boss/bullet_hit_pad", 3.0)
+
+
+func hit_rn(b: Dictionary) -> float:
+	if not _hr_core:
 		return float(b.r) + 12.0
 	if b.get("boss", false):
-		var k: float = Bal.v("boss/bullet_hit_k", 0.0) if not _final_live().is_empty() else Bal.v("boss/bullet_hit_k_mid", 0.0)
+		var k: float = _hr_km if _hr_kf == _hr_km or _final_live().is_empty() else _hr_kf   # 两档一样时不用查最终 Boss 在不在场
 		if k > 0.0:
-			return (float(b.r) + Bal.v("boss/bullet_hit_pad", 3.0)) * k * size_k(b)
-	return core_r(b)
+			return (float(b.r) + _hr_pad) * k * size_k(b)
+	return float(b.r) * _hr_scale   # = core_r
 
 
 ## Boss 弹整体收小（用户 12-25「boss 的弹体是不是也都太大了」，docs/448 §22）：画出来的弹体（render/boss_bullet_draw._kind）、判定、脚下的影子乘同一个倍率，
@@ -250,6 +270,7 @@ func update_ebullets(dt: float) -> void:
 	_rmin = Bal.v("boss/bullet_r_min", 6.0)
 	_szk.clear()
 	_fire_layers()
+	hr_read()
 	for b in g.ebullets:
 		if b.life <= 0.0:
 			continue
@@ -279,7 +300,7 @@ func update_ebullets(dt: float) -> void:
 			b.life = 0.0
 			b["_die"] = "rock"
 		var hd: float = hit_c(b).distance_to(g.ppos + Vector2(0, -14))
-		var hitp: bool = not rock and hd < hit_r(b) and not b.has("ghost")   # 判定点：敌弹只按弹芯判定；ghost = 只画不判（合约狙击压制的弹道，伤害由预警线判定）
+		var hitp: bool = not rock and hd < hit_rn(b) and not b.has("ghost")   # 判定点：敌弹只按弹芯判定；ghost = 只画不判（合约狙击压制的弹道，伤害由预警线判定）
 		if b.get("kind", "") == "acid" and (hitp or b.life <= 0.0):
 			g.vfx.fx_sprite("fx_acid_splash", b.pos + Vector2(0, 6), Game.PX, 0.0, false, true)   # Codex v14 酸团落地 / 命中溅开
 		if b.get("mire", false) and (hitp or b.life <= 0.0) and (not b.get("boss", false) or g.mires.size() < 48) and _boss_mire_ok(b) and (b.get("boss", false) or not g.combat.mire_blocked(b.pos + Vector2(0, 10), float(b.get("mire_r", 52.0)))):

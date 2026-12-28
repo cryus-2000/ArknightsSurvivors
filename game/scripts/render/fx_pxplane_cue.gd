@@ -350,29 +350,35 @@ static func _ring_pat(r, ci, c: Vector2, rr: float, n: int, px: float, cols: Arr
 static func _ring_bake(rr: float, n: int, px: float, lt_on: bool, seed: int, gap: float) -> Array:
 	var out: Array = []
 	var sy: float = _sy(gap)
+	var dv := PackedVector2Array()   # 各点方向：三层共用
+	for i in n:
+		if gap != 0.0 and _off(i, n, seed, gap):
+			continue
+		var ang: float = TAU * float(i) / float(n)
+		dv.append(Vector2(cos(ang), sin(ang) * sy))
 	for rad in ([rr + px, rr, rr - px] if lt_on else [rr + px, rr]):
-		var rows := {}   # 行 y → {x: true}
-		for i in n:
-			if gap != 0.0 and _off(i, n, seed, gap):
-				continue
-			var ang: float = TAU * float(i) / float(n)
-			var q: Vector2 = (Vector2(cos(ang), sin(ang) * sy) * float(rad) / px).round()
-			if not rows.has(int(q.y)):
-				rows[int(q.y)] = {}
-			rows[int(q.y)][int(q.x)] = true
+		# 格子编成一个数再排序：同一行连着、重复的挨着，原来逐格进字典一圈要 1–2 毫秒（docs/50 §54.4）
+		var cells := PackedInt32Array()
+		cells.resize(dv.size())
+		var fr: float = float(rad)
+		for i in dv.size():
+			var q: Vector2 = (dv[i] * fr / px).round()
+			cells[i] = (int(q.y) + 8192) * 16384 + int(q.x) + 8192
+		cells.sort()
 		var pts := PackedVector2Array()
-		for y in rows:
-			var xs: Array = rows[y].keys()
-			xs.sort()
-			var k := 0
-			while k < xs.size():
-				var e: int = k
-				while e + 1 < xs.size() and int(xs[e + 1]) == int(xs[e]) + 1:
-					e += 1
-				var p0 := Vector2(float(xs[k]), float(y)) * px
-				var p2 := Vector2(float(xs[e]) + 1.0, float(y) + 1.0) * px
-				pts.append_array(PackedVector2Array([p0, Vector2(p2.x, p0.y), p2, p0, p2, Vector2(p0.x, p2.y)]))
-				k = e + 1
+		var k := 0
+		var m: int = cells.size()
+		while k < m:
+			var c0: int = cells[k]
+			var c1: int = c0
+			k += 1
+			while k < m and cells[k] <= c1 + 1:
+				c1 = cells[k]
+				k += 1
+			var y: float = float(c0 / 16384 - 8192)
+			var p0 := Vector2(float(c0 % 16384 - 8192), y) * px
+			var p2 := Vector2(float(c1 % 16384 - 8192) + 1.0, y + 1.0) * px
+			pts.append_array(PackedVector2Array([p0, Vector2(p2.x, p0.y), p2, p0, p2, Vector2(p0.x, p2.y)]))
 		out.append(pts)
 	return out
 

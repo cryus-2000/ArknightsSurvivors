@@ -109,6 +109,7 @@ var _dt := 0.0
 var _hooked := false
 var _flash_n := 0
 var _on := true
+var _hrn := false      # shot_pool 的判定半径旋钮这一帧读过了，用 hit_rn
 var _true_r := false   # render/bullet_true_r：弹体画出来不小于判定（见 _cover）
 var _mobile := false
 const KINDS := ["trail", "foam", "mote", "glint", "biolum", "ember", "bubble", "drip", "spark", "debris"]
@@ -166,6 +167,9 @@ func frame(bulfx) -> void:
 	_gone = [[], _gone[0]]
 	_on = Bal.v("render/danmaku_v2", 1.0) > 0.0
 	_true_r = Bal.vi("render/bullet_true_r", 0) > 0
+	_hrn = _true_r and g.shots != null and g.shots.has_method("hr_read")
+	if _hrn:
+		g.shots.hr_read()   # 判定半径的旋钮一帧读一次（docs/50 §54.4）
 	_mat_on = Bal.v("render/bullet_mat", 1.0) > 0.0
 	_round = Bal.v("render/bullet_round", 1.0) > 0.0
 	if Bal.v("boss/path_canon", 1.0) > 0.0:
@@ -298,7 +302,7 @@ func _kind_fit(t: String, b: Dictionary) -> Array:
 	var kr: Array = _sized(_kind_base(t, b), sk)
 	if not _true_r or not _COVER.has(kr[0]):
 		return kr
-	var hit: float = g.shots.hit_r(b)
+	var hit: float = g.shots.hit_rn(b) if _hrn else g.shots.hit_r(b)
 	if t == "izumik" and not b.has("izu_rk"):
 		hit += float(b.r) * (Bal.v("boss/izumik_r_k", 1.0) - 1.0) * sk   # 他的弹出膛后第一步才乘 izumik_r_k（bosses/izumik.gd _bullet_step），这里先按乘过的算：弹形只挑一次
 	var k: float = _COVER[kr[0]]

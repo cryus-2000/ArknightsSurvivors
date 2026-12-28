@@ -25,6 +25,7 @@ const RAMP := {
 ## 11-05 第四轮（用户「还是以肉鸽的可视化为优先级最高」）：高可读光弹——弹身 B 格（4 宽 + 一圈光晕描边，第五轮加大约 30%）+ 亮尾 T 格（同 pxplane_exu_art）
 const B_BODY := {"n": [8, 9, 9], "s1": [10, 10, 10], "s2": [7, 8, 8], "s3": [9, 9, 9], "g": [9, 10, 10], "t1": [8, 9, 9], "t2": [8, 9, 9], "t3": [8, 9, 9], "tr": [10, 10, 10], "x": [5, 5, 5]}
 const B_TAIL := {"n": [10, 12, 13], "s1": [13, 14, 14], "s2": [8, 9, 10], "s3": [11, 12, 12], "g": [10, 12, 12], "t1": [11, 12, 13], "t2": [11, 12, 13], "t3": [11, 12, 13], "tr": [18, 18, 18], "x": [6, 6, 6]}
+const B_KEYS := ["n", "s1", "s2", "s3", "g", "t1", "t2", "t3", "tr", "x"]   # B_BODY 的键，_brun 按下标记
 const TIER_MIN := {"n": 0, "s1": 0, "s2": 1, "s3": 2, "g": 1}
 const BKIND := {"proj_exusiai_bullet": "n", "proj_exusiai_bullet_s1": "s1", "proj_exusiai_bullet_s2": "s2", "proj_exusiai_bullet_s3": "s3",
 	"proj_exusiai_bullet_power": "g", "proj_exusiai_bullet_t1": "t1", "proj_exusiai_bullet_t2": "t2", "proj_exusiai_bullet_t3": "t3"}
@@ -96,7 +97,7 @@ func ev(o, kind: String, d: Dictionary, t: int, R, p: Dictionary) -> void:
 			var tt: int = _mtier(m, t)
 			var dp: Array = Pxp.pick_dir((d.d as Vector2).angle())
 			var id: String = str(o.id)
-			r.items = r.items.filter(func(it): return not (it.has("mz") and str(it.oid) == id))
+			r.drop_tag(id, "mz")
 			var vc: int = int(_vc.get(id, 0)) + 1
 			_vc[id] = vc
 			_kick[id] = g.t
@@ -150,7 +151,7 @@ func ev(o, kind: String, d: Dictionary, t: int, R, p: Dictionary) -> void:
 			r._push({"ex": "ltr", "a": fp, "b": tp, "gp": fp, "i": i, "t0": g.t, "life": 3.0 / 15.0, "ly": "up", "gy": fp.y + 20.0, "oid": str(o.id), "k": ""})
 			var dp2: Array = Pxp.pick_dir((tp - fp).angle())
 			var id2: String = str(o.id)
-			r.items = r.items.filter(func(it): return not (it.has("mz") and str(it.oid) == id2))
+			r.drop_tag(id2, "mz")
 			_kick[id2] = g.t
 			_on_her(o, "mz_g_e2_v%d_d%d" % [i % 2, int(dp2[0])], fp, bool(dp2[1]), "mz")
 			var L: float = maxf(1.0, fp.distance_to(tp))
@@ -182,8 +183,8 @@ func ev(o, kind: String, d: Dictionary, t: int, R, p: Dictionary) -> void:
 
 func _fresh_near(o, at: Vector2) -> bool:
 	var id: String = str(o.id)
-	for it in r.items:
-		if it.has("hit") and str(it.oid) == id and g.t - float(it.t0) < 2.0 / 15.0 and (it.gp as Vector2).distance_to(at) < 10.0:
+	for it in r.items_for(id):
+		if it.has("hit") and g.t - float(it.t0) < 2.0 / 15.0 and (it.gp as Vector2).distance_to(at) < 10.0:
 			return true
 	return false
 
@@ -191,8 +192,8 @@ func _fresh_near(o, at: Vector2) -> bool:
 func _live(o, tag: String) -> int:
 	var n := 0
 	var id: String = str(o.id)
-	for it in r.items:
-		if it.has(tag) and str(it.oid) == id:
+	for it in r.items_for(id):
+		if it.has(tag):
 			n += 1
 	return n
 
@@ -323,12 +324,8 @@ static func _hsh(x: int, y: int, k: int) -> int:
 
 
 ## 光弹像素表（同 pxplane_exu_art.bullet_px）：按弹道坐标扫像素格分类，任意方向不漏洞；按 32 个方向缓存。项 = [x, y, 色阶序号（-1 = 描边）, 是否进发光层]
-var _bpx := {}
-
-func _bul_px(key: String, t: int, small: bool, ai: int) -> Array:
-	var ck: String = "%s|%d|%d|%d" % [key, t, 1 if small else 0, ai]
-	if _bpx.has(ck):
-		return _bpx[ck]
+## 每行只扫弹身斜条盖得到的那一段（横向 −2.5–3.5 格、纵向弹头到尾梢，两头各多留 1 格），格子和次序同整方块扫一遍（docs/50 §54.4）
+static func _bul_px(key: String, t: int, small: bool, ai: int) -> Array:
 	var ang: float = float(ai) * TAU / 32.0
 	var dx: float = cos(ang)
 	var dy: float = sin(ang)
@@ -340,7 +337,9 @@ func _bul_px(key: String, t: int, small: bool, ai: int) -> Array:
 	var R: int = B + T + 4
 	var out: Array = []
 	for y in range(-R, R + 1):
-		for x in range(-R, R + 1):
+		var fy: float = float(y)
+		var sp: Vector2i = _span(_span(Vector2i(-R, R), -dy, fy * dx, -2.5, 3.5), -dx, -fy * dy, -1.5, float(B + T))
+		for x in range(sp.x, sp.y + 1):
 			var av: float = -(float(x) * dx + float(y) * dy)
 			var cv: float = float(x) * -dy + float(y) * dx
 			var e: bool = av < 0.5 or av > float(B) - 1.5
@@ -358,20 +357,71 @@ func _bul_px(key: String, t: int, small: bool, ai: int) -> Array:
 					out.append([x, y, 5 if u < 0.3 else (4 if u < 0.65 else 3), false])
 				elif j < 2.5 and absf(cv) < 1.5 and not small:
 					out.append([x, y, 4 if j < 1.5 else 3, false])
-	_bpx[ck] = out
 	return out
 
 
-## _bul_px 合成横条：[[左上角, 边长, 色号（0 描边，1–4 = 色阶 3–6）]…]，[进发光层的格子…]，坐标都已乘 px
-var _brun := {}
+## 整数 x 里 k·x + c 落在 lo–hi 的那一段，两头各多留 1 格；跟 s 取交集
+static func _span(s: Vector2i, k: float, c: float, lo: float, hi: float) -> Vector2i:
+	if absf(k) < 0.0001:
+		return s if c > lo - 0.1 and c < hi + 0.1 else Vector2i(0, -1)
+	var a: float = (lo - c) / k
+	var b: float = (hi - c) / k
+	return Vector2i(maxi(s.x, int(floorf(minf(a, b))) - 1), mini(s.y, int(ceilf(maxf(a, b))) + 1))
 
-func _bul_runs(key: String, t: int, small: bool, ai: int, px: float) -> Array:
-	var ck: String = "%s|%d|%d|%d" % [key, t, 1 if small else 0, ai]
+
+## _bul_px 合成横条：[各条左上角, 各条边长, 各条色号（0 描边，1–4 = 色阶 3–6）, 进发光层的格子]，坐标都已乘 px
+## 键是 Vector4i(弹种, 档位, 小号, 方向)。桌面版在载入页 / 招募卡预读时由后台线程整套算好（bake_start），没赶上的当场算；跨局留着
+static var _brun := {}
+static var _brun_px := 0.0
+static var _bk_id := -1        # 后台任务号；-1 = 没有在跑的
+static var _bk_out := {}
+
+static func _bul_runs(key: String, t: int, small: bool, ai: int, px: float) -> Array:
+	if _bk_id >= 0 and WorkerThreadPool.is_task_completed(_bk_id):
+		bake_join()
+	if px != _brun_px:
+		_brun_px = px
+		_brun.clear()
+	var ck := Vector4i(B_KEYS.find(key), t, 1 if small else 0, ai)
 	var hit = _brun.get(ck)
-	if hit != null:
-		return hit
-	var runs: Array = []
-	var glows: Array = []
+	if hit == null:
+		hit = _runs_of(key, t, small, ai, px)
+		_brun[ck] = hit
+	return hit
+
+
+## 载入页 / 招募卡预读（fx_pxplane.px_warm）：十种弹 × 三档 × 32 方向交给后台线程，只跑一次
+static func bake_start(px: float) -> void:
+	if _bk_id >= 0 or not _brun.is_empty():
+		return
+	_brun_px = px
+	_bk_out = {}
+	_bk_id = WorkerThreadPool.add_task(_bake_all.bind(_bk_out, px), false, "exu_bullets")
+
+
+static func bake_join() -> void:
+	if _bk_id < 0:
+		return
+	WorkerThreadPool.wait_for_task_completion(_bk_id)
+	_bk_id = -1
+	_brun.merge(_bk_out)
+	_bk_out = {}
+
+
+## 后台线程里跑：只读常量，只写自己手里的 out
+static func _bake_all(out: Dictionary, px: float) -> void:
+	for k in B_KEYS.size():
+		for t in 3:
+			for ai in 32:
+				var small: bool = B_KEYS[k] == "x"
+				out[Vector4i(k, t, 1 if small else 0, ai)] = _runs_of(B_KEYS[k], t, small, ai, px)
+
+
+static func _runs_of(key: String, t: int, small: bool, ai: int, px: float) -> Array:
+	var at := PackedVector2Array()
+	var sz := PackedVector2Array()
+	var col := PackedByteArray()
+	var glows := PackedVector2Array()
 	var x1 := 0
 	var y0 := 0
 	var k0 := -9
@@ -379,17 +429,17 @@ func _bul_runs(key: String, t: int, small: bool, ai: int, px: float) -> Array:
 		var x: int = int(q[0])
 		var k: int = int(q[2])
 		if k == k0 and int(q[1]) == y0 and x == x1:
-			runs[runs.size() - 1][1] += Vector2(px, 0.0)
+			sz[sz.size() - 1] += Vector2(px, 0.0)
 		else:
-			runs.append([Vector2(float(x), float(q[1])) * px, Vector2(px, px), 0 if k < 0 else k - 2])
+			at.append(Vector2(float(x), float(q[1])) * px)
+			sz.append(Vector2(px, px))
+			col.append(0 if k < 0 else k - 2)
 		x1 = x + 1
 		y0 = int(q[1])
 		k0 = k
 		if q[3]:
 			glows.append(Vector2(float(x), float(q[1])) * px)
-	_bpx.erase(ck)   # 逐格表比横条大几倍，合成完就丢
-	_brun[ck] = [runs, glows]
-	return _brun[ck]
+	return [at, sz, col, glows]
 
 
 ## 一颗光弹（同 pxplane_exu_art.bullet，肉鸽式高可读弹）：弹身中线白芯 + 两侧亮色（4 宽）+ 一圈光晕描边（精一起金色）、两头圆钝，
@@ -406,11 +456,12 @@ func _bullet(ci, pos: Vector2, vel: Vector2, kind: String, t: int, small: bool, 
 	if nc != null:   # 同下面逐格的写法：格子互不重叠，同一行同色的合成横条（docs/449）
 		var bl: Array = _bul_runs(key, t, small, ai, px)
 		var P: Array = r._pal(ci, [rim, _c(rp, 3), _c(rp, 4), _c(rp, 5), _c(rp, 6)])
-		for w in bl[0]:
-			nc.draw_rect(Rect2(head + (w[0] as Vector2), w[1]), P[w[2]])
-		var gc: Color = _c(rp, 6)
-		for gp in bl[1]:
-			r._glow(head + (gp as Vector2), gc)
+		var at: PackedVector2Array = bl[0]
+		var sz: PackedVector2Array = bl[1]
+		var col: PackedByteArray = bl[2]
+		for i in at.size():
+			nc.draw_rect(Rect2(head + at[i], sz[i]), P[col[i]])
+		r._glow_all(Transform2D(0.0, head) * (bl[3] as PackedVector2Array), _c(rp, 6))
 		_bullet_spark(ci, head, d, px, t, small)
 		return
 	for q in _bul_px(key, t, small, ai):
@@ -491,7 +542,8 @@ func _stun_runs(ai: int, fl: int, d: Vector2, nv: Vector2, px: float) -> Array:
 	var out: Array = []
 	for ix in range(-22, 23):
 		var k0 := -1   # 上一格的色号（-1 = 空）
-		for iy in range(-22, 23):
+		var sp: Vector2i = _span(_span(Vector2i(-22, 22), nv.y, float(ix) * nv.x, -4.4, 4.4), d.y, float(ix) * d.x, -21.1, 4.1)   # 只扫弹身盖得到的一段（docs/50 §54.4）
+		for iy in range(sp.x, sp.y + 1):
 			var q := Vector2(float(ix), float(iy))
 			var u: float = q.dot(d)
 			var w: float = absf(q.dot(nv))

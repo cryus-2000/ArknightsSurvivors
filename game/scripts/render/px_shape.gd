@@ -45,9 +45,15 @@ static func disc(ci, p: Vector2, r: float, col: Color, sy := 1.0) -> void:
 		y += G
 
 
+static var _rg := Rings.new()
+
 ## 断续像素环：块边 s，沿半径 r（纵向 × sy）排开，rot 起始角；gap = 每几块空一块（0 = 不空）
 static func ring(ci, p: Vector2, r: float, s: float, col: Color, sy := 1.0, rot := 0.0, gap := 3, seed := 0) -> void:
 	if r < 2.0:
+		return
+	if ci is CanvasItem:   # 直接画到画布上的：整圈一次提交（docs/50 §54.4），方块、次序同下面逐块的写法
+		_rg.ring(p, r, s, col, sy, rot, gap, seed)
+		_rg.flush(ci)
 		return
 	var ss: float = _sz(s)
 	var n: int = clampi(int(TAU * r / (ss * 1.1)), 6, 180)
@@ -103,6 +109,78 @@ static func ring_tb(tb, p: Vector2, r: float, s: float, col: Color, sy := 1.0, r
 	cs.resize(k)
 	cs.fill(col)
 	tb.tris(pts, cs)
+
+
+## 只画同色方块环的批（docs/50 §54.4，巢涌者光环一帧七八圈、上千块）：方块、次序、颜色同 ring_tb，每块只算左上角，
+## 另外三个角由整组平移得到（方块边长是整数，平移后的坐标与逐块相加相同），提交时带索引表。索引表只跟总块数有关，存着重用
+class Rings extends RefCounted:
+	var c0 := PackedVector2Array()   # 左上、右上、右下、左下
+	var c1 := PackedVector2Array()
+	var c2 := PackedVector2Array()
+	var c3 := PackedVector2Array()
+	var cols := PackedColorArray()   # 每块一个
+	static var _keep := {}   # (seed, 总块数, gap) → 不空着的各块的角度（同 _ang 的算式，fposmod 那段 = _h）
+	static var _ix := {}     # 块数 → 索引
+
+	func ring(p: Vector2, r: float, s: float, col: Color, sy: float, rot: float, gap: int, seed: int) -> void:
+		if r < 2.0:
+			return
+		var ss: float = maxf(G, roundf(s / G) * G)   # 同 _sz
+		var n: int = clampi(int(TAU * r / (ss * 1.1)), 6, 180)
+		var key := Vector3i(seed, n, gap)
+		var base = _keep.get(key)
+		if base == null:
+			if _keep.size() > 512:
+				_keep.erase(_keep.keys()[0])
+			base = PackedFloat64Array()
+			for i in n:
+				if gap > 0 and i % gap == gap - 1:
+					continue
+				base.append(TAU * (float(i) + 0.25 * fposmod(sin(float(seed + i) * 12.9898) * 43758.5453, 1.0)) / float(n))
+			_keep[key] = base
+		var at := PackedVector2Array()
+		at.resize(base.size())
+		var hs := Vector2(ss, ss) * 0.5
+		var k := 0
+		for b in base:
+			var a: float = rot + b
+			at[k] = ((p + Vector2(cos(a) * r, sin(a) * r * sy) - hs) / G).floor() * G
+			k += 1
+		c0.append_array(at)
+		c1.append_array(Transform2D(0.0, Vector2(ss, 0.0)) * at)
+		c2.append_array(Transform2D(0.0, Vector2(ss, ss)) * at)
+		c3.append_array(Transform2D(0.0, Vector2(0.0, ss)) * at)
+		var cs := PackedColorArray()
+		cs.resize(k)
+		cs.fill(col)
+		cols.append_array(cs)
+
+	func flush(ci: CanvasItem) -> void:
+		var m: int = c0.size()
+		if m == 0:
+			return
+		var ix = _ix.get(m)
+		if ix == null:
+			if _ix.size() >= 256:
+				_ix.erase(_ix.keys()[0])
+			ix = PackedInt32Array()
+			ix.resize(m * 6)
+			var j := 0
+			for i in m:
+				ix[j] = i
+				ix[j + 1] = m + i
+				ix[j + 2] = m * 2 + i
+				ix[j + 3] = i
+				ix[j + 4] = m * 2 + i
+				ix[j + 5] = m * 3 + i
+				j += 6
+			_ix[m] = ix
+		RenderingServer.canvas_item_add_triangle_array(ci.get_canvas_item(), ix, c0 + c1 + c2 + c3, cols + cols + cols + cols)
+		c0 = PackedVector2Array()
+		c1 = PackedVector2Array()
+		c2 = PackedVector2Array()
+		c3 = PackedVector2Array()
+		cols = PackedColorArray()
 
 
 ## 像素折线：沿每段每 step 放一块边长 s 的方块。一条线一次提交（docs/50 §54）：方块、次序、重叠都同逐块 draw_rect，

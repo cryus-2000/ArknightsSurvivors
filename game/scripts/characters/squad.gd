@@ -916,11 +916,26 @@ func _far_out() -> bool:
 ## 仇恨（A 段逐只调用，enemies.gd）：突击中半径 command/aggro_r 内最近的突击队友；本只第一次进圈时用 rng_enemy 掷一次，
 ## 小于 command/aggro_share 的改追这名队友（之后一直按这次结果）。不在突击 / 关着时返回 null，且不抽随机数
 func aggro_target(e: Dictionary):
-	if stance != ROAM or not aggro_on() or e.boss or e.chest:
+	aggro_read()
+	return aggro_pick(e)
+
+
+## 逐只算之前读一次旋钮，循环里用 aggro_pick（docs/50 §54.4）
+var _ag_on := true
+var _ag_r := 240.0
+var _ag_share := 0.4
+
+func aggro_read() -> void:
+	_ag_on = aggro_on()
+	_ag_r = Bal.v("command/aggro_r", 240.0)
+	_ag_share = Bal.v("command/aggro_share", 0.4)
+
+
+func aggro_pick(e: Dictionary):
+	if stance != ROAM or not _ag_on or e.boss or e.chest:
 		return null
 	var best = null
-	var bd: float = Bal.v("command/aggro_r", 240.0)
-	bd *= bd
+	var bd: float = _ag_r * _ag_r
 	for o in ops:
 		if not roaming_op(o):
 			continue
@@ -932,9 +947,9 @@ func aggro_target(e: Dictionary):
 		return null
 	if not e.has("cmd_roll"):
 		e["cmd_roll"] = g.rng_enemy.randf()
-		if float(e.cmd_roll) < Bal.v("command/aggro_share", 0.4):
+		if float(e.cmd_roll) < _ag_share:
 			aggro_n += 1
-	return best if float(e.cmd_roll) < Bal.v("command/aggro_share", 0.4) else null
+	return best if float(e.cmd_roll) < _ag_share else null
 
 
 ## 队友生命：突击中被近战怪碰到掉血（每人 command/op_inv 秒无敌间隔）；不突击时回血（command/hp_regen_secs 空到满）；

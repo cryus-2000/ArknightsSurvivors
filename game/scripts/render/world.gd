@@ -1831,14 +1831,23 @@ func late_fill_k() -> float:
 	return lerpf(1.0, late_fx_v("fill", 0.5), late_k) if late_k > 0.0 else 1.0
 
 
+var _lek := 1.0
+var _lek_key := Vector4(-1.0, 0.0, 0.0, 0.0)
+
+
 ## 某名干员的发光点系数（转平面 emit 进辉光层）：队友后期 × late_fx_emit，队长 1
 func late_emit_k(leader: bool) -> float:
 	if leader:
 		return 1.0
+	var key := Vector4(late_k, late_k2, danger, float(Engine.get_process_frames() & 0xFFFFF))
+	if key == _lek_key:   # 每名队友每个绘制层都来问，同一帧里三个量不变就是同一个数（docs/50 §54.4）
+		return _lek
+	_lek_key = key
 	var k: float = lerpf(1.0, late_fx_v("emit", 0.4), late_k) if late_k > 0.0 else 1.0
 	if late_k2 > 0.0:
 		k *= lerpf(1.0, late_fx_v("emit2", 0.5), late_k2)
-	return k * lerpf(1.0, Bal.v("render/danger_emit", 0.4), danger) if danger > 0.0 else k
+	_lek = k * lerpf(1.0, Bal.v("render/danger_emit", 0.4), danger) if danger > 0.0 else k
+	return _lek
 
 
 ## 同一遍实体绘制共用队长与队友的调色、发光设置。下一次绘制重新读取，换队长也会生效。

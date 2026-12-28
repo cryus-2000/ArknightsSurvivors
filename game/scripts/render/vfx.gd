@@ -394,7 +394,7 @@ func hit_react(e: Dictionary, crit: bool, weak: bool, hd: Dictionary = {}, dmg :
 		# ③ 分档后坐（用户 10-24）：三档普攻按 轻 fx/recoil_px1 / 中 fx/recoil_px2 / 重 fx/recoil_px3 美术像素顶开、fx/recoil_tier_t 秒回弹（只挪画面）
 		var tpx: float = 0.0
 		if tier > 0:
-			tpx = [0.0, Bal.v("fx/recoil_px1", 2.0), Bal.v("fx/recoil_px2", 3.0), Bal.v("fx/recoil_px3", 5.0)][tier]
+			tpx = Bal.v(["", "fx/recoil_px1", "fx/recoil_px2", "fx/recoil_px3"][tier], [0.0, 2.0, 3.0, 5.0][tier])   # 只读用得上的那一档（docs/50 §54.4）
 			e.rc_k = tpx * Game.PX / maxf(0.01, g.world.rc_px)
 			e.rc_t = Bal.v("fx/recoil_tier_t", 0.08)
 		else:
@@ -517,7 +517,7 @@ func _tier_fx(e: Dictionary, h: Dictionary, tier: int) -> void:
 		return   # 配方接管的干员（docs/245）：命中颗粒 / 命中星由配方画；顿帧与命中音照旧
 	var col: Color = _op_col(h)
 	var head: Vector2 = e.pos + Vector2(0, -float(e.get("r", 12.0)) * 0.6)
-	var n: int = [0, Bal.vi("fx/hit_n1", 3), Bal.vi("fx/hit_n2", 6), Bal.vi("fx/hit_n3", 12)][tier]
+	var n: int = Bal.vi(["", "fx/hit_n1", "fx/hit_n2", "fx/hit_n3"][tier], [0, 3, 6, 12][tier])
 	var lead: bool = g.ch != null and str(h.get("op", "")) == str(g.ch.id)
 	if lead and g.world.lead_lv > 0:
 		col = g.world.lead_col(col)   # 队长命中颗粒 / 命中星：提亮 / 暖色（docs/139 §11）

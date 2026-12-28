@@ -33,6 +33,9 @@ func on_status_tick(dt: float) -> bool:
 	var lk: Vector2 = lamp_mire_k()
 	_lamp_hint()
 	var mire_full: bool = lk.y > 0.0 and g.map.mire_area_full()   # 自然溟痕总面积到上限：逼近只挪不长（enemy/mire_area_cap）
+	_mk_ward = Bal.v("lamp/mire_ward_r", 200.0)
+	_mk_creep = Bal.v("lamp/mire_creep_r", 380.0)
+	_mk_spd = Bal.v("lamp/mire_creep_spd", 14.0)
 	for m in g.mires:
 		# 溟痕常驻、只能净化（用户 10-24）；Boss 溟痕是招式残留，照旧按 life 到期。life <= 0 = 移除标记
 		if m.get("boss", false):
@@ -126,22 +129,27 @@ func lamp_mire_k() -> Vector2:
 	return Vector2(x, y)
 
 
+var _mk_ward := 200.0    # 下面三个由 on_status_tick 在逐片算之前读一次（docs/50 §54.4）
+var _mk_creep := 380.0
+var _mk_spd := 14.0
+
+
 ## 一片自然溟痕随灯火变化（每帧，Boss 溟痕不参与）：
 ##   退散：边缘进入队长 lamp/mire_ward_r 内的溟痕每秒收缩 mire_recede × x（上限一并压低，不再长回），小于 10 就消失（不闪，慢慢褪）；
 ##   逼近：中心在 lamp/mire_creep_r 内的溟痕每秒朝队长挪 mire_creep_spd × y、上限长 mire_creep_grow × y（最多原上限 × mire_creep_cap）；
 ##   挪进最终 Boss 禁生成区或点燃灯标的禁刷区时不挪；中心离队长不到半径一半就不再挪（盖住队长后不跟着走）
 func _lamp_mire(m: Dictionary, lk: Vector2, dt: float, full := false) -> void:
 	var d: float = m.pos.distance_to(g.ppos)
-	if lk.x > 0.0 and d < Bal.v("lamp/mire_ward_r", 200.0) + m.r and g.t - float(m.get("t0", -INF)) >= Bal.v("lamp/mire_ward_grace", 3.0):
+	if lk.x > 0.0 and d < _mk_ward + m.r and g.t - float(m.get("t0", -INF)) >= Bal.v("lamp/mire_ward_grace", 3.0):
 		m.maxr = maxf(0.0, minf(float(m.maxr), float(m.r)) - Bal.v("lamp/mire_recede", 10.0) * lk.x * dt)
 		m.r = m.maxr
 		if m.r < 10.0:
 			m.life = 0.0
 		return
-	if lk.y > 0.0 and d < Bal.v("lamp/mire_creep_r", 380.0) and d > float(m.r) * 0.5:
+	if lk.y > 0.0 and d < _mk_creep and d > float(m.r) * 0.5:
 		if not m.has("maxr0"):
 			m["maxr0"] = float(m.maxr)
-		var np: Vector2 = m.pos.move_toward(g.ppos, Bal.v("lamp/mire_creep_spd", 14.0) * lk.y * dt)
+		var np: Vector2 = m.pos.move_toward(g.ppos, _mk_spd * lk.y * dt)
 		if not g.combat.mire_blocked(np, float(m.maxr)) and not (g.beacon_sys != null and g.beacon_sys.blocks(np)):
 			m.pos = np
 		if not full:   # 自然溟痕总面积到 enemy/mire_area_cap 时不再长（用户 10-29「溟痕不能无限扩张」）
