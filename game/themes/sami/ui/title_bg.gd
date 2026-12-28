@@ -99,6 +99,13 @@ var _seg_t := 0.0
 var _plan := 0                # 下一步：0 吃草一轮，1 张望后走
 
 
+## 新背景样片「冰原断环」（ui/title_bg ≥ 1，docs/460）：底图连细节动画都在 title_ice.gdshader 里，角兽站到近处雪面上；
+## 旧的枝条掉雪不画
+var _ice: ShaderMaterial = null
+const ICE_X := [214.0, 292.0]
+const ICE_Y := 312.0
+
+
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -121,6 +128,19 @@ func _ready() -> void:
 	_vp.transparent_bg = false
 	_vp.render_target_update_mode = SubViewport.UPDATE_ONCE
 	add_child(_vp)
+	if preload("res://scripts/title_deep.gd").plate() > 0:
+		_ice = ShaderMaterial.new()
+		_ice.shader = load("res://themes/sami/ui/title_ice.gdshader")
+		var day: bool = preload("res://scripts/title_deep.gd").plate() == 2
+		_ice.set_shader_parameter("bg", load(DIR + ("plate_ice_day.png" if day else "plate_ice.png")))
+		_ice.set_shader_parameter("mask", load(DIR + ("mask_ice_day.png" if day else "mask_ice.png")))
+		_ice.set_shader_parameter("tree_x", 230.0 if day else 350.0)
+		var cr := ColorRect.new()
+		cr.size = Vector2(GRID)
+		cr.material = _ice
+		_vp.add_child(cr)
+		_deer_y = ICE_Y
+		_dx = 270.0
 	_back = Node2D.new()
 	_back.draw.connect(_draw_back)
 	_vp.add_child(_back)
@@ -144,6 +164,7 @@ func _ready() -> void:
 	vm.shader = preload("res://shaders/title_deep_view.gdshader")
 	vm.set_shader_parameter("look", preload("res://scripts/screens/title_menu_look.gd").mode())
 	vm.set_shader_parameter("grid", Vector2(GRID))
+	vm.set_shader_parameter("foot", 1.0 if _ice != null else 0.0)
 	_view.material = vm
 	add_child(_view)
 	_redraw()
@@ -168,6 +189,9 @@ func _process(delta: float) -> void:
 
 
 func _redraw() -> void:
+	if _ice != null:
+		_ice.set_shader_parameter("time", fmod(_clock, 7200.0))
+		_ice.set_shader_parameter("still", 1.0 if _still > 0.5 else 0.0)
 	for ci in [_back, _deer_ci, _top]:
 		(ci as CanvasItem).queue_redraw()
 	_vp.render_target_update_mode = SubViewport.UPDATE_ONCE
@@ -189,6 +213,8 @@ func _sway_k(i: int) -> int:
 
 
 func _step_snow(dt: float) -> void:
+	if _ice != null:
+		return
 	if _clock >= _drop_next:
 		_drop_next = _clock + _rng.randf_range(DROP_GAP[0], DROP_GAP[1])
 		var i := _drop_i % DROP_N
@@ -250,12 +276,12 @@ func _step_deer(dt: float) -> void:
 		# 速度：起步 ACCEL 秒内从 0 升到全速，剩最后一段时按剩余距离降速
 		var v := WALK_SPEED * minf(1.0, _walk_t / ACCEL) * clampf(left / (WALK_SPEED * ACCEL * 0.5), 0.15, 1.0)
 		var mv := minf(v * dt, left)
-		var nx := clampf(_dx + _dir * mv, DEER_X[0], DEER_X[1])
+		var nx := clampf(_dx + _dir * mv, _rx()[0], _rx()[1])
 		mv = absf(nx - _dx)
 		_dx = nx
 		_walk_done += mv
 		_walk_dist += mv
-		if left - mv <= 0.05 or (nx <= DEER_X[0] or nx >= DEER_X[1]) and mv < 0.001:
+		if left - mv <= 0.05 or (nx <= _rx()[0] or nx >= _rx()[1]) and mv < 0.001:
 			_walking = false
 			_plan = 0
 			_queue([[F_UP, _rng.randf_range(0.4, 0.9), -1, 0]])
@@ -277,6 +303,10 @@ func _step_deer(dt: float) -> void:
 			_walk_len = _rng.randf_range(24.0, 44.0)
 		else:
 			_next_action()
+
+
+func _rx() -> Array:
+	return ICE_X if _ice != null else DEER_X
 
 
 func _queue(steps: Array) -> void:
@@ -315,7 +345,7 @@ func _next_action() -> void:
 		_queue([[F_UP, _rng.randf_range(0.2, 0.5), -1, 0], [F_TAIL, 0.2, -1, 0]])
 	_queue([[F_UP, _rng.randf_range(0.3, 0.6), -1, 0]])
 	# 下一段往哪走：离哪头近就往另一头；要换方向先转身（侧 → 看镜头 → 翻面 → 侧）
-	var nd := -1.0 if _dx > (DEER_X[0] + DEER_X[1]) * 0.5 else 1.0
+	var nd := -1.0 if _dx > (_rx()[0] + _rx()[1]) * 0.5 else 1.0
 	if nd != _dir:
 		_queue([[F_UP, 0.1, F_FACE, 0], [F_FACE, 0.22, -1, 0], [F_FACE, 0.22, -1, int(nd)], [F_FACE, 0.1, F_UP, 0], [F_UP, 0.25, -1, 0]])
 	_queue([[-1, 0.0, -1, 0]])   # 哨兵：走完这串就开始走
@@ -326,8 +356,9 @@ func _next_action() -> void:
 
 func _draw_back() -> void:
 	var o := _layer_off()
-	_back.draw_texture(_far, o)
-	_back.draw_texture(_mid, o)
+	if _ice == null:
+		_back.draw_texture(_far, o)
+		_back.draw_texture(_mid, o)
 	# 角兽脚下淡影（跟着走）
 	_back.draw_set_transform(Vector2(_dx + 32.0, _deer_y), 0.0, Vector2(1.0, 0.25))
 	_back.draw_circle(Vector2.ZERO, 20.0, Color(0.16, 0.2, 0.26, 0.3))
@@ -367,9 +398,10 @@ func _draw_top() -> void:
 	ci.draw_set_transform(Vector2(_dx + 32.0, _deer_y + 1.0), 0.0, Vector2(1.0, 0.2))
 	ci.draw_circle(Vector2.ZERO, 30.0, Color(0.78, 0.83, 0.88, 0.12))
 	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-	ci.draw_texture(_front, o)
+	if _ice == null:
+		ci.draw_texture(_front, o)
 	var still: bool = _still > 0.5
-	for i in SWAY.size():
+	for i in (SWAY.size() if _ice == null else 0):
 		var r: Array = SWAY[i].rect
 		var w := float(r[2])
 		var dst := Rect2(Vector2(r[0], r[1]) + o, Vector2(r[2], r[3]))

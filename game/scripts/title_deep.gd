@@ -13,6 +13,13 @@ const JELLY := [
 	{"rect": [165, 132, 34, 52], "anchor": [184.57, 131.74], "axis": [-0.1498, 0.9887], "bell": 14.71},
 	{"rect": [339, 60, 24, 36], "anchor": [348.42, 61.52], "axis": [-0.0499, 0.9988], "bell": 10.03},
 ]
+## 新背景样片（12-28 用户「主页面的背景可以升级一下」，docs/460；开关 ui/title_bg，0 = 原样）：
+## 1 海底灯塔、2 夜潮海岸。jelly = 三只水母各自挪到哪（美术像素），null = 不放
+const PLATES := [
+	{},
+	{"tex": "city", "jelly": [Vector2(-64, -18), Vector2(-14, -108), Vector2(-206, 26)]},
+	{"tex": "tide", "jelly": [null, null, null]},
+]
 const GLOW_PAD := 12.0
 const SWAY := [3.0, 2.0, 1.5]   # 触须末端横摆幅度（美术像素）：主水母 / 近处小水母 / 远处小水母
 var paused := false
@@ -24,6 +31,10 @@ var _view: TextureRect
 var _clock := 0.0
 var _acc := 0.0
 var _still := -1.0
+
+
+static func plate() -> int:
+	return clampi(int(preload("res://scripts/core/balance.gd").v("ui/title_bg", 0.0)), 0, PLATES.size() - 1)
 
 
 func _ready() -> void:
@@ -39,14 +50,21 @@ func _ready() -> void:
 	rect.size = Vector2(GRID)
 	_mat = ShaderMaterial.new()
 	_mat.shader = preload("res://shaders/title_deep.gdshader")
-	_mat.set_shader_parameter("bg", load(DIR + "bg.png"))
+	var pl: Dictionary = PLATES[plate()]
+	_mat.set_shader_parameter("bg", load(DIR + ("plate_%s.png" % pl.tex if not pl.is_empty() else "bg.png")))
+	_mat.set_shader_parameter("scene", plate())
+	if not pl.is_empty():
+		_mat.set_shader_parameter("mask", load(DIR + "mask_%s.png" % pl.tex))
 	for i in 3:
 		var m: Dictionary = JELLY[i]
-		_mat.set_shader_parameter("j%d" % i, load(DIR + "jelly_%d.png" % i))
+		_mat.set_shader_parameter("j%d" % i, load(DIR + ("jelly_0c.png" if i == 0 and not pl.is_empty() else "jelly_%d.png" % i)))
 		_mat.set_shader_parameter("g%d" % i, load(DIR + "jglow_%d.png" % i))
 		var r: Array = m.rect
-		_mat.set_shader_parameter("rect%d" % i, Vector4(r[0], r[1], r[2], r[3]))
-		_mat.set_shader_parameter("pose%d" % i, Vector4(m.anchor[0], m.anchor[1], m.bell, SWAY[i]))
+		var jo = pl.jelly[i] if not pl.is_empty() else Vector2.ZERO
+		if jo == null:
+			jo = Vector2(-2000, 0)
+		_mat.set_shader_parameter("rect%d" % i, Vector4(r[0] + jo.x, r[1] + jo.y, r[2], r[3]))
+		_mat.set_shader_parameter("pose%d" % i, Vector4(m.anchor[0] + jo.x, m.anchor[1] + jo.y, m.bell, SWAY[i]))
 		_mat.set_shader_parameter("axis%d" % i, Vector2(m.axis[0], m.axis[1]))
 	_mat.set_shader_parameter("glow_pad", GLOW_PAD)
 	rect.material = _mat
@@ -62,6 +80,7 @@ func _ready() -> void:
 	vm.shader = preload("res://shaders/title_deep_view.gdshader")
 	vm.set_shader_parameter("look", preload("res://scripts/screens/title_menu_look.gd").mode())
 	vm.set_shader_parameter("grid", Vector2(GRID))
+	vm.set_shader_parameter("foot", 0.0 if pl.is_empty() else 1.0)
 	_view.material = vm
 	add_child(_view)
 
