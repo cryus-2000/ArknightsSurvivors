@@ -174,15 +174,16 @@ func inside(p: Vector2, kinds: Array = []) -> bool:
 func at(p: Vector2, kinds: Array = []):
 	if not cuts.is_empty() and _in_cut(p):
 		return null
-	for k in list:
-		if (kinds.is_empty() or k.kind in kinds) and _kd(p, k) < k.r:
+	var all: bool = kinds.is_empty()
+	for k in list:   # 每只怪每帧都问，圆形的不绕 _kd（docs/50 §54.20）
+		if (all or k.kind in kinds) and (p.distance_to(k.pos) if not k.has("b") else _kd(p, k)) < k.r:
 			return k
 	if _links_dirty:
 		_relink()
 	for l in links:
 		var a: Dictionary = l[0]
 		var b: Dictionary = l[1]
-		if not kinds.is_empty() and not (a.kind in kinds):
+		if not all and not (a.kind in kinds):
 			continue
 		var q: Vector2 = Geometry2D.get_closest_point_to_segment(p, a.pos, b.pos)
 		if p.distance_to(q) < float(l[2]):
