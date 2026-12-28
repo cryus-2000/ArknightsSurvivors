@@ -233,9 +233,13 @@ func on_leave() -> void:
 	SkillLifecycle.cancel(self)
 	if hw.has("mz"):
 		ObCore._S(&"seg_mizuki").h3_cancel(self)
-	ObCore._S(&"seg_angelina").airborne_clear(self)
-	ObCore._S(&"seg_wisadel").h4_souls_leave(self)   # 魂灵之影离场画面（seg_wisadel，纯画面；积木链末端 SegSkalter 可调全链静态函数）
-	ObCore._S(&"seg_saria").h4_leave(self)   # 晶柱环碎裂（seg_saria，纯画面）
+	# 三段都只在用过的人身上有东西要清：没用过就不为了清空去编译那一段（12-28：精英化演出换人那一帧卡 80 毫秒）
+	if not air_list.is_empty():
+		ObCore._S(&"seg_angelina").airborne_clear(self)
+	if hw.has("wd"):
+		ObCore._S(&"seg_wisadel").h4_souls_leave(self)   # 魂灵之影离场画面（seg_wisadel，纯画面；积木链末端 SegSkalter 可调全链静态函数）
+	if hw.has("sa"):
+		ObCore._S(&"seg_saria").h4_leave(self)   # 晶柱环碎裂（seg_saria，纯画面）
 	ObSummon.sm_clear(self)   # 召唤 / 封印段
 	g.stats.remove_source(_src_tag())
 	_mods = []
@@ -1347,14 +1351,14 @@ func anim_state() -> Dictionary:
 
 ## 本体离场（替身在场）：不出手、不放技能、不画本体
 func away() -> bool:
-	return not hw.is_empty() and ObCore._S(&"seg_specter").h3_away(self)
+	return hw.has("sp") and ObCore._S(&"seg_specter").h3_away(self)
 
 
 ## 主控本该倒下时阻止（verb.undying 所在技能生效中）
 func prevent_death() -> bool:
 	if gn.has("sb") and ObCore._S(&"seg_sbell2").sb_prevent_death(self):   # docs/403 圣聆初雪「圣山的祝福」：一局一次
 		return true
-	return not hw.is_empty() and ObCore._S(&"seg_specter").h3_prevent_death(self)
+	return hw.has("sp") and ObCore._S(&"seg_specter").h3_prevent_death(self)
 
 
 ## 圣域 {pos, r}（verb.tower 灯塔在场）

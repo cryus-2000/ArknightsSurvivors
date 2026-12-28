@@ -49,7 +49,7 @@ static var _class_cache := {}
 static func all_ids() -> Array:
 	if _all_cache.is_empty():
 		for cid in Character.list_ids():
-			var d: Dictionary = Character.load_def(cid)
+			var d: Dictionary = Character.def_of(cid)
 			if d.get("recruitable", true):
 				_all_cache.append(cid)
 			_class_cache[cid] = str(d.get("class", ""))
@@ -87,7 +87,7 @@ static func locked_ids() -> Array:
 
 static func class_of(cid: String) -> String:
 	if not _class_cache.has(cid):
-		_class_cache[cid] = str(Character.load_def(cid).get("class", ""))
+		_class_cache[cid] = str(Character.def_of(cid).get("class", ""))
 	return _class_cache[cid]
 
 

@@ -160,6 +160,16 @@ static func _HSG():
 
 const _ULTOPS = preload("res://scripts/run/ult_ops.gd")
 
+## px_warm 会读的脚本路径：桌面版先交给后台线程读好，再调 px_warm（game._seg_pf_step）
+static func px_paths(cid: String) -> Array:
+	var out: Array = []
+	if cid in _ULTOPS.IDS and not _ULTOPS.loaded(cid):
+		out.append(_ULTOPS.DIR + cid + ".gd")
+	if PX_OF.has(cid):
+		out.append("res://scripts/render/fx_pxplane_%s.gd" % PX_OF[cid])
+	return out
+
+
 static func px_warm(ids: Array) -> void:
 	_ULTOPS.warm(ids)   # 各人终结技招式文件（docs/415 第 5 步）跟着一起读 / 放
 	for cid in ids:

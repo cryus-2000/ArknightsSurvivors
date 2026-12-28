@@ -994,6 +994,7 @@ func show_choices(title: String, opts: Array, kind: String, sub := "", quiet := 
 	if kind != "event":
 		release_event_cg()
 	g.prefetch_ops(opts.filter(func(o): return str(o.get("kind", "")) == "recruit").map(func(o): return str(o.get("id", ""))))   # 候选干员帧条分帧预读（game.prefetch_ops）
+	g.prefetch_show(opts)
 	g.state = Game.S.CHOICE
 	g.panel_title_text = title
 	panel_sub_text = sub
@@ -2421,7 +2422,7 @@ var _idle_cache := {}
 func _op_idle(cid: String) -> Dictionary:
 	if cid == "" or not Character.list_ids().has(cid):
 		return {}
-	var cdef: Dictionary = Character.load_def(cid)
+	var cdef: Dictionary = Character.def_of(cid)
 	var sp = cdef.get("sprites", {}).get("idle", null)
 	if sp == null:
 		return {}

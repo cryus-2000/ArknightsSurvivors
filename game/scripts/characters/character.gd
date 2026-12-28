@@ -105,6 +105,11 @@ static func load_def(cid: String) -> Dictionary:
 	return OpDefs.load_def(cid)
 
 
+## 同一份、只读（operator_defs.def_of）：只是查名字 / 职业 / 简介的地方用这个
+static func def_of(cid: String) -> Dictionary:
+	return OpDefs.def_of(cid)
+
+
 static func care_labels(def: Dictionary) -> Array:
 	return OpDefs.care_labels(def)
 

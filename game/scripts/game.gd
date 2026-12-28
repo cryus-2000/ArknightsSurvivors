@@ -675,7 +675,7 @@ static func demo_warm_names() -> Array:
 		if str(n).begins_with("e_"):
 			names.append(str(n) + "_white")
 	for cid in Character.list_ids():
-		for sd in Character.load_def(cid).get("skills", []):
+		for sd in Character.def_of(cid).get("skills", []):
 			if sd.get("icon", "") != "":
 				names.append(sd.icon)
 	return names
@@ -713,7 +713,7 @@ static func preload_tex_names() -> Array:
 			if dn is String and dn != "":
 				names.append(dn)
 	for cid in _op_tex_ids():
-		var cdef: Dictionary = Character.load_def(cid)
+		var cdef: Dictionary = Character.def_of(cid)
 		var csp: Dictionary = cdef.get("sprites", {})
 		for kind in ["idle", "run", "attack", "skill", "hurt", "death", "move_attack"] + cdef.get("extra_sprites", []):   # move_attack：移动攻击（docs/128，character._move_swap）
 			if csp.has(kind):
@@ -955,7 +955,7 @@ func _drop_outrun_tex() -> void:
 ## 一名干员的帧条（待机 / 跑 / 攻击 / 技能 / 受击 / 倒下 / 移动攻击 + extra_sprites + 无盾帧条）读进 g.tex。
 ## 开局（tex_chars）与中途入队（choice_panel.load_op_tex）共用这一份槽表：原来入队那份少了受击 / 倒下 / 无盾条（11-09 回归 siege_ulpianus_art 抓到）
 func load_op_sprites(cid: String) -> void:
-	var cdef: Dictionary = Character.load_def(cid)
+	var cdef: Dictionary = Character.def_of(cid)
 	var csp: Dictionary = cdef.get("sprites", {})
 	for kind in ["idle", "run", "attack", "skill", "hurt", "death", "move_attack"] + cdef.get("extra_sprites", []):   # move_attack：移动攻击（docs/128，character._move_swap）
 		if csp.has(kind):
@@ -988,7 +988,7 @@ func prefetch_ops(ids: Array) -> void:
 		for n in tex_lazy_fx.get(c, []):
 			if not _op_pf.has(n):
 				_op_pf.append(n)
-		var csp: Dictionary = Character.load_def(c).get("sprites", {})
+		var csp: Dictionary = Character.def_of(c).get("sprites", {})
 		for kind in ["idle", "run", "attack", "skill", "hurt", "death", "move_attack"]:
 			if csp.has(kind):
 				var tn: String = csp[kind] if csp[kind] is String else str(csp[kind].get("tex", ""))
@@ -1008,11 +1008,40 @@ func _obc():
 	return _obc_ref
 
 
+var _seg_got: Array = []   # 后台读好、还没登记的脚本：拿着引用免得被放掉
+var _seg_asked := {}
+var _seg_req := ""   # 正在后台线程里编译的段（桌面，12-28）：原来在招募卡上每帧当场编译一段，一段 30–80 毫秒，卡片弹出来那一下连着卡几帧
+
 func _seg_pf_step() -> void:
+	if _seg_req != "":
+		var st := ResourceLoader.load_threaded_get_status(_seg_req)
+		if st == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+			return
+		var rs = ResourceLoader.load_threaded_get(_seg_req) if st == ResourceLoader.THREAD_LOAD_LOADED else null
+		var rn := StringName(_seg_req.get_file().get_basename())
+		var is_seg: bool = _seg_req.begins_with(_obc()._SEG_DIR)
+		_seg_req = ""
+		if rs != null and state == S.CHOICE:
+			if not is_seg:
+				_seg_got.append(rs)
+			elif not _obc()._segs.has(rn):
+				_obc()._segs[rn] = rs
+				_seg_pf_new.append(rn)
 	if state == S.CHOICE:
 		if not _seg_pf.is_empty():
 			var sn = _seg_pf.pop_front()
 			var obc = _obc()
+			if ClickWarm.threads():
+				var is_px: bool = sn is String and sn.begins_with("px:")
+				for sp in (load("res://scripts/render/fx_pxplane.gd").px_paths(sn.substr(3)) if is_px else ([] if obc._segs.has(sn) else [obc._SEG_DIR + str(sn) + ".gd"])):
+					if not _seg_asked.has(sp) and ResourceLoader.exists(sp) and ResourceLoader.load_threaded_request(sp) == OK:
+						_seg_asked[sp] = true
+						_seg_req = sp
+						if is_px:   # 她的几个文件都读好了，再轮到下面的 px_warm 登记
+							_seg_pf.push_front(sn)
+						return
+				if not is_px:
+					return
 			if sn is String and sn.begins_with("px:"):
 				load("res://scripts/render/fx_pxplane.gd").px_warm([sn.substr(3)])
 				_seg_pf_new.append(sn)
@@ -1021,6 +1050,8 @@ func _seg_pf_step() -> void:
 				_seg_pf_new.append(sn)
 		return
 	_seg_pf.clear()
+	_seg_got.clear()
+	_seg_asked.clear()
 	if _seg_pf_new.is_empty():
 		return
 	var obc = _obc()
@@ -1039,7 +1070,44 @@ func _seg_pf_step() -> void:
 	load("res://scripts/render/fx_pxplane.gd").px_release(pxk)
 
 
+## 精英化演出左边那一小局要用的特效帧条（正局的已换成光学压阶版、原图放掉了）：选卡里有精英化那张时先分帧读好，
+## 不等选下去那一帧一口气读四五十张（12-28，docs/50 §53.3）。只在桌面
+func prefetch_show(opts: Array) -> void:
+	if not ClickWarm.threads() or mode != Mode.PLAY:
+		return
+	for o in opts:
+		if str(o.get("kind", "")) != "prog":
+			continue
+		var op = squad.get_op(str(o.get("op", "")))
+		if op == null or op.next_node().get("type", "") != "elite":
+			continue
+		var own := {}
+		for m in squad.ops:
+			own[str(m.id)] = true
+		for n in FXF.keys() + V6_FRAMES.keys():
+			var ow: String = A.fx_owner(str(n))
+			if not str(n).begins_with("e_") and (ow == "" or own.has(ow)) and not A._cache.has(n) and not _op_pf.has(n):
+				_op_pf.append(n)
+		return
+
+
+## 点一下就要用的脚本 / 干员资料在后台备好（run/click_warm.gd，docs/50 §53.3）；备好就不再跑
+const ClickWarm = preload("res://scripts/run/click_warm.gd")
+var _warm = null
+var _warm_done := false
+
+func _warm_step() -> void:
+	if _warm == null:
+		_warm_done = not ClickWarm.wanted(self)
+		if not _warm_done:
+			_warm = ClickWarm.new()
+	else:
+		_warm_done = _warm.tick()
+
+
 func _op_pf_step() -> void:
+	if not _warm_done:
+		_warm_step()
 	_seg_pf_step()
 	if _op_pf.is_empty():
 		return
@@ -1460,7 +1528,7 @@ func _ready() -> void:
 			tex["player"] = A.tex(sp.base)
 	# 干员技能图标（skills[i].icon，可选）：所有干员都加载——中途招募的干员 HUD 技能格、技能强化卡也要用
 	for cid in Character.list_ids():
-		for sd in Character.load_def(cid).get("skills", []):
+		for sd in Character.def_of(cid).get("skills", []):
 			if sd.get("icon", "") != "" and tex.get(sd.icon) == null:
 				tex[sd.icon] = A.tex(sd.icon)
 	# 所有可招募干员的贴图集（待机 / 跑步 / 攻击）：招募卡与入队后绘制都用得到（手机网页只读队长的，入队时 squad.add 补读，docs/50 §30）

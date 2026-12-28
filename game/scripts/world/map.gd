@@ -395,11 +395,23 @@ func update_env(t: float) -> void:
 		cm.color = ambient
 
 
+## 去色后的地图贴图，几局共用一份（精英化演出、图鉴演示和正局是同一张地图，各算一遍要 15 毫秒，12-28）；只记弱引用，没人用就放掉
+static var _desat := {}
+
 func _load(n: String) -> void:
 	if not tex.has(n):
 		# docs/139 §6.6 试验旋钮 render/env_sat / render/env_bright（缺省 1 / 1）：只给地图贴图（地砖 / 斑块 / 道具 / 大道具）降饱和，干员 / 怪物 / 特效颜色不变
 		# 地图 json env_sat / env_bright 覆盖（每主题明暗层次，docs/429 第 3 项）
-		tex[n] = A.desat_of(A.tex(n), float(theme.get("env_sat", Bal.v("render/env_sat", 0.55))), float(theme.get("env_bright", Bal.v("render/env_bright", 1.15))))
+		var es := float(theme.get("env_sat", Bal.v("render/env_sat", 0.55)))
+		var eb := float(theme.get("env_bright", Bal.v("render/env_bright", 1.15)))
+		var src: Texture2D = A.tex(n)
+		var key := "%s|%.3f|%.3f|%d" % [n, es, eb, src.get_rid().get_id() if src != null else 0]
+		var old = _desat[key].get_ref() if _desat.has(key) else null
+		if old == null:
+			old = A.desat_of(src, es, eb)
+			if old != null:
+				_desat[key] = weakref(old)
+		tex[n] = old
 
 
 func _frames_of(n: String) -> int:

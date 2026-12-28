@@ -238,3 +238,7 @@ Boss 单独一组（六段演示合计约 115 秒：藤蔓、雪祀、木裂、�
 | `game/tools/gen_sfx_upgrade_1225.py`、`sfx_upgrade_1225_spec.py` | 分层做候选；规格表在后一个文件 |
 | `tools/sfx_upgrade_cut.py`、`sfx_upgrade_plan.py` | 拼试听片，`--now` 出装好后的 Boss 实录，`--batch2` 出第二批；取材窗口在后一个文件 |
 | `game/tests/sami_fx_demo.gd` | 加了 `--sfxtrace`：演示时打印音效事件，不带这个参数时行为不变 |
+
+## 7. 整套重做交给 Codex（12-28）
+
+用户 12-28 试玩：「现在音效很难听」「音效能不能交给gpt？？你没有多模态能力」。单子在 [ORDER.md](../art/incoming/sfx_redo_1228/ORDER.md)：26 个音，每个两版候选，外加一条试听片；分支 `codex/sfx-redo-1228`。用户听过点头再换，之前一个都不动。

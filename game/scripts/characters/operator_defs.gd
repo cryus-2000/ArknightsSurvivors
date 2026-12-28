@@ -62,6 +62,31 @@ static func load_def(cid: String) -> Dictionary:
 	return d
 
 
+## 只读的干员定义：同一份反复用，不每次重读 JSON、重填文字（12-28：每次升级弹三选一都把没入队的十几人整份重读一遍，约 40 毫秒，点一下卡一下）。
+## 数值或语言变了（难度、合约改档位、切语言）自动重读。整份锁成只读：要改内容的（干员实例自己那份）照旧用 load_def
+static var _shared := {}   # cid → [依据, 定义]
+
+static func def_of(cid: String) -> Dictionary:
+	var B = preload("res://scripts/core/balance.gd")
+	var tier: Dictionary = B.op(cid)
+	var k := [preload("res://scripts/core/loc.gd").lang, B.v("squad/op_atk_base", 0.9), tier.get("atk", 0.0), tier.get("skill_power", 0.0), B.v("enemy/density", 0.4),
+		B.sec("opbase/" + cid).hash()]
+	var c = _shared.get(cid)
+	if c != null and c[0] == k:
+		return c[1]
+	var d := load_def(cid)
+	_lock(d)
+	_shared[cid] = [k, d]
+	return d
+
+
+static func _lock(n) -> void:
+	for v in (n.values() if n is Dictionary else n):
+		if v is Dictionary or v is Array:
+			_lock(v)
+	n.make_read_only()
+
+
 ## 文字占位可用的派生键（10-28 用户「说明和实际对不上」）：k_atk = 开局攻击倍率 op_atk（squad/op_atk_base ×(1 + 档位 atk)），
 ## k_pow = 开局技能强度（1 + 档位 skill_power），k_kill = 普通怪击杀权重 1 / enemy/density。治疗写 {$heal_pct*$k_atk*100}%、带 power 的技能倍数写 {$s1_mult*$k_pow}，
 ## 文字就等于局内开局实际值（tools/op_text_check.py 同规则）

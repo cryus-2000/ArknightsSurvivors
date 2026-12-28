@@ -64,7 +64,7 @@ static func _lane_of(rid: String) -> String:
 static func profile(cid: String) -> Dictionary:
 	if _cache.has(cid):
 		return _cache[cid]
-	var d: Dictionary = Character.load_def(cid)
+	var d: Dictionary = Character.def_of(cid)
 	var p := {"lanes": [], "nodes": 0, "elite_need": [0, 0, 0], "node_names": [], "node_ids": []}
 	if d.is_empty():
 		_cache[cid] = p
@@ -166,11 +166,11 @@ func recruit_link_count(cid: String) -> int:
 ## 候选 cid 入队后会和在队的哪些干员形成联动（任一方的 combo.with 指向对方即算）；knob 关掉的不写
 func combo_partners(cid: String, ops: Array) -> Array:
 	var out: Array = []
-	var d: Dictionary = Character.load_def(cid)
+	var d: Dictionary = Character.def_of(cid)
 	for o in ops:
 		if str(o.id) == cid:
 			continue
-		var od: Dictionary = o.def if o.get("def") is Dictionary else Character.load_def(str(o.id))
+		var od: Dictionary = o.def if o.get("def") is Dictionary else Character.def_of(str(o.id))
 		var c: Dictionary = {}
 		if d.get("combo", null) is Dictionary and str(d.combo.get("with", "")) == str(o.id):
 			c = d.combo
@@ -238,7 +238,7 @@ func synergy_names(cid: String) -> Array:
 	var names: Array = []
 	for s in synergy_partners(cid, g.squad.ops):
 		for k in s.with:
-			var nm := str(Character.load_def(k).get("name", k))
+			var nm := str(Character.def_of(k).get("name", k))
 			if not names.has(nm):
 				names.append(nm)
 	return names
@@ -248,7 +248,7 @@ func synergy_line(cid: String) -> String:
 	var ss := synergy_partners(cid, g.squad.ops)
 	if ss.is_empty():
 		return ""
-	return "连携：" + Loc.list(ss.map(func(s): return "与%s「%s」" % [Loc.list(s.with.map(func(k): return str(Character.load_def(k).get("name", k)))), s.name]), "；")
+	return "连携：" + Loc.list(ss.map(func(s): return "与%s「%s」" % [Loc.list(s.with.map(func(k): return str(Character.def_of(k).get("name", k)))), s.name]), "；")
 
 
 func combo_line(cid: String) -> String:
@@ -269,7 +269,7 @@ func swap_lines(old_op, new_cid: String) -> String:
 		return ""
 	var prog := inherit_prog(old_op, new_cid)
 	var p := profile(new_cid)
-	var nd: Dictionary = Character.load_def(new_cid)
+	var nd: Dictionary = Character.def_of(new_cid)
 	var elite := 0
 	for lv in [1, 2]:
 		if int(p.elite_need[lv]) > 0 and prog >= int(p.elite_need[lv]):

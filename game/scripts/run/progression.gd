@@ -38,7 +38,7 @@ func recruit_cards(first_only := false) -> Array:
 	for cid in Character.list_ids():
 		if g.squad.has(cid) or not Roster.is_unlocked(cid):
 			continue
-		var d: Dictionary = Character.load_def(cid)
+		var d: Dictionary = Character.def_of(cid)
 		if not d.get("recruitable", true) or banned_cls(d):
 			continue
 		# 招募卡写干员简介 gallery.intro（用户 10-29），没有时退回机制说明；图鉴仍用 gallery.desc
@@ -80,7 +80,7 @@ func swap_cards() -> Array:
 	for cid in Character.list_ids():
 		if g.squad.has(cid):
 			continue
-		var d: Dictionary = Character.load_def(cid)
+		var d: Dictionary = Character.def_of(cid)
 		if not d.get("recruitable", true) or not Roster.is_unlocked(cid) or banned_cls(d):
 			continue
 		var desc: String = d.get("gallery", {}).get("intro", d.get("gallery", {}).get("desc", d.get("attack", {}).get("desc", "")))
@@ -304,7 +304,7 @@ func auto_swap_pick() -> int:
 ## 选中满员时的招募卡：列出可换下的队友（队长除外）+「不替换」
 func open_swap(card: Dictionary, sel: int) -> void:
 	swap_ctx = {"opts": g.choices, "kind": g.choice_kind, "title": g.panel_title_text, "sub": g.panel_ui.panel_sub_text, "sel": sel, "new": card}
-	var nd: Dictionary = Character.load_def(str(card.id))
+	var nd: Dictionary = Character.def_of(str(card.id))
 	var opts: Array = []
 	for op in g.squad.ops:
 		if op.is_leader:
@@ -367,7 +367,7 @@ func swap_needs_route(card: Dictionary) -> bool:
 	var old = g.squad.get_op(str(card.get("op", "")))
 	if old == null:
 		return false
-	var bn: Array = branch_node_of(Character.load_def(str(card.get("new", ""))))
+	var bn: Array = branch_node_of(Character.def_of(str(card.get("new", ""))))
 	return bn[1] >= 0 and old.prog > bn[1]
 
 
@@ -398,7 +398,7 @@ func open_branch(card: Dictionary, sel: int, source := "level") -> void:
 	var who := ""
 	var col: Color = UI.CYAN
 	if source == "swap":
-		var nd: Dictionary = Character.load_def(str(card.get("new", "")))
+		var nd: Dictionary = Character.def_of(str(card.get("new", "")))
 		n = branch_node_of(nd)[0]
 		who = str(nd.get("name", card.get("new", "")))
 	else:
@@ -422,7 +422,7 @@ func open_branch(card: Dictionary, sel: int, source := "level") -> void:
 		opts.append(item)
 	if source != "free":
 		opts.append({"kind": "branch_back", "name": "返回", "desc": "回到上一步重新选择。\n这次升级不消耗。", "cat": "返回  BACK", "col": UI.SUB})
-	var bidx: int = branch_node_of(Character.load_def(str(card.get("new", card.get("op", "")))))[1]
+	var bidx: int = branch_node_of(Character.def_of(str(card.get("new", card.get("op", "")))))[1]
 	var stage: String = ("第 %d 节点" % (bidx + 1)) if bidx >= 0 else "分支节点"
 	var sub := "「%s」%s：选定一条成长路线 · 之后的节点沿它强化" % [who, stage]
 	match source:
@@ -512,7 +512,7 @@ func offer_full(src: String, dec: Dictionary = {}) -> void:
 
 
 func _offer_decline(src: String, cid: String, dec: Dictionary = {}) -> void:
-	var nm: String = str(Character.load_def(cid).get("name", cid))
+	var nm: String = str(Character.def_of(cid).get("name", cid))
 	if not dec.is_empty():
 		g.endg._apply_op(dec.ops)
 		g.vfx.show_banner("婉拒「%s」—— 改为%s" % [nm, str(dec.txt)])
@@ -538,7 +538,7 @@ func offer_tier(src: String, cid: String) -> String:
 		"silver":
 			return "以精英一加入"
 		"copper":
-			return "以精英零加入\n成长节点 1/%d" % (Character.load_def(cid).get("progression", []) as Array).size()
+			return "以精英零加入\n成长节点 1/%d" % (Character.def_of(cid).get("progression", []) as Array).size()
 	return "以精英零加入"
 
 
@@ -546,7 +546,7 @@ func offer_tier(src: String, cid: String) -> String:
 func open_offer_queued() -> bool:
 	while not offer_queue.is_empty():
 		var x: Dictionary = offer_queue.pop_front()
-		if g.squad.has(str(x.id)) or g.squad.is_full() or banned_cls(Character.load_def(str(x.id))):
+		if g.squad.has(str(x.id)) or g.squad.is_full() or banned_cls(Character.def_of(str(x.id))):
 			offer_full(str(x.src), x.get("dec", {}))
 			continue
 		open_offer(x)
@@ -558,7 +558,7 @@ func open_offer(x: Dictionary) -> void:
 	offer_ctx = x
 	var src: String = str(x.src)
 	var cid: String = str(x.id)
-	var d: Dictionary = Character.load_def(cid)
+	var d: Dictionary = Character.def_of(cid)
 	var cls: String = str(d.get("class", ""))
 	var intro: String = str(d.get("gallery", {}).get("intro", d.get("gallery", {}).get("desc", "")))
 	var acc := {"kind": "recruit", "offer": true, "id": cid, "name": str(d.get("name", cid)), "cls": cls,
@@ -577,7 +577,7 @@ func auto_branch_pick() -> int:
 	var want := ""
 	var card: Dictionary = branch_ctx.get("card", {})
 	if str(branch_ctx.get("source", "")) == "swap":
-		want = default_route(branch_node_of(Character.load_def(str(card.get("new", ""))))[0])
+		want = default_route(branch_node_of(Character.def_of(str(card.get("new", ""))))[0])
 	else:
 		var op = g.squad.get_op(str(card.get("op", "")))
 		if op != null:
@@ -709,7 +709,7 @@ func pick(i: int) -> void:
 			if sop != null:
 				swaps.append([int(g.t), str(o.op), str(o.new)])
 				var st: String = ["", "（精英一）", "（精英二）"][clampi(sop.elite, 0, 2)]
-				g.vfx.show_banner("「%s」接替「%s」加入编队%s" % [sop.display_name(), Character.load_def(str(o.op)).get("name", o.op), st])
+				g.vfx.show_banner("「%s」接替「%s」加入编队%s" % [sop.display_name(), Character.def_of(str(o.op)).get("name", o.op), st])
 				g.fx.append({"kind": "ring", "pos": g.ppos, "r": 120.0, "life": 0.5, "max": 0.5, "col": Color(0.55, 0.9, 0.55)})
 				g.vfx.promote_burst(sop.pos, false)
 		"recruit":

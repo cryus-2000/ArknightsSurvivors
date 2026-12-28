@@ -389,7 +389,7 @@ static func _chip(g, s: String, col: Color, bad: bool) -> Array:
 ## 招募卡：列出这名干员的流派（docs/181，暖金）和奶位标签（净化 / 回复），方便对照已有藏品。
 ## 近战远程两样都有时（如艾丽妮的远程追诉）只写职业对应的那个，免得标签太多
 static func trait_chips(g, cid: String) -> Array:
-	var def: Dictionary = Character.load_def(cid)
+	var def: Dictionary = Character.def_of(cid)
 	var t := traits(g, def, false)
 	if t.has("近战") and t.has("远程"):
 		t.erase("远程" if def.get("class", "") in Character.MELEE_CLASSES else "近战")
