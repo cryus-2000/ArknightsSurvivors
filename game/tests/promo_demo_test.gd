@@ -18,7 +18,11 @@ func ok(v: bool, what: String) -> void:
 
 
 func _ready() -> void:
-	for op in OPS:
+	var ops: Array = OPS
+	for a in Cfg.dev_args():
+		if a.begins_with("--ops="):   # 手动把全部干员过一遍：--ops=mizuki,wisadel,…
+			ops = Array(a.substr(6).split(","))
+	for op in ops:
 		for el in [1, 2]:
 			var g = load("res://game.tscn").instantiate()
 			g.demo_op = op
