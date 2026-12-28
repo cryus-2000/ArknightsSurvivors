@@ -563,7 +563,7 @@ func sort_items(o, out: Array) -> void:
 	var vg = o.get("vg")
 	if vg is Dictionary and not vg.is_empty():   # 后期额外弹（late_shape / 可见成长）：黑铁小弹 + 两格火尾
 		for bu in vg.get("bul", []):
-			out.append({"wd": "xshell", "b": bu, "gy": (bu.p as Vector2).y + 1.0})
+			out.append({"wd": "xshell", "b": bu, "gy": (bu.p as Vector2).y + 1.0, "eo": bu, "ek": "p", "ef": Vector2(0, XSHOT_Y), "o": o})
 	for D in _drops:
 		if str(D.oid) == str(o.id) and g.t - float(D.t0) < DROP_T:
 			out.append({"wd": "drop", "D": D, "gy": (D.c as Vector2).y + 1.0})

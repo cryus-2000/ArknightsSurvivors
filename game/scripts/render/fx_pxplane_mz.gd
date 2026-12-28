@@ -51,7 +51,7 @@ static func _mz_slash(pv: P, o, key: String, ang: float, spin: bool) -> void:
 	if sl.size() >= 2:
 		sl.sort()
 		var keep_t: float = float(sl[sl.size() - 1])
-		pv.items = pv.items.filter(func(it): return not (it.get("slash", false) and str(it.oid) == str(o.id) and float(it.t0) < keep_t))
+		pv.drop_old(str(o.id), "slash", keep_t)
 	var dk: Array = pv.pick_dir(ang)
 	var ku: String = (key + "_up") if spin else "%s_up_d%d" % [key, dk[0]]
 	var kg: String = (key + "_gd") if spin else "%s_gd_d%d" % [key, dk[0]]
@@ -237,7 +237,7 @@ static func _mz_draw_floor(pv: P, o) -> void:
 			if it.has("mzhot"):
 				_mz_hot(pv, it)
 				continue
-			pv._draw_strip(cv, str(it.k), pv.frame_of(float(it.t0)), pv._gp(it), it.flip, true)
+			pv._draw_strip(cv, str(it.k), pv.frame_of(float(it.t0)), pv._gp(it), it.flip, true, Color(1, 1, 1, pv._edge().drop_a(it)))
 
 
 ## 命中白芯：只进发光层（4 拍：十字 + 斜角，逐拍收小变淡，emit 预算内），不画色层——色层的亮由水母绽开那一帧自己画；
@@ -282,7 +282,7 @@ static func _mz_sort_items(pv: P, o, out: Array) -> void:
 	if o.get("vg") is Dictionary and not o.vg.is_empty():
 		for q in o.vg.get("qi", []):
 			var qp: Vector2 = pv._wpos({"pos": q.p, "_pxq": q.get("_pxq")}, q)
-			out.append({"mzj": "mz_qi_e%d_up" % t, "a": qp + Vector2(0, -14), "v": q.v, "gp": pv._snap(qp + Vector2(0, -8)), "gy": qp.y + 1.0})
+			out.append({"mzj": "mz_qi_e%d_up" % t, "a": qp + Vector2(0, -14), "v": q.v, "gp": pv._snap(qp + Vector2(0, -8)), "gy": qp.y + 1.0, "eo": q, "o": o, "wv": true})
 
 
 ## 小水母：循环帧条 + 离身时身后三点尾（逐美术像素，越后越暗）

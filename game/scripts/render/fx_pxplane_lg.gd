@@ -499,12 +499,12 @@ static func _lg_sort_items(pv: P, o, out: Array) -> void:
 	var h: Dictionary = o.hw
 	if h.has("bolts"):
 		for bo in h.bolts:
-			out.append({"lrt": "bolt", "b": bo, "o": o, "gy": float((bo.to as Vector2).y) + 14.0})
+			out.append({"lrt": "bolt", "b": bo, "o": o, "gy": float((bo.to as Vector2).y) + 14.0, "eo": bo, "ek": "pos"})
 	if not o.vg.is_empty():   # 后期额外弹：同时最多画最新 6 颗（更早的照常结算，只是不画）
 		var xs: Array = o.vg.bul
 		for i in range(maxi(0, xs.size() - 6), xs.size()):
 			var xb: Dictionary = xs[i]
-			out.append({"lrt": "xbolt", "b": xb, "o": o, "gy": (xb.p as Vector2).y + 1.0})
+			out.append({"lrt": "xbolt", "b": xb, "o": o, "gy": (xb.p as Vector2).y + 1.0, "eo": xb, "ek": "p", "ef": Vector2(0, -16)})
 	var lk = h.get("lock", {})
 	if lk is Dictionary and not lk.is_empty() and float(lk.get("t", 0.0)) > 0.0 and lk.e != null and not lk.e.dead:
 		out.append({"lrt": "lock", "o": o, "gy": float(lk.e.pos.y) + 1.0})

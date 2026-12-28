@@ -500,6 +500,16 @@ static func _sk_ring(pv: P, cv, c: Vector2, R: float, k: int, w: float, col: Col
 		_sk_arc(pv, cv, c, R * (0.98 + 0.04 * _sk_h(pv, j + 13, seed)), a0, a1, w * (0.8 + 0.4 * _sk_h(pv, j + 3, seed)), col, hi, lo, seed + float(j))
 
 
+## 上一道声浪让位：两拍里淡掉（render/fx_edge）；关着时照旧立刻收掉
+static func _sk_drop_sw(pv: P, oid: String) -> void:
+	if not P.Edge.on:
+		pv.items = pv.items.filter(func(it): return not (it.get("sw", false) and str(it.get("oid", "")) == oid))
+		return
+	for it in pv.items:
+		if it.get("sw", false) and str(it.get("oid", "")) == oid and not it.has("_xt"):
+			it["_xt"] = pv.g.t
+
+
 static func _sk_push(pv: P, o, it: Dictionary) -> void:
 	var g = pv.g
 	it["oid"] = str(o.id)
@@ -551,7 +561,7 @@ static func _ev_skalter(pv: P, o, kind: String, d: Dictionary, raw: bool, t: int
 								_sk_push(pv, o, {"skr": "buff", "c": q.pos, "tgt": q, "s3": o.skill_active_left(2) > 0.0, "ly": "up", "gy": q.pos.y + 2.0, "life": 8.0 / 15.0})
 					if Bal.v("fx/ring_lite", 0.0) > 0.0 or _sk_lite():   # docs/450：同一时刻只留最新一道声浪（攻速高时上一道没散、下一道又来，叠成同心圈）
 						var oid: String = str(o.id)
-						pv.items = pv.items.filter(func(it): return not (it.get("sw", false) and str(it.get("oid", "")) == oid))
+						_sk_drop_sw(pv, oid)
 					if _sk_count(pv, o, "surge") == 0:   # 潮涌推开的那半秒里，它就是这一圈，声浪不再叠一圈
 						_sk_push(pv, o, {"skr": "wave", "c": c, "r": r, "tier": t, "ly": "gd", "life": 6.0 / 15.0, "o": o, "fz": true, "sw": true})
 					_sk_notes(pv, o, es, t, R, p)
@@ -682,7 +692,7 @@ static func _sk_draw_floor(pv: P, o) -> void:
 	pv._sk_lt = _sk_lite()
 	if s3 > 0.0 and float(st.s3_next) >= 0.0 and g.t >= float(st.s3_next):   # 潮涌：起手一次，之后每 3 秒
 		st.s3_next = g.t + 3.0
-		pv.items = pv.items.filter(func(it): return not (it.get("sw", false) and str(it.get("oid", "")) == id))
+		_sk_drop_sw(pv, id)
 		_sk_push(pv, o, {"skr": "surge", "c": o.zone_c(), "r": float(o.zr), "ly": "gd", "life": 7.0 / 15.0, "o": o, "fz": true})
 		for j in 5:   # 五根红水柱围着歌域圆心冲起（原作光柱贴着人），错开一两拍，两种高矮轮着用、左右翻着用；各按自己的脚底排前后
 			var ta: float = TAU * float(j) / 5.0 + 0.6 + 0.2 * _sk_h(pv, j, g.t)
@@ -833,9 +843,11 @@ static func _sk_draw_gd(pv: P, cv, o, it: Dictionary) -> void:
 			_sk_gd_shape(pv, rec, Vector2.ZERO, it, kind, f, R, seed)
 			m = rec.mesh()
 			_sk_keep(pv, key, m)
-		cv.put_mesh(m, Transform2D(0.0, c))
+		cv.put_mesh(m, Transform2D(0.0, c), pv._edge().drop_a(it))
 	else:
 		_sk_gd_shape(pv, cv, c, it, kind, f, R, seed)
+	if it.has("_xt"):
+		return   # 正在让位的不再发光
 	# 发光层
 	if kind == "wave" and f <= 1:   # docs/270：浪头白热整圈进发光层（约每 16 世界像素一点）
 		R *= [0.6, 0.78][f]

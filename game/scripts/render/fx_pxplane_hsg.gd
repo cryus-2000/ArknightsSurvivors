@@ -210,7 +210,7 @@ static func _qi_volleys(pv: P, o) -> Array:
 		var S: int = 10 if n <= 1 else (16 if n == 2 else 22)
 		var dk: Array = pv.pick_dir((e.v as Vector2).angle())
 		var f: int = 0 if float(e.t) < 1.0 / 15.0 else (2 if float(e.life) < 0.07 else 1)
-		out.append({"k": "%s_qi_s%d_e%d" % ["sg" if str(o.id) == "siege" else "hsg", S, t], "d": dk[0], "flip": dk[1], "gp": pv._snap(e.p / float(n)), "f": f})
+		out.append({"k": "%s_qi_s%d_e%d" % ["sg" if str(o.id) == "siege" else "hsg", S, t], "d": dk[0], "flip": dk[1], "gp": pv._snap(e.p / float(n)), "f": f, "eo": P.Edge.rep(e.qs, float(e.life))})
 	return out
 
 

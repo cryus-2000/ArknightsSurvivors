@@ -161,7 +161,7 @@ static func _ring(r, o, sty: String, rw: float, rev: bool, raw: bool) -> void:
 	if tl.size() >= 2:
 		tl.sort()
 		var keep_t: float = float(tl[tl.size() - 1])
-		r.items = r.items.filter(func(it): return not (it.get("su_ring", false) and str(it.oid) == id and float(it.t0) < keep_t))
+		r.drop_old(id, "su_ring", keep_t)
 	var sk: float = float(R) * 2.0 * SY * 0.8
 	var gp: Vector2 = r._snap(o.pos)
 	r._push({"k": k + "_bk_up", "t0": g.t, "gp": gp, "flip": rev, "ly": "up", "oid": id, "su_ring": true, "fo": Vector2.ZERO, "sk": -sk})
@@ -282,7 +282,7 @@ static func floor_layer(r, o) -> void:
 	var id: String = str(o.id)
 	for it in r.items_for(id):
 		if str(it.ly) == "gd":
-			r._draw_strip(cv, str(it.k), r.frame_of(float(it.t0)), r._gp(it), it.flip, true)
+			r._draw_strip(cv, str(it.k), r.frame_of(float(it.t0)), r._gp(it), it.flip, true, Color(1, 1, 1, r._edge().drop_a(it)))
 	if not o.hw.has("sp"):
 		return
 	var sp: Dictionary = o.hw.sp
@@ -466,7 +466,7 @@ static func sort_items(r, o, out: Array) -> void:
 		for bl in o.hw.sp.get("blades", []):
 			var dk: Array = r.pick_dir((bl.dir as Vector2).angle())
 			var bp: Vector2 = r._snap((bl.pos as Vector2) + Vector2(0, 8))
-			out.append({"surt": "strip", "k": "su_blade_up_d%d" % int(dk[0]), "gp": bp, "flip": dk[1], "skey": bp.y})
+			out.append({"surt": "strip", "k": "su_blade_up_d%d" % int(dk[0]), "gp": bp, "flip": dk[1], "skey": bp.y, "eo": bl, "o": o, "wv": true})
 	if o.get("vg") is Dictionary and not o.vg.is_empty():   # late_shape 剑气 = 锯盘
 		var nq: int = 0
 		for q in o.vg.get("qi", []):
@@ -474,7 +474,7 @@ static func sort_items(r, o, out: Array) -> void:
 			if nq > 8:
 				break
 			var qp: Vector2 = r._snap(q.p)
-			out.append({"surt": "strip", "k": "su_qi_e%d_up" % t, "gp": qp, "flip": false, "skey": qp.y})
+			out.append({"surt": "strip", "k": "su_qi_e%d_up" % t, "gp": qp, "flip": false, "skey": qp.y, "eo": q, "o": o, "wv": true})
 
 
 static func _echo_at(echo: Array, tt: float) -> Array:

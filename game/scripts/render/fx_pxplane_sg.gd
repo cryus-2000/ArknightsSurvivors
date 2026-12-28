@@ -64,7 +64,7 @@ static func _ev_sg(pv: P, o, kind: String, d: Dictionary, raw: bool, t: int, R, 
 			if sl.size() >= 2:
 				sl.sort()
 				var keep_t: float = float(sl[sl.size() - 1])
-				pv.items = pv.items.filter(func(it): return not (it.get("slash", false) and str(it.oid) == id and float(it.t0) < keep_t))
+				pv.drop_old(id, "slash", keep_t)
 			pv._push({"k": ak, "t0": g.t, "gp": pv._snap(o.pos), "flip": dk[1], "ly": "up", "oid": id, "slash": true, "fo": Vector2.ZERO})   # 锤弧挂在人身上：跟人走
 			if heavy:   # 碎颅：地上一道往前劈的裂光 + 落点亮光、碎石、薄尘
 				var d9: Array = _dir9(ang)
@@ -238,7 +238,7 @@ static func _floor_sg(pv: P, o) -> void:
 			pv._draw_strip(cv, "sg_cmd_gd", int(floor(float(w.t) * 15.0)), pv._snap(w.pos), false, true)
 	for it in pv.items_for(id):
 		if str(it.ly) == "gd":
-			pv._draw_strip(cv, str(it.k), pv.frame_of(float(it.t0)), pv._gp(it), it.flip, true)
+			pv._draw_strip(cv, str(it.k), pv.frame_of(float(it.t0)), pv._gp(it), it.flip, true, Color(1, 1, 1, pv._edge().drop_a(it)))
 	_sg_qi_track(pv, o)
 
 
@@ -268,7 +268,12 @@ static func _sg_qi_track(pv: P, o) -> void:
 			if mine.size() >= 2:   # 同屏每人至多两道：最早的一道立刻收掉
 				var old: Dictionary = mine[0]
 				var omv: Dictionary = old.mv
-				pv.items = pv.items.filter(func(it): return not (it.has("mv") and is_same(it.mv, omv)))
+				if P.Edge.on:   # 两拍里淡掉
+					for it in pv.items:
+						if it.has("mv") and is_same(it.mv, omv) and not it.has("_xt"):
+							it["_xt"] = g.t
+				else:
+					pv.items = pv.items.filter(func(it): return not (it.has("mv") and is_same(it.mv, omv)))
 				pv._sgw.erase(old)
 			pv._push({"k": "%s%d_up_d%d" % [k, maxi(pv.tier(o), 1), dk[0]], "t0": g.t, "gp": pv._snap(p0), "flip": dk[1], "ly": "up", "oid": id, "mv": mv})
 			pv._push({"k": "%s1_gd_d%d" % [k, dk[0]], "t0": g.t, "gp": pv._snap(p0), "flip": dk[1], "ly": "gd", "oid": id, "mv": mv})

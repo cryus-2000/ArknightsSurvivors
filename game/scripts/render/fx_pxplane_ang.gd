@@ -232,7 +232,7 @@ func sort_items(o, out: Array) -> void:
 	var sh = o.get("shots")
 	if sh is Array:
 		for s in sh:
-			out.append({"an": "orb", "s": s, "o": o, "gy": _shot_ground(s).y + 1.0})
+			out.append({"an": "orb", "s": s, "o": o, "gy": _shot_ground(s).y + 1.0, "eo": s, "ep": _shot_pos(s)})
 	if o.pos == Vector2.INF:
 		return
 	var am = o.get("ammo")

@@ -242,12 +242,12 @@ static func _lm_sort_items(pv: P, o, out: Array) -> void:
 		return
 	var lm: Dictionary = o.hw.lm
 	for b in lm.bolts:
-		out.append({"rt": "bolt", "b": b, "o": o, "gy": (b.pos as Vector2).y + 30.0})
+		out.append({"rt": "bolt", "b": b, "o": o, "gy": (b.pos as Vector2).y + 30.0, "eo": b, "ek": "pos"})
 	if not o.vg.is_empty():   # 后期额外弹：同时最多画最新的 6 颗（更早的照常结算伤害，只是不画；弹数随档位增加，画面不变碎）
 		var xs: Array = o.vg.bul
 		for i in range(maxi(0, xs.size() - 6), xs.size()):
 			var xb: Dictionary = xs[i]
-			out.append({"rt": "xbolt", "b": xb, "o": o, "gy": (xb.p as Vector2).y + 1.0})
+			out.append({"rt": "xbolt", "b": xb, "o": o, "gy": (xb.p as Vector2).y + 1.0, "eo": xb, "ek": "p", "ef": Vector2(0, -18)})
 	if float(lm.get("rain_t", 0.0)) > 0.0:
 		out.append({"loopk": "lm_rain_up", "gp": pv._snap(g.ppos), "gy": g.ppos.y + 1.0})
 	if pv._sl()._h3_tower_on(o):

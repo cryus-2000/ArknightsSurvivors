@@ -30,6 +30,7 @@
 extends RefCounted
 
 const Bal = preload("res://scripts/core/balance.gd")
+const Edge = preload("res://scripts/render/fx_edge.gd")   # 干员弹体的首尾过渡（render/fx_edge）
 const Wall = preload("res://scripts/core/wall.gd")   # 画面用真实时钟（逐像素对照时按帧数走）
 
 const SPAWN_T := 0.09        # 出现动画时长（秒）
@@ -235,6 +236,8 @@ func _spawn(b: Dictionary, pk: String, enemy: bool, ch: String, col: Color) -> v
 
 func _die(b: Dictionary, pk: String, enemy: bool, abrupt_own: bool, col: Color) -> void:
 	stat_die += 1
+	if not enemy and b.get("hidden", false) and Edge.on:
+		return   # 艾雅法拉、铃兰的弹由 fx_pxplane 画，退场也由 render/fx_edge.gd 补
 	var reason: String = str(b.get("_die", ""))
 	var lf: float = float(b.life)
 	if reason == "":
@@ -580,11 +583,14 @@ func draw_top() -> void:
 				PxShape.cross(g.wcv, p, r + 5.0, Color(c.r * 1.5, c.g * 1.5, c.b * 1.5, 1.0 - u * 0.5), u)
 				PxShape.chunks(g.wcv, p, 4, u, r + 10.0, maxf(4.0, r * 0.6), Color(c.r * 1.3, c.g * 1.3, c.b * 1.3, 1.0 - u * 0.6), sd)
 			1:   # 到期：实心像素圆缩小 + 淡出（0.12 秒）
+				if Edge.on:   # 分四级、压暗、不带白芯（render/fx_edge）
+					PxShape.disc(g.wcv, p, r * Edge.step_of(Edge.OUT_S, u), Color(c.r * 0.74, c.g * 0.74, c.b * 0.78, Edge.step_of(Edge.OUT_A, u)))
+					continue
 				PxShape.disc(g.wcv, p, r * (1.0 - u), Color(c.r, c.g, c.b, 1.0 - 0.7 * u))
 				PxShape.disc(g.wcv, p, r * 0.4 * (1.0 - u), Color(1.6, 1.6, 1.6, 1.0 - u))
 			2:   # 被抵消 / 清弹：碎成 2–4 块本色硬边碎块散开、褪成冷白（协调人 12-06：原来缩小盘 + 细环）
 				var cc: Color = c.lerp(Color(0.85, 0.95, 1.1), u)
-				PxShape.chunks(g.wcv, p, 2 + sd % 3, u, r + 8.0, maxf(4.0, r * 0.8), Color(cc.r, cc.g, cc.b, 1.0 - u * 0.7), sd)
+				PxShape.chunks(g.wcv, p, 2 + sd % 3, u, r + 8.0, maxf(4.0, r * 0.8), Color(cc.r, cc.g, cc.b, Edge.step_of(Edge.OUT_A, u) if Edge.on else 1.0 - u * 0.7), sd)
 			4:   # 单发发射口闪：硬边四角星（沿弹道长、横向短），白 → 本色，0.07 秒收掉
 				var fd: Vector2 = gh[7] if gh.size() > 7 else Vector2.RIGHT
 				var fo: Vector2 = fd.orthogonal()

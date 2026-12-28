@@ -69,7 +69,7 @@ func _slash(o, up_key: String, gd_key: String, ang: float) -> void:
 	if sl.size() >= 2:
 		sl.sort()
 		var keep_t: float = float(sl[sl.size() - 1])
-		r.items = r.items.filter(func(it): return not (it.get("slash", false) and str(it.oid) == str(o.id) and float(it.t0) < keep_t))
+		r.drop_old(str(o.id), "slash", keep_t)
 	var dk: Array = Pxp.pick_dir(ang)
 	r._push({"k": up_key % int(dk[0]), "t0": g.t, "gp": Pxp._snap(o.pos), "flip": dk[1], "ly": "up", "oid": str(o.id), "slash": true, "fo": Vector2.ZERO})
 	r._push({"k": gd_key % int(dk[0]), "t0": g.t, "gp": Pxp._snap(o.pos), "flip": dk[1], "ly": "gd", "oid": str(o.id), "slash": true, "fo": Vector2.ZERO})
@@ -248,7 +248,7 @@ func draw_floor(o) -> void:
 		r._draw_strip(cv, "lp_s2_aura", r.frame_of(0.0), Pxp._snap(o.pos), false, false)
 	for it in r.items_for(id):
 		if str(it.ly) == "gd":
-			r._draw_strip(cv, str(it.k), r.frame_of(float(it.t0)), r._gp(it), it.flip, true)
+			r._draw_strip(cv, str(it.k), r.frame_of(float(it.t0)), r._gp(it), it.flip, true, Color(1, 1, 1, r._edge().drop_a(it)))
 	_links_step()
 	_rt = _rt.filter(func(q): return g.t - float(q.t0) < 0.62)
 	for q in _rt:
@@ -328,12 +328,12 @@ func sort_items(o, out: Array) -> void:
 			if not (w.b as Dictionary).get("ll", false):
 				continue
 			var gp: Vector2 = r._wpos(w)
-			out.append({"lp": "wave", "w": w, "gp": gp, "skey": gp.y + 1.0, "t": r.tier(o)})
+			out.append({"lp": "wave", "w": w, "gp": gp, "skey": gp.y + 1.0, "t": r.tier(o), "eo": w, "o": o, "wv": true})
 	var vg = o.get("vg")
 	if vg is Dictionary and not vg.is_empty():
 		for q in vg.get("qi", []):
 			var qp: Vector2 = r._wpos({"pos": q.p, "_pxq": q.get("_pxq")}, q)
-			out.append({"lp": "qi", "q": q, "gp": qp, "skey": qp.y + 1.0, "t": r.tier(o)})
+			out.append({"lp": "qi", "q": q, "gp": qp, "skey": qp.y + 1.0, "t": r.tier(o), "eo": q, "o": o, "wv": true})
 	for lk in _links:
 		if str(lk.oid) != str(o.id):
 			continue

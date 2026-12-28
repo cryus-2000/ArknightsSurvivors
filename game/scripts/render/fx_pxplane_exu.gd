@@ -214,13 +214,13 @@ func sort_items(o, out: Array) -> void:
 		var bs: Array = st.bul
 		for i in range(maxi(0, bs.size() - BUL_DRAW), bs.size()):
 			var bu: Dictionary = bs[i]
-			out.append({"ex": "bul", "b": bu, "o": o, "gy": (bu.p as Vector2).y + 20.0, "n": i})
+			out.append({"ex": "bul", "b": bu, "o": o, "gy": (bu.p as Vector2).y + 20.0, "n": i, "eo": bu, "ek": "p"})
 	var vg = o.get("vg")
 	if vg is Dictionary and not vg.is_empty():
 		var xs: Array = vg.get("bul", [])
 		for i in range(maxi(0, xs.size() - XBUL_DRAW), xs.size()):
 			var xb: Dictionary = xs[i]
-			out.append({"ex": "xbul", "b": xb, "o": o, "gy": (xb.p as Vector2).y + 1.0})
+			out.append({"ex": "xbul", "b": xb, "o": o, "gy": (xb.p as Vector2).y + 1.0, "eo": xb, "ek": "p", "ef": Vector2(0, -18)})
 	if o.pos == Vector2.INF:
 		return
 	if o.skill_active_left(2) > 0.0:

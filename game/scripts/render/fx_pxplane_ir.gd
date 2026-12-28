@@ -274,7 +274,7 @@ func sort_items(o, out: Array) -> void:
 	var vg = o.get("vg")
 	if vg is Dictionary and not vg.is_empty():
 		for q in vg.get("qi", []):
-			out.append({"ir": {"k": "qi", "q": q, "op": o}, "skey": (q.p as Vector2).y + 1.0})
+			out.append({"ir": {"k": "qi", "q": q, "op": o}, "skey": (q.p as Vector2).y + 1.0, "eo": q, "ek": "p", "ef": Vector2(0, -16), "o": o, "wv": true})
 
 
 func draw_rt(ci, item: Dictionary) -> void:

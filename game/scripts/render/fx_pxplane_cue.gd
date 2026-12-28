@@ -12,6 +12,7 @@
 extends RefCounted
 
 const Bal = preload("res://scripts/core/balance.gd")
+const EDGE = preload("res://scripts/render/fx_edge.gd")   # 首尾过渡（render/fx_edge）
 
 const CAP := 32
 const SY := 0.62   # 贴地环纵向压扁（同地面椭圆）
@@ -98,14 +99,25 @@ static func _add(r, it: Dictionary) -> void:
 		cap = int(round(lerpf(float(CAP), w.late_fx_v("cue_cap", 16.0), w.late_k)))
 		if it.has("n"):
 			it.n = maxi(1, int(round(float(it.n) * lerpf(1.0, w.late_fx_v("cue_sparks", 0.5), w.late_k))))
-	while r.cues.size() >= cap and not r.cues.is_empty():
-		r.cues.pop_front()
+	if EDGE.on:   # 满了：最早的那件两拍里淡掉，不当帧拿走
+		var n: int = 1 - cap
+		for q in r.cues:
+			n += 0 if q.has("_xt") else 1
+		for q in r.cues:
+			if n <= 0:
+				break
+			if not q.has("_xt"):
+				q["_xt"] = r.g.t
+				n -= 1
+	else:
+		while r.cues.size() >= cap and not r.cues.is_empty():
+			r.cues.pop_front()
 	r.cues.append(it)
 
 
 static func step(r) -> void:
 	var now: float = r.g.t
-	r.cues = r.cues.filter(func(it): return now - float(it.t0) < float(it.life) + 0.07)
+	r.cues = r.cues.filter(func(it): return now - float(it.t0) < float(it.life) + 0.07 and not r._edge().dropped(it))
 
 
 static func _age(r, it: Dictionary) -> float:
@@ -160,7 +172,7 @@ static func floor_layer(r, o) -> void:
 		var u: float = clampf(_age(r, it) / maxf(0.05, float(it.life)), 0.0, 1.0)
 		var e: float = 1.0 - (1.0 - u) * (1.0 - u)
 		var rr: float = lerpf(float(it.r0), float(it.r), e) if sh == "ring" else lerpf(float(it.r), float(it.r) * 0.3, e)
-		var a: float = 1.0 if u < 0.55 else clampf(1.0 - (u - 0.55) / 0.45, 0.0, 1.0)
+		var a: float = (1.0 if u < 0.55 else clampf(1.0 - (u - 0.55) / 0.45, 0.0, 1.0)) * r._edge().drop_a(it)
 		_ring(r, cv, _pos(it), rr, it.c, a, int(it.get("gs", it.seed)), it.get("cols", []), float(it.get("gap", 0.0)), it.get("glow", it.c))
 
 
@@ -421,7 +433,7 @@ static func draw_up(r, ci, it: Dictionary) -> void:
 	var u: float = clampf(age / maxf(0.05, float(it.life)), 0.0, 1.0)
 	var col: Color = it.c
 	var lt: Color = col.lightened(0.6)
-	var a: float = 1.0 if u < 0.6 else clampf(1.0 - (u - 0.6) / 0.4, 0.0, 1.0)
+	var a: float = (1.0 if u < 0.6 else clampf(1.0 - (u - 0.6) / 0.4, 0.0, 1.0)) * r._edge().drop_a(it)
 	lt.a = a
 	var mc: Color = col
 	mc.a = a

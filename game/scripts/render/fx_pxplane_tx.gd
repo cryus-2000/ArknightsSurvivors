@@ -385,7 +385,7 @@ static func _tx_sort_items(pv: P, o, out: Array) -> void:
 		if str(it.ly) == "rain":
 			out.append_array(_tx_rain_items(pv, it, false))
 	for qv in _tx_qi(pv, o):
-		out.append({"k": qv.k + "_up_d%d" % qv.d, "fi": qv.f, "gp": qv.gp, "flip": qv.flip})
+		out.append({"k": qv.k + "_up_d%d" % qv.d, "fi": qv.f, "gp": qv.gp, "flip": qv.flip, "eo": qv.eo, "o": o, "et": 0.0 if qv.f == 2 else P.Edge.OUT_T, "wv": true})
 
 
 ## 地面层（德克萨斯）：贴地件、落剑的冲击 / 焦痕、余像边线、直线刀光的地上焦痕、剑气影子
@@ -419,12 +419,13 @@ static func _tx_qi(pv: P, o) -> Array:
 	for q in o.vg.qi:
 		var key: int = int(round((g.t - float(q.t)) * 60.0))
 		if not grp.has(key):
-			grp[key] = {"p": Vector2.ZERO, "v": Vector2.ZERO, "n": 0, "t": float(q.t), "life": float(q.life), "q0": q}
+			grp[key] = {"p": Vector2.ZERO, "v": Vector2.ZERO, "n": 0, "t": float(q.t), "life": float(q.life), "q0": q, "qs": []}
 		var e: Dictionary = grp[key]
 		e.p += pv._qpos(q)
 		e.v += (q.v as Vector2).normalized()
 		e.n += 1
 		e.life = minf(float(e.life), float(q.life))
+		e.qs.append(q)
 	var t: int = pv.tier(o)
 	var keys: Array = grp.keys()
 	keys.sort()
@@ -437,7 +438,7 @@ static func _tx_qi(pv: P, o) -> Array:
 		var dk: Array = pv.pick_dir((e.v as Vector2).angle())
 		var f: int = 0 if float(e.t) < 1.0 / 15.0 else (2 if float(e.life) < 0.07 else 1)
 		var gp: Vector2 = pv._snap(e.p / float(n))
-		out.append({"k": "tx_qi_s%d_e%d" % [S, t], "d": dk[0], "flip": dk[1], "gp": gp, "f": f})
+		out.append({"k": "tx_qi_s%d_e%d" % [S, t], "d": dk[0], "flip": dk[1], "gp": gp, "f": f, "eo": P.Edge.rep(e.qs, float(e.life))})
 		var q0: Dictionary = e.q0
 		if not q0.has("_pxd"):
 			q0["_pxd"] = [tick, 0]

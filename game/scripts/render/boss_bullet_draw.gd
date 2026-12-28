@@ -13,6 +13,7 @@ extends RefCounted
 
 const Bal = preload("res://scripts/core/balance.gd")
 const D = preload("res://scripts/data.gd")
+const Edge = preload("res://scripts/render/fx_edge.gd")   # 首尾过渡（render/fx_edge）
 
 const PX := 2.0
 const LIFT := Vector2(0, -16)     # 弹飞行高度（world._ebp）
@@ -1839,6 +1840,10 @@ func _draw_shards(vr: Rect2) -> void:
 
 ## 消失余影：弹体原样按自己的方向继续滑一点、缩小 / 放大并淡出（GHOST 0.1–0.15 秒）
 func _draw_ghosts(vr: Rect2) -> void:
+	var keep: Color = _mod
+	var edge: bool = Edge.on
+	if edge:   # 退场的一律只缩不放、压暗、不带白芯，透明度分四级：一眼看得出已经不伤人
+		_mod = Color(keep.r * 0.74, keep.g * 0.74, keep.b * 0.78)
 	for gh in ghosts:
 		var t: String = gh[0]
 		var A: Dictionary = _atlas.get(t, {})
@@ -1853,9 +1858,13 @@ func _draw_ghosts(vr: Rect2) -> void:
 		var u: float = clampf(float(gh[5]) / float(gh[6]), 0.0, 1.0)
 		var k: float = lerpf(1.0, float(gh[7]), u)
 		var a: float = (1.0 - u) * (1.0 - u * 0.4)
+		if edge:
+			_blit_k(tex, p, A.cells[int(gh[1])], lerpf(1.0, minf(float(gh[7]), 0.7), u), Edge.step_of(Edge.OUT_A, u))
+			continue
 		_blit_k(tex, p, A.cells[int(gh[1])], k, a)
 		if int(gh[2]) >= 0 and A.cells.has(int(gh[2])) and u < 0.5:
 			_blit_k(tex, p, A.cells[int(gh[2])], k, a * (1.0 - u * 2.0))
+	_mod = keep
 
 
 func _add_ghost(b: Dictionary, reason: String) -> void:

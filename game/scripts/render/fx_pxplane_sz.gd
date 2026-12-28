@@ -385,10 +385,10 @@ func sort_items(o, out: Array) -> void:
 	for b in g.bullets:
 		if b.life <= 0.0 or b.get("op", "") != o.id or b.kind != "arcane":
 			continue
-		out.append({"sz": "bolt", "b": b, "skey": _bolt_pos(b).y + 4.0})
+		out.append({"sz": "bolt", "b": b, "skey": _bolt_pos(b).y + 4.0, "eo": b, "ep": _bolt_pos(b), "o": o})
 	for f in sz.bigfox:
 		var dk: Array = Pxp.pick_dir((f.vel as Vector2).angle())
-		out.append({"sz": "strip", "k": "sz_bigfox_d%d" % int(dk[0]), "gp": Pxp._snap(f.pos), "flip": bool(dk[1]), "skey": (f.pos as Vector2).y + 8.0, "loop": true})
+		out.append({"sz": "strip", "k": "sz_bigfox_d%d" % int(dk[0]), "gp": Pxp._snap(f.pos), "flip": bool(dk[1]), "skey": (f.pos as Vector2).y + 8.0, "loop": true, "eo": f, "ek": "pos", "o": o, "em": false})
 	for s2 in sz.att:   # 狐火点点：附在敌人头上的一团火
 		var ee: Dictionary = s2.e
 		if ee.get("dead", false):

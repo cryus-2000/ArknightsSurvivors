@@ -312,7 +312,7 @@ func sort_items(o, out: Array) -> void:
 		var hp: Vector2 = Pxp._snap(gp + Vector2(0, -16 + roundf(sin(floor(g.t * 15.0) / 15.0 * 3.0 + k) * 1.0) * 2.0))
 		out.append({"sa": "orb", "gp": hp, "skey": gp.y + 1.0, "k": "sa_orb", "ph": k})
 	for s in sa.shots:
-		out.append({"sa": "shot", "s": s, "skey": (s.pos as Vector2).y + 16.0})
+		out.append({"sa": "shot", "s": s, "skey": (s.pos as Vector2).y + 16.0, "eo": s, "ek": "pos", "o": o})
 	if float(sa.hot_t) > 0.0 and r.tier(o) >= 2 and g.ppos != Vector2.INF:
 		out.append({"sa": "loop", "k": "sa_hot_aura", "gp": Pxp._snap(g.ppos), "skey": g.ppos.y + 2.0})
 

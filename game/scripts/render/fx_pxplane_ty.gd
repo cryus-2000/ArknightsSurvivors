@@ -320,11 +320,11 @@ func sort_items(o, out: Array) -> void:
 		var bs: Array = st.bul
 		for i in range(maxi(0, bs.size() - 16), bs.size()):
 			var bu: Dictionary = bs[i]
-			out.append({"tyrt": "arrow", "b": bu, "o": o, "gy": (bu.p as Vector2).y + 24.0})
+			out.append({"tyrt": "arrow", "b": bu, "o": o, "gy": (bu.p as Vector2).y + 24.0, "eo": bu, "ek": "p", "em": false, "hv": true})
 	var vg = o.get("vg")
 	if vg is Dictionary and not vg.is_empty():
 		for xb in vg.get("bul", []):
-			out.append({"tyrt": "xarrow", "b": xb, "o": o, "gy": (xb.p as Vector2).y + 1.0})
+			out.append({"tyrt": "xarrow", "b": xb, "o": o, "gy": (xb.p as Vector2).y + 1.0, "eo": xb, "ek": "p", "ef": Vector2(0, -18), "em": false, "hv": true})
 	var ty := _ty(o)
 	if not ty.is_empty():
 		for s in ty.get("stakes", []):

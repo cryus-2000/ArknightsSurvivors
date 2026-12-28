@@ -21,6 +21,7 @@ const PxU = preload("res://scripts/render/px_util.gd")   # 共用小工具（doc
 const BatchCanvas = preload("res://scripts/characters/batch_canvas.gd")
 const Bal = preload("res://scripts/core/balance.gd")
 const FxU = preload("res://scripts/render/fx_unify.gd")   # 特效统一（docs/451 §1，fx/unify）
+const Edge = preload("res://scripts/render/fx_edge.gd")   # 弹体、帧条的首尾过渡（render/fx_edge）
 # 大部分帧条在读取时补上干员前缀，另四张表在烘焙时已把前缀写进键名。斯卡蒂的通用键没有统一前缀。
 const META_PREFIXED := {
 	"an": "angelina", "ey": "eyjafjalla", "ex": "exusiai", "gl": "gladiia",
@@ -322,6 +323,15 @@ func _ty():
 
 
 ## 圣聆初雪一节（docs/403 §9，单独文件 fx_pxplane_sb.gd；运行时 load 避免循环 preload）
+var _edm = null
+
+## 弹体、帧条的首尾过渡（render/fx_edge.gd）
+func _edge():
+	if _edm == null:
+		_edm = Edge.new(self)
+	return _edm
+
+
 var _sbm = null
 
 
@@ -738,11 +748,23 @@ func _index_item(it: Dictionary) -> void:
 func _push(it: Dictionary) -> void:
 	if items.size() >= ITEM_MAX:
 		var oldest: Dictionary = items.pop_front()
+		if str(oldest.ly) == "up":
+			_edge().retire(oldest)   # 满了丢最早的：两拍里淡掉
 		_items_by_owner[str(oldest.oid)].pop_front()
 		if str(oldest.ly) == "up":
 			_upright_items.pop_front()
 	items.append(it)
 	_index_item(it)
+
+
+## 这名干员带 flag、比 keep_t 早的件让位：两拍里淡掉（render/fx_edge）；关着时照旧立刻收掉
+func drop_old(id: String, flag: String, keep_t: float) -> void:
+	if not Edge.on:
+		items = items.filter(func(it): return not (it.get(flag, false) and str(it.oid) == id and float(it.t0) < keep_t))
+		return
+	for it in items:
+		if it.get(flag, false) and str(it.oid) == id and float(it.t0) < keep_t and not it.has("_xt"):
+			it["_xt"] = g.t
 
 
 ## 横扫 / 旋斩：立起层（刀光幕）+ 贴地层（接触阴影 + 水痕），同一个原点（脚底）
@@ -758,7 +780,7 @@ func _add(o, key: String, at: Vector2, ang: float, r: float, raw: bool, rawk: St
 	if sl.size() >= 2:
 		sl.sort()
 		var keep_t: float = float(sl[sl.size() - 1])
-		items = items.filter(func(it): return not (it.get("slash", false) and str(it.oid) == str(o.id) and float(it.t0) < keep_t))
+		drop_old(str(o.id), "slash", keep_t)
 	var dk: Array = pick_dir(ang)
 	var spin: bool = key.begins_with("spin")
 	var ku: String = (key + "_up") if spin else "%s_up_d%d" % [key, dk[0]]
@@ -850,7 +872,7 @@ func _step() -> void:
 	for i in items.size():
 		var it: Dictionary = items[i]
 		var life: float = float(it.life) if it.has("life") else _life(str(it.k), fps_cap)
-		var alive: bool = now - float(it.t0) < life + 0.02 and not (it.has("ef") and it.ef.get("dead", false))
+		var alive: bool = now - float(it.t0) < life + 0.02 and not (it.has("ef") and it.ef.get("dead", false)) and not (it.has("_xt") and _edge().dropped(it))
 		if not alive:
 			if live == null:
 				live = items.slice(0, i)
@@ -985,7 +1007,7 @@ func draw_floor(o) -> void:
 		_draw_strip(cv, "pool_gd", frame_of(0.0), _snap(o.pos + Vector2(0, 2)), false, false)
 	for it in items_for(id):
 		if str(it.ly) == "gd":
-			_draw_strip(cv, str(it.k), frame_of(float(it.t0)), _gp(it), it.flip, true)
+			_draw_strip(cv, str(it.k), frame_of(float(it.t0)), _gp(it), it.flip, true, Color(1, 1, 1, _edge().drop_a(it)))
 	_wall_spawn(o)
 	_draw_qi_wakes(o, cv)
 	for w in _waves(o):
@@ -1141,20 +1163,27 @@ static func sort_items(game) -> Array:
 				r._lp().sort_items(o, out)
 				continue
 			for w in r._waves(o):
-				out.append({"wave": w})
+				out.append({"wave": w, "eo": w[4], "ep": w[1], "o": o, "wv": true})
 			if str(o.id) == "skadi":   # 斯卡蒂剑气浪头（docs/246 §9）
 				for qw in r._qis(o):
-					out.append({"wave": qw})
+					out.append({"wave": qw, "eo": qw[4], "ep": qw[1], "o": o, "wv": true})
 			elif str(o.id) == "hoshiguma":   # 星熊锯盾 + 剑气齐射（docs/254）
 				for bm in _HSG()._booms(r, o):
 					out.append({"k": "hsg_saw_up", "t0": 0.0, "gp": _HSG()._boom_gp(r, o, bm), "flip": false, "loop": true})
 				for qv in _HSG()._qi_volleys(r, o):
-					out.append({"k": qv.k + "_up_d%d" % qv.d, "fi": qv.f, "gp": qv.gp, "flip": qv.flip})
+					out.append({"k": qv.k + "_up_d%d" % qv.d, "fi": qv.f, "gp": qv.gp, "flip": qv.flip, "eo": qv.eo, "o": o, "et": 0.0 if qv.f == 2 else Edge.OUT_T, "wv": true})
+	r._edge().collect(out)
 	return out
 
 
 static func draw_sorted(game, ci, it: Dictionary) -> void:
 	var r = game.get_meta("fx_pxplane")
+	if it.has("edge"):   # 退场中的弹 / 出手点圆团（render/fx_edge.gd）
+		r._edge().draw(ci, it.edge)
+		return
+	if it.has("eu"):   # 刚出现的弹：由小到大
+		r._edge().draw_young(ci, it)
+		return
 	if it.has("cue"):   # 成长节点通用提示（docs/310 §2）
 		CUE.draw_up(r, ci, it.cue)
 		return
@@ -1234,7 +1263,7 @@ static func draw_sorted(game, ci, it: Dictionary) -> void:
 	if it.get("loop", false) and it.has("life"):   # 循环一次性件（艾雅法拉连携熔岩泡）：带淡入淡出
 		r._draw_strip(ci, str(it.k), r.frame_of(0.0), r._gp(it), false, false, Color(1, 1, 1, _EY()._ey_loop_a(r, it)))
 		return
-	r._draw_strip(ci, str(it.k), r.frame_of(float(it.t0)), r._gp(it), it.flip, not it.get("loop", false))
+	r._draw_strip(ci, str(it.k), r.frame_of(float(it.t0)), r._gp(it), it.flip, not it.get("loop", false), Color(1, 1, 1, r._edge().drop_a(it)) if it.has("_xt") else Color.WHITE)
 
 
 ## 斩痕：沿方向逐美术像素画（2 世界像素格），第 0 拍白芯 + 两侧浅蓝、第 1 拍浅蓝变短、第 2 拍只剩两头几点
@@ -1325,7 +1354,7 @@ func _qis(o) -> Array:
 	var t: int = tier(o)
 	for q in o.vg.get("qi", []):
 		var dk: Array = pick_dir((q.v as Vector2).angle())
-		out.append(["qi_e%d" % t, _wpos({"pos": q.p, "_pxq": q.get("_pxq")}, q), dk[1], dk[0]])
+		out.append(["qi_e%d" % t, _wpos({"pos": q.p, "_pxq": q.get("_pxq")}, q), dk[1], dk[0], q])
 	return out
 
 
@@ -1370,7 +1399,7 @@ func _waves(o) -> Array:
 		if not b.has("proj"):
 			continue
 		var dk: Array = pick_dir((w.dir as Vector2).angle())
-		out.append(["blade" if b.has("proj") else "wall", _wpos(w), dk[1], dk[0]])
+		out.append(["blade" if b.has("proj") else "wall", _wpos(w), dk[1], dk[0], w])
 	return out
 
 
@@ -1411,7 +1440,12 @@ func _draw_strip(ci, k: String, fi: int, gp: Vector2, flip: bool, once: bool, mo
 		return
 	var n: int = int(m.n)
 	if once and (fi < 0 or fi >= n):
-		return
+		if fi != n or not Edge.on or not Edge.tail("px", k):
+			return
+		Edge.stat["tail"] += 1
+		fi = n - 1   # 末帧还亮的：多停一拍，分三级淡掉（render/fx_edge.gd）
+		mod.a *= Edge.step_of(Edge.TAIL_A, fposmod(g.t * 15.0, 1.0))
+		emit = false
 	fi = posmod(fi, n)
 	var cut: Array = FxU.cut(k, m) if FxU.on else []   # 特效统一：一次性的整圈切掉对角两块，剩两段弧
 	var w: float = float(m.w)

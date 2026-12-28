@@ -264,7 +264,7 @@ static func _ey_sort_items(pv: P, o, out: Array) -> void:
 		var lk: Dictionary = bl.hw_b.get("look", {})
 		var st: String = "ign" if lk.has("big_tex") else ("pow" if bl.get("pxs", false) else ("fire" if bl.get("hw_fireball", false) else "lava"))
 		var lv: Array = _ey_lift(pv, bl)
-		out.append({"ert": "ball", "st": st, "pos": lv[0], "dir": lv[1], "gy": (bl.pos as Vector2).y + 40.0, "ph": int(absf(bl.pos.x)) % 7})
+		out.append({"ert": "ball", "st": st, "pos": lv[0], "dir": lv[1], "gy": (bl.pos as Vector2).y + 40.0, "ph": int(absf(bl.pos.x)) % 7, "eo": bl, "ep": lv[0], "o": o})
 	if not o.hw.is_empty():
 		var rot_all: bool = Bal.v("fx/eyja_ball_rot_all", 1.0) > 0.0
 		for l in o.hw.get("lobs", []):   # 火星迸溅 / 星火燎原 / 熔岩天降的熔岩块
@@ -277,7 +277,7 @@ static func _ey_sort_items(pv: P, o, out: Array) -> void:
 				ld = S._hw_lob_pos_at(l, float(l.t) + 0.03) - lp
 			var k: float = clampf(float(l.t) / maxf(0.01, float(l.dur)), 0.0, 1.0)
 			var big: bool = float(l.sz) >= 1.1 or str(l.src) == "熔岩天降"
-			out.append({"ert": "ball", "st": "rock" if big else "chip", "pos": lp, "dir": ld if ld.length_squared() > 0.01 else Vector2.DOWN, "gy": (l.from as Vector2).lerp(l.to, k).y + 2.0, "ph": int(absf(l.to.x)) % 7})
+			out.append({"ert": "ball", "st": "rock" if big else "chip", "pos": lp, "dir": ld if ld.length_squared() > 0.01 else Vector2.DOWN, "gy": (l.from as Vector2).lerp(l.to, k).y + 2.0, "ph": int(absf(l.to.x)) % 7, "eo": l, "ep": lp, "o": o})
 		for v in o.hw.get("lobvol", []):   # 三重咏唱低抛弹
 			var apex: float = float(v.vol.b.lob.get("apex", 20.0))
 			for s in v.shots:
@@ -290,7 +290,7 @@ static func _ey_sort_items(pv: P, o, out: Array) -> void:
 				if sd.length_squared() <= 0.01 and rot_all:   # 出手那一帧：往前取切线（原来退成朝右）
 					sd = _ey_arc(s.from, s.to, minf(1.0, k2 + 0.05), apex) + Vector2(0, -8) - sp
 				out.append({"ert": "ball", "st": "lava", "pos": sp, "dir": sd if sd.length_squared() > 0.01 else Vector2.RIGHT, "gy": (s.from as Vector2).lerp(s.to, k2).y + 30.0, "ph": int(absf(s.to.x)) % 7,
-					"len": Bal.v("fx/eyja_lob_len", 0.45)})
+					"len": Bal.v("fx/eyja_lob_len", 0.45), "eo": s, "ep": sp, "o": o})
 		for ev in o.hw.get("erupts", []):   # 火山弹
 			if not ev.has("shot") or float(ev.t) <= 0.0:
 				continue
@@ -302,7 +302,7 @@ static func _ey_sort_items(pv: P, o, out: Array) -> void:
 			var ed: Vector2 = ep - ep0
 			if ed.length_squared() <= 0.01 and rot_all:   # 刚射出那一帧：往前取切线（原来退成朝下）
 				ed = _ey_arc(shot.from, ev.pos, minf(1.0, k3 + 0.05), ap) - ep
-			out.append({"ert": "ball", "st": "rock", "pos": ep, "dir": ed if ed.length_squared() > 0.01 else Vector2.DOWN, "gy": (shot.from as Vector2).lerp(ev.pos, k3).y + 54.0 * (1.0 - k3), "ph": int(absf(ev.pos.x)) % 7})
+			out.append({"ert": "ball", "st": "rock", "pos": ep, "dir": ed if ed.length_squared() > 0.01 else Vector2.DOWN, "gy": (shot.from as Vector2).lerp(ev.pos, k3).y + 54.0 * (1.0 - k3), "ph": int(absf(ev.pos.x)) % 7, "eo": shot, "ep": ep, "o": o})
 		for l in o.hw.get("pools", []):   # 熔岩泡（循环，立起）
 			var key: String = _ey_pool_key(pv, l, "up")
 			if key != "":
@@ -319,7 +319,7 @@ static func _ey_sort_items(pv: P, o, out: Array) -> void:
 		var xs: Array = o.vg.bul
 		for i in range(maxi(0, xs.size() - 6), xs.size()):
 			var xb: Dictionary = xs[i]
-			out.append({"ert": "ball", "st": "chip", "pos": (xb.p as Vector2) + Vector2(0, -18.0), "dir": xb.v, "gy": (xb.p as Vector2).y + 1.0, "ph": i % 7})
+			out.append({"ert": "ball", "st": "chip", "pos": (xb.p as Vector2) + Vector2(0, -18.0), "dir": xb.v, "gy": (xb.p as Vector2).y + 1.0, "ph": i % 7, "eo": xb, "ep": (xb.p as Vector2) + Vector2(0, -18.0), "o": o})
 
 
 ## 直线弹的画面抬升（11-06 用户「感觉是不是还是斜着飞过去的」）：弹从法杖尖（脚下往上 40）出手、瞄的是敌人脚下，
