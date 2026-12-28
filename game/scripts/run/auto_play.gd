@@ -54,6 +54,12 @@ func move(dt: float) -> Vector2:
 ## 每帧（game._process，真实时间）
 var _log_t := 0.0
 var _fast: bool = Cfg.dev_args().has("--autoquit")
+var _die_at: float = _arg_f("--dieat=")
+static func _arg_f(k: String) -> float:
+	for a in Cfg.dev_args():
+		if a.begins_with(k):
+			return float(a.substr(k.length()))
+	return -1.0
 func step(delta: float) -> void:
 	var rd: float = delta / maxf(0.01, Engine.time_scale)
 	var S = g.S
@@ -62,6 +68,8 @@ func step(delta: float) -> void:
 			Engine.max_fps = 0
 			DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 		Cfg.play_speed = 1.5
+		if _die_at >= 0.0 and g.t >= _die_at and g.state == S.PLAY:
+			g.hp = minf(g.hp, 1.0)   # 走一遍真实的倒下：下一次挨打就倒（配 --mortal），看倒下演出和失败结算
 	_log_t += rd
 	if _log_t >= 10.0:
 		_log_t = 0.0
