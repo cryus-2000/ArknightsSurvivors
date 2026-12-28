@@ -183,6 +183,24 @@ def theme_only(src, binfo, theme):
     print("[主题] 只带 %s%s" % (theme, ("（去掉 %s）" % "、".join(gone)) if gone else ""), flush=True)
 
 
+def open_all_themes(src):
+    """对内包：每个主题都标 selectable，标题页才有「切换主题」。12-28 发给用户的萨米试玩包就漏在这里：萨米在包里，但没有入口进不去。
+    只改打包副本；对外包照仓库里的清单（萨米没验收前不标），不会提前露出"""
+    td = os.path.join(src, "game", "themes")
+    ids = []
+    for t in sorted(os.listdir(td)):
+        p = os.path.join(td, t, "theme.json")
+        if not os.path.isfile(p):
+            continue
+        man = json.load(open(p, encoding="utf-8"))
+        man["selectable"] = True
+        json.dump(man, open(p, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+        ids.append(t)
+    if len(ids) < 2:
+        sys.exit("对内包里只有 %d 个主题，标题页不会出「切换主题」" % len(ids))
+    print("[主题] 对内包可切换：%s" % "、".join(ids), flush=True)
+
+
 def build(a, commit, date, audience, label, encrypted_template, encryption_key):
     shutil.rmtree(checked_build_path(WORK), ignore_errors=True)
     src = os.path.join(WORK, "src")
@@ -211,6 +229,8 @@ def build(a, commit, date, audience, label, encrypted_template, encryption_key):
     binfo["audience"] = audience
     if a.theme:
         theme_only(src, binfo, a.theme)
+    elif audience == "internal":
+        open_all_themes(src)
     binfo["encrypted"] = a.encrypted
     if a.ea:
         binfo["channel"] = "EA"
@@ -281,7 +301,7 @@ def build(a, commit, date, audience, label, encrypted_template, encryption_key):
         readme += {"public": "\n用途：对外公开试玩，加密资源版。\n", "internal": "\n用途：内部 EA 验证，请勿作为公开正式包分发。存档与对外版分开，且每个新包从干净存档开始（%APPDATA%\\" + INTERNAL_USER_DIR + "_" + commit + "），不会读旧包的进度，也不会带到对外版。\n", "diagnostic": "\n用途：仅本地诊断，未加密；不可作为公开发布包。\n"}[audience]
         if a.encrypted:
             readme = readme.replace("请保留 game 文件夹中的 exe 与 pck 文件（美术、音频与脚本都在 pck 里）。", "美术、音频与脚本已打包加密。请保留 game 文件夹中的 exe 与 pck 文件。")
-        fh.write(readme.format(ver=commit, date=date, channel="EA " if a.ea else "", ea_note="对内测试版启动即全部解锁：难度三档、图鉴、结局线全开，只在本次运行生效、不写入存档。\n名册开局 10 人（先锋 / 重装 / 术师 / 辅助 / 狙击 / 医疗 / 近卫 / 特种全覆盖）并发 20 张寻访凭证；这份进度存在本包自己的存档里，换新包从头开始。\nEA 版主页「Boss 演练」可选对手、队长、成长及形态；观察模式不会倒下，演练不记录通关进度。\n对内测试版会在本机记录每局的对局摘要（胜负、用时、等级、死因等，不含任何个人信息，不上传）：\n设置 → 游戏 → 对局记录「打开记录文件夹」，把 runs.jsonl 发给我就能帮忙校准难度。" if a.ea else "").replace("\n", "\r\n"))
+        fh.write(readme.format(ver=commit, date=date, channel="EA " if a.ea else "", ea_note="对内测试版启动即全部解锁：难度三档、图鉴、结局线全开，只在本次运行生效、不写入存档。\n名册开局 10 人（先锋 / 重装 / 术师 / 辅助 / 狙击 / 医疗 / 近卫 / 特种全覆盖）并发 20 张寻访凭证；这份进度存在本包自己的存档里，换新包从头开始。\n主页最下面一行「切换主题」可在水月与萨米之间切换（游戏会重新载入一次）。\nEA 版主页「Boss 演练」可选对手、队长、成长及形态；观察模式不会倒下，演练不记录通关进度。\n对内测试版会在本机记录每局的对局摘要（胜负、用时、等级、死因等，不含任何个人信息，不上传）：\n设置 → 游戏 → 对局记录「打开记录文件夹」，把 runs.jsonl 发给我就能帮忙校准难度。" if a.ea else "").replace("\n", "\r\n"))
 
     if a.encrypted:
         pck_info = encrypted_release.check_encrypted_pck(Path(game_dir) / "ArknightsSurvivors.pck")

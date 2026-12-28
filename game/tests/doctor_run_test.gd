@@ -88,6 +88,30 @@ func _process(_dt: float) -> void:
 	check(game.sprite.texture == game.tex.doctor_idle and game.sprite.offset.y == -28.0, "missing run falls back to idle strip and idle anchor")
 	game.tex.doctor_run = saved
 	game.doc_moving = false
+	# 队长每帧左右转身、出手、挨打，博士都不跟着变窄（12-28：原来转身缩身逐帧连乘，143 帧时压到不足四成宽，像一根柱子）
+	var thin := 1.0
+	for i in 240:
+		game.facing = -game.facing
+		game.swing_face = 0.2 if i % 3 == 0 else 0.0
+		game.hurt_flash = 0.2 if i % 5 == 0 else 0.0
+		game.world.update_player_feel(1.0 / 143.0)
+		thin = minf(thin, game.p_sq.x)
+	check(thin > 0.95, "队长转身 / 出手 / 挨打不带着博士变形（最窄 %.2f）" % thin)
+	thin = 1.0
+	for i in 240:   # 博士自己转身：缩一下再回来，不越压越窄
+		if i % 40 == 0:
+			game.doc_face = -game.doc_face
+		game.world.update_player_feel(1.0 / 143.0)
+		thin = minf(thin, game.p_sq.x)
+	check(thin > 0.65 and thin < 0.9, "博士自己转身只缩到七成左右（最窄 %.2f）" % thin)
+	game.hurt_flash = 0.0
+	game.swing_face = 0.0
+	# 图鉴里的博士：一格一个完整的人（12-28：待机换成 8 帧后图鉴还按 4 帧切，一格里挤出两个半身）
+	var gal = load("res://scripts/gallery.gd").new()
+	for f in gal._doctor_forms(JSON.parse_string(FileAccess.get_file_as_string("res://data/doctor.json"))):
+		var gt: Texture2D = f.tex
+		check(gt != null and int(f.frames) == int(gt.get_width() / gt.get_height()), "图鉴博士「%s」每格一个人（按 %d 帧切，图是 %s）" % [f.label, f.frames, gt.get_size() if gt != null else Vector2.ZERO])
+	gal.free()
 	print("DOCTOR RUN failures=", fails)
 	game.world._gc_sink = null
 	var hud = game.hud_view

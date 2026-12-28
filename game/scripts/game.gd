@@ -2103,6 +2103,8 @@ func _process(delta: float) -> void:
 		auto_play.step(delta)
 	if state == S.WIN or state == S.DEAD:
 		settlement.tick(delta)   # Read-only result model; recruitment now opens explicitly from the footer.
+		if not is_inside_tree():
+			return   # 结算页按钮在这一帧里切走了场景：后面的画面更新都要视口，打包版对空对象调用会直接崩（12-28）
 	if demo_op == "":
 		Pad.context = "play" if state == S.PLAY else "game_menu"   # 图鉴演示（SubViewport 里）不抢手柄映射：图鉴仍按标题页翻译 LB / RB / Ⓐ
 		Pad.menu_of = "stats" if state == S.STATS else ("pause" if state == S.PAUSE and not settings.visible else "")   # 手柄改绑的属性 / 暂停键在面板里也能关（docs/356 §3-4）
@@ -2216,12 +2218,14 @@ func _do_action(act: String) -> void:
 			if trial.active:
 				trial.retry()
 			_restarting = true   # 直接重开不过载入页：离场释放保留同编队的固定名单（_release_run）
-			get_tree().reload_current_scene()
+			get_tree().reload_current_scene.call_deferred()   # 推迟到这一帧跑完，同下
 		"title":
 			if RunReload.wanted(self):
 				RunReload.go(self, "title")   # 手机网页：整页重载后回标题页（同上）
 				return
-			get_tree().change_scene_to_file("res://main.tscn")
+			# 推迟到这一帧跑完再切：结算页的按钮在 _process 里执行，当场切走后本节点已不在树里，
+			# 剩下的 world.update_visuals 拿不到视口——开发版只报错，打包版整个游戏直接关掉（12-28 用户「点击返回主界面会直接关闭游戏」）
+			get_tree().change_scene_to_file.call_deferred("res://main.tscn")
 		"stats":
 			run_stats.open_for_run()
 		"abandon":

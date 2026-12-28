@@ -32,6 +32,18 @@ func _ready() -> void:
 	g.t += 1.0
 	g.world._draw_enemy_full(a)
 	_ck(not a.has("sfx_sink"), "冒完要把标记去掉，回到画法缓存")
+	# 半截在水里的画完，水面高度不能带给下一只（12-28：旁边挨打压扁的普通怪被裁掉下半身，看着突然沉下去又出现）
+	var half: Dictionary = g.spawner.spawn_enemy(a.type, near + Vector2(60, 0))
+	half["sfx_sink"] = 0.9
+	half["rise_cut"] = true
+	g.world._draw_enemy_full(half)
+	_ck(g.world._sunk > 0.0, "半截在水里的要裁")
+	a["squash"] = 0.14
+	g.world.draw_enemy(a)
+	_ck(g.world._sunk == 0.0, "下一只普通怪不能跟着被裁（_sunk=%.2f）" % g.world._sunk)
+	half.dead = true
+	g.enemies.erase(half)
+	a.erase("squash")
 	g.fx.clear()
 	a.dead = true
 	g.enemies = g.enemies_sys.sweep_dead(g.enemies)

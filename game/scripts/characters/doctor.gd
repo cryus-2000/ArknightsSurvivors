@@ -493,8 +493,20 @@ const DOC_STOP_T := 0.15
 var doc_still_t := 0.0           # 博士连续「几乎没动」的时间：超过 DOC_STOP_T 才切站立（走停滞后，免得跑 / 站帧条来回闪）
 
 
+## 换边要队长真的往那边走满 DOC_SIDE_T 秒（12-28）：原来跟着朝向走，队长站着左右出手，博士就在两边来回跑，从队长身上穿过去
+const DOC_SIDE_T := 0.5
+var doc_side := 0.0
+var doc_side_t := 0.0
+
+
 func update_follow(dt: float) -> void:
-	var want: Vector2 = g.ppos + Vector2(DOC_BEHIND.x * g.facing, DOC_BEHIND.y)
+	if doc_side == 0.0 or g.doc_pos == Vector2.INF:
+		doc_side = g.facing
+	doc_side_t = doc_side_t + dt if g.moving and g.facing != doc_side else 0.0
+	if doc_side_t >= DOC_SIDE_T:
+		doc_side = g.facing
+		doc_side_t = 0.0
+	var want: Vector2 = g.ppos + Vector2(DOC_BEHIND.x * doc_side, DOC_BEHIND.y)
 	if g.doc_pos == Vector2.INF or g.doc_pos.distance_to(want) > 600.0:
 		g.doc_pos = want
 	var d: Vector2 = want - g.doc_pos

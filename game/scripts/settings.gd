@@ -25,7 +25,7 @@ var voice := 0.8        # 干员语音（Voice 总线）
 var fullscreen := false
 var max_fps := 0           # 帧率上限 0 = 自动 / 60 / 30（10-22 加 60 / 30；10-25 用户定加「自动」并作缺省，设置「画面」）：只限渲染帧（Engine.max_fps；
                           # 网页端 Godot 在 requestAnimationFrame 回调里按它跳帧），逻辑仍按 PlayClock 固定步长。
-                          # 自动：桌面 60；网页先按 60 跑，开局前几秒稳不住 50 帧就锁 30（fps_lock30，本次启动有效，不来回跳；game._auto_quality）
+                          # 自动：桌面跟着屏幕（paced_fps）；网页先按 60 跑，开局前几秒稳不住 50 帧就锁 30（fps_lock30，本次启动有效，不来回跳；game._auto_quality）
 const MAX_FPS_OPTS := [0, 60, 30]
 var fps_lock30 := false   # 自动档在网页上测出稳不住 50 帧：本次启动锁 30
 var fps_probed := false   # 自动档本次启动已测过（测过就不再改）
@@ -37,7 +37,18 @@ func effective_max_fps() -> int:
 		return max_fps
 	if mobile_web():
 		return 30   # 10-26 晚用户定：手机网页自动档直接锁 30（稳 30 比 40 上下抖好），不测；手选 60 照旧
-	return 30 if fps_lock30 else 60
+	if OS.has_feature("web"):
+		return 30 if fps_lock30 else 60
+	return paced_fps(DisplayServer.screen_get_refresh_rate(DisplayServer.window_get_current_screen()) if DisplayServer.get_name() != "headless" else 60.0)
+
+
+## 桌面「自动」：屏幕刷新率除以一个整数、不低于 60 的那一档（144 → 72、120 → 60、165 → 83、75 → 75，读不到按 60）。
+## 用户 12-28「帧率感觉也有问题」：原来一律 60，在 144 Hz 屏上每帧隔 2 次或 3 次刷新才换（14 / 21 毫秒来回跳），打得再顺也看着抖。
+## 除整数以后每帧等的刷新次数一样；多出来的零头往上取，宁可偶尔早一次、不晚一次
+static func paced_fps(hz: float) -> int:
+	if hz < 58.0:
+		return 60
+	return ceili(hz / floorf(hz / 58.0) - 0.05)
 const RESOLUTIONS := [Vector2i(1280, 720), Vector2i(1920, 1080), Vector2i(2560, 1440), Vector2i(3840, 2160)]   # 都是 1280×720 的整数倍，像素对齐
 var res_index := 0        # 窗口分辨率（RESOLUTIONS 下标；全屏时按屏幕）
 ## 语言（docs/276 §10）："auto" = 跟随系统（Loc.resolve；B站 Toy 版固定中文），"zh" / "en" = 手动选。存档 game/lang
