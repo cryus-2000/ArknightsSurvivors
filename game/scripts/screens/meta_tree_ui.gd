@@ -207,13 +207,20 @@ func open() -> void:
 	_fit()
 	_build()
 	sel = Vector2i(0, 0)
-	# 缺省选第一个能塑造的节点（没有就第一条链的第一节）
+	# 缺省选第一个能塑造的节点；一个都塑造不起就停在最便宜的那个上（原来停在第一条链的第一节，
+	# 新玩家一打开看到的是右下角一颗要 30 细胞的星，12-29）
 	var found := false
+	var low := 1 << 30
 	for i in chains.size():
 		for k in chains[i].size():
-			if not found and _state(chains[i][k]) == "ok":
+			var st: String = _state(chains[i][k])
+			var cost := int(Meta.nodes()[chains[i][k]].get("cost", 0))
+			if not found and st == "ok":
 				sel = Vector2i(i, k)
 				found = true
+			elif not found and st == "poor" and cost < low:
+				sel = Vector2i(i, k)
+				low = cost
 	reset_armed = false
 	card_hide = true   # D4：手机详情条缺省收起（以前盖住下半屏节点），左下「详情」标签点开；11-01 docs/213 P11 电脑的详情卡也缺省收起；
 	                   # 11-02 起选中节点时自动展开（_select）
