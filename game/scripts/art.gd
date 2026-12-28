@@ -182,6 +182,8 @@ static func mark(n: String) -> void:
 		if n == "ready_begin":   # 跨局累积（docs/50 §52）：每局开头的对象 / 资源 / 节点 / 孤儿节点数
 			print("PF MEMOBJ objs=%d res=%d nodes=%d orphans=%d" % [Performance.get_monitor(Performance.OBJECT_COUNT), Performance.get_monitor(Performance.OBJECT_RESOURCE_COUNT),
 				Performance.get_monitor(Performance.OBJECT_NODE_COUNT), Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT)])
+			if (OS.get_cmdline_user_args() if OS.is_debug_build() else PackedStringArray()).has("--leakprobe"):
+				load("res://scripts/core/heap_probe.gd").leak_report()
 
 ## --memlive（网页测量，docs/319 §15）：堆里实际在用的 MB（engine_patch §7 __syLiveMB）与容量；比上次涨了 ≥ 1 MB（或 always）就打印一行。
 ## 读贴图之间的其他分配（JSON / 脚本 / 字形）会算在下一次量到的名字上，看「阶段」行分开
