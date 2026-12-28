@@ -1491,6 +1491,8 @@
   "ambient_mult": 1.9,
   "_doc_env_warm": "只给环境去色 + 暖色兜底（用户 10-24 定，docs/139 §6.6）：env_sat 只给地图贴图（地砖 / 斑块 / 道具 / 大道具）降饱和、env_bright 去色后补亮（干员 / 怪物 / 特效不走，颜色不变）；optical_ground_glow 地面荧光斑密度 0.06 → 0.1，其中 ground_glow_warm 比例改灯火琥珀色；warm_spores 琥珀色漂浮孢子数（0 = 不建）；ember_n 灯火余烬数（原 16）。回退：env_sat 1、env_bright 1、optical_ground_glow 0.06、ground_glow_warm 0、warm_spores 0、ember_n 16",
   "env_sat": 0.55, "env_bright": 1.15, "ground_glow_warm": 0.4, "warm_spores": 26, "ember_n": 32,
+  "_slow_layers_doc": "慢变图层隔帧重画（docs/50 §54.8）：地面、贴地吹雪、远雾、黑潮圈边各占一个画布节点，1 = 两帧重画一次（地砖四帧一次），0 = 每帧都重画，画面和不分层时逐像素相同",
+  "slow_layers": 1,
   "_doc_map_opt": "地图升级（docs/458，用户 12-26 点头全开）：五个开关各管一件，1 = 开、0 = 升级前的样子；内容写在 maps/<地图>.json 的 opt 里，只换画面、不加碰撞、同种子玩法不变。ds_seabed 水月整片海床 / ds_depth 水月地面颜色随阶段变深 / mire_calm 水月照原作重画的溟痕 / sami_snow 萨米雪地和冻土 / sami_lake 萨米大片冻湖",
   "ds_seabed": 1, "ds_depth": 1, "mire_calm": 1, "sami_snow": 1, "sami_lake": 1,
   "_doc_props_dim": "太亮的小景物压暗两档（docs/396 §15，样张，等用户点头）：1 = 地图 json 的 dim 表里写的那几件换成压暗的贴图（现在只有萨米的雪地鹿角），形状、位置、影子不变；0 = 现状",
