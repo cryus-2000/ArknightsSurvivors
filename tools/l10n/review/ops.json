@@ -444,12 +444,12 @@
   "en": "Every time the Leader is attacked, has a {$block_chance*100}% chance to completely block it ({$block_chance_boss*100}% for Boss attacks): prevents HP and Light loss, and pushes away enemies within a radius of {$block_kb_r} around the Leader; chance +{$beacon_bonus*100}% while the Leader is igniting a Guiding Beacon",
   "note": "自译；点燃灯标是普通动作，被套成了状态 / 技能名 Ignition（docs/276 §16.9）"
  },
- "重装干员，持盾斧，一定概率完全格挡攻击（不掉灯火）并反手斩击周遭敌人；战意起手反手重斩，随后举盾坚守并吸引周遭敌人；力之锯状态下攻击可贯穿一整列": {
-  "en": "Defender Operator, wields a shield-axe. Has a chance to completely block attacks (does not lose Light) and counterattack surrounding enemies with a slash; Warpath initiates with a heavy backhand slash, then raises shield to hold her ground and attracts surrounding enemies; under Saw of Strength, attacks can pierce an entire column.",
+ "重装干员，持盾「般若」，一定概率完全格挡攻击（不掉灯火）并反手斩击周遭敌人；战意起手反手重斩，随后举盾坚守并吸引周遭敌人；力之锯状态下攻击可贯穿一整列": {
+  "en": "Defender Operator, wields the shield 'Hannya'. Has a chance to completely block attacks (does not lose Light) and counterattack surrounding enemies with a slash; Warpath initiates with a heavy backhand slash, then raises shield to hold her ground and attracts surrounding enemies; under Saw of Strength, attacks can pierce an entire column.",
   "note": "自译；坚守在这里是动词；Steadfast 是塞雷娅的天赋名，硬套进来读不通（docs/276 §16.9）"
  },
- "近卫干员，持重剑直刺。普攻两段穿透直线敌人，技能命中后浮空；对浮空、眩晕等受控敌人伤害 +{$talent_bonus*100}%": {
-  "en": "Guard Operator, thrusts with a greatsword. Normal attacks hit twice and pierce enemies in a straight line; skill hits Levitate enemies; deals +{$talent_bonus*100}% damage to enemies under crowd control such as Levitate and Stun",
+ "近卫干员，持细剑直刺。普攻两段穿透直线敌人，技能命中后浮空；对浮空、眩晕等受控敌人伤害 +{$talent_bonus*100}%": {
+  "en": "Guard Operator, thrusts with a rapier. Normal attacks hit twice and pierce enemies in a straight line; skill hits Levitate enemies; deals +{$talent_bonus*100}% damage to enemies under crowd control such as Levitate and Stun",
   "note": "自译；浮空是技能命中的效果，英文挂在普攻那半句后面（docs/276 §16.9）"
  },
  "切到归队时，她在身边扬起一阵风，周围的敌人浮空 0.8 秒（精英减半，Boss 除外），掩护队伍收拢": {

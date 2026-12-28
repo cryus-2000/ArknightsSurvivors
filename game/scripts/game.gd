@@ -2521,7 +2521,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	# 局内动作按按键表（core/play_keys.gd，玩家可改键）：键盘键 / 鼠标键 / 手柄注入的虚拟键都先翻成动作名
 	var act: String = PlayKeys.act(event)
 	if ult != null and act == "ult" and ((event is InputEventKey or event is InputEventMouseButton) and not event.pressed):
-		ult.release_q()   # 终结技：松开 Q 放出（按住最多再慢 1 秒）
+		release_ult()   # 终结技：松开 Q 放出（按住最多再慢 1 秒）
 	if event is InputEventMouseButton:
 		if event.pressed and act != "" and _action_press(act, event) and is_inside_tree():
 			get_viewport().set_input_as_handled()   # 绑在鼠标键上的动作（侧键冲刺之类）；左键缺省是「按住瞄准」，轮询读，不走这里
@@ -2605,12 +2605,12 @@ func _action_press(act: String, event: InputEvent) -> bool:
 	match act:
 		"dash":
 			if state == S.PLAY:
-				_try_dash()
+				press_dash()
 				return true
 		"ult":
 			if state == S.PLAY:
 				if ult != null:
-					ult.press_q()   # 终结技 Q（docs/198 §2.4）；连携全自动
+					press_ult()   # 终结技 Q（docs/198 §2.4）；连携全自动
 				else:
 					doctor.try_manual_skill()   # ult/on = 0 的旧手动技能：路由到角色已解锁的 manual 技能（三自动角色无动作）
 				return true
@@ -2754,9 +2754,48 @@ func hud_live() -> bool:
 	return state == S.PLAY or tour.active
 
 
-func _try_dash() -> void:
+## 输入缓冲（12-29）：冷却或能量只差一点时按下去，也算数，好了就立刻放出来。dash/buffer = 秒数，0 = 关。
+## 只管真人按键（键鼠 / 手柄 / 触屏）；机器人、录片和引导直接走 _try_dash / ult.press_q，对局结果不受影响
+var _dash_buf := 0      # 到这个毫秒数之前有效；0 = 没有
+var _ult_buf := 0
+var _ult_buf_up := false   # 等的时候已经松手：放出来时按「点一下」处理
+
+
+func _buf_until() -> int:
+	return Time.get_ticks_msec() + int(Bal.v("dash/buffer", 0.15) * 1000.0)
+
+
+func press_dash() -> void:
+	_dash_buf = 0 if _try_dash() else _buf_until()
+
+
+func press_ult() -> void:
+	_ult_buf_up = false
+	_ult_buf = 0 if ult.press_q() or ult.phase != "" else _buf_until()
+
+
+func release_ult() -> void:
+	_ult_buf_up = true
+	ult.release_q()
+
+
+func _input_buffer() -> void:
+	var now := Time.get_ticks_msec()
+	if _dash_buf > 0 and (now > _dash_buf or _try_dash()):
+		_dash_buf = 0
+	if _ult_buf > 0:
+		if now > _ult_buf or ult == null:
+			_ult_buf = 0
+		elif ult.press_q():
+			_ult_buf = 0
+			if _ult_buf_up:
+				ult.release_q()
+
+
+## 冲出去了返回 true
+func _try_dash() -> bool:
 	if not dash_ready() or dash_t > 0.0 or state != S.PLAY or (ult != null and ult.playing()) or frozen_t > 0.0:
-		return
+		return false
 	dash_dir = (move_in if move_in != Vector2.ZERO else Vector2(facing, 0)).normalized()
 	dash_t = DASH_TIME
 	dash_cd += dash_cd_full()
@@ -2769,6 +2808,7 @@ func _try_dash() -> void:
 	invuln = maxf(invuln, DASH_TIME + 0.05)
 	fx.append({"kind": "ring", "pos": ppos, "r": 36.0, "life": 0.25, "max": 0.25, "col": ch.col() if ch != null else UI.CYAN})
 	Sfx.play("dodge", -6.0, 1.2, 0.05)
+	return true
 
 
 func _update(dt: float) -> void:
@@ -2810,6 +2850,8 @@ func _update(dt: float) -> void:
 	elif auto_play != null and auto_play.want_dash:
 		auto_play.want_dash = false
 		_try_dash()   # 普通机器人出圈回圈时冲刺（autotest.bot_move）
+	elif _dash_buf > 0 or _ult_buf > 0:
+		_input_buffer()
 	if pstun > 0.0 or root_t > 0.0 or frozen_t > 0.0 or (ult != null and ult.playing()):
 		mv = Vector2.ZERO   # 终结技播放中（ult.playing）：移动输入只给瞄准用（move_in 保留），队长原地不动
 	moving = mv != Vector2.ZERO
@@ -2934,7 +2976,7 @@ func _update(dt: float) -> void:
 			floor_hits += 1   # 本该死掉的次数：不死模式下的生存压力指标（docs/27 §6）
 			floor_times.append(int(t))
 		hp = maxf(hp, max_hp * 0.5)
-	if hp <= 0.0 and Cfg.test_god():
+	if hp <= 0.0 and Cfg.test_god() and not Cfg.dev_args().has("--mortal"):
 		hp = max_hp   # 无敌测试包（Cfg.test_god）：生命归零直接回满，局照常进行到终局
 		invuln = maxf(invuln, 1.0)
 		vfx.show_banner("无敌测试 —— 生命已回满")
@@ -3129,6 +3171,8 @@ func _exit_tree() -> void:
 		Engine.time_scale = 1.0   # 无敌测试包倍速只管局内
 	if _lz_intro_screen != null:
 		_lz_intro_screen.release_transport()
+	if Cfg.dev_args().has("--leakprobe"):
+		load("res://scripts/core/heap_probe.gd").leak_mark(self)   # 谁被留到了下一局（docs/50 §55）
 	if Cfg.dev_args().has("--cyclefind"):
 		print("PF CYCLEFIND ", JSON.stringify(enemies_sys.cyc_stat))   # 成环排查（docs/50 §52）：本局死掉的敌人里还指回自己的路径
 	for e in enemies:   # 离局时还活着的成对 Boss：拆掉互相引用，不然这两份字典留到进程结束（docs/50 §52）

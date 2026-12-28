@@ -2,6 +2,9 @@ extends Node
 ## Rendering helpers load only the requested packs and release their owners after a run or gallery closes.
 const World = preload("res://scripts/render/world.gd")
 const Pxp = preload("res://scripts/render/fx_pxplane.gd")
+# 特效平面按需建的分模块；新加一个要登记在这里（下面核对个数）。12-28 加的 _edge 漏登记，它和平面互相强引用，
+# 每打一局多占 9–16 MB（docs/50 §55）
+const PXP_CHILDREN := ["_ex", "_an", "_sa", "_szx", "_ir", "_wd", "_lp", "_ty", "_edge", "_sb"]
 const Crack = preload("res://scripts/render/ground_crack.gd")
 const Character = preload("res://scripts/characters/character.gd")
 const Optical = preload("res://scripts/render/optical.gd")
@@ -182,10 +185,11 @@ func _ready() -> void:
 		check(wr.get_ref() == null, "world released %d" % cycle)
 		check(bullet.get_ref() == null, "bullet helper released %d" % cycle)
 		check(sink.get_ref() == null, "ground helper released %d" % cycle)
+		check(FileAccess.get_file_as_string("res://scripts/render/fx_pxplane.gd").count(".new(self)") == PXP_CHILDREN.size(), "every pxplane child is listed in PXP_CHILDREN")
 		var px = Pxp.new()
 		var pr : WeakRef = weakref(px)
 		var refs: Array = []
-		for method in ["_ex", "_an", "_sa", "_szx", "_ir", "_wd", "_lp"]:
+		for method in PXP_CHILDREN:
 			var child = px.call(method)
 			check(child.r == px, "live pxplane backref " + method)
 			refs.append(weakref(child))

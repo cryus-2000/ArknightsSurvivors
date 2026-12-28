@@ -246,3 +246,61 @@ static func report(tag: String, tree: SceneTree, last := false) -> void:
 		parts.append("font_cache_freed=%.1f" % (f0 - meter()))
 	print("PF HEAP %s %s" % [tag, " ".join(parts)])
 	print("PF HEAPTOP %s %s | autoload %s" % [tag, " ".join(top), " ".join(arows.slice(0, 10))])
+
+
+## --leakprobe（12-29，docs/50 §55）：离局那一刻从 game 出发顺着脚本成员 / 数组 / 字典走一遍，给每个 RefCounted 记一个弱引用和路径；
+## 下一局开头看还有谁活着 → 上一局的对象被谁留住了（互相引用放不掉时，留下的正是环上的那几个）
+static var _marks: Array = []   # [弱引用, 路径, 脚本名, 第几局]；前几局还活着的留着，看是「总留最后一份」还是一局一份往上加
+static var _mark_run := 0
+
+static func leak_mark(g) -> void:
+	_mark_run += 1
+	_marks = _marks.filter(func(m): return m[0].get_ref() != null)
+	var seen := {}
+	var q: Array = [[g, "g"]]
+	var n := 0
+	while not q.is_empty() and n < 60000:
+		var it: Array = q.pop_front()
+		n += 1
+		var v = it[0]
+		var path: String = it[1]
+		if path.count(".") > 7:
+			continue
+		if v is Object:
+			if not is_instance_valid(v) or seen.has(v.get_instance_id()):
+				continue
+			seen[v.get_instance_id()] = true
+			if v is Resource or v is Script:
+				continue
+			if v is RefCounted:
+				_marks.append([weakref(v), path, str(v.get_script().resource_path.get_file()) if v.get_script() != null else v.get_class(), _mark_run])
+			for pr in v.get_property_list():
+				if pr.usage & PROPERTY_USAGE_SCRIPT_VARIABLE:
+					var x = v.get(pr.name)
+					if x is Object or x is Array or x is Dictionary:
+						q.append([x, path + "." + str(pr.name)])
+			for mk in v.get_meta_list():
+				var mv = v.get_meta(mk)
+				if mv is Object or mv is Array or mv is Dictionary:
+					q.append([mv, path + ".meta:" + str(mk)])
+		elif v is Dictionary:
+			for k in v:
+				var x = v[k]
+				if x is Object or x is Array or x is Dictionary:
+					q.append([x, path + "." + str(k).left(24)])
+				if k is Object:
+					q.append([k, path + ".key"])
+		elif v is Array:
+			for i in mini(v.size(), 400):
+				var x = v[i]
+				if x is Object or x is Array or x is Dictionary:
+					q.append([x, path + "[%d]" % i])
+
+
+static func leak_report() -> void:
+	var by := {}
+	for m in _marks:
+		var o = m[0].get_ref()
+		if o != null:
+			by[m[2]] = by.get(m[2], []) + ["#%d %s(rc%d)" % [m[3], m[1], o.get_reference_count() - 1]]
+	print("PF LEAKPROBE marked=%d alive=%d %s" % [_marks.size(), by.values().reduce(func(a, x): return a + x.size(), 0), JSON.stringify(by)])

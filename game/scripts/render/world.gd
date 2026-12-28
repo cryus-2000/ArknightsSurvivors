@@ -128,6 +128,7 @@ var boss_seen: Array = []        # Boss 换幕 / 倒下演出的观察表：[bos
 var scr_flash := 0.0              # 全屏闪光剩余秒（hud 画）：换幕洋红、Boss 倒下白
 var scr_flash_max := 1.0
 var scr_flash_col := Color.WHITE
+var scr_flash_k := 1.0
 var _gc_sink = null   # GroundCrack.TbSink（_init 里建）
 var ecrowd := 0.0                 # 敌人密度 0–1（活着的敌人 90 → 210）：普通怪描边随之变淡
 ## docs/251 V10（render/crowd_env_dim，缺省 0 = 关）：怪群密集时环境（地面 / 溟痕 / 环境颗粒）压暗的系数，1 = 不压。
@@ -449,7 +450,9 @@ func watch_bosses() -> void:
 				boss_down_fx(b)
 
 
-func _flash(col: Color, t: float) -> void:
+## k：四边的浓度（灯标点亮用 0.45：原来四边糊成一圈实金，边上的敌人看不见，12-29）
+func _flash(col: Color, t: float, k := 1.0) -> void:
+	scr_flash_k = k
 	scr_flash = t
 	scr_flash_max = t
 	scr_flash_col = col
@@ -3985,8 +3988,6 @@ func _draw_enemy_full(e: Dictionary) -> void:
 		var wc := Color(1.0, 0.75, 0.3) if wk == "物理" else (Color(0.7, 0.55, 1.0) if wk == "法术" else Color(1.0, 0.5, 0.8))
 		var wp: Vector2 = e.pos + Vector2(e.r * 0.8 + 6.0, -e.r - 4.0)
 		weak_marks.append([wp, wc])   # 弱点菱形攒到排序实体画完后一次合批（每只一个多边形会打断敌人贴图的合批，性能 9/30）
-		if e.boss:
-			wtext(wp + Vector2(-20, 16), ("弱" + wk.substr(0, 1)) if wk != "双" else "双弱", 10, wc, HORIZONTAL_ALIGNMENT_CENTER, 40)
 	# 精英血条与标识改到 HUD 层（hud.draw_elite_marks）：不受灯光压暗，也不受「怪物轮廓光」开关影响（docs/48 P1）
 	g.draw_off = Vector2.ZERO
 

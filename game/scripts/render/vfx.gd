@@ -799,13 +799,20 @@ func add_text(pos: Vector2, text: String, col: Color, size := 14) -> void:
 			if t.get("pos0", t.pos).distance_to(pos) > mr:
 				continue
 			var tp: Array = _num_parts(str(t.text))
-			if tp.is_empty() or tp[0] != pn[0]:
+			if tp.is_empty() or (tp[0] != pn[0] and not (tp[0] == "" and pn[0] == "弱点 ")):   # 省了字的弱点数字（下面）照样合并：颜色已经对上
 				continue
 			t["base"] = t.get("base", t.size)
-			t.text = pn[0] + str(int(tp[1]) + int(pn[1]))
+			t.text = tp[0] + str(int(tp[1]) + int(pn[1]))
 			t.size = mini(t.base + 6, t.size + 1)
 			t.life = t.max
 			return
+		if pn[0] == "弱点 ":   # 后期满屏都是「弱点」两个字（12-29）：同屏最多 fx/weak_words 个带字，多的只留金色数字
+			var words := 0
+			for t in g.texts:
+				if str(t.text).begins_with("弱点 "):
+					words += 1
+			if words >= Bal.vi("fx/weak_words", 3):
+				text = pn[1]
 	# 避让（可读性，1.1.1）：和刚冒出（text_nudge_t 秒内）的飘字框重叠就往上错一行，最多错 text_nudge_max 行
 	var p0: Vector2 = pos
 	var tries: int = Bal.vi("fx/text_nudge_max", 5)

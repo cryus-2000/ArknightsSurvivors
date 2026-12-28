@@ -280,5 +280,5 @@ static func beacon_burst(wv: W, b: Dictionary) -> void:
 	var pos: Vector2 = b.get("pos", Vector2.ZERO)
 	g.fx.append({"kind": "beacon_burst", "pos": pos, "r": float(b.get("clear_r", 260.0)), "life": 0.9, "max": 0.9})
 	g.vfx.sparks(pos + Vector2(0, -60), Vector2.ZERO, Color(1.8, 1.4, 0.7), 18, 300.0)
-	wv._flash(Color(1.0, 0.85, 0.55), 0.3)
+	wv._flash(Color(1.0, 0.85, 0.55), 0.3, 0.45)
 	g.vfx.beacon_ignite(b)   # docs/54：柔光 + 余烬 + 溟痕退散

@@ -493,6 +493,7 @@ func _draw_under(vs: Vector2, ct: Transform2D) -> void:
 		if ta > 0.0:
 			if streams or hunt_w:
 				# 分股合围 / 围猎只是告知（docs/221 H5）：放到横幅那一带、小一号，不压在队长身前的战场正中
+				banners._hint_band(vs, g.font.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, 28).x, Rect2(0, banners.banner_y(vs) - 22.0, 0, 44.0), ta)   # 浅紫字落在红紫特效上读不出来，垫同一种暗带（12-29）
 				UI.text(g.hud, g.font, Vector2(0, banners.banner_y(vs) + 10.0), line, 28, Color(1.0, 0.75, 1.0, ta), HORIZONTAL_ALIGNMENT_CENTER, vs.x, 5)
 			else:
 				UI.text(g.hud, g.font, Vector2(0, cy + 14) + jit, line, 38, Color(1.0, 0.75, 1.0, ta), HORIZONTAL_ALIGNMENT_CENTER, vs.x, 6)
@@ -545,18 +546,19 @@ func _draw_under(vs: Vector2, ct: Transform2D) -> void:
 	if g.in_mire > 0.0:
 		g.hud.draw_rect(Rect2(Vector2.ZERO, vs), Color(0.03, 0.0, 0.06, 0.18 * g.in_mire))
 		if not low_hp and not zone_out:
-			edge_glow(vs, Color(0.45, 0.1, 0.7, 0.8 * g.in_mire), 130.0)
-		if g.in_mire > 0.5 and g.state == Game.S.PLAY:
+			edge_glow(vs, Color(0.45, 0.1, 0.7, 0.42 * g.in_mire), 90.0)   # 12-29：原来 0.8 / 130，四边成了一圈实紫，边上的敌人看不见
+		if g.in_mire > 0.5 and g.state == Game.S.PLAY and not low_hp:
 			if UI.Loc.on():   # 外文长，手机上右头会碰到指挥键：按两边按键之间的空当缩（docs/276 §16.7）
 				UI.text_w(g.hud, g.font, Vector2(vs.x / 2.0, vs.y * 0.5 + 84), "陷入溟痕：减速、持续受伤、累积神经损伤", 16, Color(0.85, 0.55, 1.0, g.in_mire), banners._free_w(vs, vs.y * 0.5 + 62, vs.y * 0.5 + 92), HORIZONTAL_ALIGNMENT_CENTER, 4)
 			else:
+				banners._hint_band(vs, g.font.get_string_size("陷入溟痕：减速、持续受伤、累积神经损伤", HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x, Rect2(0, vs.y * 0.5 + 63.0, 0, 30.0), g.in_mire)   # 紫字压在紫圈上读不出来（12-29）
 				UI.text(g.hud, g.font, Vector2(0, vs.y * 0.5 + 84), "陷入溟痕：减速、持续受伤、累积神经损伤", 16, Color(0.85, 0.55, 1.0, g.in_mire), HORIZONTAL_ALIGNMENT_CENTER, vs.x, 4)
 	# Boss 换幕 / 倒下的全屏闪（world.watch_bosses）
 	if g.world.scr_flash > 0.0:
 		var fk: float = g.world.scr_flash / g.world.scr_flash_max
 		var fc: Color = g.world.scr_flash_col
 		g.hud.draw_rect(Rect2(Vector2.ZERO, vs), Color(fc.r, fc.g, fc.b, 0.28 * fk * fk))
-		edge_glow(vs, Color(fc.r, fc.g, fc.b, 0.8 * fk), 120.0)
+		edge_glow(vs, Color(fc.r, fc.g, fc.b, 0.8 * fk * g.world.scr_flash_k), 120.0)
 	# 受击时屏幕边缘泛红
 	if g.red_flash > 0.0:
 		g.hud.draw_rect(Rect2(Vector2.ZERO, vs), _warn(Color(0.8, 0.05, 0.1, g.red_flash * 0.16)))
@@ -568,13 +570,17 @@ func _draw_under(vs: Vector2, ct: Transform2D) -> void:
 	if g.state == Game.S.PLAY and g.hp < g.max_hp * 0.3 and g.hp > 0.0:
 		var beat := pow(maxf(0.0, sin(g.t * (5.0 + 5.0 * (1.0 - g.hp / (g.max_hp * 0.3))))), 4.0)
 		edge_glow(vs, Color(0.85, 0.05, 0.12, 0.3 + 0.35 * beat), 110.0)
+		banners._hint_band(vs, g.font.get_string_size("生命垂危", HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x, Rect2(0, vs.y * 0.5 + 87.0, 0, 32.0), 0.8)
 		UI.text(g.hud, g.font, Vector2(0, vs.y * 0.5 + 110), "生命垂危", 18, Color(1.0, 0.4, 0.45, 0.5 + 0.5 * beat), HORIZONTAL_ALIGNMENT_CENTER, vs.x, 4)
 	# 灯火寂灭（docs/222）：全屏边缘暗红慢呼吸压迫 + 提示；out_k 是 vfx.watch_lamp 的 0.6 秒过渡
 	var ok: float = g.vfx.out_k if g.state == Game.S.PLAY else 0.0
 	if ok > 0.0:
 		var br: float = 0.5 + 0.5 * sin(g.t * 2.2)
 		edge_glow(vs, Color(0.35, 0.0, 0.05, ok * (0.38 + 0.14 * br)), 100.0 + 24.0 * br)
-		UI.text(g.hud, g.font, Vector2(0, vs.y * 0.5 + 136), "灯火寂灭 —— 寻找灯油或灯标", 18, Color(1.0, 0.45, 0.4, ok * (0.65 + 0.35 * br)), HORIZONTAL_ALIGNMENT_CENTER, vs.x, 4)
+		# 状态提示一次只留最要紧的一行（12-29）：生命垂危 > 溟痕 > 灯火寂灭；原来三行加大群那行挤成一摞，谁也读不全
+		if not low_hp and not (g.in_mire > 0.5):
+			banners._hint_band(vs, g.font.get_string_size("灯火寂灭 —— 寻找灯油或灯标", HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x, Rect2(0, vs.y * 0.5 + 87.0, 0, 32.0), ok * 0.8)
+			UI.text(g.hud, g.font, Vector2(0, vs.y * 0.5 + 110), "灯火寂灭 —— 寻找灯油或灯标", 18, Color(1.0, 0.45, 0.4, ok * (0.65 + 0.35 * br)), HORIZONTAL_ALIGNMENT_CENTER, vs.x, 4)
 	# 头顶血条：受伤后或低血量时显示
 	var pool: float = g.corrode_pool
 	if g.state == Game.S.PLAY and (g.head_bar_t > 0.0 or g.hp < g.max_hp * 0.3 or pool > 0.5):

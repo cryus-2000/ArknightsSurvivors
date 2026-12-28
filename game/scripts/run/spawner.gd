@@ -1094,6 +1094,9 @@ func _spd_gain(base_spd: float, role: String) -> float:
 
 
 func new_enemy(type: String, pos: Vector2) -> Dictionary:
+	if not D.ENEMIES.has(type):   # 别的主题的怪名写死在公用代码里：打包版读不到会整个退出，换成本主题最普通的那种（12-29）
+		push_warning("没有这种怪：%s" % type)
+		type = str(D.CAP_FALLBACK.early)
 	var d: Dictionary = D.ENEMIES[type]
 	var role: String = d.get("role", "")
 	g.ensure_enemy_tex(d.tex)   # 网页版推迟加载的贴图在这里补读（桌面版名单为空，直接返回）；要在下面查 tex_* 变体之前

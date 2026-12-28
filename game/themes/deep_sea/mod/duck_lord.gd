@@ -96,14 +96,7 @@ func spawn() -> Dictionary:
 	e.hp *= Bal.v("duck/hp_mult", 1.0)
 	e.maxhp = e.hp
 	e.spd = Bal.v("duck/spd", 130.0)
-	e["duck_t0"] = g.t
-	e["duck_hits"] = []     # 每段加速的到期时刻（受击时追加，过期剔除）
-	e["duck_last_hit"] = -INF
-	e["duck_dust"] = 0.0
-	e["duck_ph"] = rng.randf() * TAU
-	e["duck_burst"] = -INF
-	e["duck_last_dir"] = Vector2.RIGHT   # 最近一次受击爆发冲刺的时刻
-	e["duck_anim"] = 0.0     # 跑步帧相位（按当前速度累加）
+	prep(e, rng.randf() * TAU)
 	g.enemies_sys.admit(e)
 	g.spawner.check_enemy(e, "duck")
 	log.spawned += 1
@@ -113,6 +106,19 @@ func spawn() -> Dictionary:
 		print("DUCK spawn t=%.2f d=%.0f" % [g.t, e.pos.distance_to(g.ppos)])
 	Sfx.play("hh_reveal", -2.0, 1.35, 0.0)   # 出现音效（借现有录音，音高上调）
 	return e
+
+
+## 本模块要用的字段（step / on_hit / draw 都读）。图鉴演示直接从造怪入口刷、不走 spawn，由 run/enemy_demo.gd 调这里；
+## 缺了每帧报错，打包版会退出（12-29）
+func prep(e: Dictionary, ph: float) -> void:
+	e["duck_t0"] = g.t
+	e["duck_hits"] = []     # 每段加速的到期时刻（受击时追加，过期剔除）
+	e["duck_last_hit"] = -INF
+	e["duck_dust"] = 0.0
+	e["duck_ph"] = ph
+	e["duck_burst"] = -INF
+	e["duck_last_dir"] = Vector2.RIGHT   # 最近一次受击爆发冲刺的时刻
+	e["duck_anim"] = 0.0     # 跑步帧相位（按当前速度累加）
 
 
 ## 档位速度：基础 + 每段加速 × 段数，封顶 duck/spd_max（高于队长走路、低于冲刺追速 chase_speed：要冲刺才追得上）

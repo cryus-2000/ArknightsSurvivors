@@ -54,6 +54,9 @@ func reset() -> void:
 	if not D.ENEMIES.has(id):
 		return
 	subject = g.spawner.spawn_enemy(id, g.demo_origin + Vector2(-130, 72))
+	if id == "duck":            # 鸭爵自己跑、不攻击：补上模块字段，从靶子身边往外跑一段，几秒一轮（cycle_period）
+		g.duck.prep(subject, 0.0)
+		subject.pos = g.demo_origin + Vector2(70, 72)
 	subject.age = 2.1           # 图鉴跳过登场保护；所有预警时长、弹速、技能与正式局完全一致
 	subject.cdt = 0.4
 	subject["dash_cd"] = 0.4
@@ -122,6 +125,8 @@ func _contact_cycle() -> void:
 func cycle_period() -> float:
 	if subject.get("type", "") == "ishar":
 		return 50.0 if phase_mode == 0 else (10.0 if phase_mode == 1 else 35.0)
+	if subject.get("type", "") == "duck":
+		return 3.0
 	return 35.0 if subject.get("boss", false) else 14.0
 
 

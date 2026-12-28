@@ -77,7 +77,10 @@ static var _tab_read := false
 static var stat := {"in": 0, "out": 0, "own": 0, "drop": 0, "tail": 0, "v6": 0}   # 计数，自测用
 
 var g
-var r                           # fx_pxplane
+var _parent: WeakRef
+var r:                          # fx_pxplane。它拿着本对象，这边只记弱引用：两边都强引用就成环，每局整套帧条表都留在内存里（12-29，docs/50 §55）
+	get:
+		return _parent.get_ref()
 var clk := 0.0
 var _n := 0
 var _id := 0
@@ -88,7 +91,7 @@ var _ec: EdgeCanvas = null
 
 
 func _init(px) -> void:
-	r = px
+	_parent = weakref(px)
 	g = px.g
 
 

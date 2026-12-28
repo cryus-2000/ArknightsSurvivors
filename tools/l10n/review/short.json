@@ -30,7 +30,7 @@
  "源石锭": "Ingots",
  "「同归殊途之吟」期间每秒：歌域内的敌人减速 {$reso2_slow} 秒，其他干员技能的技力各 +{$reso2_sp} 秒": "'Chant of Returning by Varied Paths': each second Slows enemies and restores other Operators' SP",
  "「同归殊途之吟」期间，歌域内的敌人每被声浪命中一次叠一层共振（至多 {$reso_cap} 层）；满层的敌人在下一次声浪时爆开（半径 {$reso_r}，{$reso_mult*$k_pow*100:1}% 法术伤害）并清层": "During 'Chant of Returning by Varied Paths', each sound wave hit adds 1 Resonance stack",
- "盾斧斩命中站在热砂里的敌人时，该处热砂立即结算剩余伤害的 {$boil_frac*100}% 并熄灭，溅出半径 {$boil_r} 的火星（{$boil_mult*$k_pow*100:1}% 伤害）": "Shield Axe Slash hits on enemies in hot sand burst the sand and scatter sparks",
+ "盾击命中站在热砂里的敌人时，该处热砂立即结算剩余伤害的 {$boil_frac*100}% 并熄灭，溅出半径 {$boil_r} 的火星（{$boil_mult*$k_pow*100:1}% 伤害）": "Shield Bash hits on enemies in hot sand burst the sand and scatter sparks",
  "「点燃」的熔岩弹爆炸时，再向爆炸范围外最近的 {$blob2_n} 名敌人各抛一团熔岩（{$blob2_mult*$k_pow*100:1}% 伤害）": "'Ignition' explosions also throw magma at the nearest enemies outside the blast",
  "多弹火力干员的普攻弹道可穿透所有敌人。每穿过一名敌人，后续伤害减少初始伤害的 15%，最低为初始伤害的 40%。与「贯穿」同时持有时，采用本藏品的穿透效果；对技能弹幕无效": "Normal attacks pierce all enemies, losing 15% damage per enemy",
  "灯火低于 50 时，召唤驻场干员的追击与召唤物伤害 +60%": "Light below 50: follow-up and summon damage +60%",

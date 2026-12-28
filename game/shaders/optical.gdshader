@@ -501,7 +501,7 @@ void fragment() {
 		base = mix(base, clamp(vec3(luma(base)) * 1.35 + vec3(0.06), 0.0, 1.0) * vec3(0.84, 0.93, 1.08), zf * zone_amt);   // 冷银偏蓝（用户 10-25）
 	}
 	if (hurt > 0.001) {
-		float e = smoothstep(0.25, 0.75, length(c) * 1.4);
+		float e = smoothstep(0.42, 0.85, length(c) * 1.4);   // 12-29：原来 0.25–0.75，左右各三成画面都红，敌人看不清；现在只红在边上
 		base = mix(base, hurt_col, e * hurt * 0.55);
 	}
 	COLOR = vec4(base, 1.0);

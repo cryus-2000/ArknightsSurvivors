@@ -10,6 +10,7 @@ const KP_LIFE := 0.25   # Boss 激光画面总长（秒）：判定在结算那�
 const UI = preload("res://scripts/ui.gd")
 const BossPose = preload("res://scripts/render/boss_pose.gd")   # 只写画面字段：出招动作跟着预警走（docs/452 §3）
 
+const SHAKE_T := 0.12   # 震屏秒数（balance 里的 fx/boss_shake_t 是 Boss 受击抖动的，vfx.gd 用，两件事）
 var g  # Game (Node2D)
 
 
@@ -243,7 +244,7 @@ func in_gap(w: Dictionary, a: float) -> bool:
 ## Boss 重击轻震（docs/429 第 6 项 C1）：vfx.shake_screen 是空函数，Boss 砸地 / 跃击 / 砸击改走 ult.shake（真实时间、减少动态效果时为 0，只动镜头）；小怪不震
 func _heavy_shake(e: Dictionary) -> void:
 	if e.get("boss", false) and g.ult != null:
-		g.ult.shake(Bal.v("fx/boss_shake_px", 2.5), Bal.v("fx/boss_shake_t", 0.12))
+		g.ult.shake(Bal.v("fx/boss_shake_px", 2.5), SHAKE_T)
 
 
 func warn_damage(w: Dictionary, stun_t := 0.0, slow := false) -> void:
@@ -381,7 +382,7 @@ func _resolve(w: Dictionary) -> void:
 		if qc != null:
 			e["q_cx"] = qp
 	if float(w.get("shake", 0.0)) > 0.0 and g.ult != null:
-		g.ult.shake(float(w.shake), Bal.v("fx/boss_shake_t", 0.12))   # 脚本标了 shake 的重击（萨米砸地类大招，docs/429 第 6 项 C2）：结算轻震，只动镜头
+		g.ult.shake(float(w.shake), SHAKE_T)   # 脚本标了 shake 的重击（萨米砸地类大招，docs/429 第 6 项 C2）：结算轻震，只动镜头
 	if w.act == "final_attack":
 		g.bai.finals.resolve(w)
 		return
