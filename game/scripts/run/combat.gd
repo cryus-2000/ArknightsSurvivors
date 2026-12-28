@@ -531,8 +531,7 @@ func hurt(amount: float, ignore_armor := false, boss := false) -> float:
 	# 首次跌破 30%：时间短暂变慢 + 警告
 	if g.hp > 0.0 and g.hp < g.max_hp * 0.3 and not low_warned:
 		low_warned = true
-		g.vfx.stop(0.35, "low_hp", true)
-		g.vfx.show_banner("生命垂危！")
+		g.vfx.stop(0.35, "low_hp", true)   # 只慢一下；字由 hud.gd 残血期间一直闪的「生命垂危」来说（12-29：原来同时再弹一条横幅，两行一样的字）
 	elif g.hp > g.max_hp * 0.45:
 		low_warned = false
 	return amount
