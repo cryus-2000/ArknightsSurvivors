@@ -1181,6 +1181,7 @@ SCENE_REGRESSIONS = {
     "link_text": ("图鉴连携一行 v2（docs/209 §2：20 人 link_v2 文案、类别对 KIND4、占位填满、自动出手无 E 键、开关 0 退回旧行；终结技行按住瞄准）", "link_text_test", r"LINK TEXT checks=\d+ failures=0", ["--regression"]),
     "bond_link": ("羁绊连携（docs/217，link/bond：羁绊优先接、群体优先、两对轮换、synergy 占用让路、开关 0 照 v2 挑人；8 条合击都演完、双方都记伤害、队长原地不位移；选人 / 招募卡标签点亮灰显、图鉴行）", "bond_link_test", r"BOND LINK checks=\d+ failures=0", ["--regression", "--balance", "--seed=1", "--op=texas", "--squad=exusiai,hoshiguma"]),
     "squad_v2": ("小队指挥 v2（docs/209：护卫阵型站位、突击职业分工、部署阻挡、突击中吃敌弹 / 预警、残血撤回、医疗回血、圆盘随行合并归队、以施放者为中心、连携 v2 按姿态挑人、开关 command/v2）", "squad_v2_test", r"SQUAD V2 checks=\d+ failures=0", ["--regression", "--balance", "--seed=1", "--op=texas", "--squad=hoshiguma,exusiai"]),
+    "input_buffer": ("输入缓冲：冷却 / 能量只差一点时提前按冲刺或终结技也算数，按太早作废，机器人不受影响", "input_buffer_test", r"INPUT BUFFER checks=\d+ failures=0", ["--regression", "--balance", "--seed=1", "--op=skadi"]),
     "assault_dash": ("突击模式低频自冲刺（随行不冲、突击每 7 秒 / 德克萨斯 4.5 秒、归队后不冲）", "assault_dash_test", r"ASSAULT DASH checks=\d+ failures=0", ["--regression", "--balance", "--seed=1", "--op=skadi", "--squad=texas,lappland"]),
     # 以下旧系统（隐藏连携 / 响应动作 / 手动技能 / 契约试点的响应段）在 ult/on（docs/198 终结技，缺省开）下停用：测试固定 --bal=ult/on=0 守旧路径，旧系统删掉时连同测试一起删
     "synergy_a": ("干员连携技（德克萨斯 × 能天使「默契」/ 拉普兰德「恩怨」）：合击动作、冷却、总开关、队长不位移", "synergy_test", r"SYNERGY checks=\d+ failures=0", ["--bal=ult/on=0", "--bal=command/v2=0", "--regression", "--balance", "--seed=1", "--op=texas", "--squad=exusiai,lappland"]),

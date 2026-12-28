@@ -206,6 +206,7 @@
     "play_clock",
     "feedback",
     "feedback_code",
+    "input_buffer",
     "touch_command",
     "event_touch_layout",
     "shop_touch_layout",

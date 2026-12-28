@@ -100,7 +100,7 @@ func handle(event: InputEvent) -> bool:
 					skill_id = fid
 					skill_origin = p
 					skill_aim = Vector2.ZERO
-					g.ult.press_q()   # 能量没满时什么也不发生；仍占住这个触点，拖动不会落到摇杆上
+					g.press_ult()   # 能量没满时什么也不发生（只差一点的话满了就放，game.gd 输入缓冲）；仍占住这个触点，拖动不会落到摇杆上
 					return true
 			# 技能键：按下只记触点，松手才释放（以后可以改成拖动瞄准）
 			if skill_rect.size.x > 0.0 and skill_id < 0 and _hit(skill_rect).has_point(p):
@@ -175,7 +175,7 @@ func handle(event: InputEvent) -> bool:
 				skill_id = -1
 				skill_aim = Vector2.ZERO
 				flash["skill"] = 0.2
-				g.ult.release_q()
+				g.release_ult()
 				return true
 			if fid == skill_id:
 				skill_id = -1
@@ -310,7 +310,7 @@ func release_all() -> void:
 		skill_id = -1
 		skill_aim = Vector2.ZERO
 		if g.ult != null:
-			g.ult.release_q()
+			g.release_ult()
 	if atk_id >= 0:
 		_atk_release()
 	scroll_id = -1
@@ -365,7 +365,7 @@ func _do(action: String) -> void:
 		return
 	match action:
 		"dash":
-			g._try_dash()
+			g.press_dash()
 		"pause":
 			if g.state == g.S.PLAY:
 				g.state = g.S.PAUSE
@@ -397,7 +397,7 @@ func update(dt: float) -> void:
 	if skill_id >= 0 and g.state != g.S.PLAY:
 		skill_id = -1
 		if g.ult != null:
-			g.ult.release_q()
+			g.release_ult()
 	_ult_aim()   # 每帧写一次：ult.gd 瞄准阶段还会按左摇杆挪落点，拖动的落点以手指为准
 	if skill_id < 0:
 		skill_aim = Vector2.ZERO
