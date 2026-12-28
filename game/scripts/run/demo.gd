@@ -3,6 +3,7 @@ extends RefCounted
 ## 演示状态（demo_op / demo_stage / demo_label …）仍在 game.gd，图鉴直接读。2026-09-26 从 game.gd 拆出。
 
 const Ult = preload("res://scripts/run/ult.gd")
+const D = preload("res://scripts/data.gd")
 const Game = preload("res://scripts/game.gd")   # 带类型：g.xxx 能推断类型，成员名拼错在加载时就报错
 var g: Game
 var demo_skill := -1           # 演示时只循环施放这个技能（-1 = 一 / 二 / 三技能分段轮流）
@@ -385,12 +386,13 @@ func _add_demo_mate() -> void:
 
 ## 右边刷一片怪海：椭圆区域里随机撒开，慢慢向主控推进（演示里敌人不造成伤害）
 func horde(n: int) -> void:
+	var kind: String = str(D.CAP_FALLBACK.early)   # 每个主题最普通的那种怪（水月 bone、萨米 husk）：写死 bone 时萨米没有这种怪，打包版一开精英化演出就整个退出
 	for k in n:
 		var a: float = g.rng.randf() * TAU
 		var r: float = sqrt(g.rng.randf())
 		# 前排离主控约 140（近战干员的前压范围 150 以内），一开场就能接敌
 		var p: Vector2 = g.demo_origin + Vector2(DEMO_HORDE_DX + cos(a) * r * 90.0, DEMO_DY + sin(a) * r * 72.0)
-		var ne = g.spawner.spawn_enemy("bone", p)
+		var ne = g.spawner.spawn_enemy(kind, p)
 		ne.spd = 16.0
 		ne.dmg = 0.0
 		ne.hp = 140.0
