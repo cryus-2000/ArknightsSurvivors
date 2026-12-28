@@ -1608,7 +1608,7 @@ relics.relic_effects.relics.218.desc,Light loss when Leader is attacked +10%,リ
 relics.relic_effects.relics.218.rarity,Cursed Curio,呪われた骨董品,저주받은 유물,遭诅古物,人改,跨模块统一（review/canon.json）,自译,自译
 relics.relic_effects.relics.219.desc,Light loss when Leader is attacked +15%,リーダー被撃時の灯火減少量+15%,리더 피격 시 등불 손실 +15%,队长受击时灯火损失 +15%,模型,,自译,自译
 relics.relic_effects.relics.219.rarity,Cursed Curio,呪われた骨董品,저주받은 유물,遭诅古物,人改,跨模块统一（review/canon.json）,自译,自译
-relics.relic_effects.relics.220.desc,Merchant prices +15%. The starting point of the Caerula Animus route,商人の販売価格+15%。紺碧の心ルートの起点,상인 판매가 +15%. 하트 오브 카이룰라 루트의 시작점,商人售价 +15%。深蓝之心线的起点（docs/154）,人改,自译；通读时整句改写（docs/276 §16.9）,自译；通读时整句改写（docs/276 §16.9）,自译；通读时整句改写（docs/276 §16.9）
+relics.relic_effects.relics.220.desc,Merchant prices +15%. The starting point of the Caerula Animus route,商人の販売価格+15%。紺碧の心ルートの起点,상인 판매가 +15%. 하트 오브 카이룰라 루트의 시작점,商人售价 +15%。深蓝之心线的起点,人改,自译；通读时整句改写（docs/276 §16.9）,自译；通读时整句改写（docs/276 §16.9）,自译；通读时整句改写（docs/276 §16.9）
 relics.relic_effects.relics.220.rarity,Cursed Curio,呪われた骨董品,저주받은 유물,遭诅古物,人改,跨模块统一（review/canon.json）,自译,自译
 relics.relic_effects.relics.221.desc,1 Rejection; Seaborn evolve faster. Leads to Ending 3,拒絶反応1回。シーボーンの進化が早まる。エンディング3へ,거부 반응 1회; 시본이 더 빠르게 진화. 엔딩 3으로 향함,一次排异反应；海嗣更快进化。走向结局三,校对,校对：官方英文中“排异反应”为 Rejection,自译,自译
 relics.relic_effects.relics.221.rarity,Ending,エンディング,엔딩,结局,模型,,自译,自译
@@ -1652,7 +1652,7 @@ relics.relic_effects.relics.240.desc,"Rare / Core Collectible appearance rate +3
 relics.relic_effects.relics.240.rarity,Ending,エンディング,엔딩,结局,模型,,自译,自译
 relics.relic_effects.relics.241.desc,1 Rejection every 2 minutes,2分ごとに拒絶反応が1回発生,2분마다 거부 반응 1회,每 2 分钟一次排异反应,模型,,自译,自译
 relics.relic_effects.relics.241.rarity,Cursed Curio,呪われた骨董品,저주받은 유물,遭诅古物,人改,跨模块统一（review/canon.json）,自译,自译
-relics.relic_effects.relics.242.desc,1 Rejection. The starting point of the Sublimation route,拒絶反応1回。昇華ルートの起点,거부 반응 1회. 승화 루트의 시작점,一次排异反应。升华线的起点（docs/154）,人改,自译；「升华」节点的官方英文是 Sublimation，这里写 Ascension 对不上（docs/276 §16.9）,自译；通读时整句改写（docs/276 §16.9）,自译；通读时整句改写（docs/276 §16.9）
+relics.relic_effects.relics.242.desc,1 Rejection. The starting point of the Sublimation route,拒絶反応1回。昇華ルートの起点,거부 반응 1회. 승화 루트의 시작점,一次排异反应。升华线的起点,人改,自译；「升华」节点的官方英文是 Sublimation，这里写 Ascension 对不上（docs/276 §16.9）,自译；通读时整句改写（docs/276 §16.9）,自译；通读时整句改写（docs/276 §16.9）
 relics.relic_effects.relics.242.rarity,Ending,エンディング,엔딩,结局,模型,,自译,自译
 relics.relic_effects.relics.243.desc,"All enemies' ATK speed +15%; Light +6 for every 15s the Leader continuously takes no damage (dodges, blocks by Shield or Operators, and continuous HP loss from Corrosion do not count as taking damage)",全ての敵の攻撃速度+15%。リーダーが15秒連続でダメージを受けないたび、灯火+6（回避、シールドやオペレーターのガードによる防御、侵蝕の継続ダメージは被ダメージにカウントされない）,"모든 적의 공격 속도 +15%; 리더가 15초 연속 피해를 입지 않을 때마다 등불 +6(회피, 실드 또는 오퍼레이터의 막기 방어, 그리고 침식으로 인한 지속 HP 감소는 피해를 입은 것으로 간주하지 않음)",所有敌人攻击速度 +15%；队长每连续 15 秒未受伤，灯火 +6（闪避、护盾或干员格挡抵挡，以及侵蚀持续掉血，都不算受伤）,校对,校对：根据术语表，“护盾”应统一为 Shield，不应过度翻译为 Objective Shield,自译；用词统一（シールド値 → シールド）（docs/276 §16.9）,自译
 relics.relic_effects.relics.243.rarity,Cursed Curio,呪われた骨董品,저주받은 유물,遭诅古物,人改,跨模块统一（review/canon.json）,自译,自译
@@ -2715,7 +2715,7 @@ class:特种,class:Specialist,class:特殊,class:스페셜리스트,,原文键,�
 立即一次排异反应,Immediately suffer 1 Rejection,直ちに拒絶反応が1回発生,즉시 거부 반응 1회,,原文键,校对,自译,自译
 队长受击时灯火损失 +10%,Light loss when Leader is attacked +10%,リーダー被撃時の灯火減少量+10%,리더 피격 시 등불 손실 +10%,,原文键,模型,自译,自译
 队长受击时灯火损失 +15%,Light loss when Leader is attacked +15%,リーダー被撃時の灯火減少量+15%,리더 피격 시 등불 손실 +15%,,原文键,模型,自译,自译
-商人售价 +15%。深蓝之心线的起点（docs/154）,Merchant prices +15%. The starting point of the Caerula Animus route,商人の販売価格+15%。紺碧の心ルートの起点,상인 판매가 +15%. 하트 오브 카이룰라 루트의 시작점,,原文键,人改,自译；通读时整句改写（docs/276 §16.9）,自译；通读时整句改写（docs/276 §16.9）
+商人售价 +15%。深蓝之心线的起点,Merchant prices +15%. The starting point of the Caerula Animus route,商人の販売価格+15%。紺碧の心ルートの起点,상인 판매가 +15%. 하트 오브 카이룰라 루트의 시작점,,原文键,人改,自译；通读时整句改写（docs/276 §16.9）,自译；通读时整句改写（docs/276 §16.9）
 一次排异反应；海嗣更快进化。走向结局三,1 Rejection; Seaborn evolve faster. Leads to Ending 3,拒絶反応1回。シーボーンの進化が早まる。エンディング3へ,거부 반응 1회; 시본이 더 빠르게 진화. 엔딩 3으로 향함,,原文键,校对,自译,自译
 猎潮的骑士加入编队，直到他倒下。走向结局二,Tide-Hunt Knight joins the squad until he falls. Leads to Ending 2,猟潮の騎士 編成加入（死亡するまで）。エンディング2へ向かう,"파도 사냥의 기사 편성 합류, 그가 사망할 때까지 유지. 엔딩 2로 향함",,原文键,模型,自译,自译
 队长移动速度 +10%,Leader movement speed +10%,リーダーの移動速度+10%,리더 이동 속도 +10%,,原文键,模型,自译,自译
@@ -2735,7 +2735,7 @@ class:特种,class:Specialist,class:特殊,class:스페셜리스트,,原文键,�
 升级与藏品的三选一各多一个选项（与四叶草化石叠加）,Level-up and Collectible pick-1-of-3 screens each have 1 additional option (stacks with Four-Leaf Clover Fossil),レベルアップと秘宝の3択にそれぞれ選択肢が1つ追加される（四つ葉の化石と重複可能）,레벨 업 및 소장품 3택 1에 옵션 1개 추가(네잎클로버 화석과 중첩),,原文键,人改,自译,自译
 稀有 / 核心藏品出现率 +30%，队长拾取范围 -20%,"Rare / Core Collectible appearance rate +30%, Leader pickup range -20%",レア / コア秘宝の出現率+30%、リーダーの獲得範囲-20%,"희귀 / 코어 소장품 등장 확률 +30%, 리더 획득 범위 -20%",,原文键,人改,自译,自译
 每 2 分钟一次排异反应,1 Rejection every 2 minutes,2分ごとに拒絶反応が1回発生,2분마다 거부 반응 1회,,原文键,模型,自译,自译
-一次排异反应。升华线的起点（docs/154）,1 Rejection. The starting point of the Sublimation route,拒絶反応1回。昇華ルートの起点,거부 반응 1회. 승화 루트의 시작점,,原文键,人改,自译；通读时整句改写（docs/276 §16.9）,自译；通读时整句改写（docs/276 §16.9）
+一次排异反应。升华线的起点,1 Rejection. The starting point of the Sublimation route,拒絶反応1回。昇華ルートの起点,거부 반응 1회. 승화 루트의 시작점,,原文键,人改,自译；通读时整句改写（docs/276 §16.9）,自译；通读时整句改写（docs/276 §16.9）
 所有敌人攻击速度 +15%；队长每连续 15 秒未受伤，灯火 +6（闪避、护盾或干员格挡抵挡，以及侵蚀持续掉血，都不算受伤）,"All enemies' ATK speed +15%; Light +6 for every 15s the Leader continuously takes no damage (dodges, blocks by Shield or Operators, and continuous HP loss from Corrosion do not count as taking damage)",全ての敵の攻撃速度+15%。リーダーが15秒連続でダメージを受けないたび、灯火+6（回避、シールドやオペレーターのガードによる防御、侵蝕の継続ダメージは被ダメージにカウントされない）,"모든 적의 공격 속도 +15%; 리더가 15초 연속 피해를 입지 않을 때마다 등불 +6(회피, 실드 또는 오퍼레이터의 막기 방어, 그리고 침식으로 인한 지속 HP 감소는 피해를 입은 것으로 간주하지 않음)",,原文键,校对,自译；用词统一（シールド値 → シールド）（docs/276 §16.9）,自译
 立即招募一名随机干员（可婉拒），该干员立即推进 1 个成长节点；婉拒或编队已满时改为一次成长三选一,"Immediately recruit a random Operator (can be declined), who immediately advances 1 growth node; if declined or the squad is full, gain 1 Growth Choice instead",ランダムなオペレーターを1名直ちに招集する（辞退可能）。そのオペレーターは直ちに成長ノードを1つ進める。辞退した時、または編成上限の時は成長（3択）1回に変更,"즉시 무작위 오퍼레이터 1명 모집(거절 가능), 해당 오퍼레이터는 즉시 성장 노드 1개 진행; 거절하거나 편성 가득 참 시 성장 3택 1 1회로 변경",,原文键,人改,自译,自译；用词统一（노드 1개 추진 → 노드 1개 진행）（docs/276 §16.9）
 立即招募 1 名随机干员（可婉拒），并直接推进到精英一；婉拒时全队各推进 1 个成长节点，另获一次成长三选一；编队已满时改为全队各推进 1 个成长节点,"Immediately recruit 1 random Operator (can be declined) and advance them straight to Elite 1; if declined, each squad member advances 1 growth node and you gain 1 Growth Choice; if the squad is full, each squad member advances 1 growth node instead",ランダムなオペレーターを1名即座に招集し（辞退可能）、直接昇進1にする。辞退した場合は全体が成長ノードを1つ進め、さらに成長（3択）1回を得る。編成上限の場合は全体が成長ノードを1つ進める効果に変更される。,"즉시 무작위 오퍼레이터 1명 모집(거절 가능) 및 정예화 1로 바로 승급. 거절 시 아군 전체가 성장 노드를 1개씩 진행하며, 성장 3택 1 기회 추가 획득. 편성 가득 참 상태일 경우 아군 전체가 성장 노드를 1개씩 진행하는 것으로 변경",,原文键,人改,自译；用词统一（さらに成長3択を1回得る → さらに成長（3択）1回を得る）（docs/276 §16.9）,自译
