@@ -682,7 +682,7 @@ func _process_main(delta: float) -> void:
 	Pad.context = "title"
 	var overlay_open: bool = _overlay_open()
 	if post_fx != null:
-		post_fx.crisp = gallery.visible or diff_pick or settings.visible or medals_ui.visible   # 局外终端 / 蚀刻章像素页：不叠辉光 / 水下色差
+		post_fx.crisp = gallery.visible or diff_pick or settings.visible or medals_ui.visible or int(menu_lay.get("look", 0)) > 0   # 局外终端 / 蚀刻章像素页：不叠辉光 / 水下色差
 	if overlay_was_open and not overlay_open and not transition.busy:
 		transition.reveal_page()
 	overlay_was_open = overlay_open
@@ -1248,7 +1248,7 @@ func _draw_menu(vs: Vector2) -> void:
 			UI.text(self, font, Vector2(fx - 19.0 * fk, top + font.get_ascent(int(round(12 * fk)))), "/", int(round(12 * fk)), _fa(Color(0.231, 0.333, 0.4), ff))
 			UI.text(self, font, Vector2(fx, fy), ftxt, fs, _fa(Color.WHITE if cr_hover else Color(0.776, 0.831, 0.863), ff))
 		else:
-			UI.text(self, font, Vector2(fx, fy), ftxt, fs, _fa(Color(0.616, 0.898, 0.937) if cr_hover else Color(0.45, 0.53, 0.58), ff))
+			UI.text(self, font, Vector2(fx, fy), ftxt, fs, _fa(Color(0.616, 0.898, 0.937) if cr_hover else (Color(0.45, 0.53, 0.58) if int(menu_lay.get("look", 0)) == 0 else Color(0.66, 0.735, 0.79)), ff))
 			if fcap:
 				UI.keycap(self, font, Vector2(fx + fw - kw + 6.0, fy - 13.0), "C", _fa(Color(0.45, 0.53, 0.58), ff), 10)
 			TUI.ptext(self, tc, Vector2(fx + fw + 12.0, fy - 4.0), _ver(), 1.0, _fa(Color(0.45, 0.53, 0.58), ff))

@@ -7,6 +7,7 @@ extends RefCounted
 ## 都按 Cfg.safe_insets() 让开刘海 / 圆角。导航按几何方向找最近的一项（不循环），Tab 按可见顺序线性走。
 
 const UI = preload("res://scripts/ui.gd")
+const Look2 = preload("res://scripts/screens/title_menu_look.gd")   # 主界面改版样片（ui/title_look，0 = 不用）
 
 ## 菜单表：id 是 title.gd sel / item_rects / menu_water 的下标（沿用旧磁贴表的 id，不重排）。
 ## slot：list = 左侧入口、deploy = 圆盘主按钮、foot = 底部一行
@@ -83,6 +84,8 @@ static func linear(ids: Array, sel: int, step: int) -> int:
 ## 紧凑版式（集结出发在右下）：入口 ↓ 底部一行、入口 → 集结出发、底部一行最右再 → 集结出发、集结出发 ← 底部最后一项 / ↑ 最后一个入口
 ## 危机合约（12-10 N2）是左侧入口的一行，跟其他入口一样上下走
 static func nav(lay: Dictionary, sel: int, d: Vector2i) -> int:
+	if int(lay.get("look", 0)) == 2:
+		return Look2.nav(lay, sel, d)
 	var lst: Array = lay.list.ids
 	var ft: Array = lay.foot.ids
 	var has_d: bool = lay.rects.has(0)
@@ -132,6 +135,8 @@ static func layout(vs: Vector2, ids: Array, ins: Array, touch: bool, font: Font,
 				list_ids.append(int(m.id))
 			elif m.slot == "foot":
 				foot_ids.append(int(m.id))
+	if Look2.mode() > 0 and not compact and not Cfg.phone_ui():
+		return Look2.layout(vs, list_ids, foot_ids, ids.has(0), ins, touch, font, item)
 	var lo: Vector2
 	var lk: float
 	var dO: Vector2
@@ -284,6 +289,11 @@ static func _arc(ci: CanvasItem, c: Vector2, r: float, a0: float, a1: float, col
 static func draw(ci: CanvasItem, lay: Dictionary, st: Dictionary) -> void:
 	var font: Font = st.font
 	_draw_logo(ci, lay.logo.o, lay.logo.k, font, st.a_logo, st.logo_tex)
+	if int(lay.get("look", 0)) > 0:
+		Look2.draw(ci, lay, st, item)
+		if st.a_foot > 0.0:
+			_draw_foot(ci, lay.foot, font, st.water, st.a_foot)
+		return
 	var lst: Dictionary = lay.list
 	var a0: float = st.a_list[0] if not st.a_list.is_empty() else 0.0
 	for lb in lst.labels:
@@ -568,7 +578,8 @@ static func _draw_deploy(ci: CanvasItem, o: Vector2, k: float, font: Font, water
 static func _draw_foot(ci: CanvasItem, f: Dictionary, font: Font, water: Array, a: float) -> void:
 	var o: Vector2 = f.o
 	var k: float = f.k
-	ci.draw_line(o, o + Vector2(250, 0) * k, _fa(Color(0.149, 0.224, 0.29), a), 1.0)
+	if Look2.mode() == 0:
+		ci.draw_line(o, o + Vector2(250, 0) * k, _fa(Color(0.149, 0.224, 0.29), a), 1.0)
 	var fs := int(round(15 * k))
 	for j in f.ids.size():
 		var id: int = f.ids[j]

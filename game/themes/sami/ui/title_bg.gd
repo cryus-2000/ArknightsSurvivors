@@ -87,6 +87,7 @@ const F_TAIL := 6
 const WALK_STRIDE := 1.15                   # 走路每帧对应的前进距离（美术像素）：腿帧按走过的距离推进，脚不打滑
 const ACCEL := 0.7                          # 起步 / 停步的缓冲秒数
 var _dx := 370.0
+var _deer_y := DEER_Y - (24.0 if preload("res://scripts/screens/title_menu_look.gd").mode() == 2 else 0.0)   # 方案 B 底部有一排入口：角兽往湖里站一点
 var _dir := -1.0
 var _walking := true
 var _walk_len := 36.0         # 这一段要走的距离
@@ -141,6 +142,8 @@ func _ready() -> void:
 	_view.texture = _vp.get_texture()
 	var vm := ShaderMaterial.new()
 	vm.shader = preload("res://shaders/title_deep_view.gdshader")
+	vm.set_shader_parameter("look", preload("res://scripts/screens/title_menu_look.gd").mode())
+	vm.set_shader_parameter("grid", Vector2(GRID))
 	_view.material = vm
 	add_child(_view)
 	_redraw()
@@ -326,7 +329,7 @@ func _draw_back() -> void:
 	_back.draw_texture(_far, o)
 	_back.draw_texture(_mid, o)
 	# 角兽脚下淡影（跟着走）
-	_back.draw_set_transform(Vector2(_dx + 32.0, DEER_Y), 0.0, Vector2(1.0, 0.25))
+	_back.draw_set_transform(Vector2(_dx + 32.0, _deer_y), 0.0, Vector2(1.0, 0.25))
 	_back.draw_circle(Vector2.ZERO, 20.0, Color(0.16, 0.2, 0.26, 0.3))
 	_back.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
@@ -349,7 +352,7 @@ func _draw_deer() -> void:
 			f = F_UP
 	# 帧条朝右；往左时以格子中线水平翻转
 	var cx := roundf(_dx) + GW * 0.5
-	_deer_ci.draw_set_transform(Vector2(cx, DEER_Y), 0.0, Vector2(_dir if not still else -1.0, 1.0))
+	_deer_ci.draw_set_transform(Vector2(cx, _deer_y), 0.0, Vector2(_dir if not still else -1.0, 1.0))
 	var dst := Rect2(Vector2(-GW * 0.5, -GH), Vector2(GW, GH))
 	_deer_ci.draw_texture_rect_region(tex, dst, Rect2(f * GW, 0, GW, GH))
 	if f2 >= 0:   # 过渡：下一帧半透明叠上，当作动势
@@ -361,7 +364,7 @@ func _draw_top() -> void:
 	var ci := _top
 	var o := _layer_off()
 	# 贴地薄雾：只在蹄下一线（跟着角兽）
-	ci.draw_set_transform(Vector2(_dx + 32.0, DEER_Y + 1.0), 0.0, Vector2(1.0, 0.2))
+	ci.draw_set_transform(Vector2(_dx + 32.0, _deer_y + 1.0), 0.0, Vector2(1.0, 0.2))
 	ci.draw_circle(Vector2.ZERO, 30.0, Color(0.78, 0.83, 0.88, 0.12))
 	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	ci.draw_texture(_front, o)

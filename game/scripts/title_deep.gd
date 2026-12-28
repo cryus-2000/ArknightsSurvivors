@@ -60,6 +60,8 @@ func _ready() -> void:
 	_view.texture = _vp.get_texture()
 	var vm := ShaderMaterial.new()
 	vm.shader = preload("res://shaders/title_deep_view.gdshader")
+	vm.set_shader_parameter("look", preload("res://scripts/screens/title_menu_look.gd").mode())
+	vm.set_shader_parameter("grid", Vector2(GRID))
 	_view.material = vm
 	add_child(_view)
 
