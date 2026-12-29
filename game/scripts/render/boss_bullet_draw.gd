@@ -13,6 +13,7 @@ extends RefCounted
 
 const Bal = preload("res://scripts/core/balance.gd")
 const D = preload("res://scripts/data.gd")
+const Spark = preload("res://scripts/render/boss_spark.gd")   # 沿途掉的光粒
 const Edge = preload("res://scripts/render/fx_edge.gd")   # 首尾过渡（render/fx_edge）
 
 const PX := 2.0
@@ -96,6 +97,8 @@ var _gone := [[], []] # 刚换掉的图集贴图 [这一帧, 上一帧]：同一
 var world_atlases := {}
 var top_atlases := {}
 var _next_atlas_sweep := 0.0
+var spk = null        # 掉光粒子（render/boss_spark.gd，docs/50 §54.29）；render/bb_spark = 0 时为 null，用下面的 parts
+var _spk_read := false
 var parts := []       # [pos(地面) Vector2, z, vel Vector2, vz, age, life, kind(int), ph, type]
 var flashes := []     # [type, kind, pos(屏上，已含高度), frame 计时]
 var shards := []      # 碎开的弹 [type, 弹形, 半径, pos(地面), vel, age, 种子, 朝向]
@@ -113,6 +116,11 @@ var _hrn := false      # shot_pool 的判定半径旋钮这一帧读过了，用
 var _true_r := false   # render/bullet_true_r：弹体画出来不小于判定（见 _cover）
 var _mobile := false
 const KINDS := ["trail", "foam", "mote", "glint", "biolum", "ember", "bubble", "drip", "spark", "debris"]
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE and spk != null:
+		spk.close()   # 换局、退出：派出去算的光粒先等做完
 
 
 func _init(game) -> void:
@@ -192,6 +200,10 @@ func frame(bulfx) -> void:
 				bulfx.set_spawn_hook(t, func(b, p): return _on_spawn(b, p))
 				bulfx.set_hook(t, func(b, reason, p): return _on_die(b, reason, p))
 	_mobile = g.mobile_cap()
+	if not _spk_read:
+		_spk_read = true
+		if Bal.vi("render/bb_spark", 1) > 0:
+			spk = Spark.new(self)
 	var t: float = float(g.t)
 	_dt = clampf(t - _last_t, 0.0, 0.1) if _last_t >= 0.0 else 0.0
 	_last_t = t
@@ -1937,6 +1949,10 @@ func _blit(tex: Texture2D, center: Vector2, rc: Rect2) -> void:
 
 ## ---- 粒子
 func _emit(t: String, p: Vector2, z: float, v: Vector2, vz: float, life: float, kind: int) -> void:
+	if spk != null:
+		if spk.count() < (PART_CAP / 2 if _mobile else PART_CAP):
+			spk.emit(p, z, v, vz, life, kind, rng.randf() * TAU, t)
+		return
 	if parts.size() >= (PART_CAP / 2 if _mobile else PART_CAP):
 		return
 	parts.append([p, z, v, vz, 0.0, life, kind, rng.randf() * TAU, t])
@@ -2006,6 +2022,10 @@ func _step_parts(list: Array) -> void:
 					_emit(t, b.pos + jp * 1.2, 16.0, Vector2(rng.randfn(0, 8), rng.randfn(0, 8)), rng.randf_range(4, 12), L, kd)
 				_:
 					_emit(t, b.pos + jp * 1.4, 16.0, -vel * (0.05 if am[0] == "glint" else 0.25), 0.0, L, kd)
+	if spk != null:
+		spk.step(dt, g.world.view_rect(48.0))
+		_step_flashes(dt)
+		return
 	if g.world.wd_new(1):
 		_step_parts_fast(dt)
 		return
@@ -2094,6 +2114,10 @@ func _step_parts_fast(dt: float) -> void:
 				continue
 		keep.append(q)
 	parts = keep
+	_step_flashes(dt)
+
+
+func _step_flashes(dt: float) -> void:
 	var fk := []
 	for fl in flashes:
 		fl[3] = float(fl[3]) + dt
@@ -2113,7 +2137,9 @@ func _px(w, p: Vector2, c: Color) -> void:
 
 
 func _draw_parts(w, vr: Rect2) -> void:
-	if g.world.wd_new(1):
+	if spk != null:
+		spk.draw(w._tbb, vr)
+	elif g.world.wd_new(1):
 		if g.opt_old & 274877906944:   # OPT_BBPART（仅 --optab 对照）
 			_draw_parts_fast(w, vr)
 		else:

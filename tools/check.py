@@ -1267,6 +1267,7 @@ SCENE_REGRESSIONS = {
     "bullet_size": ("Boss 弹体画出来不小于判定（docs/452 §1）", "bullet_size_test", r"BULLET SIZE failures=0", ["--gap=1.5", "--secs=10"]),
     "death_bits": ("小怪死亡碎块：碎、落地、收掉、上限、终结技催碎、Boss 不碎（docs/453 §8）", "death_bits_test", r"DEATH BITS failures=0", []),
     "bullet_atlas": ("敌弹图集和现在的画法一致、一格不缺（docs/453 §7；改了弹形要 -- --write 重烘）", "bullet_atlas_test", r"BULLET ATLAS failures=0", []),
+    "boss_spark": ("Boss 弹掉的光粒：定长数组写法和旧写法逐帧一样，分几份都一样（render/boss_spark.gd，docs/50 §54.29）", "boss_spark_test", r"BOSS SPARK failures=0", []),
     "mid_boss": ("塑路者 / 接潮组弹幕与连段（docs/170）", "mid_boss_test", r"MID BOSS failures=0", []),
     "boss_pose": ("水月 Boss 出招动作跟着预警走（docs/452 §3，render/boss_pose_sync，测试里自己打开）：出手格落在打出来前后 0.1 秒内、不抢拍、打完不重播；帧条表都登记过；开关关着一个字段都不写", "boss_pose_test", r"BOSS POSE failures=0", []),
     "final_boss_materials": ("Boss 实体材质与安全区", "final_boss_materials_test", r"FINAL BOSS MATERIALS failures=0", []),

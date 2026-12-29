@@ -19,6 +19,7 @@ class Run extends Canvas:
 	var world: Object
 	var shots: Object   # render/bullet_true_r（12-23 起缺省开）按判定半径挑弹形
 	var wcv: Object
+	var _tbb = preload("res://scripts/render/tri_batch.gd").new()   # 掉光粒子往世界的合批里交（render/boss_spark.gd）
 	func is_final_boss_type(kind: String) -> bool:
 		return kind == "paranoia"
 	func hit_r(b: Dictionary) -> float:
