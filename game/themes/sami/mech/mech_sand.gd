@@ -339,7 +339,14 @@ func draw_floor(w) -> void:
 		_draw_wind(g.wcv, w.view_rect(CELL), fr)
 
 
-## 沙地贴图按格铺满视野；dim = 另外乘的压暗（进场时盖在雪上的那一遍用）
+## 沙地贴图按格铺满视野；dim = 另外乘的压暗（进场时盖在雪上的那一遍用）。一屏七八十格一次交出去（docs/50 §54.24；原来一格一个多边形，
+## 每个格角被相邻四格各算一遍颜色，引擎也一格建一份缓冲）：格角位置、贴图坐标、切法只跟视野落在哪几格有关，存着；颜色每个格角算一次
+var _fk: Array = []                       # 存的是哪几格 [原点, 起止格, 贴图]
+var _fp := PackedVector2Array()           # 每格四个角（一格四点，格与格不共用：镜像缝两边贴图坐标不同）
+var _fu := PackedVector2Array()
+var _fi := PackedInt32Array()             # 每格两个三角形
+
+
 func _floor(w, front: float, dim: Color) -> void:
 	var cv = g.wcv
 	var vr: Rect2 = w.view_rect(CELL)
@@ -353,30 +360,55 @@ func _floor(w, front: float, dim: Color) -> void:
 	var ix1: int = ceili((vr.end.x - org.x) / CELL)
 	var iy0: int = floori((vr.position.y - org.y) / CELL)
 	var iy1: int = ceili((vr.end.y - org.y) / CELL)
-	var nx: int = int(roundf(tw / CELL))
-	var ny: int = int(roundf(th / CELL))
-	var pts := PackedVector2Array([Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO])
-	var uvs := PackedVector2Array([Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO])
-	var cols := PackedColorArray([Color.WHITE, Color.WHITE, Color.WHITE, Color.WHITE])
+	var key: Array = [org, ix0, ix1, iy0, iy1, tx]
+	if key != _fk:
+		_fk = key
+		_floor_cells(org, ix0, ix1, iy0, iy1, int(roundf(tw / CELL)), int(roundf(th / CELL)), tile)
+	var gc: PackedColorArray = _corner_cols(org, ix0, ix1, iy0, iy1, front, dim)
+	var row: int = ix1 - ix0 + 1
+	var cols := PackedColorArray()
+	cols.resize(_fp.size())
+	var idx := PackedInt32Array()
+	var n := 0
+	for iy in range(iy0, iy1):
+		var j: int = (iy - iy0) * row
+		for ix in range(ix0, ix1):
+			var c0: Color = gc[j]
+			var c1: Color = gc[j + 1]
+			var c2: Color = gc[j + row + 1]
+			var c3: Color = gc[j + row]
+			cols[n] = c0
+			cols[n + 1] = c1
+			cols[n + 2] = c2
+			cols[n + 3] = c3
+			var draw: bool = org.x + ix * CELL < front and c0.a + c1.a + c2.a + c3.a > 0.0   # 前沿还没到的不画
+			if draw and hide != INF:   # 沙尘暴已经盖实的格子不画
+				var q: Vector2 = org + Vector2(ix, iy) * CELL
+				draw = c.distance_to(c.clamp(q, q + Vector2(CELL, CELL))) <= hide
+			if draw:
+				idx.append_array(_fi.slice(n / 4 * 6, n / 4 * 6 + 6))
+			n += 4
+			j += 1
+	if not idx.is_empty():
+		RenderingServer.canvas_item_add_triangle_array(cv.get_canvas_item(), idx, _fp, cols, _fu, PackedInt32Array(), PackedFloat32Array(), tx.get_rid())
+
+
+func _floor_cells(org: Vector2, ix0: int, ix1: int, iy0: int, iy1: int, nx: int, ny: int, tile: bool) -> void:
+	_fp = PackedVector2Array()
+	_fu = PackedVector2Array()
+	_fi = PackedInt32Array()
 	var corner := [Vector2i(0, 0), Vector2i(1, 0), Vector2i(1, 1), Vector2i(0, 1)]
 	for iy in range(iy0, iy1):
 		for ix in range(ix0, ix1):
-			if org.x + ix * CELL >= front:   # 前沿还没到
-				break
-			if hide != INF:   # 沙尘暴已经盖实的格子不画
-				var q: Vector2 = org + Vector2(ix, iy) * CELL
-				if c.distance_to(c.clamp(q, q + Vector2(CELL, CELL))) > hide:
-					continue
+			var pts := PackedVector2Array()
 			for k in 4:
 				var gx: int = ix + corner[k].x
 				var gy: int = iy + corner[k].y
-				var p: Vector2 = org + Vector2(gx, gy) * CELL
-				pts[k] = p
-				uvs[k] = Vector2(_wrap(gx, ix, nx), _wrap(gy, iy, ny)) if tile else Vector2(_mirror(gx, ix, nx), _mirror(gy, iy, ny))
-				cols[k] = _col(p, front) * dim
-			if cols[0].a + cols[1].a + cols[2].a + cols[3].a <= 0.0:
-				continue
-			cv.draw_polygon(pts, cols, uvs, tx)
+				pts.append(org + Vector2(gx, gy) * CELL)
+				_fu.append(Vector2(_wrap(gx, ix, nx), _wrap(gy, iy, ny)) if tile else Vector2(_mirror(gx, ix, nx), _mirror(gy, iy, ny)))
+			for i in Geometry2D.triangulate_polygon(pts):   # 和 draw_polygon 里同一种切法
+				_fi.append(_fp.size() + i)
+			_fp.append_array(pts)
 
 
 ## 照样平铺（四边无缝的贴图用）
@@ -391,18 +423,27 @@ func _mirror(gv: int, cell_i: int, n: int) -> float:
 	return 1.0 - local if posmod(tile, 2) == 1 else local
 
 
-func _col(p: Vector2, front: float) -> Color:
-	var col: Color = tint
-	if split > 0.01:
-		var s: float = clampf((p - split_mid).dot(split_dir) / 260.0, -1.0, 1.0) * 0.5 + 0.5
-		col = col * Color(1, 1, 1).lerp(K_COL.lerp(L_COL, s), split)
-	var r: float = p.distance_to(c)
-	var edge: float = clampf((r - ARENA_R - 20.0) / 220.0, 0.0, 1.0)
-	col = col * WARM * (1.0 - 0.14 * edge)                            # 场地边外：沙丘脊压暗一档
-	if wall > 0.01:
-		col = col * (1.0 - 0.12 * wall * clampf((r - 560.0) / 160.0, 0.0, 1.0))
-	col.a = 1.0 if front == INF else clampf((front - p.x) / 420.0, 0.0, 1.0)
-	return col
+## 视野里每个格角的颜色（一行 ix1 - ix0 + 1 个）
+func _corner_cols(org: Vector2, ix0: int, ix1: int, iy0: int, iy1: int, front: float, dim: Color) -> PackedColorArray:
+	var out := PackedColorArray()
+	out.resize((ix1 - ix0 + 1) * (iy1 - iy0 + 1))
+	var i := 0
+	for gy in range(iy0, iy1 + 1):
+		for gx in range(ix0, ix1 + 1):
+			var p: Vector2 = org + Vector2(gx, gy) * CELL
+			var col: Color = tint
+			if split > 0.01:
+				var s: float = clampf((p - split_mid).dot(split_dir) / 260.0, -1.0, 1.0) * 0.5 + 0.5
+				col = col * Color(1, 1, 1).lerp(K_COL.lerp(L_COL, s), split)
+			var r: float = p.distance_to(c)
+			var edge: float = clampf((r - ARENA_R - 20.0) / 220.0, 0.0, 1.0)
+			col = col * WARM * (1.0 - 0.14 * edge)                            # 场地边外：沙丘脊压暗一档
+			if wall > 0.01:
+				col = col * (1.0 - 0.12 * wall * clampf((r - 560.0) / 160.0, 0.0, 1.0))
+			col.a = 1.0 if front == INF else clampf((front - p.x) / 420.0, 0.0, 1.0)
+			out[i] = col * dim
+			i += 1
+	return out
 
 
 ## 风沙条（深色细长、顺风缓慢流动）与沙粒；按世界坐标锚定、只在视野内绕回

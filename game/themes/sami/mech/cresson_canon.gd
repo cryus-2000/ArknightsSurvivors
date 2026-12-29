@@ -784,7 +784,7 @@ func nursery(fx, cv, w, k: Dictionary, now: float, gy: float) -> void:
 		k["cr_key"] = key
 		var outer: PackedVector2Array = fx._void_pts(k, open, gy, devs, fx.VIS_K)
 		k["cr_out"] = outer
-		k["cr_tri"] = _bake(fx, outer, c, R, gy, int(k.fx_sd))
+		k["cr_tri"] = _join(_bake(fx, outer, c, R, gy, int(k.fx_sd)))
 	_put(w, k.cr_tri)
 	_threads(w, k.cr_out, c, R, gy, int(k.fx_sd), now)
 	w.tb_flush()
@@ -824,7 +824,7 @@ func strip(fx, w, k: Dictionary, now: float) -> void:
 		var outer: PackedVector2Array = fx._strip_poly(a, d, L, hw, sd)
 		var rim := []
 		_tri(rim, outer, NEB[0])
-		k["cr_rim"] = rim
+		k["cr_rim"] = _join(rim)
 		var o := []
 		var inn: PackedVector2Array = fx._strip_poly(a, d, L, maxf(1.0, hw - 3.0), sd)
 		_tri(o, inn, NEB[1])
@@ -838,7 +838,7 @@ func strip(fx, w, k: Dictionary, now: float) -> void:
 			if h % 2:
 				q = ((q + d * 9.0 - nv * 4.0) / PX).floor() * PX
 				o.append([PackedVector2Array([q, q + Vector2(2, 0), q + Vector2(2, 2), q, q + Vector2(2, 2), q + Vector2(0, 2)]), Color.WHITE])
-		k["cr_tri"] = o
+		k["cr_tri"] = _join(o)
 	if strip_t != now:   # 先把几段的边一起画完，接头处才连成一条
 		strip_t = now
 		for k2 in g.mech("kingdom").list:
@@ -858,9 +858,23 @@ func _tri(o: Array, p: PackedVector2Array, col: Color) -> void:
 	o.append([q, col])
 
 
+## o = _join 出来的 [三角形, 逐点颜色]
 func _put(w, o: Array) -> void:
+	if not o.is_empty():
+		w.tb_raw(o[0], o[1])
+
+
+## 一块里的几十件（底、云、星点、雪唇）按先后并成一份：长定以后每帧只交一次，不再一颗星星一次（docs/50 §54.23）
+func _join(o: Array) -> Array:
+	var p := PackedVector2Array()
+	var c := PackedColorArray()
 	for q in o:
-		w.tb_solid(q[0], Vector2.ZERO, q[1])
+		p.append_array(q[0])
+		var f := PackedColorArray()
+		f.resize((q[0] as PackedVector2Array).size())
+		f.fill(q[1])
+		c.append_array(f)
+	return [p, c]
 
 
 func _clip(o: Array, a: PackedVector2Array, b: PackedVector2Array, col: Color) -> Array:
@@ -938,7 +952,7 @@ func petal_hole(fx, w, v: Array, open: float, now: float) -> void:
 				b.append(_petal_side(v[0], v[1], v[2], v[3], 1.0, f, -o) - nv * j1 * tp * o)
 		b.reverse()
 		a.append_array(b)
-		holes[sd] = [o, a, _bake(fx, a, mc, R, 1.0, sd)]
+		holes[sd] = [o, a, _join(_bake(fx, a, mc, R, 1.0, sd))]
 	_put(w, holes[sd][2])
 	if o >= 1.0:
 		_threads(w, holes[sd][1], mc, R, 1.0, sd, now)
@@ -1081,9 +1095,12 @@ func _rifts(w, now: float) -> void:
 
 ## 白色细光丝：几条弯的，慢慢扭
 func _threads(w, outer: PackedVector2Array, c: Vector2, R: float, gy: float, sd: int, now: float) -> void:
+	var tb = w._tbb
 	for i in (2 if R < 70.0 else 4):
 		var h: int = _h(sd + 51, i)
 		var a: float = float(h % 628) / 100.0
+		var ca: float = cos(a)
+		var sa: float = sin(a)
 		var L: float = R * (0.5 + 0.2 * float(h / 7 % 3))
 		var o: Vector2 = c + Vector2(cos(a * 2.3), sin(a * 2.3) * gy) * R * 0.3
 		var pv := Vector2.INF
@@ -1091,13 +1108,13 @@ func _threads(w, outer: PackedVector2Array, c: Vector2, R: float, gy: float, sd:
 			var f: float = float(j) / 7.0 - 0.5
 			var x: float = f * L * 2.0
 			var y: float = sin(f * 5.0 + now * 0.7 + a) * R * 0.13 + sin(f * 11.0 - now * 0.5) * R * 0.04
-			var q: Vector2 = o + Vector2(cos(a) * x - sin(a) * y, (sin(a) * x + cos(a) * y) * gy)
+			var q: Vector2 = o + Vector2(ca * x - sa * y, (sa * x + ca * y) * gy)
 			if not Geometry2D.is_point_in_polygon(q, outer):
 				pv = Vector2.INF
 				continue
 			if pv != Vector2.INF:
-				w.tb_line(pv, q, Color(1, 1, 1, 0.3), 7.0)
-				w.tb_line(pv, q, Color(1, 1, 1, 0.85), 2.5 if j in [3, 4, 5] else 2.0)
+				tb.line_q(pv, q, Color(1, 1, 1, 0.3), 7.0)
+				tb.line_q(pv, q, Color(1, 1, 1, 0.85), 2.5 if j >= 3 and j <= 5 else 2.0)
 			pv = q
 
 
@@ -1206,10 +1223,69 @@ func _rows(fx, w, e: Dictionary, now: float) -> void:
 ## ---- 回荡：场景里那座圆环。两道灰白石沿夹着一条沟，一圈圈往外推，沟里是星空；第二道（回声）暗一档。画在真正打人的那一圈上：半径 fr、宽 60
 ## 判定是整圈（没有缺口），石沿也画成连着的一整圈：石缝只刻在石面上，不断开、不缺截，不让人以为有空隙能钻
 func _hoop(w, c: Vector2, ds: PackedVector2Array, up: PackedFloat32Array, vis: PackedInt32Array, r0: float, r1: float, dy: float, col: Color) -> void:
-	for j in vis:
-		var o0 := c + Vector2(0, dy + up[j])
+	var p := PackedVector2Array()
+	p.resize(vis.size() * 6)
+	var i := 0
+	var last := -2
+	var a0 := Vector2.ZERO
+	var b0 := Vector2.ZERO
+	for j in vis:   # 相邻两截共用的那两点只算一次，整圈一次交出去
+		if j != last + 1:
+			var o0 := c + Vector2(0, dy + up[j])
+			a0 = o0 + ds[j] * r0
+			b0 = o0 + ds[j] * r1
 		var o1 := c + Vector2(0, dy + up[j + 1])
-		w.tb_quad(o0 + ds[j] * r0, o1 + ds[j + 1] * r0, o1 + ds[j + 1] * r1, o0 + ds[j] * r1, col)
+		var a1 := o1 + ds[j + 1] * r0
+		var b1 := o1 + ds[j + 1] * r1
+		p[i] = a0
+		p[i + 1] = a1
+		p[i + 2] = b1
+		p[i + 3] = a0
+		p[i + 4] = b1
+		p[i + 5] = b0
+		i += 6
+		a0 = a1
+		b0 = b1
+		last = j
+	w.tb_solid(p, Vector2.ZERO, col)
+
+
+## 整圈 ns 截的方向（首尾同一个），按截数留着
+static var _dirs := {}
+
+static func _dir_ring(ns: int) -> PackedVector2Array:
+	var had = _dirs.get(ns)
+	if had != null:
+		return had
+	var ds := PackedVector2Array()
+	for j in ns + 1:
+		ds.append(Vector2.from_angle(TAU * float(j % ns) / float(ns)))
+	_dirs[ns] = ds
+	return ds
+
+
+## 一圈里钉死在角度上的星星和石缝（只跟种子有关）：星 = [方向, 离环心几成, 边长, 颜色]；
+## 石缝 = 里 / 外两条石沿各四档（10 / 20 / 40 / 80 道），每道 [角度, 方向, 切向, 外头偏几格, 倒角宽, 磕没磕角]
+func _ring_marks(sd: int) -> Array:
+	var st: Array = []
+	for j in 96:
+		var h: int = _h(sd, j * 7)
+		st.append([Vector2.from_angle(TAU * (float(j) + float(h % 50) / 100.0) / 96.0), (float(h / 31 % 100) / 100.0 - 0.5) * 34.0, 4.0 if h % 5 == 0 else 2.0, Color(1, 1, 1, 0.9) if h % 3 else V_MID])
+	var sm: Array = []
+	for z in [8, 3]:
+		var tiers: Array = []
+		for n in [10, 20, 40, 80]:
+			var l: Array = []
+			for j in n:
+				if n > 10 and j % 2 == 0:
+					continue
+				var h: int = _h(sd + int(z), j * (80 / int(n)) + 11)
+				var a: float = TAU * (float(j) + (float(h % 100) / 100.0 - 0.5) * 0.3) / float(n)
+				var d := Vector2.from_angle(a)
+				l.append([a, d, d.orthogonal(), float(h / 100 % 5) - 2.0, 3.0 + float(h / 500 % 4), h / 7 % 3 == 0])
+			tiers.append(l)
+		sm.append(tiers)
+	return [sd, st, sm]
 
 
 func rings(fx, w, e: Dictionary, now: float) -> void:
@@ -1246,27 +1322,31 @@ func rings(fx, w, e: Dictionary, now: float) -> void:
 		if echo:
 			lit = [Color8(150, 144, 178), Color8(98, 92, 126), Color8(52, 46, 76)]
 		var ns: int = clampi(int(TAU * fr / 20.0), 24, 180)
-		var ds := PackedVector2Array()
+		var ds: PackedVector2Array = _dir_ring(ns)
 		var flat := PackedFloat32Array()
+		flat.resize(ns + 1)
 		var lift := PackedFloat32Array()   # 石沿离地多高：一道浪沿着环跑，相邻两截共用端点，不会错开
-		for j in ns + 1:
-			var a: float = TAU * float(j % ns) / float(ns)
-			ds.append(Vector2.from_angle(a))
-			flat.append(0.0)
-			lift.append(-(4.0 + 2.0 * sin(a * 6.0 - now * 9.0 + float(sd))) * up)
+		lift.resize(ns + 1)
 		var vis := PackedInt32Array()
 		for j in ns:
 			if vr.has_point(c + ds[j] * (fr + 34.0)) or vr.has_point(c + ds[j + 1] * (fr - 34.0)):
 				vis.append(j)
+				if lift[j] == 0.0:   # 画不到的那些截不用算；前一截算过的端点接着用
+					lift[j] = -(4.0 + 2.0 * sin(TAU * float(j) / float(ns) * 6.0 - now * 9.0 + float(sd))) * up
+				lift[j + 1] = -(4.0 + 2.0 * sin(TAU * float((j + 1) % ns) / float(ns) * 6.0 - now * 9.0 + float(sd))) * up
 		_hoop(w, c, ds, flat, vis, fr - 28.0 * up, fr + 28.0 * up, 0.0, Color8(24, 15, 48) if echo else Color8(36, 24, 74))   # 沟：暗紫的星空，中间亮一道云
 		_hoop(w, c, ds, flat, vis, fr - 9.0 * up, fr + 9.0 * up, 0.0, Color8(42, 28, 82) if echo else Color8(70, 46, 128))
 		var sn: int = 4 if fr < 150.0 else (2 if fr < 300.0 else 1)   # 星星和石缝都钉在固定的角度上，环变大只往中间添，不跳
+		var mk: Array = b.get("cr_mk", [])
+		if mk.is_empty() or int(mk[0]) != sd:
+			mk = _ring_marks(sd)
+			b["cr_mk"] = mk
 		for j in range(0, 96, sn):
-			var h: int = _h(sd, j * 7)
-			var q: Vector2 = c + Vector2.from_angle(TAU * (float(j) + float(h % 50) / 100.0) / 96.0) * (fr + (float(h / 31 % 100) / 100.0 - 0.5) * 34.0 * up)
+			var x: Array = mk[1][j]
+			var q: Vector2 = c + (x[0] as Vector2) * (fr + float(x[1]) * up)
 			if vr.has_point(q):
-				var s: float = 4.0 if h % 5 == 0 else 2.0
-				w.tb_quad(q, q + Vector2(s, 0), q + Vector2(s, s), q + Vector2(0, s), Color(1, 1, 1, 0.9) if h % 3 else V_MID)
+				var s: float = x[2]
+				w.tb_quad(q, q + Vector2(s, 0), q + Vector2(s, s), q + Vector2(0, s), x[3])
 		for sgn in [-1.0, 1.0]:
 			var r0: float = fr + sgn * 20.0 * up
 			var r1: float = fr + sgn * 33.0 * up
@@ -1276,26 +1356,24 @@ func rings(fx, w, e: Dictionary, now: float) -> void:
 			_hoop(w, c, ds, lift, vis, r0, r1, 0.0, lit[1])
 			_hoop(w, c, ds, lift, vis, lerpf(r0, r1, 0.22), lerpf(r0, r1, 0.66), -2.0, lit[0])   # 受光面偏上
 			var n: int = 10
+			var tier := -1
 			while n <= 80:   # 石缝：10 道起，环大了在中间添新的，从里往外刻开
 				var gap: float = TAU * fr / float(n)
 				if n > 10 and gap < 34.0:
 					break
+				tier += 1
 				var grow: float = 1.0 if n == 10 else clampf((gap - 34.0) / 14.0, 0.0, 1.0)
-				for j in n:
-					if n > 10 and j % 2 == 0:
-						continue
-					var h: int = _h(sd + (3 if sgn > 0.0 else 8), j * (80 / n) + 11)
-					var a: float = TAU * (float(j) + (float(h % 100) / 100.0 - 0.5) * 0.3) / float(n)
-					var d := Vector2.from_angle(a)
-					var o: Vector2 = c + Vector2(0, -(4.0 + 2.0 * sin(a * 6.0 - now * 9.0 + float(sd))) * up)
+				for x in mk[2][1 if sgn > 0.0 else 0][tier]:
+					var d: Vector2 = x[1]
+					var o: Vector2 = c + Vector2(0, -(4.0 + 2.0 * sin(float(x[0]) * 6.0 - now * 9.0 + float(sd))) * up)
 					if vr.has_point(o + d * r0):
-						var tv: Vector2 = d.orthogonal()
+						var tv: Vector2 = x[2]
 						var x0: Vector2 = o + d * r0
-						var x1: Vector2 = o + d * lerpf(r0, r1, grow) + tv * (float(h / 100 % 5) - 2.0)
-						var bv: float = 3.0 + float(h / 500 % 4)   # 缝两边倒角：受光面到这里收住，一块一块分得清，石头本身不断
+						var x1: Vector2 = o + d * lerpf(r0, r1, grow) + tv * float(x[3])
+						var bv: float = x[4]   # 缝两边倒角：受光面到这里收住，一块一块分得清，石头本身不断
 						w.tb_quad(x0 - tv * bv, x0 + tv * bv, x1 + tv * bv, x1 - tv * bv, lit[1])
 						w.tb_quad(x0 - tv * 1.5, x0 + tv * 1.5, x1 + tv * 1.5, x1 - tv * 1.5, lit[2])
-						if grow >= 1.0 and h / 7 % 3 == 0:   # 有的石头磕掉一角（只是凹下去一块）
+						if grow >= 1.0 and x[5]:   # 有的石头磕掉一角（只是凹下去一块）
 							var o2: Vector2 = x1 + tv * bv
 							w.tb_quad(o2, o2 + tv * 7.0, o2 + tv * 5.0 - d * sgn * 5.0, o2 - d * sgn * 4.0, lit[2])
 				n *= 2
