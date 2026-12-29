@@ -87,7 +87,7 @@ description: 加一名新干员（原作查证 → 设计稿 → characters/<id>
 
 0. **先对特效预算（docs/368 开头速查表）**：从设计稿的「特效需求要点」出发，每招定好元素种类（≤ 3）、覆盖面积档、持续时间，写进转平面文档的自查表；`game/data/characters/<id>.json` 加 `fx_elements`（每招列出元素名，如 `{"atk": ["墨笔触", "云气"], "s1": [...], "ult": [...]}`），快检 `fx_budget` 没有它会报错。帧条登记进 `tools/fx_budget_map.json`（`codes` 加键前缀 → 干员、`stems` 加键干 → 招）。
 1. 写转平面文档（docs 新号，照 docs/273）：配色表（依据原作）、每招拆法（立起层 / 贴地层 / E0 / E1 / E2 各多一个新元素）、范围档、实现、自查表。同一招元素 ≤ 3，红色只给危险。
-2. 代码：`game/scripts/render/fx_pxplane_<短名>.gd`（本人一节，**按编队运行时读**，别在 fx_pxplane.gd 里 preload，docs/415 第 4 步）；`fx_pxplane.gd` 的 `PX_OF`（id → 短名）、`IDS` / `METAS`（键前缀）加她，`ev / draw_floor / draw_over / sort_items / draw_sorted` 各一行转发；需要保留的旧粒子进 `KEEP_PFX`。
+2. 代码：`game/scripts/render/fx_pxplane_<短名>.gd`（本人一节，**按编队运行时读**，别在 fx_pxplane.gd 里 preload，docs/415 第 4 步）；`fx_pxplane.gd` 的 `PX_OF`（id → 短名）、`IDS` / `META_PREFIXED`（键前缀 → id）加她，`ev / draw_floor / draw_over / sort_items / draw_sorted` 各一行转发；需要保留的旧粒子进 `KEEP_PFX`。
 3. 帧条：`tools/pxplane_bake_<id>.py`（图形 `pxplane_<id>_art.py`）烤 `game/art/fx/pxp/pxp_<前缀>_*.png` + `game/data/pxp_<id>.json`；Noita 颗粒 / 照地光参数 `game/data/fx_pxplane/<id>.json`；旧式 `fx_<id>_*` / `proj_<id>_*` 帧条（`game/art/fx/`、`fx/proj/`）登记 `art.gd` 帧数 / fps 表，并跑 `python -X utf8 tools/optical_fx_quant.py` 出光学观感压阶版（`game/art/fx/_optical/`，同名同密度）。
    GCP 三栏 / 三档截图照 `tools/pxplane_shots_<id>.py`（本机不开 Godot 时用）。
 4. 成长节点：**每个节点 / 精英化 / 分支 / 路线都有一个转平面事件**（docs/310 建议的通用 `node_cue` 或本人专属件）；精英化另有 `growth/elite_show` 定格横幅（docs/249）。
@@ -176,7 +176,7 @@ python tools/check.py --auto --jobs 1  > build/chk_auto.txt 2>&1; echo rc=$?   #
 | `docs/122`（设计）、`docs/273`（转平面）、`docs/297`（姿势审查）、docs/76 附录 A.6 | ① ② ④ ⑤ |
 | `data/characters/lappland.json`、`lore.json`、`balance.json`（operators / vis_nodes/team / fx/hf_op / fx/melee_evo_op / fx/material_lappland）、`ult_text.json`、`ult_audio.json`、`synergy.json`、`avatar_eyes.json` | ③ |
 | `scripts/characters/blocks/seg_lappland.gd` + `.uid`（四个 `verb.ll_*`，`EXEC_SEG` / `EXT_BLOCKS` 登记） | ③ |
-| `render/fx_pxplane_lp.gd`、`fx_pxplane.gd`（IDS / METAS）、`data/pxp_lappland.json`、`data/fx_pxplane/lappland.json`、`art/fx/pxp/pxp_lp_*`、`art/fx/fx_lappland_slash`、`fx/proj/proj_lappland_sword` 与 `_optical/` 同名件；`tools/pxplane_{bake,art,gif,shots}_lappland.py` | ④ |
+| `render/fx_pxplane_lp.gd`、`fx_pxplane.gd`（IDS / META_PREFIXED）、`data/pxp_lappland.json`、`data/fx_pxplane/lappland.json`、`art/fx/pxp/pxp_lp_*`、`art/fx/fx_lappland_slash`、`fx/proj/proj_lappland_sword` 与 `_optical/` 同名件；`tools/pxplane_{bake,art,gif,shots}_lappland.py` | ④ |
 | `art/operators/lappland/op_lappland_*@2x / @1x`（idle run attack combat skill die entry move_attack；`throw / s1cast` 槽复用条）、`art/ui/skills/skill_lappland_s1..3`、`art/index.json` | ⑤ |
 | `audio/sfx/op_lappland_flesh_*`、`ult_lappland_*`（7 个）；`audio/voice/lappland_*.ogg` + `art/source/voice/*.wav`、`voice_manifest.json`、`voice_pools.json`、`sfx.gd VOICE_TRIM` | ⑥ |
 | `tests/lappland_presentation_test.gd/.tscn` + `check.py SCENE_REGRESSIONS`；`tools/balance_run.py OPS` | ⑧ ⑨ |
@@ -190,7 +190,7 @@ python tools/check.py --auto --jobs 1  > build/chk_auto.txt 2>&1; echo rc=$?   #
 | 位置 | 现在怎么写死 | 补全后可纯数据化的做法 |
 |---|---|---|
 | `characters/blocks/seg_<id>.gd` | docs/415 起各段 extends 公用链尾 ob_hw、按编队运行时读（op_blocks.gd 已删）；新瞬时积木仍要登记 `EXT_BLOCKS` / `EXEC_SEG`，公用调新段要 `_S` + 判断 | 常见专属时序（格挡后强化下一击、死亡扩散、追踪剑气）收成通用积木 |
-| `render/fx_pxplane.gd` `IDS / METAS / KEEP_PFX` + `fx_pxplane_<短名>.gd` + 各处 `if id == "<id>"` | 转平面接管名单、帧条前缀、每人一节画法都是代码 | `data/fx_pxplane/<id>.json` 扩成「事件 → 件表」描述（帧条、层、跟随、颗粒、灯），通用解释器画；节点提示统一 `node_cue` 事件（docs/310 §2） |
+| `render/fx_pxplane.gd` `IDS / META_PREFIXED / KEEP_PFX` + `fx_pxplane_<短名>.gd` + 各处 `if id == "<id>"` | 转平面接管名单、帧条前缀、每人一节画法都是代码 | `data/fx_pxplane/<id>.json` 扩成「事件 → 件表」描述（帧条、层、跟随、颗粒、灯），通用解释器画；节点提示统一 `node_cue` 事件（docs/310 §2） |
 | `ob_summon.gd` 封印 / 观察画法 `if id == "lappland"` | 状态标记外观按 id 分支 | `st.*` 的 `look` 参数扩成数据（形状 / 色 / 位置） |
 | `run/combo.gd` 精英读招表、`run/skill_link.gd`（连携对、`KIND4`、颜色）、`run/link_bond.gd`、`run/ult.gd` 连携名、`run/ult_moves_c.gd`（终结技招式实现）、`run/ult_aim.gd`（瞄准预览形状） | 终结技 / 连携 / 读招全部按 id 写在代码表里 | 终结技做成积木（形状 + 时序 + 预览由同一份数据推出），连携对与类型并进 `synergy.json` / `ult_text.json` |
 | `render/melee_impact.gd IDS`、`render/fx_grains.gd _<id>_step`、`characters/blocks/vis_growth.gd OWN_QI / QI_PROJ` | 命中色、材质颗粒、可见成长剑气帧条按 id | 并进 JSON（`col`、`hit_fx`、`vis_growth{proj}`） |

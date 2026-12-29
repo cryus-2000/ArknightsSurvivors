@@ -13,12 +13,13 @@
 本脚本对每个节点收集 它的积木里的 src 名 / 节点 id / 扩展积木在 seg_<id>.gd 里发出的 _FXR.ev 事件名，
 再到 render/fx_pxplane*.gd 里找；一个都找不到报「缺」。找到不等于看得清，最终以图鉴录像为准。
 """
-import argparse, glob, json, os, re, sys
+import argparse, functools, glob, json, os, re, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 G = os.path.join(ROOT, "game")
 
 
+@functools.lru_cache(None)
 def rd(p):
     try:
         with open(p, encoding="utf-8") as f:
@@ -83,12 +84,22 @@ class Rep:
         return n_miss
 
 
+@functools.lru_cache(None)
+def _tex_names():
+    """game/art 下所有 png：文件名和相对路径（都去掉扩展名和 @2x / @1x）"""
+    out, root = set(), os.path.join(G, "art")
+    for d, _, fs in os.walk(root):
+        for f in fs:
+            if f.endswith(".png"):
+                n = re.sub(r"@[12]x$", "", f[:-4])
+                out.add(n)
+                out.add((os.path.relpath(d, root).replace("\\", "/") + "/" + n).lstrip("./"))
+    return out
+
+
 def tex_exists(name):
-    for d in ("operators", "fx", "ui", ""):
-        for pat in ("%s/**/%s.png", "%s/**/%s@2x.png", "%s/**/%s@1x.png"):
-            if glob.glob(os.path.join(G, "art", pat % (d, name)), recursive=True):
-                return True
-    return False
+    names = _tex_names()
+    return name in names or "/" in name and any(x.endswith("/" + name) for x in names)
 
 
 def check(oid, quiet=False):
@@ -101,9 +112,11 @@ def check(oid, quiet=False):
     base = d.get("base", {})
 
     # ---- ③ 主 JSON 字段
-    for k in ("id", "name", "en", "class", "lanes", "col", "trail_col", "base", "leader", "sprites",
+    for k in ("id", "name", "en", "class", "lanes", "trail_col", "base", "leader", "sprites",
               "attack", "skills", "talent", "hit_sources", "progression", "gallery"):
         R.chk(k in d and d[k] not in ("", [], {}), "字段 " + k, "没写")
+    if not d.get("col"):
+        R.note("字段 col", "没写：用职业主色（character.gd col()）")
     if not d.get("branch"):
         R.note("字段 branch", "没写原作职业分支名（代码不读，只作资料；拉普兰德写了「领主」）")
     R.chk(d.get("id") == oid, "id 与文件名一致", "id = %r" % d.get("id"))
@@ -197,9 +210,13 @@ def check(oid, quiet=False):
     R.chk(os.path.exists(os.path.join(G, "data", "fx_pxplane", oid + ".json")), "data/fx_pxplane/%s.json（颗粒 / 照地光）" % oid, "没有")
     R.chk(os.path.exists(os.path.join(G, "data", "pxp_%s.json" % oid)), "data/pxp_%s.json（转平面帧条表）" % oid, "没有（tools/pxplane_bake_%s.py）" % oid)
     pxp_files = [f for f in glob.glob(os.path.join(G, "scripts", "render", "fx_pxplane*.gd"))]
-    mp = re.search(r'"res://data/pxp_%s\.json":\s*"(\w*)"' % re.escape(oid), pxp_main)
-    R.chk(mp is not None, "fx_pxplane.gd METAS（帧条表 + 键前缀）", "没登记 pxp_%s.json" % oid)
-    pre = mp.group(1).rstrip("_") if mp else ""
+    # 键前缀 → 干员：META_PREFIXED（读的时候补前缀）、META_BAKED_PREFIX（烤的时候已写进键名）；斯卡蒂的通用键没有前缀，不登记
+    pre_of = {}
+    for tab in ("META_PREFIXED", "META_BAKED_PREFIX"):
+        mt = re.search(r"const %s := \{(.*?)\}" % tab, pxp_main, re.S)
+        pre_of.update({o: k for k, o in re.findall(r'"(\w+)":\s*"(\w+)"', mt.group(1))} if mt else {})
+    pre = pre_of.get(oid, "")
+    R.chk(pre or oid == "skadi", "fx_pxplane.gd META_PREFIXED（帧条键前缀 → 干员）", "没登记 %s：它的帧条会去斯卡蒂那张表里找" % oid)
 
     def _stem(f):
         return os.path.basename(f)[len("fx_pxplane_"):-3]
@@ -251,7 +268,7 @@ def check(oid, quiet=False):
                 R.note("节点画面 %s" % n, "启发式没找到（%s）：可能走 shape 钩子按条件分支画，也可能真的没画；"
                        "对 docs/310 全表 + 图鉴录像确认" % ("、".join(sorted(toks | evs)) or "无名字可查"))
         if in_ids and n_vis == 0:
-            R.miss("节点画面", "全部节点在转平面里都找不到对应：o.fx 不画，节点提示要发 _FXR.ev（docs/310 §2）")
+            R.note("节点画面", "按名字一个都没对上（只是猜的）：o.fx 在转平面里不画，节点提示要发 _FXR.ev；跑 check.py --only plane_gaps、看图鉴录像确认")
 
     # ---- 帧条
     spr = d.get("sprites", {})

@@ -69,7 +69,7 @@ description: 加一种新怪物（普通怪 / 精英 / 中期 Boss / 最终 Boss
    - `render/world.gd boss_strip_animation`（`draw_full` 专用帧条挂点）、`render/boss_attack_draw.gd`（最终 Boss 专属预警画法）；
    - `run/music_director.gd FINAL_TRACK`（最终 Boss 曲目，缺省 final）、`sfx.gd CUE_VOL`（专属音电平，缺省 -22）；
    - 机器人主轴（见 ②）。
-5. 确定性：玩法随机只用 `g.rng`，画面用 `g.vrng`；必须经 `spawn_enemy` 出生；Boss 专属字段只加在 Boss 上，所有敌人都读的字段进 `new_enemy` 模板。
+5. 确定性：玩法随机只用 `g.rng`，画面用 `g.vrng`；必须经 `spawn_enemy` 出生；Boss 专属字段只加在 Boss 上，所有敌人都读的字段进 `new_enemy` 模板。后来往敌人身上加的新字段要登记一句意思，不然快检「代码结构」会红：`python tools/arch_lint.py --field <名字> --mean "谁写、什么意思、什么时候清掉"`（docs/spec/code.md §4）。
 
 ## ⑤ 美术单给 Codex（本体动作归 Codex，docs/98 §6）
 
