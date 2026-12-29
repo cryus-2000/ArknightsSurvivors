@@ -98,7 +98,7 @@
 4. **主控保护**（`tests/prot_test.tscn`，docs/38 §1.11）：把一局跑起来后直接调用扣血入口 `combat.lose_hp` / `enemy_hit`，检查 Boss 来源的扣血截断——骨血 + 灯火 20 下单发 ≤40%、带侵蚀的招式「扣血 + 追加侵蚀」≤40%、连发任意 2 秒合计 ≤50%（「扣血 + 追加的侵蚀」和「实际扣血，含侵蚀结算」两种口径，窗口满时追加的侵蚀也作废）、满血吃连击（带侵蚀的、夹小怪伤害的）不死而且满血保护只兜这一轮连击、Boss 在场时 Boss 侵蚀和 Boss 溟痕每秒 ≤4%，以及非 Boss 来源照旧（含流明净化之后的普通侵蚀）。
 5. **复现**：同一组参数跑两次，结果必须逐字段相同。
 
-另有不开 Godot 的静态项（`--auto` 也跑）：数据 JSON 解析、美术帧条 art_lint、发行包瘦身 release_slim、**干员文字数值 op_text_check**（10-14 加，`tools/op_text_check.py`，docs/61 §1.4）：
+另有不开 Godot 的静态项（`--auto` 也跑）：数据 JSON 解析、代码结构 `arch_lint`（12-29 加，规矩和用法在 docs/spec/code.md §8）、美术帧条 art_lint、发行包瘦身 release_slim、**干员文字数值 op_text_check**（10-14 加，`tools/op_text_check.py`，docs/61 §1.4）：
 干员文字里的 `{$键}` 占位都求得出值；没写成占位的「N%」「N 秒」「×N」「半径 N」「每第 N 次」在这名干员的 base / blocks 里找不到对应的数就失败（引擎写死的常数登记在 `ALLOW`）。
 对得上的字面数字列成「需人工看」清单（`python tools/op_text_check.py --report`），`--dump <干员>` 打印填好数值后的全部文字。
 
@@ -146,6 +146,7 @@
 复现带来的两个好处：
 
 - **结果可以缓存。** 「游戏源文件内容 + 参数」相同就是同一局，`balance_run.py` 直接读缓存（`build/balance/cache/`，所有工作树共用）。main 的基线跑过一次，其他会话做 A/B 时不用再跑。`--nocache` 关掉。
+  - **12-29 补了一个洞**：原来算「源文件内容」时只看 `scripts/`、`data/`、`tests/`，漏了 `themes/`。只改了主题的脚本或数据（敌人、刷怪、萨米机制）再在本机批跑，会拿到改之前的旧结果，而且没有提示。云端每次是新机器，不受影响；`check.py` 用的是另一套缓存，也不受影响。之前在本机这样跑过、又没带 `--nocache` 的数，要用得重跑。
 - **回归可以精确比对。** 与改动无关的局应该逐字节相同，出现差异就说明改动影响到了本不该影响的地方。
 
 ### 3.1 固定用户设置（2026-10-01）
@@ -426,6 +427,32 @@ python tools/gcp/batch.py run <tag> --commit <提交> \
 - **虚拟机**：命令写得出来的批跑、配对、等价 A/B、全量快检——一切「跑完看 JSON」的活。缺省都走这里。
 - **例行任务**：需要 Claude 在云端判断 / 改东西的（跑挂了要看日志修环境、按结果决定下一步）、或要同时开超过 1 台 8 核（试用配额 12 vCPU 只够一台；多份就排队或拆小机型 `--machine e2-standard-4`）。
 - 同平台规则（§7.4）：虚拟机（Debian 12 + 官方 Godot）和例行任务（Linux）按上面对照算同一平台；本机 Windows 仍是另一平台。
+
+### 7.8 连打三局查内存漏（2026-12-29，docs/465 第一步；例行任务交协调人建）
+
+`tools/leak_check.py` 在同一个进程里开着画面连打三局，看打完的局有没有东西留在内存里放不掉。看两样：第 1 局的对象到第 3 局开头还有没有活着的；第 2 局到第 3 局开头，静态内存有没有多出 4 MB 以上。
+
+- **为什么要开画面**：12-28 每局多占 9–16 MB 的那次漏，在描边和特效平面里，无头跑局不开特效层，看不到。
+- **本机**：`python tools/leak_check.py`，两个主题、每局 60 秒（局内时间），一共约 1 分钟，窗口在屏幕外、静音。`ship.py` 发版时会跑。
+- **试过它报得出来**：把 12-28 那个漏临时放回去，60 秒的短局就点名了没放掉的四个对象和抓着它们的路径。这时内存数字只多 0.2 MB，所以主要看第一样。
+- **打满整局才看得到的**（最终 Boss 身上的）用 `--maxt 780`。深海打满整局现在会报伊莎玛拉、偏执泡影各两个对象，是记在 `arch_lint` 基线里的旧账，量很小，修好以后就该全绿。
+
+**云端每天跑一次整局**：没有显示器的 Linux 上它自己起 Xvfb，用软件画 OpenGL。
+
+- GCP（一条命令，跑完自删）：`python tools/gcp_render.py --branch <提交> --job custom --name leak --hours 4 --cmd 'rc=0; python3 tools/leak_check.py --maxt 780 --timeout 7200 || rc=$?; cp -r build/check/leak $OUT/; exit $rc'`。虚拟机上一条命令失败就整个停，所以要写成 `|| rc=$?`，不然报漏的那次反而拿不到日志。
+- 例行任务：建法同 §7.6，提示词照抄：
+
+  ```
+  在仓库 cryus-2000/ArknightsSurvivors 里做连打三局查漏（docs/36 §7.8），不要改任何代码：
+  1. git fetch origin && git checkout --detach origin/main；记下 SHA=$(git rev-parse --short HEAD)
+  2. bash tools/cloud/setup_linux.sh；source tools/cloud/env.sh；export PYTHONIOENCODING=utf-8
+  3. sudo apt-get install -y -qq xvfb libgl1 libgl1-mesa-dri libglx-mesa0 libxcursor1 libxinerama1 libxrandr2 libxi6 libxext6 libxkbcommon0
+  4. mkdir -p build/check/leak；python3 tools/leak_check.py --maxt 780 --timeout 7200 2>&1 | tee build/check/leak/run.log；RC=${PIPESTATUS[0]}（要的是 leak_check 的退出码，不是 tee 的）
+  5. 写 build/check/leak/env.txt（SHA、RC、日期），git checkout -B cloud-results/leak-daily-$(date -u +%Y%m%d) && git add -f build/check/leak && git commit -m "leak-daily $SHA rc=$RC" && git push -f origin HEAD
+  6. 回复一句话：SHA、RC、失败时 run.log 里「失败」那几行
+  ```
+
+- **云端还没试跑过**：跑一次会往 GitHub 推结果分支，写它的那条分支当时说好不推送。第一次先用 `--maxt 60` 看能不能起来，再跑整局看用时。
 
 ## 8. 基线登记
 

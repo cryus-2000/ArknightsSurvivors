@@ -1,10 +1,10 @@
-# 106 代码架构总览（给 Codex 改代码用，2026-10-17）
+# 106 代码架构总览（给 Codex 改代码用，2026-10-17；12-29 改正目录、数据位置和敌弹池）
 
-Codex 自 10-17 起可以改代码（AGENTS.md 已更新）。本文是一张地图：先读这页，再按 §6 的规则做。细节以各处引用的文档为准；docs/00_index.md 是全部文档的索引。
+Codex 自 10-17 起可以改代码（AGENTS.md 已更新）。本文是一张地图：先读这页，再按 §6 的规则做。目录和模块的全表在 [docs/39](39_code_architecture.md)，现在必须守的结构规矩在 [spec/code.md](spec/code.md)。细节以各处引用的文档为准；docs/00_index.md 是全部文档的索引。
 
 ## 1. 一句话
 
-Godot 4.7 单场景幸存者 roguelite：`game/scripts/game.gd` 是局内总控（autoload `g`），每帧按固定次序推进「刷怪 → 敌人 → 干员 → 弹体 / 结算 → 拾取 / 进度 → 绘制」。所有玩法数据在 `game/data/*.json`（数值 `balance.json`、干员 `characters/<id>.json`、敌人 `enemies.json`、藏品 `relics.json` …），代码读数据，不写死数值。美术帧条在 `art/incoming/`，运行时由 `art.gd` 加载。
+Godot 4.7 单场景幸存者 roguelite：`game/scripts/game.gd` 是局内总控（各模块里存着它，叫 `g`；不是 autoload），每帧按固定次序推进「刷怪 → 敌人 → 干员 → 弹体 / 结算 → 拾取 / 进度 → 绘制」。玩法数据分两处：两个主题共用的在 `game/data/`（数值 `balance.json`、干员 `characters/<id>.json` …），主题自己的在 `game/themes/<主题>/data/`（敌人 `enemies.json`、刷怪 `waves.json`、藏品 `relics.json` …）。代码读数据，不写死数值。美术帧条在 `game/art/`，运行时由 `art.gd` 加载；`art/incoming/` 只放交接单和还没进游戏的图。
 
 ## 2. 目录与职责
 
@@ -13,12 +13,13 @@ Godot 4.7 单场景幸存者 roguelite：`game/scripts/game.gd` 是局内总控�
 | `game/scripts/game.gd` | 局内总控：状态、`g.rng`（玩法随机）与 `g.vrng`（画面随机）、主循环、`OPT_*` 对照位 | `_process` |
 | `game/scripts/core/` | 数值表 `balance.gd`（读 `balance.json`，`--bal=段/键=值` 运行时覆盖）、机器人 `bot.gd`、藏品库 `relic_db.gd`、属性块 `stat_block.gd` | |
 | `game/scripts/run/` | 局内系统：刷怪 `spawner.gd`、敌人容器 `enemies.gd`（`g.enemies_sys`：admit / slot / by_id，更新拆 A 决策 / B 运动 / C 结算三段，docs/101 §7.4）、结算 `combat.gd`（`combat.damage(e, dmg, hit)`）、我方武器 `weapons.gd`、拾取 `pickups.gd`、进度 `progression.gd`、商店 / 灯标 / 围猎 / 结局 | |
-| `game/scripts/enemies/` | 敌人 AI `enemy_ai.gd`、Boss 招式 `boss_patterns.gd`、敌弹池 `shot_pool.gd`（直线 / 追踪 / 抛物 / 环，SoA）、预警 `telegraph.gd`、敌人表 `enemy_db.gd` | |
-| `game/scripts/bosses/`、`boss_ai.gd` | 各 Boss 行为 | |
-| `game/scripts/characters/` | 队伍 `squad.gd`；干员基类 `character.gd`（动画、绘制、校验）；数据驱动干员 `data_operator.gd`（技能计时、积木执行）；积木 `blocks/`（公共 `ob_*.gd` 为一条单继承链，各人专属 `seg_<id>.gd`；门面 `op_blocks.gd` 只给测试）；对外接口 `op_api.gd`（干员碰敌人只能走这里：`nearest_raw / add_cc / set_air / hold_at / nudge / set_aggro`，docs/101 §7.3.10） | |
+| `game/scripts/enemies/` | 敌人 AI `enemy_ai.gd`、Boss 招式 `boss_patterns.gd`、敌弹池 `shot_pool.gd`（直线 / 追踪 / 抛物 / 环；每颗弹一个字典，放在 `g.ebullets`、`g.lobs`、`g.shocks` 三个数组里）、预警 `telegraph.gd`、敌人表 `enemy_db.gd` | |
+| `game/scripts/enemies/bosses/`（萨米的在下一层 `sami/`）、`game/scripts/boss_ai.gd` | 各 Boss 的招式和判定，一只一个文件；画面在 `game/themes/<主题>/mech/*_canon.gd` | |
+| `game/themes/<主题>/` | 一个主题的数据、机制、Boss 画面、界面；清单 `theme.json` | |
+| `game/scripts/characters/` | 队伍 `squad.gd`；干员基类 `character.gd`（动画、绘制、校验）；数据驱动干员 `data_operator.gd`（技能计时、积木执行）；积木 `blocks/`（公共 `ob_*.gd` 为一条单继承链，各人专属 `seg_<id>.gd`）；对外接口 `op_api.gd`（干员碰敌人只能走这里：`nearest_raw / add_cc / set_air / hold_at / nudge / set_aggro`，docs/101 §7.3.10） | |
 | `game/scripts/render/` | 世界绘制 `world.gd`（队长精灵、敌人、影子、掉落、灯光；剔除视野表、`frame_dst.gd` 取帧、`tri_batch.gd` 三角形批）、特效 `vfx.gd`、画面预设 `look.gd`、敌人图集 `enemy_atlas.gd` | `draw_world` |
 | `game/scripts/screens/`、`ui.gd`、`title.gd`、`gallery.gd` | HUD、选卡 / 商店面板、选人、图鉴、作战记录、标题 | |
-| `game/scripts/art.gd` | `A.tex(name)`：`art/incoming/<name>@2x.png` 优先（密度 2，`A.hires_of`），缺 1x 可运行；`V6_FRAMES` 登记特效帧条 | |
+| `game/scripts/art.gd` | `A.tex(name)`：找 `game/art/`，`<name>@2x.png` 优先（密度 2，`A.hires_of`），缺 1x 可运行；`V6_FRAMES` 登记特效帧条 | |
 | `game/scripts/run/autotest.gd` | `--balance / --autotest / --trace / --shots…` 等无头与截图入口（docs/36 §5 列全） | |
 | `game/tests/` | `test_core.gd`（干员契约 / 积木校验等 2800+ 断言）、各场景回归（`check.py SCENE_REGRESSIONS`） | |
 | `tools/` | `check.py` 快检、`godot_runner.py`（唯一允许起 Godot 的方式）、`trace_base.py` 同 seed 对照、`balance_run.py` 批跑、`art_lint.py` / `px_lint.py` / `body_metrics.py` 美术机检、`export_build.py` / `release_all.py` / `ship.py` 出包发版、`cloud/` 云端批跑脚本 | |
@@ -61,7 +62,7 @@ Godot 4.7 单场景幸存者 roguelite：`game/scripts/game.gd` 是局内总控�
 2. 不合 `main`、不推别的分支、不 force-push、不 reset --hard、不动别人的工作树；交付 = 提交号 + 改动说明 + 快检结果 + 同 seed 结论，由协调人合入（docs/41 §3）。
 3. 只改任务涉及的文件；`.gd.uid` 随脚本同一提交；不提交 `.godot/`、`build/`。
 4. 数值写 json 不写代码；玩法随机只用 `g.rng` 系；画面随机用 `g.vrng`。
-5. 文档：改了字段 / 接口要同步 docs/87 或对应规范，并在 docs/00_index.md 登记新文档。
+5. 文档：改了字段 / 接口要同步 docs/87 或对应规范，并在 docs/00_index.md 登记新文档。给敌人加了新字段，照 spec/code.md §4 登记，不然快检会红。
 6. 不确定的接口（例如敌人字段语义）先看 docs/101、docs/101a，再问协调人，不猜。
 7. 不做：发版、推 itch、改 AGENTS.md / CLAUDE.md、改 `tools/ship.py`。
 

@@ -1,6 +1,6 @@
 # 00 · 文档索引
 
-> **11-30 全领域规范整理**（用户：「把项目所有规范整理一遍，不要的全部删掉」）：**[规范总目录 spec/README](spec/README.md)**——14 张规格卡、每张一句话、删除汇总、待定结果；删除细目见 [spec/deleted_log](spec/deleted_log.md)。
+> **11-30 全领域规范整理**（用户：「把项目所有规范整理一遍，不要的全部删掉」）：**[规范总目录 spec/README](spec/README.md)**——15 张规格卡、每张一句话、删除汇总、待定结果；删除细目见 [spec/deleted_log](spec/deleted_log.md)。
 > **动手前先读 [spec/](spec/) 里对应的规格卡**：一页一张、只写现行口径、每条带来源；与来源文档冲突时以规格卡为准。
 > 11-26 重建本索引时删了 220 篇过期文档；11-30 又删 17、420 并删了 22 / 23 / 27 / 29 / 41 / 98 的过期小节（清单见 spec/README §2）。
 
@@ -33,7 +33,7 @@
 | 战斗内容 | [bullets](spec/bullets.md) 弹体、预警与密度 · [boss](spec/boss.md) Boss 与敌人 · [contract](spec/contract.md) 危机合约 |
 | 角色与画面 | [operator](spec/operator.md) 干员 · [fx](spec/fx.md) 特效 · [art](spec/art.md) 美术 · [theme](spec/theme.md) 主题 |
 | 界面与文字 | [ui](spec/ui.md) 界面 · [text](spec/text.md) 文案 |
-| 数值与技术 | [balance](spec/balance.md) 数值与难度 · [perf](spec/perf.md) 性能与包体 |
+| 数值与技术 | [balance](spec/balance.md) 数值与难度 · [perf](spec/perf.md) 性能与包体 · [code](spec/code.md) 代码结构（12-29 新加） |
 | 流程 | [test](spec/test.md) 测试与验收 · [review](spec/review.md) 审片 · [process](spec/process.md) 协作与发版 |
 
 ## 其他目录
@@ -52,10 +52,10 @@
 | 文档 | 标题 | 类别 | 说明 |
 |---|---|---|---|
 | [06_git_collaboration](06_git_collaboration.md) | 本地 Git 协作：Codex 美术 / Claude 开发 | 现行规格 | 入口文件引用，原地留 |
-| [39_code_architecture](39_code_architecture.md) | 代码结构与界面分层 | 现行规格 | 分层、界面层、op_api、画法缓存；§1 未收 bosses/、云存档、g.mode |
+| [39_code_architecture](39_code_architecture.md) | 代码结构与界面分层 | 现行规格 | 12-29 重写：目录、每个模块从哪儿找、每帧次序、主题包、模块写法、界面层、干员接口、敌人字段、画法缓存、加一样东西从哪儿下手 |
 | [41_agent_team](41_agent_team.md) | 多会话协作：协调人 + 工作会话 | 现行规格 | 入口文件引用；§4.6 历史队列可删 |
-| [106_codebase_overview_for_codex](106_codebase_overview_for_codex.md) | 106 代码架构总览（给 Codex 改代码用，2026-10-17） | 现行规格 | 入口文件引用（Codex 改代码） |
-| [465_code_structure_review](465_code_structure_review.md) | 代码结构审查：哪里乱、为什么、按什么顺序整理（12-29） | 等用户定 | 只查没改；依赖、大文件、旧版代码、字典字段、加内容要改几处的实测数，六步整理顺序和不建议动的清单；12-29 晚第二遍改过，推翻了什么在 §0.1 |
+| [106_codebase_overview_for_codex](106_codebase_overview_for_codex.md) | 106 代码架构总览（给 Codex 改代码用，2026-10-17） | 现行规格 | 入口文件引用（Codex 改代码）；12-29 改正目录、数据位置、敌弹池 |
+| [465_code_structure_review](465_code_structure_review.md) | 代码结构审查：哪里乱、为什么、按什么顺序整理（12-29） | 第一步已做，其余等用户定 | 第一步 12-29 做完（结构检查 `tools/arch_lint.py`、查漏 `tools/leak_check.py`、发版前后自动试玩、docs/39 重写、规格卡 code、旧脚本归档），没碰游戏代码；依赖、大文件、旧版代码、字典字段、加内容要改几处的实测数，六步整理顺序和不建议动的清单；12-29 晚第二遍改过，推翻了什么在 §0.1 |
 | [447_handoff_1221](447_handoff_1221.md) | 447 交接页（2026-12-21，迁移新电脑用） | 现行规格 | 当前交接页（取代 409） |
 | [409_handoff_1125](409_handoff_1125.md) | 409 交接页（2026-11-25） | 历史 | 已被 447 取代 |
 | [421_branch_triage_1126](421_branch_triage_1126.md) | 分支清理与磁盘清单（11-26） | 记录 | 未进 main 分支四分类、萨米合入顺序与冲突点、工作树与磁盘可清项 |
