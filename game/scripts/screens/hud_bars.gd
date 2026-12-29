@@ -45,7 +45,7 @@ func top_left_sig(vs: Vector2) -> Array:
 	var anim: bool = g.hud_lv_flash > 0.0 or g.hp_shake > 0.0 or low or g.lamp < 30.0 or g.vfx.lit_k > 0.0 and g.vfx.lit_k < 1.0 or g.corrode_pool > 0.0 or rec
 	return [vs, g.level, int(g.hp), int(g.max_hp), g.shield, g.shield_max, int(g.lamp), int(g.lamp_cap), g.nerve > 1.0, g.corrode_pool > 0.5, rt,
 		h.qpx(150.0 * g.hp / g.max_hp), h.qpx(150.0 * g.hp_trail / g.max_hp), h.qpx(1.2 * g.lamp),
-		h.qpx(1.5 * g.nerve), g.t if anim else 0.0]
+		h.qpx(1.5 * g.nerve), g.t if anim else 0.0, g.hp_shake]   # hp_shake 按真实时间走，定格 / 慢放时 g.t 不动，要单独记
 
 
 ## 左上面板：等级圆 + 生命 / 灯火 / 神经 / 侵蚀（原 _draw_body 第一段）。在 hud 的 top_left 缓存层里画（签名见 top_left_sig）

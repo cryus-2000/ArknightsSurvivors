@@ -317,7 +317,7 @@ func _lead_segs(ld, cx: float, s: float) -> Array:
 func _left_sig(gx: float, lw: float) -> Array:
 	var f: float = clampf(g.hp / g.max_hp, 0.0, 1.0)
 	var out: Array = [_ver, int(g.hp), int(g.max_hp), g.hp / g.max_hp < 0.3, _px(gx - lw * f), _px(gx - lw * clampf(g.hp_trail / g.max_hp, 0.0, 1.0)), g.hp_trail > g.hp,
-		g.shield, g.shield_max, _lantern_row(), g.t if g.t - _hit_t < 0.4 or g.hp_shake > 0.0 or g.corrode_pool > 0.0 else 0.0]
+		g.shield, g.shield_max, _lantern_row(), g.t if g.t - _hit_t < 0.4 or g.hp_shake > 0.0 or g.corrode_pool > 0.0 else 0.0, g.hp_shake]   # hp_shake 按真实时间走，定格 / 慢放时 g.t 不动，要单独记
 	for it in _items:
 		out.append(it[0])
 		out.append(it[1])
