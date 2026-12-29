@@ -1312,6 +1312,7 @@ SCENE_REGRESSIONS = {
     "attack_rhythm": ("20 人确认节奏、攻速压缩、逐帧映射、移动让位与技能接管", "attack_rhythm_test", r"ATTACK RHYTHM .* 0 failed", ["--balance", "--seed=1", "--op=mizuki"]),
     "move_attack": ("移动攻击：帧条加载、移动中出手换 move_attack 且出手帧对齐、站定不换、收势不被跑步截掉（docs/128）", "move_attack_test", r"MOVE ATTACK \d+ checks, 0 failed", ["--balance", "--seed=1", "--op=mizuki"]),
     "mizuki_skill_anim": ("水月原生像素起手、命中、收势和持续变体", "mizuki_skill_anim_test", r"MIZUKI SKILL ANIM failures=0", ["--balance", "--op=mizuki", "--squad=skadi"]),
+    "jobs": ("分核心做活：分几份结果都相同，没有线程时不分，反复派活不丢（core/jobs.gd，docs/464）", "jobs_test", r"JOBS_OK", []),
     "fps_pace": ("桌面自动帧率跟着屏幕刷新率走（除以整数、不低于约 60），手选照旧", "fps_pace_test", r"FPS_PACE_OK", []),
     "settle_leave": ("结算页按钮真的回到主界面，离场那一帧不再碰战斗画面（12-28：打包版点「返回主界面」直接关游戏）", "settle_leave_test", r"SETTLE LEAVE failures=0", []),
     "first_click": ("入场动画还在放时第一下点击 / 按键就生效：图鉴 / 寻访 / 蚀刻章 / 危机合约 / 暂停（docs/62 §2.5，12-28 用户「第一下没有任何反馈」）", "first_click_test", r"FIRST CLICK failures=0", ["--roster=start5"]),

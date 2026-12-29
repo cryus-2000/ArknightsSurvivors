@@ -1495,6 +1495,8 @@
   "env_sat": 0.55, "env_bright": 1.15, "ground_glow_warm": 0.4, "warm_spores": 26, "ember_n": 32,
   "_slow_layers_doc": "慢变图层隔帧重画（docs/50 §54.8）：地面、贴地吹雪、远雾、黑潮圈边各占一个画布节点，1 = 两帧重画一次（地砖四帧一次），0 = 每帧都重画，画面和不分层时逐像素相同",
   "slow_layers": 1,
+  "_jobs_doc": "算画面形状时分给几个核心（core/jobs.gd，docs/464）：1 = 按机器自动（最多 4），2 以上 = 最多几份，0 = 只用主核心。网页版没有线程，恒为只用主核心。只换算的地方，画面不变",
+  "jobs": 1,
   "_doc_map_opt": "地图升级（docs/458，用户 12-26 点头全开）：五个开关各管一件，1 = 开、0 = 升级前的样子；内容写在 maps/<地图>.json 的 opt 里，只换画面、不加碰撞、同种子玩法不变。ds_seabed 水月整片海床 / ds_depth 水月地面颜色随阶段变深 / mire_calm 水月照原作重画的溟痕 / sami_snow 萨米雪地和冻土 / sami_lake 萨米大片冻湖",
   "ds_seabed": 1, "ds_depth": 1, "mire_calm": 1, "sami_snow": 1, "sami_lake": 1,
   "_doc_props_dim": "太亮的小景物压暗两档（docs/396 §15，样张，等用户点头）：1 = 地图 json 的 dim 表里写的那几件换成压暗的贴图（现在只有萨米的雪地鹿角），形状、位置、影子不变；0 = 现状",
