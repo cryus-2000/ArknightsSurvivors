@@ -2541,9 +2541,8 @@ func _kd_put(cells: Dictionary, key: Vector2i, al: float, edge: float) -> void:
 	var o = cells.get(key)
 	if o == null:
 		cells[key] = [al, edge]
-	else:
-		o[0] = maxf(float(o[0]), al)
-		o[1] = minf(float(o[1]), edge)
+	elif al > float(o[0]) or edge < float(o[1]):
+		cells[key] = [maxf(float(o[0]), al), minf(float(o[1]), edge)]   # 换新的一份，不改原来那份：打头那几片的格表几帧共用（_kd_head）
 
 
 ## 一段条带（黑毯 / 连接带）里的格子：t0 = 铺开起点时刻，spd = 每秒铺多远（<0 = 一次铺满）
@@ -2783,6 +2782,12 @@ var _kd_cells := {}
 var _kd_n := 0             # 雾格数、校验和（_fog3_build 要不要重建看它们）
 var _kd_s := 0
 var _kd_smk: Array = []    # 会冒烟的格（_kd_smoke3）
+## 有一片在铺、在散、在跟着主人走的时候：排在它前面、和上一帧一样的那几片，拼好的格表也接着用，只往上加后面的
+## （先后不变：烟的次序跟着格的先后走；docs/50 §54.25）
+var _kd_prev: Array = []   # 上一次拼的时候有哪几片
+var _kd_head: Array = []   # 打头不变的这几片
+var _kd_hc := {}           # 它们的格表
+var _kd_hn: Array = [0, 0, []]   # 对应的 [雾格数, 校验和, 会冒烟的格]
 
 
 func _kd_circle(cells: Dictionary, p: Vector2, r: float, age: float, fade: float) -> void:
@@ -2818,6 +2823,20 @@ func _kd_still(cells: Dictionary, key: Array) -> void:
 			l.append([c, own[c][0], own[c][1]])
 			_kd_put(cells, c, own[c][0], own[c][1])
 		_kd_memo[key] = l
+
+
+## 从第 from 个格起，浓到一半以上的记数、记校验和、挑出会冒烟的
+func _kd_tally(cells: Dictionary, from: int) -> void:
+	var ks: Array = cells.keys()
+	for i in range(from, ks.size()):
+		var key: Vector2i = ks[i]
+		if float(cells[key][0]) < 0.5:
+			continue
+		_kd_n += 1
+		_kd_s += (key.x * 73856093) ^ (key.y * 19349663)
+		var hs: int = absi(hash(key))
+		if (hs >> 3) % 3 == 0:
+			_kd_smk.append(_kd_smoke3(Vector2(float(key.x) * KC_W, float(key.y) * KC_H), hs))
 
 
 func _kd_grid(cv, km, now: float) -> void:
@@ -2857,8 +2876,27 @@ func _kd_grid(cv, km, now: float) -> void:
 	if still and sig == _kd_sig:
 		cells = _kd_cells
 	else:
-		cells = {}
-		for q in own:
+		var m := 0
+		while m < own.size() and m < _kd_prev.size() and not own[m][0] is Dictionary and not _kd_prev[m][0] is Dictionary and own[m] == _kd_prev[m]:
+			m += 1
+		_kd_prev = own
+		if m < _kd_head.size():
+			_kd_head = []
+			_kd_hc = {}
+			_kd_hn = [0, 0, []]
+		_kd_n = _kd_hn[0]
+		_kd_s = _kd_hn[1]
+		if m > _kd_head.size():
+			_kd_smk = _kd_hn[2]
+			var had: int = _kd_hc.size()
+			for i in range(_kd_head.size(), m):
+				_kd_still(_kd_hc, own[i])
+			_kd_tally(_kd_hc, had)
+			_kd_head = own.slice(0, m)
+			_kd_hn = [_kd_n, _kd_s, _kd_smk]
+		cells = _kd_hc.duplicate()
+		for i in range(m, own.size()):
+			var q: Array = own[i]
 			if not q[0] is Dictionary:
 				_kd_still(cells, q)
 			elif q[0].has("b"):
@@ -2882,17 +2920,8 @@ func _kd_grid(cv, km, now: float) -> void:
 			_kd_seg(cells, c.a, (c.a as Vector2) + (c.dir as Vector2) * float(c.front), float(c.hw), 9.0, 1.0, -1.0)
 		_kd_sig = sig
 		_kd_cells = cells
-		_kd_n = 0
-		_kd_s = 0
-		_kd_smk.clear()
-		for key in cells:
-			if float(cells[key][0]) < 0.5:
-				continue
-			_kd_n += 1
-			_kd_s += (key.x * 73856093) ^ (key.y * 19349663)
-			var hs: int = absi(hash(key))
-			if (hs >> 3) % 3 == 0:
-				_kd_smk.append(_kd_smoke3(Vector2(float(key.x) * KC_W, float(key.y) * KC_H), hs))
+		_kd_smk = _kd_hn[2].duplicate()
+		_kd_tally(cells, _kd_hc.size())   # 铺满的片每一格都不淡于一半，打头那些已经全算过；后面加的接着算
 	if cells.is_empty():
 		f3_idx.clear()
 		f3_sig = -1
