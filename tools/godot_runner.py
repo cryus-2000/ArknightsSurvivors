@@ -459,9 +459,10 @@ _SRC_EXT = (".gd", ".json", ".tscn", ".tres", ".cfg", ".godot")
 
 
 def tree_key(game_dir):
-    """游戏源文件内容的摘要：scripts / data / tests / 场景与工程文件的内容，加上美术文件名单（有没有某张图会影响少量逻辑）"""
+    """游戏源文件内容的摘要：scripts / data / themes / tests / 场景与工程文件的内容，加上美术文件名单（有没有某张图会影响少量逻辑）。
+    12-29 补上 themes：之前只改主题脚本或数据时摘要不变，balance_run 会把旧结果当新结果"""
     h = hashlib.sha1()
-    for sub in ["scripts", "data", "tests"]:
+    for sub in ["scripts", "data", "themes", "tests"]:
         base = os.path.join(game_dir, sub)
         for dp, dn, fn in os.walk(base):
             dn.sort()
@@ -506,6 +507,32 @@ def cache_put(tkey, args_key, rec):
     tmp = p + ".tmp%d" % os.getpid()
     json.dump(rec, open(tmp, "w", encoding="utf-8"), ensure_ascii=False)
     os.replace(tmp, p)
+
+
+# ---------------------------------------------------------------- 「这份游戏内容已经查过」的记录（ship.py 认它，同样的内容不再跑第二遍）
+
+def game_tree(root=ROOT):
+    """HEAD 里 game/ 的内容号。工作区的 game/ 有没提交的改动时返回空：查的不是这个提交，不能算数"""
+    def git(*a):
+        return subprocess.run(["git", "-c", "core.quotepath=false"] + list(a), cwd=root, capture_output=True, text=True, encoding="utf-8", errors="replace").stdout
+    dirty = [l for l in git("status", "--porcelain", "--", "game").splitlines() if not l.strip('"').endswith((".uid", ".import", "art/index.json"))]
+    return "" if dirty else git("rev-parse", "HEAD:game").strip()
+
+
+def _passed_path(what, tree):
+    return os.path.join(common_root(), "build", "check", "passed", "%s_%s.json" % (what, tree[:16]))
+
+
+def mark_passed(what, tree, detail):
+    p = _passed_path(what, tree)
+    os.makedirs(os.path.dirname(p), exist_ok=True)
+    with open(p, "w", encoding="utf-8") as f:
+        json.dump({"what": what, "game_tree": tree, "time": time.strftime("%Y-%m-%d %H:%M"), "detail": detail}, f, ensure_ascii=False)
+
+
+def passed(what, tree):
+    p = _passed_path(what, tree)
+    return json.load(open(p, encoding="utf-8")) if tree and os.path.exists(p) else None
 
 
 # ---------------------------------------------------------------- 出包副本：无头 Godot 不起 MCP 服务

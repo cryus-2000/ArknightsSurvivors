@@ -10,6 +10,7 @@
   python tools/autoplay_sweep.py --theme sami --route abyss --op logos --seed 7
   python tools/autoplay_sweep.py --jobs 3            # 一次开几局
 静音、窗口在屏幕外、临时存档（tools/godot_runner.py）。每局日志 build/check/autoplay/<主题>_<队长>_<路线>.txt。
+全套都过、跑的时候 game/ 没有未提交的改动，就记一笔「这份内容查过了」，ship.py 发同样的内容时不再跑第二遍。
 """
 import argparse, os, re, sys, time
 from concurrent.futures import ThreadPoolExecutor
@@ -53,6 +54,7 @@ def main():
     ap.add_argument("--timeout", type=int, default=1500)
     z = ap.parse_args()
     os.makedirs(OUT, exist_ok=True)
+    tree = "" if z.theme or z.op or z.route else gr.game_tree()
     jobs = []
     for th in ([z.theme] if z.theme else ["deep_sea", "sami"]):
         for i, rt in enumerate([z.route] if z.route else ROUTES[th]):
@@ -60,6 +62,8 @@ def main():
     with ThreadPoolExecutor(z.jobs) as ex:
         res = list(ex.map(lambda j: one(*j), jobs))
     print("AUTOPLAY SWEEP %d 局，失败 %d" % (len(res), res.count(False)))
+    if tree and all(res) and tree == gr.game_tree():   # 跑的途中改了代码也不算
+        gr.mark_passed("autoplay", tree, "%d 局" % len(res))
     sys.exit(0 if all(res) else 1)
 
 

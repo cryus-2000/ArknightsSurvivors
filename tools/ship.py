@@ -7,6 +7,9 @@
     python tools/ship.py --dry-run       # 只打印要做什么
     python tools/ship.py --toy           # 顺带出 B站 Toy 包（同一次网页导入，只出包不上传；docs/33 §发版提速）
 
+出包前跑连打三局查漏（leak_check.py，约 1 分钟）和整局巡检（autoplay_sweep.py，约 25 分钟；这份 game/ 内容已经查过就跳过），
+出包后把 Windows 包真的走一遍（package_walk.py，约 6 分钟）。有一样不过就停，不推 itch。急着发、确实要跳过：--no-play "原因"（都跳，原因写进日志）。
+
 规则：
 - 工作区必须干净且在 main，HEAD 就是要发的提交；任一步失败立即停，后面的步骤不做。
 - 只推 audience=public 的 Windows 包与网页 zip 到 itch（deploy_itch 自己把关），对内包只出本地。
@@ -18,6 +21,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 TOOLS = ROOT / "tools"
 ENV = dict(os.environ, PYTHONIOENCODING="utf-8", PYTHONUTF8="1")
+sys.path.insert(0, str(TOOLS))
+import godot_runner
 
 
 def sh(args, log, cwd=ROOT, timeout=3600):
@@ -32,6 +37,14 @@ def git(*a):
     return subprocess.run(["git"] + list(a), cwd=str(ROOT), capture_output=True, text=True, encoding="utf-8", errors="replace").stdout.strip()
 
 
+def walk_cmd(short, release=None):
+    """刚出的 Windows 对外包 → 走包命令"""
+    zips = sorted((release or ROOT / "build" / "release").glob("final_%s*/*_Public_Encrypted_*.zip" % short), key=lambda p: p.stat().st_mtime)
+    if not zips:
+        sys.exit("没找到刚出的 Windows 包（build/release/final_%s*），没法走包" % short)
+    return [sys.executable, TOOLS / "package_walk.py", zips[-1]]
+
+
 def main():
     for st in (sys.stdout, sys.stderr):
         try:
@@ -44,6 +57,7 @@ def main():
     ap.add_argument("--internal", action="store_true", help="同时出对内包（缺省只出 public + web；用户 10-16 定）")
     ap.add_argument("--toy", action="store_true", help="同一次网页导入顺带出 B站 Toy 包（build/toy/web + zip，只出包不上传；上传由协调人 toy update）")
     ap.add_argument("--serial", action="store_true", help="Windows 包与网页包按旧办法串行出（缺省并行，11-17 发版提速）")
+    ap.add_argument("--no-play", metavar="原因", help="跳过查漏、整局巡检和走包")
     ap.add_argument("--dry-run", action="store_true")
     a = ap.parse_args()
 
@@ -64,6 +78,16 @@ def main():
         # 积木等价金样重录（docs/36 §1.3）：快检通过后把数据版输出录到 build/golden_cache；seed1 用例刚跑过、直接命中结果缓存。
         # 不挡发版：失败（多半是 seed3 用例与未过期金样不同）只提示，金样不更新
         steps.append(("金样重录", [sys.executable, TOOLS / "check.py", "--only", "blocks_eq", "--eq-all", "--update-golden", "--jobs", "4"]))
+    rec = godot_runner.passed("autoplay", godot_runner.game_tree())
+    if a.no_play:
+        print("  - 不跑查漏、整局巡检和走包：" + a.no_play)
+        (logdir / "no_play.log").write_text(a.no_play + "\n", encoding="utf-8")
+    else:
+        steps.append(("连打三局查漏", [sys.executable, TOOLS / "leak_check.py"]))
+        if rec:
+            print("  - 整局巡检：这份游戏内容 %s 查过了（%s）" % (rec["time"], rec["detail"]))
+        else:
+            steps.append(("整局巡检", [sys.executable, TOOLS / "autoplay_sweep.py"]))
     steps.append(("发布检查", [sys.executable, TOOLS / "check_release.py"]))
     steps.append(("推 origin/main", ["git", "push", "origin", "main"]))
     # 出包：Windows 包（build/_export）与网页包（build/_web）用不同的干净副本，并行出（11-17 发版提速；各占 1 个 Godot）。
@@ -76,6 +100,8 @@ def main():
     else:
         steps.append(pkgs[:2])
         steps += pkgs[2:]
+    if not a.no_play:
+        steps.append(("走一遍正式包", lambda: walk_cmd(short)))
     steps.append(("清旧包", [sys.executable, TOOLS / "clean_local.py", "--release", "--apply"]))  # docs/36 §10：只留最近 3 个 + KEEP_SHAS
     if not a.no_itch:
         steps.append(("itch dry-run", [sys.executable, TOOLS / "deploy_itch.py", "--ref", short]))
@@ -112,7 +138,7 @@ def main():
             continue
         t0 = time.time()
         log = logdir / (name.replace(" ", "_").replace("/", "_") + ".log")
-        rc = sh(cmd, log)
+        rc = sh(cmd() if callable(cmd) else cmd, log)
         print("  rc=%d  %.0fs  %s" % (rc, time.time() - t0, log.relative_to(ROOT)))
         if rc != 0 and name == "金样重录":
             print("    金样没有重录（不挡发版）：多半是 seed3 用例与金样不同，看日志 %s" % log)
