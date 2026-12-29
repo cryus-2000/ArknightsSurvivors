@@ -270,7 +270,7 @@
 | [460_title_look_1228](460_title_look_1228.md) | 主页面背景（12-28 用户选定）：水月蓝眼泪、萨米冰原断环；另有菜单排版两案 `ui/title_look`，没点名 | 背景已换 | 未合并 |
 | [462_player_review_1229](462_player_review_1229.md) | 玩家视角审视（12-29）：两局整局录像 + 新存档走一遍，14 处看着别扭的地方和改法 | 已实装 | 未合并 |
 | [463_quality_pass_1229](463_quality_pass_1229.md) | 整体质量巡检（12-29 夜）：闪退与内存、看不清的界面、输入缓冲、原作文字；正式模式整局巡检 `tools/autoplay_sweep.py`、正式包走查 `tools/package_walk.py` | 已实装 | 未合并；等用户定的原作名称见 §4 |
-| [464_two_runtime_perf](464_two_runtime_perf.md) | 两个版本分开做性能（12-29）：B 站版只能用一个核心的核对、Windows 版分核心算形状的规矩和底层 `core/jobs.gd`、各自的预算和测法 | 进行中 | 未合并 |
+| [464_two_runtime_perf](464_two_runtime_perf.md) | 分开做性能：Windows 版、B 站电脑版、B 站手机版（12-29）：B 站版只能用一个核心的核对、Windows 版分核心算形状的规矩和底层 `core/jobs.gd`、各自的预算和测法 | 进行中 | 未合并 |
 | [412_sami_term_audit](412_sami_term_audit.md) | 萨米主题玩家可见文本里的水月专属名词：审计（11-25） | 设计稿 | 萨米整合 12-01 并入 |
 | [413_sami_term_clean_1125](413_sami_term_clean_1125.md) | 萨米清水月内容：第一批实装 + 借用数据表清单（11-25） | 设计稿 | 萨米整合 12-01 并入 |
 | [414_sami_own_tables](414_sami_own_tables.md) | 萨米自己的事件 / 藏品 / 档案（11-25；清单协调人已审，已实装，见 §5） | 设计稿 | 萨米整合 12-01 并入 |
