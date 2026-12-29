@@ -731,7 +731,12 @@ func minimap_center(vs: Vector2, rad: float) -> Vector2:
 	return Vector2(16 + rad + 8 + float(ins[0]), vs.y - rad - 24 - float(ins[3]) * 0.6)
 
 
-func draw_minimap(vs: Vector2) -> void:
+func minimap_bg_sig(vs: Vector2) -> Array:
+	return [vs, Cfg.phone_ui(), minimap_center(vs, 78.0), g.state]
+
+
+## 小地图不动的那部分：圆底、两道环、虚线十字、SONAR 标签
+func draw_minimap_bg(vs: Vector2) -> void:
 	var rad := 58.0 if Cfg.phone_ui() else 78.0   # 手机：缩小（左下是摇杆区，10-26 实机挤）
 	var c: Vector2 = minimap_center(vs, rad)
 	var slr := Rect2(Vector2(c.x - rad + 2, c.y - rad - 8), Vector2(UI.en_width(g.font, "SONAR", 9, 2.0) + 10.0, 14))
@@ -749,6 +754,11 @@ func draw_minimap(vs: Vector2) -> void:
 	pb.rect(slr, Color(1, 1, 1, 0.14))
 	pb.flush(g.hud)
 	UI.en(g.hud, g.font, slr.position + Vector2(5, 11), "SONAR", 9, Color(0.81, 0.84, 0.86), 2.0)
+
+
+func draw_minimap(vs: Vector2) -> void:
+	var rad := 58.0 if Cfg.phone_ui() else 78.0
+	var c: Vector2 = minimap_center(vs, rad)
 	var world := 1100.0
 	var k := (rad - 8.0) / world
 	var lim := rad - 6.0

@@ -1005,8 +1005,8 @@ func status_items() -> Array:
 	return out
 
 
-func hud_key_live() -> bool:
-	return true
+func hud_key_sig():
+	return -1 if g.touch.active or g.bot != null and not Cfg.dev_args().has("--totemkey") else pairs_n() * 2 + int(Pad.using)
 
 
 ## 桌面底栏冲刺行左边的空位：有能宣告的一对时画「T 密文 ×n」（hud_v3 转来，p = 这一行的底线左端）

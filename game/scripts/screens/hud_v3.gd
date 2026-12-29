@@ -208,12 +208,16 @@ func _console(vs: Vector2) -> void:
 		_block("v3_ring", [_ver, ek, lk, full, u.spent(), g.t if lk or g.t - u.unlock_t < 0.35 else 0.0], func(): _leader_ring(c, RR, s, ek, lk, full))
 	_block("v3_leadt", _leader_text_sig(ld, ek, full, cx, s), func(): _leader_text(c, r, RR, base, s, ek, full))
 	_items = h.bars.status_items()
-	if slot() != null:   # 主题自己有机制区（萨米）：照旧每帧画
-		_block("v3_left", null, func(): _left(gx, base, lw, s))
+	_block("v3_left", _left_sig(gx, lw), func(): _left(gx, base, lw, s))
+	var sl = slot()
+	if sl != null:   # 主题自己有机制区（萨米的坍缩值）：占灯火那一行和马灯的位置，画什么、什么时候重画由它说（docs/50 §54.28）
+		_block("v3_lampr", [_ver, sl.row_sig(self)], func(): sl.draw_row(self, gx, base, lw, s))
 	else:
-		_block("v3_left", _left_sig(gx, lw), func(): _left(gx, base, lw, s))
 		_block("v3_lampr", _lamp_sig(), func(): _lamp_row(gx, base, lw, s))
-		_block("v3_dash", _dash_sig(), func(): _dash_block(gx, base, lw, s))
+	_block("v3_dash", _dash_sig(), func(): _dash_block(gx, base, lw, s))
+	if sl != null:
+		_block("v3_lamp", [_ver, sl.badge_sig()], func(): sl.draw_badge(self, Vector2(gx - lw - 30.0 * s, base + 4.0 * s), s))
+	else:
 		_block("v3_lamp", [_ver, _lantern_row(), _lantern_fi()], func(): _lantern(Vector2(gx - lw - 30.0 * s, base + 4.0 * s), s))   # 马灯：左翼最外侧，底座落在底线上
 	_block("v3_right", _right_sig(ms, qx, sq, gap, s), func(): _right(qx, base, sq, gap, s, slots))
 	if Squad.cmd_on():
@@ -317,6 +321,9 @@ func _left_sig(gx: float, lw: float) -> Array:
 	for it in _items:
 		out.append(it[0])
 		out.append(it[1])
+	var sl = slot()
+	if sl != null:   # 状态行开头的范式图标
+		out.append_array(sl.tags_sig())
 	return out
 
 
@@ -324,14 +331,17 @@ func _lamp_sig() -> Array:
 	return [_ver, int(g.lamp), _px(_lampx.x - _lampx.y * clampf(g.lamp / 100.0, 0.0, 1.0)), g.lamp < 30.0, g.lamp < 70.0, g.t if g.lamp < 30.0 else 0.0]
 
 
-## 冲刺行 + 机制按键；有机制按键行的（hud_key_live）返回 null = 每帧画
+## 冲刺行 + 机制按键；机制的按键行自己报签名（hud_key_sig），有一个报 null 就每帧画
 func _dash_sig():
-	for m in g.mechs:
-		if m.hud_key_live():
-			return null
 	var n: int = g.dash_left()
 	var mx: int = g.dash_max()
-	return [_ver, n, mx, g.dash_frac() if n < mx else 1.0, PlayKeys.cur("dash", "") if not g.touch.active else "", g.t if g.t - _dash_t < 0.3 else 0.0]
+	var out: Array = [_ver, n, mx, g.dash_frac() if n < mx else 1.0, PlayKeys.cur("dash", "") if not g.touch.active else "", g.t if g.t - _dash_t < 0.3 else 0.0]
+	for m in g.mechs:
+		var ks = m.hud_key_sig()
+		if ks == null:
+			return null
+		out.append(ks)
+	return out
 
 
 func _right_sig(ms: Array, qx: float, sq: float, gap: float, s: float) -> Array:
@@ -568,7 +578,6 @@ func _left(gx: float, base: float, lw: float, s: float) -> void:
 		UI.diamond(g.hud, Vector2(dx + q * 9.0, hb - 4.0), 3.0, Color(0.5, 0.85, 1.0) if q < g.shield else Color(1, 1, 1, 0.14), Color(0.6, 0.9, 1.0, 0.8))
 	var sy: float = minf(hb - 19.0 * s, hb - lks - 6.0)   # 状态行底线：在大数字之上
 	_status_line(Vector2(x0, sy), lw)
-	var sl = slot()
 	# 生命细线（从右往左长：靠头像那端是满的）
 	var f: float = clampf(g.hp / g.max_hp, 0.0, 1.0)
 	var tr: float = clampf(g.hp_trail / g.max_hp, 0.0, 1.0)
@@ -579,12 +588,6 @@ func _left(gx: float, base: float, lw: float, s: float) -> void:
 	if hit and not Cfg.reduce_motion:
 		g.hud.draw_rect(Rect2(gx - lw * f - 2.0, hy - 3.0, lw * f + 4.0, 7.6), Color(UI.RED.r, UI.RED.g, UI.RED.b, 0.25 * (1.0 - (g.t - _hit_t) / 0.4)))
 	h.corrode_seg(Rect2(Vector2(gx - lw * f, hy - 0.8), Vector2(lw * f, 3.2)), 1.0)
-	if sl != null:   # 主题自己的机制：同一行、同一个位置（没有的走 _lamp_row / _dash_block）
-		sl.draw_row(self, x0, gx, lrow, lab, lks, s)
-		_dash_row(gx, base + 9.0 * s, s)
-		for m in g.mechs:
-			m.hud_key_row(self, Vector2(x0, base + 9.0 * s), s)
-		sl.draw_badge(self, Vector2(x0 - 30.0 * s, base + 4.0 * s), s)
 
 
 ## 灯火一行：标签（左）· 粗条（中，深色底槽 + 金色填充，同生命从右往左长）· 数字（右，金色）
