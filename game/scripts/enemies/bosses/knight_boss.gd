@@ -167,6 +167,7 @@ func _body(e: Dictionary) -> void:
 	var re = e.get("kn_re")
 	if re is Dictionary and e.tex == "e_donq" and g.t >= float(re.t0) + MOUNT_T:
 		e.tex = "e_donq_ride"
+		_ride_death(e)
 		e.erase("pose_q")
 		e.erase("struck")
 		pose(e, 0.0, "leap", {"hold": 0.42, "fx": e.fx})
@@ -175,6 +176,11 @@ func _body(e: Dictionary) -> void:
 	if bt > float(e.get("kn_brk_was", 0.0)) + 0.05 and not e.dead and not e.get("invuln", false):
 		pose(e, 0.0, "kneel", {"hold": maxf(0.1, bt - 0.75), "fx": e.get("stun_fx", e.fx) if str(e.get("brk_label", "")) == "眩晕" else e.fx})
 	e["kn_brk_was"] = bt
+
+
+## 倒下的帧条只有骑马那套有；出场时是按徒步那套判的（没有），上马以后补上，不补就当场碎掉（12-29，同 ishar.gd）
+func _ride_death(e: Dictionary) -> void:
+	e["tex_death"] = g.world._lazy_tex("e_donq_ride_death") != null
 
 
 ## 重生带来的那一波：水面先翻涌，再从浪里爬上来
@@ -313,6 +319,7 @@ func setup_preview_phase2(e: Dictionary) -> void:
 	_body(e)
 	if canon(e):
 		e.tex = "e_donq_ride"
+		_ride_death(e)
 		return
 	_tint2(e, STAGE_TINT[3])
 	g.vfx.fx_sprite("fx_knight_rebirth", e.pos + Vector2(0, -20), g.PX * 1.4, 0.0)

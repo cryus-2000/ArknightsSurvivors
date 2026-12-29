@@ -18,7 +18,7 @@ U = C.windll.user32 if os.name == "nt" else None
 ENTER, ESC, SPACE = 0x0D, 0x1B, 0x20
 OVERRIDE = '[audio]\n\ndriver/driver="Dummy"\n\n[display]\n\nwindow/size/initial_position_type=0\nwindow/size/initial_position=Vector2i(-6000, 100)\n'
 MUTE = "[audio]\n\nmaster=0.0\nmusic=0.0\nsfx=0.0\nvoice=0.0\n"
-OLD = "\n[progress]\n\nopening_seen=true\nonboard_done=true\nonboard=\"off\"\nseen_intro=true\ntitle_tour=2\n\n[roster]\n\nunlocked=[\"mizuki\", \"skadi\", \"irene\", \"kaltsit\", \"lumen\", \"eyjafjalla\"]\n"   # 老玩家：看过开场、做完新手引导、名册有人
+OLD = "\n[progress]\n\nopening_seen=true\nonboard_done=true\nonboard=\"off\"\nseen_intro=true\ntitle_tour=2\n\n[roster]\n\nv=2\nunlocked=[\"saria\"]\n"   # 老玩家：看过开场、做完新手引导、名册只有塞雷娅（队长耐打，活得到第一次精英化）；v 不写会被当成旧存档，补上开局五人
 
 
 class Game:
@@ -112,10 +112,10 @@ def walk(exe: Path, theme: str, limit: float, root: Path, res: dict, new: bool):
         g.click(.12, .78); time.sleep(3); g.key(ENTER); time.sleep(3); g.key(ENTER); time.sleep(10)   # 集结出发 → 编队 → 出发
         t0 = time.time(); i = 0; said = 0.0
         while time.time() - t0 < limit and g.alive() and not lines():
-            g.key((0x44, 0x57, 0x41, 0x53)[i % 4], .6)
+            g.key((0x44, 0x57, 0x41, 0x53)[i % 4], 1.5)   # 圈绕大一点：0.6 秒的小圈等于站着挨打，半分钟就倒，走不到精英化
             g.key(0x31 + i % 3); time.sleep(.2); g.key(ENTER); time.sleep(.1)   # 1 / 2 / 3 轮着选：有的选项要源石锭，买不起
             i += 1
-            if i % 5 == 0:
+            if i % 3 == 0:
                 g.key(0x51); g.key(SPACE)      # 终结技、冲刺
             if i % 7 == 0:
                 g.key(0x45)                    # 离开商人

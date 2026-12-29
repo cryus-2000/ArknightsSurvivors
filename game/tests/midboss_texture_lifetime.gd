@@ -69,4 +69,8 @@ static func run(check: Callable) -> void:
 		g.t += 100.0
 		g._white_release(5.0, true)
 		check.call(not g.tex.has(now) and not g.tex.has(now + "_death"), cfg[0] + " second form is released once gone")
+	# 骑马的骑士：出场按徒步那套判「没有倒下的帧条」，上马以后要补上，不然当场碎掉，画好的倒地动作从来不播（12-29）
+	var rider := {"tex": "e_donq_ride", "tex_death": false}
+	load("res://scripts/enemies/bosses/knight_boss.gd").new(g)._ride_death(rider)
+	check.call(rider.tex_death, "mounted knight plays its own fall")
 	g.free()
