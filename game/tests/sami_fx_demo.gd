@@ -1592,7 +1592,8 @@ func _free_run(key: String, bs: Array, free_s: float) -> void:
 						g.combat.last_hold_end(b)   # 照正式局倒下（on_lethal → kill），剩下那位由 twin._on_fall 接手
 						if bs.size() > 1 and not b.get("coma", false):   # 接潮组只是假死，还在场上
 							bs.erase(b)
-				_free_fall = {}
+				var again: bool = "--fall_twice" in OS.get_cmdline_user_args() and not _free_fall.has("again")   # 骑士：重生 7 秒后再倒一次，录骑马形态倒下
+				_free_fall = {"who": _free_fall.who, "t": g.t + 7.0, "again": true} if again else {}
 			if exe and "--kbreak" in OS.get_cmdline_user_args() and g.t > t_end - free_s + 3.0:   # 录封冻国度：最近的一块接一块封住、崩碎，三块之后它踉跄
 				var km = g.mech("kingdom")
 				var mine: Array = km.list.filter(func(k): return k.kind == "boss")

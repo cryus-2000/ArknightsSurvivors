@@ -149,6 +149,7 @@ func ground(w, es: Array, now: float) -> void:
 	for id in known.keys():
 		var e: Dictionary = known[id]
 		if e.get("dead", false) or not es.any(func(x): return is_same(x, e)):
+			_down(e, now)
 			known.erase(id)
 			rushes.erase(id)
 			if steps.erase(id):
@@ -1176,6 +1177,25 @@ func _mate_see(now: float) -> void:
 					spray(p + Vector2(0, 6), now + slow * 0.8)
 					_ripple(p, 80.0, now + slow * 0.5, _sd, 0.6)
 	k.cues.clear()
+
+
+## 骑着马倒下：马先跪下去，停半秒，再沉进脚下的水里（docs/448 §17）
+func _down(e: Dictionary, now: float) -> void:
+	if not e.get("dead", false):
+		return
+	var f: Vector2 = feet(e)
+	for q in g.fx:
+		if str(q.get("name", "")) == "e_donq_ride_death" and not q.has("sink"):
+			var lie: float = float(q.max) + 0.5
+			q["sink"] = [lie, 1.6, 6.0, 58.0]
+			q.max = lie + 1.6
+			q.life = float(q.life) + 2.1
+			q.erase("shatter")
+			swell(f, now + lie - 0.2, 0.5)
+			for i in 3:
+				var h: int = h2(int(e.id), i + 40)
+				mist(f + Vector2(float(i) * 34.0 - 34.0 + float(h % 12), 8.0 - 14.0 * float(i % 2)), now + lie + 0.4 * float(i), 0.9, Vector2(float(h / 12 % 24) - 12.0, -14.0))
+			spray(f + Vector2(0, 6), now + lie + 1.2)
 
 
 ## 登场：水面涌起来，他从浪里站出来
