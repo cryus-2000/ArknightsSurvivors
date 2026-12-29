@@ -148,10 +148,14 @@ static func _draw_eb_new(wv: W) -> void:
 	var texs := PackedStringArray()
 	var ecs := PackedColorArray()
 	var opt: bool = g.optical_on
+	var own = wv.eb_own   # 刚画拖尾时判过哪些归第二版画法（bullet_fx.draw_trails），没判过的现判
+	wv.eb_own = null
+	var j := -1
 	for b in g.ebullets:
+		j += 1
 		if b.life <= 0.0 or b.get("own_draw", false):
 			continue   # 命中 / 到期、还没被回收的敌弹不画（同我方子弹；正式局 _cleanup 每帧回收，图鉴演示由 enemy_demo 回收）；own_draw = 弹体由 Boss 自己画（偏执泡影二阶段，docs/170）
-		if wv.bbv2.mine(b):
+		if own[j] if own != null else wv.bbv2.mine(b):
 			v2.append(b)
 			continue
 		L.append(b)

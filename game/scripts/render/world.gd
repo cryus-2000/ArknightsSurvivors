@@ -4559,6 +4559,7 @@ func _tide_trail(b: Dictionary) -> void:
 ## ---- 无贴图图形合批（性能 9/30：Godot 4 只合批贴图矩形，draw_circle / draw_arc / draw_polygon 每次都是一次绘制调用）：
 ## 先把圆、椭圆、圆环收集成三角形，最后一次 canvas_item_add_triangle_array 提交。提交前画布变换必须是单位矩阵
 var weak_marks: Array = []      # 本帧敌人弱点菱形 [位置, 颜色]
+var eb_own = null               # 本帧每颗敌弹归不归第二版画法（bullet_fx.draw_trails 判，画弹那一遍用完清掉）
 var _tbb := TriBatch.new()   # 无贴图图形批（docs/101 B4 ③：几何与次序照旧，存储 / 提交统一走 TriBatch）
 var _tbb_minw := _tbb_minw_init()
 var ring_b := TriBatch.new()   # 特效统一：Boss 护盾 / 装填的像素环（PxShape.ring_tb），画完当场提交，不和上面那批混
