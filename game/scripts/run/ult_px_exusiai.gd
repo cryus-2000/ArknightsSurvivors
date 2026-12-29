@@ -11,6 +11,8 @@ extends RefCounted
 const Bal = preload("res://scripts/core/balance.gd")
 const Pxp = preload("res://scripts/render/fx_pxplane.gd")
 const Fxr = preload("res://scripts/render/fx_recipe.gd")
+const PxCells = preload("res://scripts/render/px_cells.gd")
+const PxSeq = preload("res://scripts/render/px_seq.gd")   # 逐格的画面照原来的先后整批交（docs/50 §54.31）
 
 const GOLD := [Color("#2a1c06"), Color("#5c3e0a"), Color("#a8741a"), Color("#e8b030"), Color("#ffd86a"), Color("#fff2c0"), Color("#ffffff")]
 const VERM := [Color("#2a100c"), Color("#5c2418"), Color("#a8402a"), Color("#f07048"), Color("#ffa880"), Color("#ffe0cc"), Color("#ffffff")]
@@ -196,6 +198,8 @@ static func draw(g, s: Dictionary, dim: float, sil = null) -> void:
 			var bt: int = mini(1, beat)
 			var R0: int = 14 if bt == 0 else 9
 			var cs2: Vector2 = _snap(s.c)
+			var Pc := PackedVector2Array()
+			var Kc := PackedColorArray()
 			for x in range(-R0, R0 + 1):
 				for y2 in range(-R0, R0 + 1):
 					var yy: float = float(y2) / SQ
@@ -207,9 +211,11 @@ static func draw(g, s: Dictionary, dim: float, sil = null) -> void:
 					if sil != null:
 						col = sil
 					var q2: Vector2 = cs2 + Vector2(x, y2) * 2.0
-					g.draw_rect(Rect2(q2, Vector2(2, 2)), Color(col, dim))
+					Pc.append(q2)
+					Kc.append(Color(col, dim))
 					if u2 < 0.35 and sil == null and (x + y2) % 2 == 0:
 						Pxp.of(g)._glow(q2, GOLD[6])
+			PxCells.quads(g.get_canvas_item(), Pc, Kc, 2.0)
 		"bring":   # 冲击环（贴地压扁）：8 格厚，3.5 拍从 0.16 R 推到判定边缘（先快后慢），环后 6–14 格地面一闪，到边后 2 拍淡掉
 			var t: float = float(s.age) * 15.0
 			var uu: float = minf(1.0, t / 3.5)
@@ -220,17 +226,40 @@ static func draw(g, s: Dictionary, dim: float, sil = null) -> void:
 			var cols: Array = [GOLD[6], GOLD[6], GOLD[5], GOLD[5], VERM[5], VERM[4], VERM[3], VERM[2]]
 			var n2: int = maxi(48, int(TAU * rr2))
 			var cs3: Vector2 = _snap(s.c)
+			# 逐格照原来的先后、原来的取整算好，整批一次交
+			var K8 := PackedColorArray()
+			for j in 8:
+				K8.append(Color(cols[j] if sil == null else sil, al * dim))
+			var back: bool = t <= 4.0 and sil == null
+			var K5 := PackedColorArray()   # 环后地面一闪：j2 = 6、8、10、12、14
+			for j2 in range(6, 15, 2):
+				K5.append(Color(GOLD[4], 0.45 * al * dim * (1.0 - float(j2 - 6) / 9.0)))
+			var P := PackedVector2Array()
+			var K := PackedColorArray()
+			P.resize(n2 * 10)   # 每个方向 8 格环，环后五档里每三档取一档，最多 2 格
+			var w := 0
 			for i in n2:
 				var th: float = float(i) / float(n2) * TAU
 				var ct := Vector2(cos(th), sin(th) * SQ)
-				for j in 8:
-					var col2: Color = cols[j] if sil == null else sil
-					g.draw_rect(Rect2(cs3 + (ct * (rr2 - float(j))).round() * 2.0, Vector2(2, 2)), Color(col2, al * dim))
-				if t <= 4.0 and sil == null:
-					for j2 in range(6, 15, 2):
-						if (i + j2) % 3 != 0:
+				P[w] = cs3 + (ct * rr2).round() * 2.0
+				P[w + 1] = cs3 + (ct * (rr2 - 1.0)).round() * 2.0
+				P[w + 2] = cs3 + (ct * (rr2 - 2.0)).round() * 2.0
+				P[w + 3] = cs3 + (ct * (rr2 - 3.0)).round() * 2.0
+				P[w + 4] = cs3 + (ct * (rr2 - 4.0)).round() * 2.0
+				P[w + 5] = cs3 + (ct * (rr2 - 5.0)).round() * 2.0
+				P[w + 6] = cs3 + (ct * (rr2 - 6.0)).round() * 2.0
+				P[w + 7] = cs3 + (ct * (rr2 - 7.0)).round() * 2.0
+				K.append_array(K8)
+				w += 8
+				if back:
+					for q3 in 5:
+						if (i + 6 + q3 * 2) % 3 != 0:
 							continue
-						g.draw_rect(Rect2(cs3 + (ct * (rr2 - float(j2) - 2.0)).round() * 2.0, Vector2(2, 2)), Color(GOLD[4], 0.45 * al * dim * (1.0 - float(j2 - 6) / 9.0)))
+						P[w] = cs3 + (ct * (rr2 - float(6 + q3 * 2) - 2.0)).round() * 2.0
+						K.append(K5[q3])
+						w += 1
+			P.resize(w)
+			PxCells.quads(g.get_canvas_item(), P, K, 2.0)
 		"spray":   # 崩解：第一次画时补一次引擎击杀碎屑（按怪物贴图像素碎开）；再画本色像素喷散
 			if sil != null:
 				return
@@ -241,7 +270,7 @@ static func draw(g, s: Dictionary, dim: float, sil = null) -> void:
 					g.optical.particles.kill_burst(e)
 			if s.get("draw_spray", true):
 				var ec: Color = D.ENEMIES.get(str(s.e.get("type", "")), {}).get("ecol", Color(0.6, 0.9, 0.9))
-				_spray(g, s.c, float(s.age), int(s.sd), s.out, ec, dim)
+				_spray(g, s, ec, dim)
 		"hfsil":   # 冲击帧剪影（只在冲击帧两拍画）：原爆点帧条第 1 帧 ×2.4 + 半径 170、10 宽的碎环，按剪影色
 			if sil == null:
 				return
@@ -325,12 +354,16 @@ static func _hsh(x: int, y: int, k: int) -> int:
 ## 点表画到画布：项 [x, y, 颜色, 进发光层, 边长格]（美术像素偏移）
 static func _pts(g, c: Vector2, lst: Array, dim: float) -> void:
 	var cs: Vector2 = _snap(c)
+	var sq := PxSeq.new()
 	for q in lst:
 		var p: Vector2 = cs + Vector2(round(float(q[0])), round(float(q[1]))) * 2.0
 		var sz: float = 2.0 * float(q[4])
-		g.draw_rect(Rect2(p, Vector2(sz, sz)), Color(q[2], dim))
+		var k := Color(q[2], dim)
+		sq.p.append_array(PackedVector2Array([p, Vector2(p.x + sz, p.y), Vector2(p.x + sz, p.y + sz), Vector2(p.x, p.y + sz)]))
+		sq.c.append_array(PackedColorArray([k, k, k, k]))
 		if q[3]:
 			Pxp.of(g)._glow(p, q[2])
+	sq.flush(g.get_canvas_item())
 
 
 ## 闪烁粒子云（同 pxplane_exu_ult_art.cloud_px）
@@ -358,25 +391,13 @@ static func _cloud(age: float, sd: int, size: float, n: int) -> Array:
 	return out
 
 
-## 崩解本色喷散（同 pxplane_exu_ult_art.spray_px，k = 1.6 倍）：世界像素偏移
-static func _spray(g, c: Vector2, age: float, sd: int, out_dir: Vector2, ec: Color, dim: float) -> void:
+## 崩解本色喷散（同 pxplane_exu_ult_art.spray_px，k = 1.6 倍）
+static func _spray(g, s: Dictionary, ec: Color, dim: float) -> void:
+	var age: float = s.age
 	if age < 0.0 or age > 1.3:
 		return
-	var cols: Array = [ec.lightened(0.45), ec.lightened(0.15), ec, ec.darkened(0.3)]
-	var base: float = out_dir.angle()
-	var k: float = 1.6
-	for q in int(float(SPRAY_N) * minf(1.4, k)):
-		var ang: float = base + (_hf01(q, sd, 71) - 0.5) * 2.2
-		var spd: float = (30.0 + 70.0 * _hf01(q, sd, 72)) * k
-		var vh: float = 30.0 + 60.0 * _hf01(q, sd, 73)
-		var tl: float = 2.0 * vh / 260.0
-		var t: float = minf(age, 0.9)
-		var tt: float = minf(t, tl)
-		var h: float = maxf(0.0, vh * tt - 0.5 * 260.0 * tt * tt) if t < tl else 0.0
-		var col: Color = cols[q % 4]
-		if age < 2.0 / 15.0 and q % 3 == 0:
-			col = Color(1, 1, 1)
-		var al: float = 1.0 if age < 0.9 else maxf(0.0, (1.3 - age) / 0.4)
-		var sz: float = 4.0 if q % 3 != 2 else 2.0
-		var p: Vector2 = _snap(c + Vector2(cos(ang) * spd * tt, sin(ang) * spd * tt * SQ - h))
-		g.draw_rect(Rect2(p, Vector2(sz, sz)), Color(col, al * dim))
+	if not s.has("tab"):
+		s["tab"] = PxSeq.tab(s.out, int(float(SPRAY_N) * minf(1.4, 1.6)), int(s.sd), 1.6, 2.2, 30.0, 70.0, true)
+	var sq := PxSeq.new()
+	sq.spray(s.tab, s.c, age, ec, (1.0 if age < 0.9 else maxf(0.0, (1.3 - age) / 0.4)) * dim, age < 2.0 / 15.0, true)
+	sq.flush(g.get_canvas_item())

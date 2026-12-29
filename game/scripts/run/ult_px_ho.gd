@@ -9,6 +9,7 @@ extends RefCounted
 
 const Bal = preload("res://scripts/core/balance.gd")
 const D = preload("res://scripts/data.gd")   # 怪物代表色 ecol
+const PxSeq = preload("res://scripts/render/px_seq.gd")   # 逐格的画面照原来的先后整批交（docs/50 §54.31）
 
 const JADE := Color(0.345, 0.769, 0.671)        # #58c4ab
 const JADE_L := Color(0.706, 0.941, 0.886)      # #b4f0e2
@@ -40,10 +41,6 @@ static func heat(k: float) -> Color:
 	return JADE_L.lerp(AMBER, clampf(k, 0.0, 1.0))
 
 
-static func _hf(x: int, y: int, k: int) -> float:
-	return float(((x * 73856093) ^ (y * 19349663) ^ (k * 83492791)) & 0xFFFF) / 65535.0
-
-
 ## 反震打中一只怪（ult_moves_c._ho_step 反震段，只画）：补引擎击杀碎屑 + 本色像素往外喷；k = 1 近处、外圈弱一号
 func burst(e: Dictionary, c: Vector2, R: float) -> void:
 	if e.get("boss", false):
@@ -65,32 +62,15 @@ func draw_front(_u, w) -> void:
 	if sprays.is_empty():
 		return
 	w.tb_flush()
-	var px: float = g.PX
 	var keep: Array = []
+	var sq := PxSeq.new()
 	for sp in sprays:
 		var age: float = g.t - float(sp.t0)
 		if age > 1.3 or age < 0.0:
 			continue
 		keep.append(sp)
-		var col: Color = sp.col
-		var cols: Array = [col.lightened(0.45), col.lightened(0.15), col, col.darkened(0.3)]
-		var k: float = float(sp.k)
-		var base: Vector2 = ((sp.p as Vector2) / 2.0).round() * 2.0
-		var sd: int = int(sp.sd)
-		for q in int(SPRAY_N * k):
-			var ang: float = (sp.out as Vector2).angle() + (_hf(q, sd, 71) - 0.5) * 1.8
-			var spd: float = (40.0 + 90.0 * _hf(q, sd, 72)) * k
-			var vh: float = 30.0 + 60.0 * _hf(q, sd, 73)
-			var t_land: float = 2.0 * vh / 260.0
-			var t: float = minf(age, 0.9)
-			var tt: float = minf(t, t_land)
-			var hgt: float = maxf(0.0, vh * tt - 130.0 * tt * tt) if t < t_land else 0.0
-			var off := Vector2(cos(ang) * spd * tt, sin(ang) * spd * tt * 0.72 - hgt)
-			var c: Color = cols[q % 4]
-			var hot: bool = age < 2.0 / 15.0 and q % 3 == 0
-			if hot:
-				c = Color.WHITE
-			c.a = 1.0 if age < 0.9 else maxf(0.0, (1.3 - age) / 0.4)
-			var sz: float = px * (2.0 if q % 3 != 2 else 1.0)
-			g.draw_rect(Rect2(base + (off / 2.0).round() * 2.0, Vector2(sz, sz)), c)
+		if not sp.has("tab"):
+			sp["tab"] = PxSeq.tab(sp.out, int(SPRAY_N * float(sp.k)), int(sp.sd), float(sp.k), 1.8, 40.0, 90.0)
+		sq.spray(sp.tab, ((sp.p as Vector2) / 2.0).round() * 2.0, age, sp.col, 1.0 if age < 0.9 else maxf(0.0, (1.3 - age) / 0.4), age < 2.0 / 15.0)
+	sq.flush(g.get_canvas_item())
 	sprays = keep
