@@ -495,7 +495,6 @@ func _push(tpl: String, p: Vector2, d: Vector2, c: Color) -> void:
 
 
 func draw_trails() -> void:
-	w.eb_own = null
 	if not _on or g.perf_alt or Bal.v("render/boss_trail", 1.0) <= 0.0:
 		return
 	var t: Texture2D = w._lazy_tex(TRAIL)
@@ -505,24 +504,16 @@ func draw_trails() -> void:
 	var fh: float = float(t.get_height())
 	var vr: Rect2 = w.view_rect(48.0)
 	var n := 0
-	var todo: Array = []   # 第二版画法的 Boss 弹（几乎全部）有自己的掉光粒子，不画旧拖尾（docs/306 §8）
-	var own: Array = []
-	var bb = w.bbv2
 	for b in g.ebullets:
-		var m: bool = bb.mine(b)
-		own.append(m)
 		if b.get("boss", false):
 			n += 1
-			if not m:
-				todo.append(b)
-	w.eb_own = own   # 紧接着画弹的那一遍接着用（world_ebullet_draw._draw_eb_new）
-	if todo.is_empty():
+	if n == 0:
 		return
 	var thin: bool = n > int(Bal.v("render/btrail_thin", 100.0))
 	var fr0: int = int(clock * 14.0)
-	for b in todo:
-		if b.get("hidden", false) or str(b.get("kind", "")) == "boss_blade" or float(b.life) <= 0.0 or b.get("sfx_own", false):
-			continue
+	for b in g.ebullets:
+		if not b.get("boss", false) or b.get("hidden", false) or str(b.get("kind", "")) == "boss_blade" or float(b.life) <= 0.0 or w.bbv2.mine(b) or b.get("sfx_own", false):
+			continue   # 第二版画法的 Boss 弹有自己的掉光粒子，不画旧拖尾（docs/306 §8）
 		var id: int = int(b.get("_bid", 0))
 		if thin and id % 2 == 1:
 			continue

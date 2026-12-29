@@ -505,8 +505,6 @@ func step_trails(danger: Color, on: bool) -> void:
 			_tc_img.set_pixel(n, 0, _bullet_col(b))
 			n += 1
 		var bb = g.world.bbv2 if g.world != null else null
-		var WHITE: Dictionary = bb._WHITE if bb != null else {}
-		var tcol := {}
 		var tail: bool = bb != null   # 重弹、有自己材料的弹：曳光从弹尾边缘出（从弹心出的话一路盖在弹体上，看着像一根钟表指针）
 		for b in g.ebullets:
 			if n >= TRAIL_PTS:
@@ -514,20 +512,14 @@ func step_trails(danger: Color, on: bool) -> void:
 			if b.life <= 0.0 or b.get("sfx_own", false):   # sfx_own：萨米专属弹体自带拖尾（themes/sami/mech/mech_fx，docs/401）
 				continue
 			var ep: Vector2 = b.pos
-			var kr = b.get("_bv2k") if tail else null   # 下面 = bb.tail_of / bb.pointed，展开写：一颗弹少两次调用
-			if kr != null and kr.size() > 10 and kr[8] > 0.0:
-				var v: Vector2 = b.get("vel", Vector2.ZERO)
-				if not kr[9] or (v.length_squared() < 4.0 and WHITE.has(kr[0])):
-					continue   # 圆的重弹走得慢，曳光缩成一小截戳在外面像引信：不出（弹尾的碎光点照旧）
-				ep -= v.normalized() * float(kr[8])
+			if tail:
+				var bk: float = bb.tail_of(b)
+				if bk > 0.0:
+					if not bb.pointed(b):
+						continue   # 圆的重弹走得慢，曳光缩成一小截戳在外面像引信：不出（弹尾的碎光点照旧）
+					ep -= (b.get("vel", Vector2.ZERO) as Vector2).normalized() * bk
 			_tp_img.set_pixel(n, 0, Color(ep.x, ep.y - 16.0, 0, 1))
-			var src = b.get("src_type", "") if b.get("boss", false) and not b.has("own_col") else null   # 同一只 Boss 的弹一个色，一帧问一次
-			var ec = tcol.get(src) if src != null else null
-			if ec == null:
-				ec = g.optical.eb_col(b) if g.optical != null else danger   # Boss 弹危险色、杂兵弹敌弹色（docs/139 §7.3）
-				if src != null:
-					tcol[src] = ec
-			_tc_img.set_pixel(n, 0, ec)
+			_tc_img.set_pixel(n, 0, g.optical.eb_col(b) if g.optical != null else danger)   # Boss 弹危险色、杂兵弹敌弹色（docs/139 §7.3）
 			n += 1
 	trails.visible = n > 0
 	trails.emitting = n > 0
