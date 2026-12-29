@@ -36,6 +36,8 @@ var _lv_t := -99.0           # 等级升降的时刻（徽章闪一下）
 var _new_t := {}             # 范式 id → 得到 / 加深的时刻
 var _new_id := ""            # 最近得到 / 加深的那条（写名字）
 var _pts := {}               # "id/淡/边长" → 摆好的线段（原点在图标左上角），免得每帧重算
+var _sv := 0                 # 范式变过几次（重画签名用）
+var _cellx := Vector3.ZERO   # 上次画的 8 格：左端 x、一格宽、间隔
 var _bg_key := ""            # 徽章的点（圆心在原点）：等级或缩放变了才重算
 var _bg := {}
 
@@ -61,13 +63,42 @@ func tick() -> bool:
 				_new_t[id] = g.t
 				_new_id = str(id)
 		_was = cm.slots.duplicate()
+		_sv += 1
 		hit = true
 	return hit
 
 
-## 坍缩一行（占灯火那一行的位置）：「坍缩」· 8 格 · 坍缩值。lrow = 这一行的中线
-func draw_row(c, x0: float, gx: float, lrow: float, lab: int, lks: float, s: float) -> void:
+# 重画签名（hud_v3._console 用）：各块读到的状态写全，没变就留着上次画的。动画进行中放 g.t，等于每帧画。版式、语言、减弱动态在 hud_v3 的 _ver 里
+
+## 坍缩一行：等级、数字、正在涨的那格填到哪个屏幕像素
+func row_sig(c) -> Array:
+	var v: float = float(cm.value)
+	var th: Array = cm._thresholds()
+	var lo := 0.0
+	for i in th.size():
+		var hi: float = float(th[i])
+		if v < hi:
+			return [int(floor(v)), i, c._px(_cellx.x + i * (_cellx.y + _cellx.z) + _cellx.y * clampf((v - lo) / maxf(0.01, hi - lo), 0.0, 1.0)), v > lo]
+		lo = hi
+	return [int(floor(v)), th.size(), 0, false]
+
+
+func badge_sig() -> Array:
+	return [int(cm.level), g.t if g.t - _lv_t < 0.65 else 0.0]
+
+
+## 范式图标：换了 / 加深了、刚得到的几秒（写名字、闪一下）
+func tags_sig() -> Array:
+	return [_sv, g.t if g.t - float(_new_t.get(_new_id, -99.0)) < NAME_T + 0.05 else 0.0]
+
+
+## 坍缩一行（占灯火那一行的位置）：「坍缩」· 8 格 · 坍缩值。gx = 右端，base = 整台的底线，lw = 左翼宽（同 hud_v3._lamp_row）
+func draw_row(c, gx: float, base: float, lw: float, s: float) -> void:
 	var v2 = c.h.v2
+	var x0: float = gx - lw
+	var lab: int = int(round(7.5 * s))
+	var lks: float = float(UI._ks(g.hud, lab))
+	var lrow: float = base + 9.0 * s - 0.85 * float(UI._ks(g.hud, int(round(8.5 * s)))) - 4.0 - lks * 0.5   # 这一行的中线，同 hud_v3._left 的 lrow
 	var lt: float = lrow + lks * 0.36
 	v2.txt(Vector2(x0, lt), "坍缩", lab, c.GREY)
 	var nw: float = v2.big(Vector2(gx, lt), "%d" % int(floor(float(cm.value))), maxf(10.0 * s, lks), c.WHITE, 2)
@@ -80,6 +111,7 @@ func draw_row(c, x0: float, gx: float, lrow: float, lab: int, lks: float, s: flo
 	var bh: float = maxf(4.0, 4.0 * s)
 	var y: float = lrow - bh / 2.0
 	var hud: CanvasItem = g.hud
+	_cellx = Vector3(bx0, cw, gp)
 	hud.draw_rect(Rect2(bx0 - 1.0, y - 1.0, cw * n + gp * (n - 1) + 2.0, bh + 2.0), Color(0, 0, 0, 0.55))
 	var lo := 0.0
 	for i in n:

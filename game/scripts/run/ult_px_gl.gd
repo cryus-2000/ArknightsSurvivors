@@ -10,6 +10,8 @@ extends RefCounted
 const Bal = preload("res://scripts/core/balance.gd")
 const D = preload("res://scripts/data.gd")   # 怪物代表色 ecol（崩解喷散取怪物自身颜色）
 const UM = preload("res://scripts/ui_motion.gd")
+const PxCells = preload("res://scripts/render/px_cells.gd")
+const PxSeq = preload("res://scripts/render/px_seq.gd")   # 逐格的画面照原来的先后整批交（docs/50 §54.31）
 const SY := 0.72
 const C := [Color("#0d1a2e"), Color("#182f51"), Color("#294a78"), Color("#3a65a0"), Color("#4c80c7"), Color("#8bacdb"), Color("#c9d9ee"), Color("#ffffff")]
 const ACC := Color("#b3a8ee")   # 精二深渊紫
@@ -25,6 +27,8 @@ var g
 var st := {}   # 这一次：{c, R, t0 爆开游戏时刻, rt 真实时刻, hits, sprays, lit}
 var _emit_n := 0
 var _emit_frame := -1
+static var _core := PackedVector2Array()   # 亮核逐格的偏移和颜色
+static var _core_c := PackedColorArray()
 
 
 static func on() -> bool:
@@ -135,42 +139,74 @@ func draw_back(_u, w) -> void:
 	var sd: float = float(st.sd)
 	var rr: float = _shock_r()
 	var ac: float = age - CORE_T * 0.5
+	# 逐格都照原来的先后、原来的取整算好，整批一次交
+	var P := PackedVector2Array()
+	var K := PackedColorArray()
+	var n := 0
 	if ac >= 0.0 and ac < SHOCK_T + 2.0 / 15.0:
 		var fade: float = clampf(1.0 - (ac - SHOCK_T) / (2.0 / 15.0), 0.0, 1.0)
 		var m: int = int(ceilf(rr * TAU / 2.0))
+		P.resize(m * 6)
+		K.resize(m * 6)
+		var ca := PackedColorArray()   # 厚环 5 格：外沿白 → 冰蓝 → 海蓝；cb = 断续处的半透明
+		var cb := PackedColorArray()
+		for k in 5:
+			var cc: Color = C[7] if k == 0 else (C[6] if k < 2 else (C[5] if k < 4 else C[4]))
+			ca.append(Color(cc, fade))
+			cb.append(Color(cc, fade * 0.5))
+		var fl := Color(C[5], 0.28 * fade)
+		var r1: float = rr - 2.0
+		var r2: float = rr - 4.0
+		var r3: float = rr - 6.0
+		var r4: float = rr - 8.0
 		for j in m:
 			var a: float = TAU * float(j) / float(m)
 			var dv := Vector2(cos(a), sin(a) * SY)
-			var q: float = _h(a * 7.3 + sd)
-			for k in 5:   # 厚环 5 格：外沿白 → 冰蓝 → 海蓝
-				var cc: Color = C[7] if k == 0 else (C[6] if k < 2 else (C[5] if k < 4 else C[4]))
-				cc.a = fade * (1.0 if q > 0.12 else 0.5)
-				_px(c + dv * (rr - 2.0 * k), cc)
+			var q: float = fposmod(sin((a * 7.3 + sd) * 12.9898 + 78.233) * 43758.5453, 1.0)   # = _h
+			var cs: PackedColorArray = ca if q > 0.12 else cb
+			P[n] = ((c + dv * rr) / 2.0).round() * 2.0
+			P[n + 1] = ((c + dv * r1) / 2.0).round() * 2.0
+			P[n + 2] = ((c + dv * r2) / 2.0).round() * 2.0
+			P[n + 3] = ((c + dv * r3) / 2.0).round() * 2.0
+			P[n + 4] = ((c + dv * r4) / 2.0).round() * 2.0
+			K[n] = cs[0]
+			K[n + 1] = cs[1]
+			K[n + 2] = cs[2]
+			K[n + 3] = cs[3]
+			K[n + 4] = cs[4]
+			n += 5
 			if q > 0.55:   # 推过的地面一闪（环后 6–14 格，真 alpha）
-				var fl: Color = C[5]
-				fl.a = 0.28 * fade
-				_px(c + dv * (rr - 14.0 - 16.0 * _h(a * 3.1 + sd)), fl)
+				P[n] = ((c + dv * (rr - 14.0 - 16.0 * _h(a * 3.1 + sd))) / 2.0).round() * 2.0
+				K[n] = fl
+				n += 1
 			if k_glow(j):
 				_glow(c + dv * rr, C[7])
 	# 贴地湿环：冲击环推到哪，哪里落一圈湿印（暗海蓝，0.6 秒内按噪声散掉）
 	if ac >= 0.0 and age < 1.0:
 		var gone: float = clampf((age - 0.4) / 0.6, 0.0, 1.0)
 		var m2: int = int(ceilf(rr * TAU / 3.0))
+		P.resize(n + m2)
+		K.resize(n + m2)
+		var cw := Color(C[2], 0.6)
+		var lim: float = 0.35 + 0.65 * gone
 		for j in m2:
 			var a2: float = TAU * float(j) / float(m2)
-			if _h(a2 * 5.1 + sd + 3.0) < 0.35 + 0.65 * gone:
+			if fposmod(sin((a2 * 5.1 + sd + 3.0) * 12.9898 + 78.233) * 43758.5453, 1.0) < lim:   # = _h
 				continue
-			var cw: Color = C[2]
-			cw.a = 0.6
-			_px(c + Vector2(cos(a2), sin(a2) * SY) * rr * (0.82 + 0.1 * _h(a2 * 9.0 + sd)), cw)
+			P[n] = ((c + Vector2(cos(a2), sin(a2) * SY) * rr * (0.82 + 0.1 * _h(a2 * 9.0 + sd))) / 2.0).round() * 2.0
+			K[n] = cw
+			n += 1
+	P.resize(n)
+	K.resize(n)
 	# 水滴的影子（地上，随水滴走；落地后消失）
+	var sh := Color(C[0], 0.45)
 	for i in DROPS:
 		var dp: Array = _drop(i, age, rr)
 		if dp.is_empty() or not dp[2]:
 			continue
-		var sh: Color = C[0]
-		sh.a = 0.45
-		_px(dp[0], sh)
+		P.append(((dp[0] as Vector2) / 2.0).round() * 2.0)
+		K.append(sh)
+	PxCells.quads(g.get_canvas_item(), P, K, g.PX)
 
 
 func k_glow(j: int) -> bool:
@@ -210,14 +246,20 @@ func draw_front(_u, w) -> void:
 		g.ult.light(c, 240.0, LIGHT, 0.6)   # docs/270 爆发档上限的满亮照地灯
 		g.ult.shake(Bal.v("ult/gl_px_shake", 3.0), Bal.v("ult/gl_px_shake_t", 0.12))
 	if age < CORE_T:   # 实心小亮核：白芯 + 冰蓝 + 海蓝三层，半径 7 / 11 / 15 格（判定一半以内）
-		for k in 3:
-			var rk: float = [30.0, 22.0, 14.0][k]
-			var ck: Color = [C[4], C[6], C[7]][k]
-			var n: int = int(rk)
-			for y in range(-n, n + 1, 2):
-				for x in range(-n, n + 1, 2):
-					if Vector2(x, y / SY).length() <= rk:
-						_px(c + Vector2(x, y - 10), ck)
+		if _core.is_empty():
+			for k in 3:
+				var rk: float = [30.0, 22.0, 14.0][k]
+				var n: int = int(rk)
+				for y in range(-n, n + 1, 2):
+					for x in range(-n, n + 1, 2):
+						if Vector2(x, y / SY).length() <= rk:
+							_core.append(Vector2(x, y - 10))
+							_core_c.append([C[4], C[6], C[7]][k])
+		var P := PackedVector2Array()
+		P.resize(_core.size())
+		for i in P.size():
+			P[i] = ((c + _core[i]) / 2.0).round() * 2.0
+		PxCells.quads(g.get_canvas_item(), P, _core_c.duplicate(), g.PX)   # quads 会往尾部补格子，给它一份副本
 		for q in 8:
 			_glow(c + Vector2.from_angle(TAU * q / 8.0) * 10.0 + Vector2(0, -10), C[7])
 	var rr: float = _shock_r()
@@ -266,35 +308,16 @@ func _monster_burst(e: Dictionary, p: Vector2, rel: Vector2) -> void:
 		st.sprays.pop_front()
 
 
-static func _hf(x: int, y: int, k: int) -> float:
-	return float(((x * 73856093) ^ (y * 19349663) ^ (k * 83492791)) & 0xFFFF) / 65535.0
-
-
 func _draw_sprays() -> void:
-	var px: float = g.PX
+	var sq := PxSeq.new()
 	for sp in st.sprays:
 		var age: float = g.t - float(sp.t0)
 		if age > 1.3 or age < 0.0:
 			continue
-		var col: Color = sp.col
-		var cols: Array = [col.lightened(0.45), col.lightened(0.15), col, col.darkened(0.3)]
+		if not sp.has("tab"):
+			sp["tab"] = PxSeq.tab(sp.out, SPRAY_N, int(sp.sd), 1.0, 1.8, 40.0, 90.0)
 		var base: Vector2 = ((sp.p as Vector2) / 2.0).round() * 2.0
-		var sd: int = int(sp.sd)
-		for q in SPRAY_N:
-			var ang: float = (sp.out as Vector2).angle() + (_hf(q, sd, 71) - 0.5) * 1.8
-			var spd: float = 40.0 + 90.0 * _hf(q, sd, 72)
-			var vh: float = 30.0 + 60.0 * _hf(q, sd, 73)
-			var t_land: float = 2.0 * vh / 260.0
-			var t: float = minf(age, 0.9)
-			var tt: float = minf(t, t_land)
-			var hgt: float = maxf(0.0, vh * tt - 130.0 * tt * tt) if t < t_land else 0.0
-			var off := Vector2(cos(ang) * spd * tt, sin(ang) * spd * tt * SY - hgt)
-			var cc: Color = cols[q % 4]
-			var hot: bool = age < 2.0 / 15.0 and q % 3 == 0
-			if hot:
-				cc = Color.WHITE
-			cc.a = 1.0 if age < 0.9 else maxf(0.0, (1.3 - age) / 0.4)
-			var sz: float = px * (2.0 if q % 3 != 2 else 1.0)
-			g.draw_rect(Rect2(base + (off / 2.0).round() * 2.0, Vector2(sz, sz)), cc)
-			if hot:
-				_glow(base + off, Color.WHITE)
+		sq.spray(sp.tab, base, age, sp.col, 1.0 if age < 0.9 else maxf(0.0, (1.3 - age) / 0.4), age < 2.0 / 15.0)
+		for o in sq.hot:
+			_glow(base + o, Color.WHITE)
+	sq.flush(g.get_canvas_item())

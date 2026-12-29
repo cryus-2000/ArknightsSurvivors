@@ -322,6 +322,14 @@
 "战场渲染"
 ],
 [
+"res://scripts/core/jobs.gd",
+"核心规则"
+],
+[
+"res://scripts/render/boss_spark.gd",
+"战场渲染"
+],
+[
 "res://scripts/render/boss_bullet_draw.gd",
 "战场渲染"
 ],

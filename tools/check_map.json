@@ -20,6 +20,8 @@
     "izumik_card",
     "bullet_size",
     "bullet_atlas",
+    "boss_spark",
+    "px_seq",
     "will_bullet_size",
     "mid_boss",
     "knight_canon",
@@ -254,7 +256,8 @@
     "ult_playback",
     "ult_aim",
     "link_text",
-    "twin_down"
+    "twin_down",
+    "px_seq"
    ]
   },
   "op_shared": {

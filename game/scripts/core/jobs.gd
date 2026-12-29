@@ -69,7 +69,8 @@ static func start(n: int, fn: Callable) -> int:
 	return WorkerThreadPool.add_group_task(fn, n, mini(n, lanes()), true, "jobs")
 
 
-## 每个 start 都要 join 一次；还没做完就等它做完
+## 每个 start 都要 join 一次；还没做完就等它做完。
+## 派活的对象别在自己的 PREDELETE 里 join：干活的线程可能拿着它最后一个引用，放掉就发生在那个线程上，等于自己等自己。由它的主人来等（boss_bullet_draw）
 static func join(id: int) -> void:
 	if id >= 0:
 		WorkerThreadPool.wait_for_group_task_completion(id)

@@ -10,6 +10,7 @@ extends RefCounted
 const Bal = preload("res://scripts/core/balance.gd")
 const D = preload("res://scripts/data.gd")   # 怪物代表色 ecol（崩解喷散取怪物自身颜色）
 const A_ = preload("res://scripts/art.gd")   # 上传记账（docs/332 §4）
+const PxSeq = preload("res://scripts/render/px_seq.gd")   # 逐格的画面照原来的先后整批交（docs/50 §54.31）
 const META := "res://data/ult_px_skadi.json"
 const ART_FULL := "res://art/fx/pxp/ult_sd/%s.png"
 const ART_HALF := "res://art/fx/pxp/ult_sd_half/%s.png"   # 网页包里的半分辨率版（tools/web_half.py）：手机网页读它，每张解码 23–28 → 6–7 MB（docs/319 §16）
@@ -103,12 +104,15 @@ func _ev(u, kind: String, d: Dictionary) -> void:
 						_load_log(p)
 					tex = load(p) if ResourceLoader.exists(p) else null
 			else:
+				_pf_key = p
+				if _ask == p:   # 后台正读着这一张：等它读完，不另读一遍
+					_collect()
 				tex = _cache.get(p, null)
 				if tex == null:
 					_cache = {}   # 手上那张方向不对：先放掉再读
-					if ResourceLoader.exists(p):
-						_load_log(p)
 					tex = load(p) if ResourceLoader.exists(p) else null
+					if tex != null:
+						_load_log(p)
 					A_.note_up(p.get_file(), tex)
 			_cache = {}
 			_pf_key = ""
@@ -151,6 +155,7 @@ func _beat() -> int:
 
 
 func _live() -> bool:
+	_poll()
 	if st.is_empty():
 		return false
 	if g.t - float(st.t0) > 3.5:   # 招式最长约 1.6 秒画完；放掉图集（约 20 MB 显存）
@@ -214,10 +219,35 @@ func _emits() -> void:
 
 
 ## 起手蓄力期间按瞄准方向预读（docs/287 §3 ⑦）：方向档连续 PF_STABLE 帧不变才读（原来瞄准每跨一档就同步读一张 23–28 MB 的图集，
-## 摇杆来回扫时连读好几张、每张一次卡顿）；读之前先放掉手上那张，同一时刻只留一张。OPT_SDPF（--optold=268435456）走旧写法
+## 摇杆来回扫时连读好几张、每张一次卡顿）；读之前先放掉手上那张，同一时刻只留一张。OPT_SDPF（--optold=268435456）走旧写法。
+## 读图放到后台线程（docs/50 §54.31）：原来在这一帧里当场读，正好卡在瞄准的时候。网页没有线程，照旧当场读完
 const PF_STABLE := 3
 var _pf_key := ""
 var _pf_n := 0
+var _ask := ""   # 后台正在读的那一张；同一时刻只读一张
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE and _ask != "":
+		ResourceLoader.load_threaded_get(_ask)   # 换局时还没读完：收掉，不然那张图一直留在读取队列里
+
+
+func _poll() -> void:
+	if _ask != "" and ResourceLoader.load_threaded_get_status(_ask) != ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+		_collect()
+
+
+## 收下后台读好的那一张（没读完就等它读完）；瞄准方向已经换了的不留
+func _collect() -> void:
+	var p: String = _ask
+	_ask = ""
+	var tx = ResourceLoader.load_threaded_get(p)
+	if p != _pf_key:
+		return
+	_cache = {p: tx}   # 读坏了也记下，免得每帧重读
+	if tx != null:
+		_load_log(p)
+		A_.note_up(p.get_file(), tx)
+
 
 func _prefetch(d: Vector2) -> void:
 	if d == Vector2.ZERO:
@@ -234,12 +264,12 @@ func _prefetch(d: Vector2) -> void:
 		_pf_key = p
 		_pf_n = 0
 	_pf_n += 1
-	if _pf_n < PF_STABLE or _cache.has(p) or not ResourceLoader.exists(p):
+	_poll()
+	if _ask != "" or _pf_n < PF_STABLE or _cache.has(p) or not ResourceLoader.exists(p):
 		return
 	_cache = {}   # 先放旧的再读新的：峰值只有一张
-	_load_log(p)
-	_cache = {p: load(p)}
-	A_.note_up(p.get_file(), _cache[p])
+	if ResourceLoader.load_threaded_request(p) == OK:
+		_ask = p
 
 
 func _load_log(p: String) -> void:
@@ -265,10 +295,6 @@ const SHOCK_T := 0.25
 func _shock_r(ac: float) -> float:   # 世界像素（烤图 26 → 230 美术像素）
 	var k: float = clampf(ac / SHOCK_T, 0.0, 1.0)
 	return 52.0 + (460.0 - 52.0) * (1.0 - pow(1.0 - k, 3.0))
-
-
-static func _hf(x: int, y: int, k: int) -> float:
-	return float(((x * 73856093) ^ (y * 19349663) ^ (k * 83492791)) & 0xFFFF) / 65535.0
 
 
 ## 劈开慢动作（用户 11-05「斯卡蒂终结技应该是最后浪被劈开的时候这时候应该慢动作」）：按真实时间算，冲击帧顿帧（ult/sd_crash_stop）过后
@@ -333,34 +359,18 @@ func _monster_burst(e: Dictionary, p: Vector2, rel: Vector2, k: float) -> void:
 
 
 func _draw_sprays() -> void:
-	var px: float = g.PX
+	var sq := PxSeq.new()
 	for sp in st.sprays:
 		var age: float = g.t - float(sp.t0)
 		if age > 1.3 or age < 0.0:
 			continue
-		var col: Color = sp.col
-		var cols: Array = [col.lightened(0.45), col.lightened(0.15), col, col.darkened(0.3)]
-		var k: float = float(sp.k)
+		if not sp.has("tab"):
+			sp["tab"] = PxSeq.tab(sp.out, int(SPRAY_N * float(sp.k)), int(sp.sd), float(sp.k), 1.8, 40.0, 90.0)
 		var base: Vector2 = ((sp.p as Vector2) / 2.0).round() * 2.0
-		var sd: int = int(sp.sd)
-		for q in int(SPRAY_N * k):
-			var ang: float = (sp.out as Vector2).angle() + (_hf(q, sd, 71) - 0.5) * 1.8
-			var spd: float = (40.0 + 90.0 * _hf(q, sd, 72)) * k
-			var vh: float = 30.0 + 60.0 * _hf(q, sd, 73)
-			var t_land: float = 2.0 * vh / 260.0
-			var t: float = minf(age, 0.9)
-			var tt: float = minf(t, t_land)
-			var hgt: float = maxf(0.0, vh * tt - 130.0 * tt * tt) if t < t_land else 0.0
-			var off := Vector2(cos(ang) * spd * tt, sin(ang) * spd * tt * 0.72 - hgt)
-			var c: Color = cols[q % 4]
-			var hot: bool = age < 2.0 / 15.0 and q % 3 == 0
-			if hot:
-				c = Color.WHITE
-			c.a = 1.0 if age < 0.9 else maxf(0.0, (1.3 - age) / 0.4)
-			var sz: float = px * (2.0 if q % 3 != 2 else 1.0)
-			g.draw_rect(Rect2(base + (off / 2.0).round() * 2.0, Vector2(sz, sz)), c)
-			if hot:
-				_glow(base + off, Color.WHITE)
+		sq.spray(sp.tab, base, age, sp.col, 1.0 if age < 0.9 else maxf(0.0, (1.3 - age) / 0.4), age < 2.0 / 15.0)
+		for o in sq.hot:
+			_glow(base + o, Color.WHITE)
+	sq.flush(g.get_canvas_item())
 
 
 # ================================================================ 绘制（ult.gd 四处转来）

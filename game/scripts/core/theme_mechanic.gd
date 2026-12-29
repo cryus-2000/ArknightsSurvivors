@@ -141,9 +141,9 @@ func hud_key_row(_hv, _p: Vector2, _s: float) -> void:
 	pass
 
 
-## hud_key_row 会画东西的机制返回 true：底栏左翼就每帧画，不走签名缓存（hud_v3._left_sig）
-func hud_key_live() -> bool:
-	return false
+## hud_key_row 读到的状态：没变就不重画那一行（hud_v3._dash_sig）；返回 null = 每帧画
+func hud_key_sig():
+	return 0
 
 
 func on_touch_btn() -> void:

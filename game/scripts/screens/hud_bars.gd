@@ -45,7 +45,7 @@ func top_left_sig(vs: Vector2) -> Array:
 	var anim: bool = g.hud_lv_flash > 0.0 or g.hp_shake > 0.0 or low or g.lamp < 30.0 or g.vfx.lit_k > 0.0 and g.vfx.lit_k < 1.0 or g.corrode_pool > 0.0 or rec
 	return [vs, g.level, int(g.hp), int(g.max_hp), g.shield, g.shield_max, int(g.lamp), int(g.lamp_cap), g.nerve > 1.0, g.corrode_pool > 0.5, rt,
 		h.qpx(150.0 * g.hp / g.max_hp), h.qpx(150.0 * g.hp_trail / g.max_hp), h.qpx(1.2 * g.lamp),
-		h.qpx(1.5 * g.nerve), g.t if anim else 0.0]
+		h.qpx(1.5 * g.nerve), g.t if anim else 0.0, g.hp_shake]   # hp_shake 按真实时间走，定格 / 慢放时 g.t 不动，要单独记
 
 
 ## 左上面板：等级圆 + 生命 / 灯火 / 神经 / 侵蚀（原 _draw_body 第一段）。在 hud 的 top_left 缓存层里画（签名见 top_left_sig）
@@ -731,7 +731,12 @@ func minimap_center(vs: Vector2, rad: float) -> Vector2:
 	return Vector2(16 + rad + 8 + float(ins[0]), vs.y - rad - 24 - float(ins[3]) * 0.6)
 
 
-func draw_minimap(vs: Vector2) -> void:
+func minimap_bg_sig(vs: Vector2) -> Array:
+	return [vs, Cfg.phone_ui(), minimap_center(vs, 78.0), g.state]
+
+
+## 小地图不动的那部分：圆底、两道环、虚线十字、SONAR 标签
+func draw_minimap_bg(vs: Vector2) -> void:
 	var rad := 58.0 if Cfg.phone_ui() else 78.0   # 手机：缩小（左下是摇杆区，10-26 实机挤）
 	var c: Vector2 = minimap_center(vs, rad)
 	var slr := Rect2(Vector2(c.x - rad + 2, c.y - rad - 8), Vector2(UI.en_width(g.font, "SONAR", 9, 2.0) + 10.0, 14))
@@ -749,6 +754,11 @@ func draw_minimap(vs: Vector2) -> void:
 	pb.rect(slr, Color(1, 1, 1, 0.14))
 	pb.flush(g.hud)
 	UI.en(g.hud, g.font, slr.position + Vector2(5, 11), "SONAR", 9, Color(0.81, 0.84, 0.86), 2.0)
+
+
+func draw_minimap(vs: Vector2) -> void:
+	var rad := 58.0 if Cfg.phone_ui() else 78.0
+	var c: Vector2 = minimap_center(vs, rad)
 	var world := 1100.0
 	var k := (rad - 8.0) / world
 	var lim := rad - 6.0
