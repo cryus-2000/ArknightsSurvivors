@@ -16,6 +16,7 @@ static var _cols := {}                    # 顶点数 -> 填色用的临时数�
 var pts := PackedVector2Array()
 var min_w := 0.0   # 线 / 环 / 弧最小线宽（docs/429 第 4 项）：世界特效批设 2（= 1 美术像素），细于一格的线在低分辨率层会断线闪烁；界面批保持 0
 var cols := PackedColorArray()
+var _c6 := PackedColorArray([Color.WHITE, Color.WHITE, Color.WHITE, Color.WHITE, Color.WHITE, Color.WHITE])   # quad 填色用
 
 
 ## 低分辨率层一格的边长（世界特效批设 2，0 = 关；docs/449 §7）。那一层会把顶点吸到像素上：外扩量两个分量都不到一格时，
@@ -441,8 +442,15 @@ func ring2(c: Vector2, r0: float, r1: float, c0: Color, c1: Color, seg := 48) ->
 
 ## 原 tb_quad：四边形 p0 p1 p2 p3 = 三角形 (p0 p1 p2)、(p0 p2 p3)
 func quad(p0: Vector2, p1: Vector2, p2: Vector2, p3: Vector2, col: Color) -> void:
-	pts.append_array([p0, p1, p2, p0, p2, p3])
-	_fill(6, col)
+	# 逐点追加比 append_array([六点]) 快：后者每次先建一个装 Variant 的数组再转（docs/50 §54.23，实测 0.53 → 0.2 微秒）
+	pts.append(p0)
+	pts.append(p1)
+	pts.append(p2)
+	pts.append(p0)
+	pts.append(p2)
+	pts.append(p3)
+	_c6.fill(col)
+	cols.append_array(_c6)
 
 
 ## 原 tb_line：粗线 = 沿法线外扩 w / 2 的四边形（不量化颜色；引擎同款粗线用 line）。
@@ -500,8 +508,13 @@ func fan(p: PackedVector2Array, col: Color) -> void:
 	var n: int = p.size()
 	if n < 3:
 		return
+	var z: int = pts.size()
+	pts.resize(z + (n - 2) * 3)
 	for q in range(1, n - 1):
-		pts.append_array([p[0], p[q], p[q + 1]])
+		pts[z] = p[0]
+		pts[z + 1] = p[q]
+		pts[z + 2] = p[q + 1]
+		z += 3
 	_fill((n - 2) * 3, col)
 
 
