@@ -1,17 +1,16 @@
-"""画法提速的画面对照（docs/449）：同一份代码、同 seed、同帧，只差 g.opt_old 开关，逐像素比整屏截图。
+"""改画法前后的画面对照（docs/449）：同 seed、同帧，两份代码（或只差一个旋钮）各跑一遍，逐像素比整屏截图。
 
-  py -3.12 tools/probes/px_ab.py all [--only=mz1,sm2,…] [--n=50 --stride=12]      # CASES 里八组队伍（两个主题、后期 520 秒起）各比一遍
-  py -3.12 tools/probes/px_ab.py <名字> --op=irene --squad=ulpianus,specter_unchained --theme=sami [--t=520] [--n=40] [--stride=6]
-        [--old=<位>] [--new=<位>] [--noise] [--seed=13] [--quality=mid] [--res=1280x720] [--timeout=420] [--snap] [-- 其它游戏参数…]
-  py -3.12 tools/probes/px_ab.py ult --only=irene,mizuki,… [--stride=3]    # 终结技测试台（run/ult_bench）里第一次放招：静置 1 秒 → 按下 → 放完再等 2.5 秒；结果在 build/px_ab/u_<干员>/
+  py -3.12 tools/probes/px_ab.py all --oldgame=<旧的 game 目录> [--only=mz1,sm2,…] [--n=50 --stride=12]      # CASES 里八组队伍（两个主题、后期 520 秒起，20 名干员都轮到）各比一遍
+  py -3.12 tools/probes/px_ab.py <名字> --oldgame=… --op=irene --squad=ulpianus,specter_unchained --theme=sami [--t=520] [--n=40] [--stride=6]
+        [--noise] [--seed=13] [--quality=mid] [--res=1280x720] [--timeout=420] [--snap] [-- 其它游戏参数…]
+  py -3.12 tools/probes/px_ab.py ult --oldgame=… --only=irene,mizuki,… [--stride=3]    # 终结技测试台（run/ult_bench）里第一次放招：静置 1 秒 → 按下 → 放完再等 2.5 秒；结果在 build/px_ab/u_<干员>/
 
 --snap：先把 game/ 复制到 build/_snap/ 再跑，跑的时候可以继续改代码。
---oldx=<游戏参数>：只加在旧的那一边（几个用 ; 隔开），比某个旋钮用，如 --old=0 --new=0 --oldx=--bal=render/fx_line_axis=0；--tag=<后缀>：结果另存一个目录。
---old / --new：两边的 g.opt_old（置位 = 旧写法），缺省 old = docs/449 的七个开关全走旧写法，new = 只留两个近似的（提示环、浊心的圈）走旧写法，这两个另外单独比。
-　　歌蕾蒂娅没有旧写法可切（docs/449 §12.3），缺省这样比不出她画错，要用 --oldgame。
---oldgame=<另一份 game 目录>：旧的那一边跑另一份代码（game_snap 存的快照），比两个版本的画面；这时两边开关一般取一样：--old=0 --new=0。
+--oldgame=<另一份 game 目录>：旧的那一边跑这份代码（改之前用 tools/probes/game_snap.py 存一份）。旧写法不留在代码里（docs/465 第二步），比画法就这么比。
+--oldx=<游戏参数>：只加在旧的那一边（几个用 ; 隔开），比某个旋钮用，如 --oldx=--bal=render/fx_line_axis=0；--tag=<后缀>：结果另存一个目录。
+--old / --new：两边的 g.opt_old，缺省都是 0；只有 game.gd 里还列着的 OPT_* 有用。
 --noprog：不开成长拉满（缺省带 --maxprog），比中等成长的画面；配 --t=500 能盖到安全区收缩那一段。
---noise：再跑一次旧写法，旧对旧 = 噪声底（应当是 0）。为了能严格比到零差异：--clutterdbg=noparts 藏起显卡颗粒（落点每次随机）、
+--noise：旧的那一边再跑一次，旧对旧 = 噪声底（应当是 0）。为了能严格比到零差异：--clutterdbg=noparts 藏起显卡颗粒（落点每次随机）、
 并把画面用的真实时钟换成按帧数走（core/wall.gd）；--bal=fx/grains=0 关掉 CPU 颗粒（按帧时自适应增减）。这两类颗粒不在比对范围内。
 两边同时跑（各占一个 Godot 名额）。输出 build/px_ab/<名字>/{old,new,old2}/rec_*.png + result.json + worst.png（旧 / 新 / 差异放大）。
 对局快进到 --t 再按 1/60 秒走（--rtfrom），所以两边局面逐帧相同；局面不同（画法影响了模拟）会表现成大片差异。
@@ -26,11 +25,8 @@ ROOT = os.path.dirname(TOOLS)
 sys.path.insert(0, TOOLS)
 import godot_runner as gr  # noqa: E402
 
-SZAURA, PXNAT, STORM, CUETICK, ULTPX, SKMESH, LGCELL = 1 << 24, 1 << 48, 1 << 49, 1 << 50, 1 << 51, 1 << 52, 1 << 53   # game.gd 的 OPT_*
 ULT_PRE = 60   # 终结技测试台：时间拨到 300 秒、静置 60 帧、按下时又拨回 300。从 300 秒起录 = 静置 60 帧 + 按下后全程（12-22 前从 300.95 起录，漏了按下后头 0.95 秒，多数干员的斩击正在那一段）。
 # 配 --ub_once：放完一次就收工；接着放第二轮会把时间拨回去，上一次的画面状态变成「未来」的，两种画法对它处理不同，比出来是假差异
-ALL = SZAURA | PXNAT | STORM | CUETICK | ULTPX | SKMESH | LGCELL
-APPROX = CUETICK | SKMESH
 
 
 # 名字: [队长, 队友, 主题]（同 docs/449 §2 逐函数剖析的八组）
@@ -122,13 +118,19 @@ def main():
     extra = av[av.index("--") + 1:] if "--" in av else []
     av = av[:av.index("--")] if "--" in av else av
     o = {"op": "skalter", "squad": "texas,exusiai", "theme": "deep_sea", "t": "520", "n": "50", "stride": "12", "seed": "13", "quality": "mid",
-         "res": "1280x720", "timeout": "600", "old": str(ALL), "new": str(APPROX), "only": "", "jobs": "2", "oldx": "", "tag": "", "oldgame": "", "noprog": "--noprog" in av}
+         "res": "1280x720", "timeout": "600", "old": "0", "new": "0", "only": "", "jobs": "2", "oldx": "", "tag": "", "oldgame": "", "noprog": "--noprog" in av}
     noise = "--noise" in av
     o["game"] = os.path.join(ROOT, "game")
     for x in av:
         if x.startswith("--") and "=" in x:
             k, v = x[2:].split("=", 1)
             o[k] = v
+    if not (o["oldgame"] or o["oldx"] or noise or o["old"] != o["new"]):   # 两边一模一样，比了也白比
+        print("没说旧的那一边是什么：写 --oldgame=<旧的 game 目录>，或 --oldx=<游戏参数>")
+        return 1
+    if o["oldgame"] and not os.path.exists(os.path.join(o["oldgame"], "project.godot")):
+        print("--oldgame 不是 game 目录：" + o["oldgame"])
+        return 1
     name = [x for x in av if not x.startswith("--")][0]
     cases = {name: [o["op"], o["squad"], o["theme"]]}
     if name == "all":

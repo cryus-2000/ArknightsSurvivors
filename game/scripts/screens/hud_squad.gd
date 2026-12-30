@@ -82,10 +82,9 @@ func draw(vs: Vector2) -> void:
 	# 各干员的 skill_hud() / portrait() 每帧只取一次，签名、静态层、每帧层共用（性能 docs/50 §21：原来每帧各取 2–3 次）
 	_fr_items = []
 	_fr_pts = []
-	if not (g.opt_old & Game.OPT_HUDSQ):
-		for o in g.squad.ops:
-			_fr_items.append(o.skill_hud())
-			_fr_pts.append(o.portrait())
+	for o in g.squad.ops:
+		_fr_items.append(o.skill_hud())
+		_fr_pts.append(o.portrait())
 	h._layer("squad", _squad_sig(sbr), func(): draw_squad_hud(sbr, 1))
 	h._layer("squad_fr", _frame_sig(sbr), func(): draw_squad_hud(sbr, 2))
 
@@ -127,7 +126,7 @@ func squad_top(vs: Vector2) -> float:
 	return vs.y - 16.0 - card_size().y - SQ_SK - 14.0 - 46.0
 
 
-## 本帧各干员的 skill_hud() / portrait()（draw 开头取一次；为空时各处当场取，即 OPT_HUDSQ 旧写法）
+## 本帧各干员的 skill_hud() / portrait()（draw 开头取一次；为空时各处当场取）
 var _fr_items: Array = []
 var _fr_pts: Array = []
 
@@ -197,8 +196,8 @@ func draw_squad_hud(br: Vector2, part := 0) -> void:
 		var cbot := Color(0.07, 0.08, 0.1, 0.95)
 		if S:
 			bg.grad(cr, ctop, cbot)
-		var pt: Dictionary = _pt_of(i) if S or (g.opt_old & Game.OPT_HUDSQ) else {}   # 立绘只在静态层用
-		var at: Texture2D = g.tex.get(pt.tex) if S or (g.opt_old & Game.OPT_HUDSQ) else null
+		var pt: Dictionary = _pt_of(i) if S else {}   # 立绘只在静态层用
+		var at: Texture2D = g.tex.get(pt.tex) if S else null
 		if at != null and S:
 			var fw := float(at.get_width()) / int(pt.frames)
 			var fh := float(at.get_height())
@@ -214,8 +213,8 @@ func draw_squad_hud(br: Vector2, part := 0) -> void:
 			var src := Rect2(maxf(0.0, (fw * ks - cr.size.x) / 2.0) / ks, bot - full_h / ks, minf(cr.size.x / ks, fw), dst_h / ks)
 			var dst := Rect2(cr.position, Vector2(minf(cr.size.x, fw * ks), dst_h))
 			texq.append([at, dst, src, Color.WHITE])
-		if S or (g.opt_old & Game.OPT_HUDSQ):   # 名字 / 职业 / 精英标签只在静态层画
-			_card_static(o, cr, ocol, fg, txt, S)
+		if S:   # 名字 / 职业 / 精英标签只在静态层画
+			_card_static(o, cr, ocol, fg, txt)
 		if not Dn:
 			pass
 		elif act:
@@ -351,14 +350,12 @@ func _card_hp(o, cr: Rect2, fg, txt: Array[Callable]) -> void:
 		fg.frame(cr.grow(1.0), Color(UI.RED.r, UI.RED.g, UI.RED.b, 0.95 * f), 2.0)
 
 
-## 立绘卡的名字 / 职业 / 精英标签（静态层；S = false 时只算不画，OPT_HUDSQ 旧写法的每帧层照旧算一遍）
-func _card_static(o, cr: Rect2, ocol: Color, fg, txt: Array[Callable], S: bool) -> void:
+## 立绘卡的名字 / 职业 / 精英标签（静态层）
+func _card_static(o, cr: Rect2, ocol: Color, fg, txt: Array[Callable]) -> void:
 	var nm: String = o.display_name().substr(0, 5)
 	var cls: String = String(o.cls).substr(0, 1)
 	var el: String = ["精零", "精一", "精二"][o.elite]
 	var ew := g.font.get_string_size(el, HORIZONTAL_ALIGNMENT_LEFT, -1, UI.fs(10)).x + 8.0
-	if not S:
-		return
 	fg.grad(Rect2(Vector2(cr.position.x, cr.end.y - 28), Vector2(cr.size.x, 28)), Color(0, 0, 0, 0), Color(0, 0, 0, 0.88))
 	txt.append(func(): UI.text(g.hud, g.font, Vector2(cr.position.x, cr.end.y - 8), nm, 11, UI.TEXT, HORIZONTAL_ALIGNMENT_CENTER, cr.size.x, 2))
 	if cls != "":

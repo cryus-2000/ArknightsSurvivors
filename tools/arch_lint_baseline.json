@@ -50,13 +50,9 @@
    "方向 link/v2": "",
    "方向 render/bullet_true_r": "",
    "方向 render/elite_mark_v2": "",
-   "方向 render/ground_v2": "",
    "方向 render/late_fx": "",
    "方向 render/late_read": "",
    "方向 render/placeable_stake_pal": "",
-   "方向 render/shadow_fine": "",
-   "方向 render/step_sync": "",
-   "方向 render/world_text_hud": "",
    "方向 sfx/pickup_rise": "",
    "方向 spawn/mid_boss_clear_r": "",
    "方向 ui/boot_v": "",
@@ -85,14 +81,10 @@
    "几处 ult/su_back = 150 / 160": ""
   },
   "敌人字段": {
-   "没人写 bleed_dps": "现在没有一处会触发流血，整段走不到（第二步删）",
-   "没人写 br_until": "外面那个判断写着 if false，走不到（第二步删）",
    "没人写 card_hold": "只有 tests/saint_card_preview 会写，录像时不让它换组",
    "没人写 demo_hold": "只有演示和测试会写：逐招强制出招时不让 Boss 自己挑招",
    "没人写 link_v2": "这里的 e 是终结技文案，不是敌人",
-   "没人写 recover_t0": "没人写，一直用后备值（第二步删）",
-   "没人写 skad_call": "没人写，所以嘴里那串光只在扫潮时画",
-   "没人写 sundial": "双王的日晷 12-22 撤了，画它的代码还在（第二步删）"
+   "没人写 skad_call": "没人写，所以嘴里那串光只在扫潮时画"
   },
   "只减不增": {},
   "互相抓着": {

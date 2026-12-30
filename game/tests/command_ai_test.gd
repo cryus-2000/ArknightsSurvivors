@@ -22,7 +22,6 @@ class TestGame extends RefCounted:
 	var rng := RandomNumberGenerator.new()
 	var stats = preload("res://scripts/core/stat_block.gd").new()
 	var hit_src := {}
-	var opt_old := 0
 	var t := 0.0
 	var map = null
 	var warns: Array = []

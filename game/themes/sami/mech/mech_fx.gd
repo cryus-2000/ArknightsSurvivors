@@ -1233,7 +1233,7 @@ func _blade_gait(e: Dictionary, now: float) -> void:
 		var envb: float = 1.0 if lb < 0.1 else pow(1.0 - (lb - 0.1) / 0.2, 2.0)
 		sq *= Vector2(1.0 + 0.1 * envb, 1.0 - 0.13 * envb)
 	var rcu: float = float(e.get("recover_until", float(e.get("fx_rest", -9.0)) + 0.9))
-	var rs: float = now - maxf(float(e.get("fx_rest", -9.0)), float(e.get("recover_t0", -9.0)))
+	var rs: float = now - float(e.get("fx_rest", -9.0))
 	if now < rcu and rs >= 0.0 and not walking and not e.get("fx_dash", false) and not hidden:
 		var fade: float = clampf((rcu - now) / 0.25, 0.0, 1.0)
 		var br: float = 0.5 - 0.5 * cos(TAU * rs / 0.45)   # 喘气：一次约 0.45 秒（吸 → 呼）
@@ -1971,20 +1971,6 @@ func _blade_front(w, now: float) -> void:
 						_redslash2(w, x, u, first)   # 漆黑长枪：贴地飞行的窄斩波（11-28）
 				_:
 					pass   # 12-02：投刃·切雾已删（Boss 19f726d5c），未知实体不再兜底画成投刃刃片
-		# 呼吸：它的国度往外胀时，边上一圈雾块往外涌（不画细环）
-		if false and float(e.get("br_until", 0.0)) > now:   # 12-02 原作：国度不呼吸，边上不再往外涌雾
-			var km = g.mech("kingdom")
-			if km != null:
-				var sw: float = (35.0 if e.type == "wanderer" else 20.0) * sin(PI * (1.0 - (float(e.br_until) - now) / 0.6))
-				for k in km.list:
-					if int(k.owner_id) == int(e.id) and k.kind == "boss":
-						for j in 3:
-							var aa: float = rng.randf() * TAU
-							var q: Vector2 = k.pos + Vector2(cos(aa), sin(aa) * 0.8) * (float(k.r) + sw * 0.6)
-							_fog(q, 1, 0.6, 0.0, true, 1.0, Vector2.from_angle(aa) * 45.0)
-						if rng.randf() < 0.2:
-							var ab: float = rng.randf() * TAU
-							embers(k.pos + Vector2.from_angle(ab) * float(k.r), 1, FOG[0], 90.0, 200.0, 0.4, 4.0)
 	# 刃林喷发（国度爆发 / 皇帝的猎杀）、刃雨
 	var keep: Array = []
 	for ev in bevents:
@@ -5379,9 +5365,6 @@ func _fin_front(w, cv, now: float) -> void:
 						_standard(w, cp + Vector2(-380.0, 0.0), now)
 						_scale_stone(w, cp + Vector2(380.0, 0.0))
 			"lion":
-				var sd = e.get("sundial")
-				if sd is Dictionary and sd.has("a"):
-					_sundial(w, cv, sd, now)
 				var hg = e.get("hourglass")
 				if hg is Dictionary and not canon.on():   # 照原作那版画在单位底下（_twin_low）
 					_hourglass(w, hg, now)
@@ -7361,26 +7344,6 @@ func _crater_ground(w, cv, now: float, top: bool) -> void:
 				w.tb_quad(q0, q1, q2, q3, Color(0.93, 0.96, 1.0, 0.95 * k) if lit > 0.1 else Color(0.16, 0.18, 0.3, 0.6 * k))
 	if not top:
 		lcraters = keep
-
-
-## 日晷：场中一根金橙晷针（光柱从针顶往上淡出），针影 = 暗褐楔形贴地转动，针脚一圈金黄刻度
-func _sundial(w, cv, sd: Dictionary, now: float) -> void:
-	var pin: Vector2 = sd.pin
-	var a: float = float(sd.a)
-	var gy: float = g.combat.GROUND_Y
-	for i in 24:
-		var aa: float = TAU * float(i) / 24.0
-		var dd := Vector2(cos(aa), sin(aa) * gy)
-		_tick(w, pin + dd * 46.0, dd.normalized(), 12.0 if i % 6 == 0 else 7.0, 5.0 if i % 6 == 0 else 3.0)
-	var d := Vector2.from_angle(a)
-	var n := d.orthogonal()
-	w.tb_poly(PackedVector2Array([pin - n * 22.0, pin + d * 400.0 - n * 6.0, pin + d * 410.0, pin + d * 400.0 + n * 6.0, pin + n * 22.0]), Color(0.2, 0.12, 0.05, 0.72))
-	w.tb_poly(PackedVector2Array([pin - n * 12.0, pin + d * 380.0, pin + n * 12.0]), Color(0.12, 0.07, 0.02, 0.8))
-	w.tb_poly(PackedVector2Array([pin + Vector2(-8, 2), pin + Vector2(-5, -70), pin + Vector2(0, -78), pin + Vector2(5, -70), pin + Vector2(8, 2)]), LUKA_D)
-	w.tb_poly(PackedVector2Array([pin + Vector2(-5, 0), pin + Vector2(-3, -68), pin + Vector2(0, -74), pin + Vector2(0, 0)]), LUKA_O)
-	w.tb_poly(PackedVector2Array([pin, pin + Vector2(0, -74), pin + Vector2(3, -68), pin + Vector2(5, 0)]), LUKA)
-	w.tb_flush()
-	# docs/429 第 5 项：针顶光柱、上升金粒删掉，只留 影楔 + 晷针（针脚刻度算晷针的一部分）
 
 
 ## 沙漏：上下两个三角的边沿一圈沙丘（不平涂），先上半落沙（沙流从高处往下坠），再流到下半

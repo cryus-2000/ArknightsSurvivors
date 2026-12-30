@@ -10,7 +10,7 @@ const Bal = preload("res://scripts/core/balance.gd")
 const LateRead2 = preload("res://scripts/render/late_read2.gd")   # 后期可读性第二批（docs/251：light_share / ground_ring_edge / crowd_env_dim）
 const PxShape = preload("res://scripts/render/px_shape.gd")   # 硬边像素环（12-06）
 const TriBatch = preload("res://scripts/render/tri_batch.gd")
-static var _atb = null   # 巢穴光环像素环的方块批（PxShape.Rings；docs/444 OPT_NESTAURA）
+static var _atb = null   # 巢穴光环像素环的方块批（PxShape.Rings；docs/444）
 const Game = preload("res://scripts/game.gd")   # 带类型：g.xxx 能推断类型，成员名拼错在加载时就报错
 ## ---- 灯标（docs/49d §13.5 方案 C；逻辑在玩法系统，字段一律 get() 带缺省）：
 ## g.beacons 每项 {pos, lit, r 点燃光圈, clear_r 清痕半径, count_end / count_max 点燃进度, safe_end 安全区结束}
@@ -23,10 +23,7 @@ const BEACON_COL := Color(1.0, 0.78, 0.42)
 ## 地面层程序绘制——缓慢转动的断续像素环 = 判定范围，一圈稀疏像素块向内收（12-06 起不画柔光底 / 细环）
 static func draw_nest_auras(wv: W) -> void:
 	var g: Game = wv.g
-	# docs/444 OPT_NESTAURA：像素环的方块不逐块 draw_rect，攒进 _atb 一批；在原来会夹进别的直接绘制（伊祖米克灯）之前、和末尾 tb_flush 之前提交，
-	# 画布上的先后与逐块画相同
-	var fast: bool = not (g.opt_old & Game.OPT_NESTAURA)
-	if fast and _atb == null:
+	if _atb == null:   # 像素环的方块攒进这一批，画灯盏之前和末尾提交：画布上的先后和逐块画相同
 		_atb = PxShape.Rings.new()
 	for e in g.enemies:
 		if e.dead:
@@ -36,8 +33,7 @@ static func draw_nest_auras(wv: W) -> void:
 		# 不给每只敌人新建默认空数组 / 空字典（docs/50 §14）
 		var lm = e.get("lamps")
 		if lm is Array and not lm.is_empty():
-			if fast:
-				_atb.flush(g.wcv)
+			_atb.flush(g.wcv)
 			_izu_lamps(wv, e)
 		var ed: Dictionary = D.ENEMIES.get(e.type, W._NO_DEF)
 		if ed.has("aura_arts_mult") and (float(e.get("seal_t", 0.0)) > g.t or e.stun > 0.0):
@@ -57,15 +53,9 @@ static func draw_nest_auras(wv: W) -> void:
 		var pk: bool = g.t - float(e.get("aura_pulse_t", -1.0)) < 0.15
 		var ea: float = 1.0 if pk else 0.7
 		var rot: float = g.t * 0.4 + e.id
-		if fast:
-			_atb.ring(e.pos, ar, 6.0, Color(0.05, 0.03, 0.09, 0.7 * ea), 1.0, rot, 3, e.id)
-			_atb.ring(e.pos, ar, 4.0, Color(ac.r, ac.g, ac.b, ea), 1.0, rot, 3, e.id)
-			continue
-		PxShape.ring(g.wcv, e.pos, ar, 6.0, Color(0.05, 0.03, 0.09, 0.7 * ea), 1.0, rot, 3, e.id)
-		PxShape.ring(g.wcv, e.pos, ar, 4.0, Color(ac.r, ac.g, ac.b, ea), 1.0, rot, 3, e.id)
-
-	if fast:
-		_atb.flush(g.wcv)
+		_atb.ring(e.pos, ar, 6.0, Color(0.05, 0.03, 0.09, 0.7 * ea), 1.0, rot, 3, e.id)
+		_atb.ring(e.pos, ar, 4.0, Color(ac.r, ac.g, ac.b, ea), 1.0, rot, 3, e.id)
+	_atb.flush(g.wcv)
 	wv.tb_flush()
 
 

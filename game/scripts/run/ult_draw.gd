@@ -122,40 +122,11 @@ static func _span(uv: U, w, y: float, x0: float, x1: float, G: float, col: Color
 	w.tb_quad(Vector2(a, y), Vector2(b, y), Vector2(b, y + G), Vector2(a, y + G), col)
 
 
-## 任意多边形（奇偶填充）：逐行求与各边的交点，两两成段
+## 任意多边形（奇偶填充）：逐行求与各边的交点，两两成段。每条边只走它跨过的那些行，记下每行最左 / 最右的交点，整块一次进批；
+## 交点多于两个的行（凹多边形）逐边求、排序、两两成段（docs/449 §4）
 static func _px_poly(uv: U, w, pts: PackedVector2Array, col: Color) -> void:
 	if pts.size() < 3 or col.a <= 0.003:
 		return
-	if not (uv.g.opt_old & uv.g.OPT_ULTPX):
-		_px_poly_fast(uv, w, pts, col)
-		return
-	var G: float = uv._pxg()
-	var y0: float = INF
-	var y1: float = -INF
-	for p in pts:
-		y0 = minf(y0, p.y)
-		y1 = maxf(y1, p.y)
-	var y: float = floorf(y0 / G) * G
-	var n: int = pts.size()
-	while y < y1:
-		var yc: float = y + G * 0.5
-		var xs: Array = []
-		for i in n:
-			var p: Vector2 = pts[i]
-			var q: Vector2 = pts[(i + 1) % n]
-			if (p.y <= yc and q.y > yc) or (q.y <= yc and p.y > yc):
-				xs.append(p.x + (yc - p.y) * (q.x - p.x) / (q.y - p.y))
-		xs.sort()
-		var j := 0
-		while j + 1 < xs.size():
-			_span(uv, w, y, xs[j], xs[j + 1], G, col)
-			j += 2
-		y += G
-
-
-## _px_poly 的快写法（docs/449 §4，逐像素相同）：原来每行把所有边都试一遍、每行一条再过四层函数进批；
-## 现在每条边只走它跨过的那些行，记下每行最左 / 最右的交点，整块一次进批。交点多于两个的行（凹多边形）照旧逐边求、排序、两两成段
-static func _px_poly_fast(uv: U, w, pts: PackedVector2Array, col: Color) -> void:
 	var G: float = uv._pxg()
 	var y0: float = INF
 	var y1: float = -INF
@@ -234,52 +205,39 @@ static func _px_disc(uv: U, w, c: Vector2, ro: float, ri: float, col: Color) -> 
 		return
 	var G: float = uv._pxg()
 	var y: float = floorf((c.y - ro) / G) * G
-	if not (uv.g.opt_old & uv.g.OPT_ULTPX):   # 快写法（docs/449 §4，逐像素相同）：各行直接写进一个数组再一次进批
-		var out := PackedVector2Array()
-		var ye: float = c.y + ro
-		if ro > 600.0:   # 比屏幕还大（水月蓄力压暗整屏，半径 2600 = 1733 行）：看不见的行不切；屏幕整个在圆里就是一块矩形（docs/50 §54.14）
-			var vr: Rect2 = w.view_rect(240.0)
-			var far: Vector2 = Vector2(maxf(absf(vr.position.x - c.x), absf(vr.end.x - c.x)), maxf(absf(vr.position.y - c.y), absf(vr.end.y - c.y)))
-			if ri <= 0.0 and far.length() < ro - G * 2.0:
-				var tr := Vector2(vr.end.x, vr.position.y)
-				var bl := Vector2(vr.position.x, vr.end.y)
-				w._tbb.pts.append_array(PackedVector2Array([vr.position, tr, vr.end, vr.position, vr.end, bl]))
-				w._tbb.cols.append_array(PxCells.solid(6, col))
-				return
-			y = maxf(y, floorf(vr.position.y / G) * G)
-			ye = minf(ye, vr.end.y)
-		while y < ye:
-			var dy: float = y + G * 0.5 - c.y
-			if absf(dy) < ro:
-				var ho: float = sqrt(ro * ro - dy * dy)
-				var a: float = floorf((c.x - ho) / G) * G
-				var b: float = ceilf((c.x + ho) / G) * G
-				if ri > 0.0 and absf(dy) < ri:
-					var hi: float = sqrt(ri * ri - dy * dy)
-					var a2: float = ceilf((c.x - hi) / G) * G
-					var b2: float = floorf((c.x + hi) / G) * G
-					if a2 - a >= G * 0.5:
-						out.append_array(PackedVector2Array([Vector2(a, y), Vector2(a2, y), Vector2(a2, y + G), Vector2(a, y), Vector2(a2, y + G), Vector2(a, y + G)]))
-					if b - b2 >= G * 0.5:
-						out.append_array(PackedVector2Array([Vector2(b2, y), Vector2(b, y), Vector2(b, y + G), Vector2(b2, y), Vector2(b, y + G), Vector2(b2, y + G)]))
-				elif b - a >= G * 0.5:
-					out.append_array(PackedVector2Array([Vector2(a, y), Vector2(b, y), Vector2(b, y + G), Vector2(a, y), Vector2(b, y + G), Vector2(a, y + G)]))
-			y += G
-		if not out.is_empty():
-			w._tbb.pts.append_array(out)
-			w._tbb.cols.append_array(PxCells.solid(out.size(), col))
-		return
-	while y < c.y + ro:
+	var out := PackedVector2Array()
+	var ye: float = c.y + ro
+	if ro > 600.0:   # 比屏幕还大（水月蓄力压暗整屏，半径 2600 = 1733 行）：看不见的行不切；屏幕整个在圆里就是一块矩形（docs/50 §54.14）
+		var vr: Rect2 = w.view_rect(240.0)
+		var far: Vector2 = Vector2(maxf(absf(vr.position.x - c.x), absf(vr.end.x - c.x)), maxf(absf(vr.position.y - c.y), absf(vr.end.y - c.y)))
+		if ri <= 0.0 and far.length() < ro - G * 2.0:
+			var tr := Vector2(vr.end.x, vr.position.y)
+			var bl := Vector2(vr.position.x, vr.end.y)
+			w._tbb.pts.append_array(PackedVector2Array([vr.position, tr, vr.end, vr.position, vr.end, bl]))
+			w._tbb.cols.append_array(PxCells.solid(6, col))
+			return
+		y = maxf(y, floorf(vr.position.y / G) * G)
+		ye = minf(ye, vr.end.y)
+	while y < ye:
 		var dy: float = y + G * 0.5 - c.y
 		if absf(dy) < ro:
 			var ho: float = sqrt(ro * ro - dy * dy)
+			var a: float = floorf((c.x - ho) / G) * G
+			var b: float = ceilf((c.x + ho) / G) * G
 			if ri > 0.0 and absf(dy) < ri:
 				var hi: float = sqrt(ri * ri - dy * dy)
-				_span(uv, w, y, c.x - ho, c.x - hi, G, col)
-				_span(uv, w, y, c.x + hi, c.x + ho, G, col)
-			else:
-				_span(uv, w, y, c.x - ho, c.x + ho, G, col)
+				var a2: float = ceilf((c.x - hi) / G) * G
+				var b2: float = floorf((c.x + hi) / G) * G
+				if a2 - a >= G * 0.5:
+					out.append_array(PackedVector2Array([Vector2(a, y), Vector2(a2, y), Vector2(a2, y + G), Vector2(a, y), Vector2(a2, y + G), Vector2(a, y + G)]))
+				if b - b2 >= G * 0.5:
+					out.append_array(PackedVector2Array([Vector2(b2, y), Vector2(b, y), Vector2(b, y + G), Vector2(b2, y), Vector2(b, y + G), Vector2(b2, y + G)]))
+			elif b - a >= G * 0.5:
+				out.append_array(PackedVector2Array([Vector2(a, y), Vector2(b, y), Vector2(b, y + G), Vector2(a, y), Vector2(b, y + G), Vector2(a, y + G)]))
 		y += G
+	if not out.is_empty():   # 各行直接写进一个数组、一次进批（docs/449 §4）
+		w._tbb.pts.append_array(out)
+		w._tbb.cols.append_array(PxCells.solid(out.size(), col))
 
 
 ## 碎裂冲击波（不画整圆环）：沿圆周撒像素块，块大小 / 半径按序号确定性抖动、约三成留空，越往后块越碎小

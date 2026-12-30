@@ -406,17 +406,14 @@ func _lite() -> bool:
 
 # ---------- 贴地吹雪 ----------
 
-## 快写法（docs/449，OPT_STORM）：每点的沿线比例 / 透明度权重只跟点号有关，弯曲的正弦只有 7 种相位（hc % 7），一帧算 70 个查表；
-## 雪粒的速度 / 起点只跟序号有关，存表。点位、颜色、先后同 _draw_drift_old
+## docs/449：每点的沿线比例 / 透明度权重只跟点号有关，弯曲的正弦只有 7 种相位（hc % 7），一帧算 70 个查表；
+## 雪粒的速度 / 起点只跟序号有关，存表
 const DR_NP := 10
 var _dr_us := PackedFloat64Array()
 var _dr_sw := PackedFloat64Array()
 var _dr_g := PackedFloat64Array()   # 每颗雪粒 5 个数：速度、起点比例 x、y、相位、亮度
 
 func _draw_drift(cv: CanvasItem, vr: Rect2, k: float) -> void:
-	if g.opt_old & Game.OPT_STORM:
-		_draw_drift_old(cv, vr, k)
-		return
 	if _dr_us.is_empty():
 		for q in DR_NP:
 			var u: float = float(q) / float(DR_NP - 1)
@@ -492,65 +489,6 @@ func _draw_drift(cv: CanvasItem, vr: Rect2, k: float) -> void:
 		var a0: Vector2 = Vector2(_dr_g[i + 1] * W2, _dr_g[i + 2] * H2) + w * (vt * _dr_g[i]) + Vector2(0, sin(vt * 3.0 + _dr_g[i + 3]) * 3.0)
 		cv.draw_rect(Rect2(Vector2(o.x + fposmod(a0.x - o.x, W2), o.y + fposmod(a0.y - o.y, H2)).round(), Vector2(2, 2)), Color(bc, ga * _dr_g[i + 4]))
 		i += 5
-
-
-func _draw_drift_old(cv: CanvasItem, vr: Rect2, k: float) -> void:
-	var nrm := Vector2(-wind.y, wind.x)
-	var dcol: Array = cfg.get("drift_col", [0.9, 0.93, 0.98])
-	var da: float = float(cfg.get("drift_a", 0.4)) * k
-	var CELL := 300.0
-	var spd: float = float(cfg.get("drift_speed", 110.0))
-	var cx0 := floori(vr.position.x / CELL)
-	var cy0 := floori(vr.position.y / CELL)
-	var ncx := int(ceil(vr.size.x / CELL)) + 1
-	var ncy := int(ceil(vr.size.y / CELL)) + 1
-	var NP := 10   # 每条吹雪 10 点（11-28 由 14 点减，批量提交）
-	var seg := [PackedVector2Array(), PackedVector2Array()]   # [细, 粗] 两档线宽各一次 draw_multiline_colors
-	var sc := [PackedColorArray(), PackedColorArray()]
-	var nper: int = int(cfg.get("drift_n", 3))
-	for cy in range(cy0, cy0 + ncy):
-		for cx in range(cx0, cx0 + ncx):
-			var h: int = abs(hash(Vector2i(cx * 31 + 7, cy * 17 + 3)))
-			for s in nper:
-				var hs: int = abs(hash(h + s * 977))
-				var life := 2.6 + float(hs % 100) / 45.0
-				var t0: float = vt / life + float((hs / 100) % 1000) / 1000.0
-				var ph: float = fposmod(t0, 1.0)
-				var hc: int = abs(hash(hs + floori(t0) * 131))
-				var base := Vector2(cx * CELL + float(hc % 300), cy * CELL + float((hc / 300) % 300))
-				var sl := 90.0 + float((hc / 7) % 120)
-				var amp := 3.0 + float((hc / 11) % 7)
-				var p0: Vector2 = base + wind * (ph * spd * life * 0.6)
-				var fade: float = sin(ph * PI)
-				var wid: float = 2.0 if (hc / 17) % 3 else 4.0
-				if fade < 0.05:
-					continue
-				var wi: int = 1 if wid > 2.0 else 0
-				var sa2: float = da * fade * (0.6 if wid > 2.0 else 1.0)
-				var prev := Vector2.ZERO
-				for q in NP:
-					var u: float = float(q) / float(NP - 1)
-					var p: Vector2 = p0 + wind * (u * sl) + nrm * (sin(u * 5.0 + vt * 2.2 + float(hc % 7)) * amp)
-					p = Vector2(round(p.x / 2.0) * 2.0, round(p.y / 2.0) * 2.0)
-					if q > 0:
-						seg[wi].append(prev)
-						seg[wi].append(p)
-						sc[wi].append(_col(dcol, sa2 * sin((u - 0.5 / float(NP - 1)) * PI)))
-					prev = p
-	for wi in 2:
-		if seg[wi].size() > 0:
-			cv.draw_multiline_colors(seg[wi], sc[wi], 4.0 if wi == 1 else 2.0)
-	# 贴地雪粒：顺风快跑的 2 像素颗粒（视口内循环）
-	var gn: int = int(float(cfg.get("grains", 90)) * k)
-	var W2: float = vr.size.x
-	var H2: float = vr.size.y
-	var ga: float = float(cfg.get("grain_a", 0.45))
-	for i in gn:
-		var h: int = abs(hash(i * 7919 + 5))
-		var sp: float = 130.0 + float(h % 140)
-		var p0 := Vector2(float(h % 1013) / 1013.0 * W2, float((h / 1013) % 991) / 991.0 * H2) + wind * (vt * sp) + Vector2(0, sin(vt * 3.0 + float(h % 11)) * 3.0)
-		var p := Vector2(vr.position.x + fposmod(p0.x - vr.position.x, W2), vr.position.y + fposmod(p0.y - vr.position.y, H2))
-		cv.draw_rect(Rect2(p.round(), Vector2(2, 2)), _col(dcol, ga * (0.5 + 0.5 * float((h / 7) % 2))))
 
 
 ## 冻湖冰面反光：带 "glint" 的贴花组（地图 json decals），每块冰面上几颗十字闪点轮流一亮

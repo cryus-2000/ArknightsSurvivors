@@ -30,7 +30,7 @@ const SK_RT := 0.3
 const SK_SEA_DIM := 0.6   # 小歌域边平时的浓淡
 
 
-## 整块缓存（docs/449 §11，OPT_SKMESH）。她的圈原来每帧逐点重算（一道精二声浪约七百个顶点、七百个三角形），其实：
+## 整块缓存（docs/449 §11）。她的圈原来每帧逐点重算（一道精二声浪约七百个顶点、七百个三角形），其实：
 ## ① 一次性的圈（声浪 / 余音 / 小声浪 / 溅射 / 爆点 / 潮涌 / 旋涡）的形状只跟「第几拍、半径、断口花样、精英化」有关 → 以原点为圆心存成网格，
 ##    后面同样的圈接着用，每帧只平移。断口花样收成 SK_SEEDS 种（原来声浪 97 种，余音、小声浪、溅射、爆点 23–41 种），存得住；
 ## ② 常驻的歌域只是在转 → 边线和内侧细线各存一张底网格，转动交给变换。半径在缓动、收起展开的那几帧照旧逐点画。
@@ -74,9 +74,8 @@ class _Rec:
 		return m
 
 
-static func _sk_mesh_on(pv: P, cv) -> bool:
-	var g = pv.g   # 另两个旧写法的开关置位时也不存（建网格会用到它们）：拿它们量耗时，差里就含整块存下来省的那部分；只比画面就两边都带上 OPT_SKMESH
-	return not (g.opt_old & (g.OPT_SKMESH | g.OPT_SKDOM | g.OPT_SKARC)) and not pv._sk_test and cv is BatchCanvas and cv.mesh_ok()
+static func _sk_mesh_on(cv) -> bool:
+	return cv is BatchCanvas and cv.mesh_ok()
 
 
 static func _sk_keep(pv: P, key: Array, m) -> void:
@@ -136,28 +135,6 @@ static func _sk_ep(pv: P, c: Vector2, rr: float, a: float) -> Vector2:
 	return c + Vector2(cos(a) * rr, sin(a) * rr * SK_SY)
 
 
-## 一笔贴地笔触弧：c 圆心（世界）、R 半径（世界）、a0 → a1 弧度、w 宽（美术像素）、taper 两头收尖、seed 粗细起伏；
-## 主色一条带 + 外缘 1 美术像素迎光边（中段）+ 内缘 1 美术像素暗边；顶点对齐 2 世界像素格
-static func _sk_arc(pv: P, cv, c: Vector2, R: float, a0: float, a1: float, w: float, col: Color, hi: Color, lo: Color, seed: float, taper := true) -> void:
-	var g = pv.g
-	if g.opt_old & g.OPT_SKDOM:
-		_sk_arc_old(pv, cv, c, R, a0, a1, w, col, hi, lo, seed, taper)
-		return
-	if pv._sk_test:   # --skdomtest：新旧两种写法各算一遍、逐位比顶点 / 颜色 / 下标，不一致计数（PF SKDOM 打印），画的是旧写法
-		var ra := P._SkRec.new()
-		var rb := P._SkRec.new()
-		_sk_arc_old(pv, ra, c, R, a0, a1, w, col, hi, lo, seed, taper)
-		_sk_arc_new(pv, rb, c, R, a0, a1, w, col, hi, lo, seed, taper)
-		pv._sk_test_n += 1
-		if not ra.same(rb):
-			pv._sk_test_bad += 1
-		if pv._sk_test_n % 2000 == 0:
-			print("PF SKDOM n=%d bad=%d" % [pv._sk_test_n, pv._sk_test_bad])
-		_sk_arc_old(pv, cv, c, R, a0, a1, w, col, hi, lo, seed, taper)
-		return
-	_sk_arc_new(pv, cv, c, R, a0, a1, w, col, hi, lo, seed, taper)
-
-
 static func _sk_arc_geo(pv: P, a0: float, a1: float, n: int, w: float, px: float, seed: float, taper: bool, dec := 1) -> Array:
 	var bt: int = _sk_beat(pv)
 	if bt != pv._sk_ac_beat:
@@ -194,7 +171,9 @@ static func _sk_arc_geo(pv: P, a0: float, a1: float, n: int, w: float, px: float
 	return e
 
 
-static func _sk_arc_new(pv: P, cv, c: Vector2, R: float, a0: float, a1: float, w: float, col: Color, hi: Color, lo: Color, seed: float, taper := true) -> void:
+## 一笔贴地笔触弧：c 圆心（世界）、R 半径（世界）、a0 → a1 弧度、w 宽（美术像素）、taper 两头收尖、seed 粗细起伏；
+## 主色一条带 + 外缘 1 美术像素迎光边（中段）+ 内缘 1 美术像素暗边；顶点对齐 2 世界像素格
+static func _sk_arc(pv: P, cv, c: Vector2, R: float, a0: float, a1: float, w: float, col: Color, hi: Color, lo: Color, seed: float, taper := true) -> void:
 	var g = pv.g
 	if R <= 2.0 or w <= 0.0 or col.a <= 0.003:
 		return
@@ -203,7 +182,7 @@ static func _sk_arc_new(pv: P, cv, c: Vector2, R: float, a0: float, a1: float, w
 	var span: float = a1 - a0
 	var n: int = clampi(int(absf(span) * R / (px * 3.0)), 3, 72)
 	var dec := 1
-	if not (g.opt_old & g.OPT_SKARC) and n >= 8:
+	if n >= 8:
 		dec = 2   # docs/443 §3：分段减半（每段约 6 美术像素，弦高 < 0.1 像素，吸附到 2 像素格后同形）
 		n = n / 2
 	var geo: Array = _sk_arc_geo(pv, a0, a1, n, w, px, seed, taper, dec)
@@ -247,7 +226,7 @@ static func _sk_arc_new(pv: P, cv, c: Vector2, R: float, a0: float, a1: float, w
 		_sk_band_pts(pv, cv, p3, n + 1, lo)
 
 
-## _sk_band 的已交错版本：pts 已是 外0, 内0, 外1, 内1 …（m 对）；下标表按 m 缓存（与 _sk_band 生成的相同）
+## 内外两条边之间铺一条带：pts 按 外0, 内0, 外1, 内1 … 排好（m 对）；下标表按 m 缓存
 static func _sk_band_pts(pv: P, cv, pts: PackedVector2Array, m: int, col: Color) -> void:
 	if m < 2:
 		return
@@ -262,118 +241,42 @@ static func _sk_band_pts(pv: P, cv, pts: PackedVector2Array, m: int, col: Color)
 	cv.add_tris(pts, cols, idx)
 
 
-static func _sk_arc_old(pv: P, cv, c: Vector2, R: float, a0: float, a1: float, w: float, col: Color, hi: Color, lo: Color, seed: float, taper := true) -> void:
-	var g = pv.g
-	if R <= 2.0 or w <= 0.0 or col.a <= 0.003:
-		return
-	var px: float = g.PX
-	var span: float = a1 - a0
-	var n: int = clampi(int(absf(span) * R / (px * 3.0)), 3, 72)
-	var outer := PackedVector2Array()
-	var inner := PackedVector2Array()
-	var ths: Array = []
-	for i in n + 1:
-		var u: float = float(i) / float(n)
-		var a: float = a0 + span * u
-		var th: float = w * px * (pow(maxf(0.0, sin(PI * u)), 0.55) if taper else 1.0) * (0.82 + 0.36 * _sk_h(pv, i / 3, seed))
-		th = maxf(th, px * 0.5) if taper else th
-		ths.append(th)
-		outer.append(pv._snap(_sk_ep(pv, c, R + th * 0.5, a)))
-		inner.append(pv._snap(_sk_ep(pv, c, R - th * 0.5, a)))
-	_sk_band(pv, cv, outer, inner, col)
-	if w >= 2.0 and hi.a > 0.003:   # 迎光边：外缘中段 1 美术像素
-		var o2 := PackedVector2Array()
-		var i2 := PackedVector2Array()
-		var lo_i: int = n / 5
-		var hi_i: int = n - n / 5
-		for i in range(lo_i, hi_i + 1):
-			var a: float = a0 + span * float(i) / float(n)
-			var th: float = float(ths[i])
-			o2.append(pv._snap(_sk_ep(pv, c, R + th * 0.5, a)))
-			i2.append(pv._snap(_sk_ep(pv, c, R + th * 0.5 - px, a)))
-		_sk_band(pv, cv, o2, i2, hi)
-	if w >= 3.0 and lo.a > 0.003:   # 内缘暗边
-		var o3 := PackedVector2Array()
-		var i3 := PackedVector2Array()
-		for i in n + 1:
-			var a: float = a0 + span * float(i) / float(n)
-			var th: float = float(ths[i])
-			o3.append(pv._snap(_sk_ep(pv, c, R - th * 0.5 + px, a)))
-			i3.append(pv._snap(_sk_ep(pv, c, R - th * 0.5, a)))
-		_sk_band(pv, cv, o3, i3, lo)
-
-
-static func _sk_band(pv: P, cv, outer: PackedVector2Array, inner: PackedVector2Array, col: Color) -> void:
-	var m: int = mini(outer.size(), inner.size())
-	if m < 2:
-		return
-	var pts := PackedVector2Array()
-	var idx := PackedInt32Array()
-	for i in m:
-		pts.append(outer[i])
-		pts.append(inner[i])
-	for i in m - 1:
-		var k: int = i * 2
-		idx.append_array([k, k + 1, k + 2, k + 1, k + 3, k + 2])
-	var cols := PackedColorArray()
-	cols.resize(pts.size())
-	cols.fill(col)
-	cv.add_tris(pts, cols, idx)
-
-
 ## 贴边淡渐变 / 实心渐变：r0 → r1 两圈之间，透明度 a0（内）→ a1（外）
 static func _sk_grad(pv: P, cv, c: Vector2, r0: float, r1: float, col: Color, a0: float, a1: float) -> void:
-	var g = pv.g
 	if r1 <= 2.0 or (a0 <= 0.003 and a1 <= 0.003):
 		return
-	var n: int = clampi(int(r1 / 6.0), 20, 64)
+	var n: int = clampi(int(r1 / 6.0), 20, 64)   # 方向表与下标表只跟点数有关：缓存（docs/287 §3 ②）
 	var ci := Color(col.r, col.g, col.b, a0)
 	var co := Color(col.r, col.g, col.b, a1)
-	if not (g.opt_old & g.OPT_SKDOM) and not pv._sk_test:   # 缓存写法（docs/287 §3 ②）：方向表与下标表只跟点数有关；算式同下
-		var gt = pv._sk_gc.get(n)
-		if gt == null:
-			var gc := PackedFloat64Array()
-			var gs := PackedFloat64Array()
-			var gi := PackedInt32Array()
-			for i in n:
-				var a: float = TAU * float(i) / float(n)
-				gc.append(cos(a))
-				gs.append(sin(a))
-			for i in n:
-				var k: int = i * 2
-				var k2: int = ((i + 1) % n) * 2
-				gi.append_array([k, k + 1, k2, k + 1, k2 + 1, k2])
-			gt = [gc, gs, gi]
-			pv._sk_gc[n] = gt
-		var gc2: PackedFloat64Array = gt[0]
-		var gs2: PackedFloat64Array = gt[1]
-		var rr0: float = maxf(0.0, r0)
-		var q: float = pv._sk_q
-		var pts2 := PackedVector2Array()
-		pts2.resize(n * 2)
-		var cols2 := PackedColorArray()
-		cols2.resize(n * 2)
+	var gt = pv._sk_gc.get(n)
+	if gt == null:
+		var gc := PackedFloat64Array()
+		var gs := PackedFloat64Array()
+		var gi := PackedInt32Array()
 		for i in n:
-			pts2[i * 2] = ((c + Vector2(gc2[i] * r1, gs2[i] * r1 * SK_SY)) / q).round() * q
-			pts2[i * 2 + 1] = ((c + Vector2(gc2[i] * rr0, gs2[i] * rr0 * SK_SY)) / q).round() * q
-			cols2[i * 2] = co
-			cols2[i * 2 + 1] = ci
-		cv.add_tris(pts2, cols2, gt[2])
-		return
-	var pts := PackedVector2Array()
-	var cols := PackedColorArray()
-	var idx := PackedInt32Array()
+			var a: float = TAU * float(i) / float(n)
+			gc.append(cos(a))
+			gs.append(sin(a))
+		for i in n:
+			var k: int = i * 2
+			var k2: int = ((i + 1) % n) * 2
+			gi.append_array([k, k + 1, k2, k + 1, k2 + 1, k2])
+		gt = [gc, gs, gi]
+		pv._sk_gc[n] = gt
+	var gc2: PackedFloat64Array = gt[0]
+	var gs2: PackedFloat64Array = gt[1]
+	var rr0: float = maxf(0.0, r0)
+	var q: float = pv._sk_q
+	var pts2 := PackedVector2Array()
+	pts2.resize(n * 2)
+	var cols2 := PackedColorArray()
+	cols2.resize(n * 2)
 	for i in n:
-		var a: float = TAU * float(i) / float(n)
-		pts.append(pv._snap(_sk_ep(pv, c, r1, a)))
-		cols.append(co)
-		pts.append(pv._snap(_sk_ep(pv, c, maxf(0.0, r0), a)))
-		cols.append(ci)
-	for i in n:
-		var k: int = i * 2
-		var k2: int = ((i + 1) % n) * 2
-		idx.append_array([k, k + 1, k2, k + 1, k2 + 1, k2])
-	cv.add_tris(pts, cols, idx)
+		pts2[i * 2] = ((c + Vector2(gc2[i] * r1, gs2[i] * r1 * SK_SY)) / q).round() * q
+		pts2[i * 2 + 1] = ((c + Vector2(gc2[i] * rr0, gs2[i] * rr0 * SK_SY)) / q).round() * q
+		cols2[i * 2] = co
+		cols2[i * 2 + 1] = ci
+	cv.add_tris(pts2, cols2, gt[2])
 
 
 ## 小图案里亮着的格子（相对左上角，世界像素）：[身, 头（最下两行）]
@@ -393,23 +296,7 @@ static func _sk_lit(pv: P, pat: Array) -> Array:
 ## 逐美术像素的小图案（立起件：音符、小鱼）；左上角 tl（世界），fl 水平翻转
 static func _sk_pat(pv: P, ci, pat: Array, tl: Vector2, col: Color, head: Color, fl := false, sh := Color(0, 0, 0, 0)) -> void:
 	var g = pv.g
-	if ci is CanvasItem and not (g.opt_old & g.OPT_SKPAT):
-		if pv._skp_test:   # --skpattest：旧写法交出的矩形（记录器）与新写法的三角形逐个比（顶点 / 颜色 / 次序），PF SKPAT 打印
-			var rec := P._SkRectRec.new()
-			_sk_pat(pv, rec, pat, tl, col, head, fl, sh)
-			var e2: Array = _sk_pat_geo(pv, pat, fl, col, head, sh)
-			var pts: PackedVector2Array = Transform2D(0.0, pv._snap(tl)) * (e2[0] as PackedVector2Array)
-			var ok: bool = pts.size() == rec.rects.size() * 4
-			for i in rec.rects.size():
-				if not ok:
-					break
-				var r2: Rect2 = rec.rects[i][0]
-				ok = pts[i * 4] == r2.position and pts[i * 4 + 1] == r2.position + Vector2(r2.size.x, 0.0) and pts[i * 4 + 2] == r2.end and pts[i * 4 + 3] == r2.position + Vector2(0.0, r2.size.y) and (e2[1] as PackedColorArray)[i * 4] == rec.rects[i][1]
-			pv._skp_test_n += 1
-			if not ok:
-				pv._skp_test_bad += 1
-			if pv._skp_test_n % 500 == 0:
-				print("PF SKPAT n=%d bad=%d" % [pv._skp_test_n, pv._skp_test_bad])
+	if ci is CanvasItem:
 		_sk_pat_tris(pv, ci, pat, tl, col, head, fl, sh)
 		return
 	var px: float = g.PX
@@ -732,7 +619,7 @@ static func _sk_domain(pv: P, cv, c: Vector2, R: float, t: int, s1: bool, s3: bo
 		return
 	var dim: float = clampf(float(pv.g.world.fx_dim), 0.5, 1.0) * k
 	var spin: float = bt * (0.10 if not s3 else 0.28) * (1.0 if not rose else -1.3)
-	if _sk_mesh_on(pv, cv):
+	if _sk_mesh_on(cv):
 		var key: Array = [R, t, s1, s3]
 		var e = pv._sk_dm.get(slot)
 		if e == null or e[0] != key:
@@ -793,7 +680,7 @@ static func _sk_draw_gd(pv: P, cv, o, it: Dictionary) -> void:
 	if f < 0 or f >= int(SK_BEATS.get(kind, 1 << 30)):
 		return
 	var c: Vector2 = _sk_c(pv, it)
-	var fast: bool = _sk_mesh_on(pv, cv)
+	var fast: bool = _sk_mesh_on(cv)
 	if kind == "song":
 		_sk_song(pv, cv, c, it, fast)
 		return
@@ -1004,18 +891,11 @@ static func _sk_draw_up(pv: P, ci, it: Dictionary) -> void:
 						continue
 					ci.draw_rect(Rect2(hc + dq * px, Vector2(px, px)), C[6] if core else C[5])
 					pv._glow(hc + dq * px, C[6])
-			if f <= 1:
+			if f <= 1:   # 命中头两拍：整枚音符进发光层（docs/270：命中帧核心辉光）
 				var tl: Vector2 = pv._snap(c + Vector2(-w * 0.5 + (10.0 if it.get("fl", false) else -10.0), -float(pat.size()) * px - up - 8.0))
-				if not (g.opt_old & g.OPT_SKMESH):
-					var lit: Array = _sk_lit(pv, pat)
-					pv._glow_all(Transform2D(0.0, tl) * (lit[0] as PackedVector2Array), C[5])
-					pv._glow_all(Transform2D(0.0, tl) * (lit[1] as PackedVector2Array), C[6])
-					return
-				for y in pat.size():   # 命中头两拍：整枚音符进发光层（docs/270：命中帧核心辉光）
-					var row: String = pat[y]
-					for x in row.length():
-						if row[x] == "#":
-							pv._glow(tl + Vector2(float(x), float(y)) * px, C[6] if y >= pat.size() - 2 else C[5])
+				var lit: Array = _sk_lit(pv, pat)
+				pv._glow_all(Transform2D(0.0, tl) * (lit[0] as PackedVector2Array), C[5])
+				pv._glow_all(Transform2D(0.0, tl) * (lit[1] as PackedVector2Array), C[6])
 		"buff":   # 增益标记：吃到增益的干员头顶一枚双箭头，往上飘 8 拍（S1 蓝、S3 酒红），跟着那名干员走
 			if f < 0 or f > 7:
 				return
@@ -1083,26 +963,17 @@ static func _sk_column(pv: P, ci, foot: Vector2, W: int, H: float, C: Array, f: 
 	var px: float = g.PX
 	var x0: float = foot.x - float(W / 2) * px
 	var steps: int = maxi(1, int(H / (px * 3.0)))
-	if not (g.opt_old & g.OPT_SKMESH):   # 同色的相邻格子合成一块画
-		var full: int = maxi(0, steps - 2)
-		for part in [[0, full, 1.0], [full, steps - full, 0.55]]:
-			if int(part[1]) <= 0:
-				continue
-			var ry: float = foot.y - float(int(part[0]) + int(part[1])) * px * 3.0
-			var rh: float = float(part[1]) * px * 3.0
-			for x in W:
-				var cc: Color = C[3] if x == 0 or x == W - 1 else (C[6] if f <= 1 and x == W / 2 else C[5])
-				cc.a = part[2]
-				ci.draw_rect(Rect2(Vector2(x0 + float(x) * px, ry), Vector2(px, rh)), cc)
-		return
-	for s in steps:
-		var y: float = foot.y - float(s + 1) * px * 3.0
-		var top_k: float = 1.0 if s < steps - 2 else 0.55
+	# 同色的相邻格子合成一块画：下面整段一块，顶上两段淡一档
+	var full: int = maxi(0, steps - 2)
+	for part in [[0, full, 1.0], [full, steps - full, 0.55]]:
+		if int(part[1]) <= 0:
+			continue
+		var ry: float = foot.y - float(int(part[0]) + int(part[1])) * px * 3.0
+		var rh: float = float(part[1]) * px * 3.0
 		for x in W:
-			var edge: bool = x == 0 or x == W - 1
-			var col: Color = C[3] if edge else (C[6] if f <= 1 and x == W / 2 else C[5])
-			col.a = top_k
-			ci.draw_rect(Rect2(Vector2(x0 + float(x) * px, y), Vector2(px, px * 3.0)), col)
+			var cc: Color = C[3] if x == 0 or x == W - 1 else (C[6] if f <= 1 and x == W / 2 else C[5])
+			cc.a = part[2]
+			ci.draw_rect(Rect2(Vector2(x0 + float(x) * px, ry), Vector2(px, rh)), cc)
 
 
 ## 立起层的状态件：S1 身周气泡、S2 常驻小鱼
@@ -1153,23 +1024,12 @@ static func _sk_draw_state_up(pv: P, ci, it: Dictionary) -> void:
 			for q in 10:   # 气泡左上高光弧进发光层（docs/270：持续类核心辉光）
 				var aq: float = PI * (1.05 + 0.04 * float(q))
 				pv._glow(c + Vector2(cos(aq), sin(aq)) * (Rb - px * 2.0), SK_B[6])
-			# 脚下酒红细环（贴地，跟在立起件里画：它跟着气泡走、本来就在她脚下）
-			var still: bool = not (g.opt_old & g.OPT_SKMESH)   # 圆心先对齐格子，圈就只是平移
+			# 脚下酒红细环（贴地，跟在立起件里画：它跟着气泡走、本来就在她脚下）；圆心先对齐格子，圈就只是平移
 			var foot := Transform2D(0.0, pv._snap(zc0 + Vector2(0, 2)))
-			var fr := PackedVector2Array()
-			if still:
-				fr = foot * _sk_foot_ring(pv, 20.0 * px, 0.0)
-			else:
-				for k in 25:
-					fr.append(pv._snap(_sk_ep(pv, zc0 + Vector2(0, 2), 20.0 * px, TAU * float(k) / 24.0)))
+			var fr: PackedVector2Array = foot * _sk_foot_ring(pv, 20.0 * px, 0.0)
 			ci.draw_polyline(fr, Color(SK_R[3].r, SK_R[3].g, SK_R[3].b, 0.85), px)
 			if t >= 1:   # 精一：外面再一圈酒红细环
-				var fr2 := PackedVector2Array()
-				if still:
-					fr2 = foot * _sk_foot_ring(pv, 26.0 * px, 0.1)
-				else:
-					for k in 25:
-						fr2.append(pv._snap(_sk_ep(pv, zc0 + Vector2(0, 2), 26.0 * px, TAU * float(k) / 24.0 + 0.1)))
+				var fr2: PackedVector2Array = foot * _sk_foot_ring(pv, 26.0 * px, 0.1)
 				ci.draw_polyline(fr2, Color(SK_R[2].r, SK_R[2].g, SK_R[2].b, 0.7), px)
 			# 上浮小泡：每拍错落 3–5 个
 			var nb: int = 3 + t

@@ -382,16 +382,6 @@ func update(dt: float) -> void:
 			e.lit -= dt
 		if e.get("requiem", 0.0) > 0.0:
 			e.requiem -= dt
-		# 流血（狙击干员）：每 0.5 秒结算一次
-		if e.get("bleed", 0.0) > 0.0:
-			e.bleed -= dt
-			e["bleed_t"] = e.get("bleed_t", 0.0) + dt
-			if e.bleed_t >= 0.5:
-				e.bleed_t = 0.0
-				g.combat.damage(e, e.bleed_dps * 0.5, g.combat.make_hit("援护"))
-				g.fx.append({"kind": "spark", "pos": e.pos + Vector2(randf_range(-6, 6), -4), "vel": Vector2(0, 60), "sz": 2.0, "life": 0.4, "max": 0.4, "col": Color(0.8, 0.05, 0.1)})
-				if e.dead:
-					continue
 		# 侵蚀（排异·无解困境）：受控敌人每 0.5 秒受一次触手法术伤害
 		if e.get("corr_t", 0.0) > 0.0:
 			e.corr_t -= dt

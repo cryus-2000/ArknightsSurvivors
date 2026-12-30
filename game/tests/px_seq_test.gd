@@ -13,12 +13,10 @@ var got: Array = []
 
 class FakeGame extends Node2D:
 	const PX := 2.0
-	const OPT_SDPF := 1 << 28   # 同 game.gd
 	var t := 0.0
 	var optical_on := false
 	var optical = null
 	var glow_next: Array = []
-	var opt_old := 0
 
 class FakeWorld extends RefCounted:
 	func tb_flush() -> void:

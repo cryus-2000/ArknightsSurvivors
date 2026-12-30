@@ -33,8 +33,6 @@ class Run extends Canvas:
 		return true
 	func view_rect(_margin: float) -> Rect2:
 		return Rect2(-100, -100, 200, 200)
-	func wd_new(_bit: int) -> bool:
-		return false
 	func tb_flush() -> void:
 		pass
 	func prof_add(_k: String, t0: int) -> int:

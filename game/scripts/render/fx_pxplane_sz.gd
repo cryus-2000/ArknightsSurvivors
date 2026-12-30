@@ -249,7 +249,7 @@ func draw_over(_o) -> void:
 ## 盖的格子和逐个 draw_rect 相同
 func _put_ring(cv, c0: Vector2, ring: Array) -> void:
 	var px: float = g.PX
-	if cv.active and cv.mesh_ok() and not (g.opt_old & g.OPT_SZAURA):
+	if cv.active and cv.mesh_ok():
 		_ring_old = null
 		if _ring_m_key != _ring_key:
 			_ring_m_key = _ring_key
@@ -273,8 +273,8 @@ var _ring_old: ArrayMesh   # 刚换下来的，留到下一次画再放：清画
 
 func _aura_px(R: int, bt: int, mode: int) -> Array:
 	# 11-11 docs/332 §3：常态 / 暖光（mode 0 / 1）走预计算采样表的快速版（_aura_ring01），不再逐点 cos / sin、Vector2i 字典去重，结果与 aura_ring 逐项相同；
-	# 圈只随旋转格 (bt / 2) % 64 变，键按它取（两拍换一次）。迷雾（mode 2）逐点算。--wdold=32 / --wdab=N:32 退回
-	var fast: bool = mode <= 1 and g.world != null and g.world.wd_new(32)
+	# 圈只随旋转格 (bt / 2) % 64 变，键按它取（两拍换一次）。迷雾（mode 2）逐点算
+	var fast: bool = mode <= 1
 	var key: String = "%d:r%d:%d:%d" % [R, (bt / 2) % 64, mode, int(fast)]
 	if key != _ring_key:
 		_ring_key = key

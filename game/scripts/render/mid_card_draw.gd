@@ -66,12 +66,7 @@ static func bullets(w, g, list: Array) -> void:
 			var k: float = clampf(float(b.age) / maxf(hold, 0.01), 0.0, 1.0)
 			var rr: float = r * lerpf(2.2, 1.0, k)
 			var n: int = 6 + int(b.tier) * 2
-			if g.opt_old & 137438953472:   # OPT_MCHOLD（仅 --optab 对照）：旧写法逐点 _dot
-				for i in n:
-					var a: float = TAU * i / n + g.t * 3.0
-					_dot(w, p + Vector2.from_angle(a) * rr, Color(c.r * 1.3, c.g * 1.3, c.b * 1.3, 0.35 + 0.5 * k))
-			else:
-				_hold_ring(w, g, p, rr, n, Color(c.r * 1.3, c.g * 1.3, c.b * 1.3, 0.35 + 0.5 * k))
+			_hold_ring(w, g, p, rr, n, Color(c.r * 1.3, c.g * 1.3, c.b * 1.3, 0.35 + 0.5 * k))
 			w.tb_circle(p, r, Color(c.r, c.g, c.b, 0.25 + 0.35 * k), 1.0, 12)
 			continue
 		w.tb_circle(p, r + 2.0, DARK, 1.0, 12)

@@ -55,8 +55,7 @@ func batch_begin() -> void:
 	UI.tq = _tq_get()
 
 
-## HUD 合批（docs/50 §13，OPT_HUDB）：字按字体字号成组、图标走图集、飘字分组。旧写法（逐个直接画）已定案删除（docs/101 S2，10-15），
-## OPT_HUDB 位保留但不再选路
+## HUD 合批（docs/50 §13）：字按字体字号成组、图标走图集、飘字分组
 
 
 ## 一组按原顺序画字的 Callable（各自调 UI.text / ctext / en……）：合批时按字体字号归组后再画（各行字互不重叠时用）
@@ -180,7 +179,7 @@ func _layer(key: String, sig, fn: Callable) -> void:
 	var L: Dictionary = _layer_node(key)
 	L.used = true
 	L.node.paint = fn
-	if sig == null or nocache() or (g.opt_old & Game.OPT_HUDNC) or L.sig != sig:
+	if sig == null or nocache() or L.sig != sig:
 		L.sig = sig
 		L.node.queue_redraw()
 
@@ -411,7 +410,7 @@ func bright_ground() -> bool:
 
 ## ui/hud_tidy 的「读得清」那一半开着没有（1 或 3）
 func readable() -> bool:
-	return Bal.vi("ui/hud_tidy", 0) in [1, 3] and not (g.opt_old & 72057594037927936)   # OPT_ART451
+	return Bal.vi("ui/hud_tidy", 0) in [1, 3]
 
 
 ## 世界里的提示字按屏幕分辨率画（docs/451 §2.3；world.wtext 记的）。选卡 / 商店开着时不画，免得亮在压暗层上面

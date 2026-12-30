@@ -432,14 +432,14 @@ static func _entries(owner: String) -> Dictionary:
 
 
 ## 帧条按用到才读、60 秒（TEX_KEEP，局内时间）没画过就放掉（docs/287 §3 ⑥：原来读了整局不放，三人编队最重约 150 MB）；
-## 再用到时重读（一张几 MB，几毫秒）。OPT_PXEVICT（--optold=536870912）置位不放
+## 再用到时重读（一张几 MB，几毫秒）
 const TEX_KEEP := 60.0
 var _tex_t := {}
 var _tex_sweep := 0.0
 var _strip_files := {}   # 只记导入资源是否存在；不持有贴图，也不改烘焙元数据
 
 func _tex_evict() -> void:
-	if g.opt_old & g.OPT_PXEVICT or g.t - _tex_sweep < 10.0:
+	if g.t - _tex_sweep < 10.0:
 		return
 	_tex_sweep = g.t
 	var drop: Array = []
@@ -907,7 +907,7 @@ func _op(oid: String):
 var _step_fr := -1
 func _step() -> void:
 	var fr: int = Engine.get_process_frames()
-	if fr == _step_fr and not (g.opt_old & g.OPT_PXSTEP):   # 一帧只清一次（docs/287 §3 ⑤）：原来每名干员每个绘制层进来都整表 filter 一遍；同一帧 g.t 不变，结果相同
+	if fr == _step_fr:   # 一帧只清一次（docs/287 §3 ⑤）：原来每名干员每个绘制层进来都整表 filter 一遍；同一帧 g.t 不变，结果相同
 		return
 	_step_fr = fr
 	_tex_evict()
@@ -1688,10 +1688,8 @@ func _px(ci, p: Vector2, c: Color) -> void:
 	ci.draw_rect(Rect2((p / 2.0).round() * 2.0, PXV), c)   # 对齐同 _snap，内联少一层调用（docs/449）
 
 
-## 逐格特效的快写法用：能直接 draw_rect 的原生画布，颜色先过 _pal；null = 走原来逐格 _px 的写法（量测静音 / 对照旧写法）
+## 逐格特效的快写法用：能直接 draw_rect 的原生画布，颜色先过 _pal；null = 走原来逐格 _px 的写法（量测静音，或画布变换没有复位）
 func _nc(ci) -> CanvasItem:
-	if g.opt_old & g.OPT_PXNAT:
-		return null
 	return ci.native() if ci is BatchCanvas else ci
 
 
@@ -1849,55 +1847,25 @@ var _smzs = null
 var _sk_st := {}          # 干员 id → 画面状态（缓动半径、潮涌下次时刻、上一拍去重），玩法不读
 
 
-## 歌域笔触弧的缓存写法（docs/287 §3 ②，OPT_SKDOM）：角度的 cos / sin 与逐点粗细只跟（a0, a1, 点数, 宽, 种子, 收尖）有关，
+## 歌域笔触弧的缓存写法（docs/287 §3 ②）：角度的 cos / sin 与逐点粗细只跟（a0, a1, 点数, 宽, 种子, 收尖）有关，
 ## 转动按 15 fps 节拍走，60 帧下同一拍 4 帧共用；每帧只做「圆心 + 半径 × 方向 → 对齐 2 像素格」。
-## 浮点算式与 _sk_arc_old 逐项同序（角度两种写法 span * u 与 span * i / n 各存一份），顶点逐位相同（--skdomtest 校验；要同时置位 OPT_SKARC，分段减半以后两边点数不同）
-class _SkRec:
-	var calls: Array = []
-	func add_tris(pts: PackedVector2Array, cols: PackedColorArray, idx: PackedInt32Array) -> void:
-		if cols.size() == 1:
-			var col := cols[0]
-			cols = PackedColorArray()
-			cols.resize(pts.size())
-			cols.fill(col)
-		calls.append([pts, cols, idx])
-	func same(o) -> bool:
-		if calls.size() != o.calls.size():
-			return false
-		for i in calls.size():
-			for j in 3:
-				if calls[i][j] != o.calls[i][j]:
-					return false
-		return true
-
-var _sk_test: bool = (OS.get_cmdline_user_args() if OS.is_debug_build() else PackedStringArray()).has("--skdomtest")
-var _sk_test_n := 0
-var _sk_test_bad := 0
+## 角度两种写法 span * u 与 span * i / n 末位可能差一点，迎光 / 暗边要用后一种，所以各存一份
 var _sk_ac := {}          # 弧几何缓存：键 → [cos(a), sin(a), 粗细, 迎光 / 暗边 cos, sin]
 var _sk_ac_beat := -1
 var _sk_idx := {}
 var _sk_gc := {}          # 贴边渐变：点数 → [cos, sin, 下标表]         # 条带下标表：点数 → PackedInt32Array（只跟点数有关）
-## 整块缓存（docs/449 §11，OPT_SKMESH）
+## 整块缓存（docs/449 §11）
 var _sk_q := 2.0          # 顶点对齐的格子（世界像素）；只有存歌域底网格时改细，转动交给变换
 var _sk_ms := {}          # [种类, 第几拍, 断口花样, 半径, 精英化, 样式] → 网格；放满了丢最早的
 var _sk_dead: Array = []  # 放满时丢掉的网格，留到下一帧再放
 var _sk_dm := {}          # 常驻的歌域 / 小歌域："干员|哪一圈" → [键, 边线 + 渐变]
 
 
-## 小图案的合批写法（docs/287 §3 ⑧，OPT_SKPAT）：同一（图案, 翻转, 颜色, 头色, 投影色）把逐像素矩形展开成三角形（先投影后本体、
+## 小图案的合批写法（docs/287 §3 ⑧）：同一（图案, 翻转, 颜色, 头色, 投影色）把逐像素矩形展开成三角形（先投影后本体、
 ## 行列次序同上），以左上角为原点缓存；每次平移后一条 canvas_item_add_triangle_array 交给画布（原来每个美术像素一次 draw_rect，
 ## 鱼 / 音符 / 上浮箭头带投影每个图案几十次）。左上角对齐 2 像素格、顶点都是整数，覆盖的像素与逐个 draw_rect 相同
 var _skp_cache := {}
 var _skp_idx := {}
-
-class _SkRectRec:
-	var rects: Array = []
-	func draw_rect(r: Rect2, c: Color, _f := true, _w := -1.0, _aa := false) -> void:
-		rects.append([r, c])
-
-var _skp_test: bool = (OS.get_cmdline_user_args() if OS.is_debug_build() else PackedStringArray()).has("--skpattest")
-var _skp_test_n := 0
-var _skp_test_bad := 0
 
 
 # ================================================================ 德克萨斯（docs/257，照 docs/246 斯卡蒂 / docs/254 星熊的做法） → fx_pxplane_tx.gd（docs/286 §4 第三批拆出）

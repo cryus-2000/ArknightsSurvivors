@@ -326,7 +326,7 @@ func ptr_begin(vs: Vector2) -> void:
 	_pass_on = false
 	_placed.clear()
 	_ptr_took.clear()
-	_tidy = Bal.vi("ui/hud_tidy", 0) in [1, 2] and not (g.opt_old & 72057594037927936)   # OPT_ART451
+	_tidy = Bal.vi("ui/hud_tidy", 0) in [1, 2]
 	_pass_lift = _ptr_lift(vs)
 	_pass_obs = _obstacles(vs)
 	_pass_boss = h.bars.hostile_boss_bars()

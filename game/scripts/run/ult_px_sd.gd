@@ -97,23 +97,16 @@ func _ev(u, kind: String, d: Dictionary) -> void:
 			var nm: String = "sd_d" + str(kf[0]).replace("-", "m").replace(".", "_")
 			var p: String = ART % nm
 			var tex = null
-			if g.opt_old & g.OPT_SDPF:
-				tex = _cache.get(p, null)
-				if tex == null:
-					if ResourceLoader.exists(p):
-						_load_log(p)
-					tex = load(p) if ResourceLoader.exists(p) else null
-			else:
-				_pf_key = p
-				if _ask == p:   # 后台正读着这一张：等它读完，不另读一遍
-					_collect()
-				tex = _cache.get(p, null)
-				if tex == null:
-					_cache = {}   # 手上那张方向不对：先放掉再读
-					tex = load(p) if ResourceLoader.exists(p) else null
-					if tex != null:
-						_load_log(p)
-					A_.note_up(p.get_file(), tex)
+			_pf_key = p
+			if _ask == p:   # 后台正读着这一张：等它读完，不另读一遍
+				_collect()
+			tex = _cache.get(p, null)
+			if tex == null:
+				_cache = {}   # 手上那张方向不对：先放掉再读
+				tex = load(p) if ResourceLoader.exists(p) else null
+				if tex != null:
+					_load_log(p)
+				A_.note_up(p.get_file(), tex)
 			_cache = {}
 			_pf_key = ""
 			_pf_n = 0
@@ -219,7 +212,7 @@ func _emits() -> void:
 
 
 ## 起手蓄力期间按瞄准方向预读（docs/287 §3 ⑦）：方向档连续 PF_STABLE 帧不变才读（原来瞄准每跨一档就同步读一张 23–28 MB 的图集，
-## 摇杆来回扫时连读好几张、每张一次卡顿）；读之前先放掉手上那张，同一时刻只留一张。OPT_SDPF（--optold=268435456）走旧写法。
+## 摇杆来回扫时连读好几张、每张一次卡顿）；读之前先放掉手上那张，同一时刻只留一张。
 ## 读图放到后台线程（docs/50 §54.31）：原来在这一帧里当场读，正好卡在瞄准的时候。网页没有线程，照旧当场读完
 const PF_STABLE := 3
 var _pf_key := ""
@@ -254,12 +247,6 @@ func _prefetch(d: Vector2) -> void:
 		return
 	var kf: Array = dir_key(d)
 	var p: String = ART % ("sd_d" + str(kf[0]).replace("-", "m").replace(".", "_"))
-	if g.opt_old & g.OPT_SDPF:
-		if not _cache.has(p) and ResourceLoader.exists(p):
-			_load_log(p)
-			_cache = {p: load(p)}
-			A_.note_up(p.get_file(), _cache[p])
-		return
 	if p != _pf_key:
 		_pf_key = p
 		_pf_n = 0

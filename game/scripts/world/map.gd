@@ -41,18 +41,13 @@ var shadow_img: Image = null       # 生成的软影（RGBA8），烘景物影�
 var _shadow_tex: Texture2D = null
 var _shadow_sc: Dictionary = {}    # 景物影子：目标宽（贴图像素）→ 缩放好的 Image
 var look_off := false              # --samiab：同局轮换「雪原氛围层 + 软影」开 / 关（只测帧时用）
-## 地面小景物第二版（docs/451 §2.2，render/ground_v2，缺省 0 = 关）：地图 json 的 "v2" 块盖掉同名键（小景物清单成簇、景物影子、预生成），其余键照旧。
-## 只换画面：小景物没有碰撞，位置只用哈希、不抽随机数；有碰撞的大景物不在 v2 里。空 = 没开；开着时存 [第二版主题, 原主题] 和各自的区块缓存，
-## 让 --optab（OPT_ART451）能同局轮换
-var _gv: Array = []
-var _gv_cur := 0
 var _raw := {}                     # 地图 json 原样（没盖第二版、没盖加选项）：清单里没有的名字照它查帧数
-## 影子按实际大小生成（docs/451 §2.1，render/shadow_fine，缺省 0 = 关）：原来所有单位共用一张 16×6 的小图按体型拉大，一格被拉成两三格、
-## 偏移也跟着拉大，影子成了阶梯状的一块、离开脚底。开着时一张图里排好十几档大小（一格 = 一个美术像素），画的时候按体型取一档
+## 影子按实际大小生成（docs/451 §2.1）：所有单位共用一张 16×6 的小图按体型拉大的话，一格会被拉成两三格、
+## 偏移也跟着拉大，影子成了阶梯状的一块、离开脚底；所以一张图里排好十几档大小（一格 = 一个美术像素），画的时候按体型取一档
 var shadow_atlas: Texture2D = null
 var shadow_cells: Array = []       # 每档 [贴图里的矩形, 世界像素尺寸]，按半径从小到大
 var _shadow_ix := PackedByteArray()   # 半径（美术像素，0–63）→ 用哪一档
-var _shadow_fine_tex: Texture2D = null   # 开着时替换 g.tex.shadow 的那张（干员等 1:1 画的，只改偏移）
+var _shadow_fine_tex: Texture2D = null   # 替换 g.tex.shadow 的那张（干员等 1:1 画的，只改偏移）
 var _shadow_was := false
 
 
@@ -105,13 +100,12 @@ func load_theme(theme_id: String) -> void:
 	if theme.is_empty():
 		push_error("map theme missing: " + path)
 		theme = {"tiles": {"tex": "tiles", "size": 32, "variants": 4, "src_px": 16}, "props": [], "big_props": {"list": []}}
-	_gv = []
-	_gv_cur = 0
 	_raw = theme
-	if theme.has("v2") and Bal.v("render/ground_v2", 0.0) > 0.0:
+	# 地面小景物第二版（docs/451 §2.2）：地图 json 的 "v2" 块盖掉同名键（小景物清单成簇、景物影子、预生成），其余键照旧。
+	# 只换画面：小景物没有碰撞，位置只用哈希、不抽随机数；有碰撞的大景物不在 v2 里
+	if theme.has("v2"):
 		var th2: Dictionary = theme.duplicate()
 		th2.merge(theme.v2, true)
-		_gv = [[th2, {}], [theme, {}]]
 		theme = th2
 	_merge_opt()
 	tile_size = float(theme.tiles.get("size", 32))
@@ -167,7 +161,7 @@ func load_theme(theme_id: String) -> void:
 	_shadow_tex = ImageTexture.create_from_image(shadow_img) if shadow_img != null else null
 	shadow_atlas = null
 	_shadow_fine_tex = null
-	if shadow_img != null and Bal.v("render/shadow_fine", 0.0) > 0.0:
+	if shadow_img != null:
 		if _shadow_memo.get("def") != theme.shadow:
 			_build_shadow_atlas(theme.shadow)
 			_shadow_memo = {"def": theme.shadow, "atlas": shadow_atlas, "fine": _shadow_fine_tex, "cells": shadow_cells, "ix": _shadow_ix}
@@ -179,7 +173,7 @@ func load_theme(theme_id: String) -> void:
 
 
 ## 地图加选项（docs/458）：地图 json 的 "opt" 是一串 {"knob", "set"}，render/<knob> > 0 的依次盖掉同名键（12-26 起缺省全开）；改回 0 就是升级前的样子。
-## 只换画面：不加碰撞、只用哈希、不抽随机数。开着时 _gv 存 [加了的, 没加的]，--optab 能同局轮换量代价
+## 只换画面：不加碰撞、只用哈希、不抽随机数
 func _merge_opt() -> void:
 	var th3: Dictionary = {}
 	for o in theme.get("opt", []):
@@ -200,10 +194,8 @@ func _merge_opt() -> void:
 				th3.props = pl
 			if o.has("decals_drop") or o.has("decals_add"):   # 贴花按贴图名删、加，几条选项一起开时互不盖掉
 				th3.decals = _decals_of(th3).filter(func(d): return not (d.tex in o.get("decals_drop", []))) + o.get("decals_add", [])
-	if th3.is_empty():
-		return
-	_gv = [[th3, {}], [theme, {}]]
-	theme = th3
+	if not th3.is_empty():
+		theme = th3
 
 
 ## 大景物换皮（地图 json 的 big_skin：原贴图名 → 几张新图，docs/458）。只换画面：摆放、底座和挡路范围仍按 big_props 里的原名、原图宽算；
@@ -229,23 +221,9 @@ func _index_props() -> void:
 		if not _props_by_name.has(pr.tex):
 			_props_by_name[pr.tex] = pr
 		_load(pr.tex)
-	if not _gv.is_empty():   # 第二版清单里没有、别处还在用的名字（前景剪影的海草）照原主题的条目查帧数
-		for pr in _raw.get("props", []):
-			if not _props_by_name.has(pr.tex):
-				_props_by_name[pr.tex] = pr
-
-
-## --optab 同局轮换（OPT_ART451）：换上另一套小景物和它自己的区块缓存
-func _ground_ver() -> void:
-	var w: int = 1 if g.opt_old & 72057594037927936 else 0   # OPT_ART451
-	if w == _gv_cur:
-		return
-	_gv[_gv_cur][1] = ground_cache
-	_gv_cur = w
-	theme = _gv[w][0]
-	ground_cache = _gv[w][1]
-	_gc_job = {}
-	_index_props()
+	for pr in _raw.get("props", []):   # 第二版清单里没有、别处还在用的名字（前景剪影的海草）照原主题的条目查帧数
+		if not _props_by_name.has(pr.tex):
+			_props_by_name[pr.tex] = pr
 
 
 ## 换上 / 换回影子贴图（look_off = 轮换测帧时的「关」）
@@ -257,16 +235,16 @@ func apply_shadow() -> void:
 		if _shadow0 == null:
 			return   # 基础贴图还没读（地图比 BASE_TEX 先建）：game 读完基础贴图后再调一次
 	g.tex["shadow"] = _shadow_tex if _shadow_tex != null and not look_off else _shadow0
-	_shadow_was = _shadow_fine_tex != null and not look_off and not (g.opt_old & 72057594037927936)   # OPT_ART451
+	_shadow_was = _shadow_fine_tex != null and not look_off
 	if _shadow_was:
 		g.tex["shadow"] = _shadow_fine_tex
 
 
-## 这一帧用不用按大小生成的影子（render/world 画影子前调）；--optab 轮换时顺手换 g.tex.shadow
+## 这一帧用不用按大小生成的影子（render/world 画影子前调）；--samiab 轮换时顺手换 g.tex.shadow
 func shadow_fine_now() -> bool:
 	if shadow_atlas == null:
 		return false
-	if _shadow_was != (not look_off and not (g.opt_old & 72057594037927936)):   # OPT_ART451
+	if _shadow_was == look_off:
 		apply_shadow()
 	return _shadow_was
 
@@ -438,8 +416,6 @@ func _prop_def(n: String) -> Dictionary:
 
 ## 地砖 + 地纹 + 小道具；需要 2.5D 排序的道具进 sort_props，其余直接画在地上
 func draw_ground(vs: Vector2) -> void:
-	if not _gv.is_empty():
-		_ground_ver()
 	var T := tile_size
 	var ppos: Vector2 = g.cam_center()   # 镜头看着的位置（图鉴演示里镜头不跟博士；镜头一瞥时跟着镜头铺满）
 	var x0 := floori((ppos.x - vs.x / 2.0) / T) - 1
@@ -1597,35 +1573,15 @@ func draw_mire_cells(cells: Array, f: int, col: Color) -> void:
 		f = 0
 	col.a *= _mk_alpha
 	col *= _mk_tint
-	var cw: float = MIRE_CELL * g.PX
 	var glow: bool = g.optical_on and _mire_ab_e != null
 	var gc := Color(col.r, col.g, col.b, col.a * _mk_emit)   # 发光层强度（全亮会盖掉紫色底）
-	if g.world.wd_new(4):
-		_mire_cells_tri(cells, f, col, glow, gc)
-		return
-	for c in cells[0]:
-		var gx: int = c.x * MIRE_CELL
-		var gy: int = c.y * MIRE_CELL
-		var src := Rect2((_mire_var(gx, gy) * 2 + f) * 64 + posmod(gx, 64), posmod(gy, 64), MIRE_CELL, MIRE_CELL)
-		var dst := Rect2(Vector2(c) * cw, Vector2(cw, cw))
-		g.wcv.draw_texture_rect_region(_mire_ab, dst, src, col)
-		if glow:
-			g.glow_tex_next.append([_mire_ab_e, dst, src, gc])
-	for b in cells[1]:
-		var gx: int = b.x * MIRE_CELL
-		var gy: int = b.y * MIRE_CELL
-		var ph: int = (posmod(gx, 64) / MIRE_CELL) * 4 + posmod(gy, 64) / MIRE_CELL
-		var src := Rect2(ph * MIRE_CELL, ((_mire_var(gx, gy) * 12 + b.z) * 2 + f) * MIRE_CELL, MIRE_CELL, MIRE_CELL)
-		var dst := Rect2(Vector2(b.x, b.y) * cw, Vector2(cw, cw))
-		g.wcv.draw_texture_rect_region(_mire_edge, dst, src, col)
-		if glow and _mire_edge_e != null:
-			g.glow_tex_next.append([_mire_edge_e, dst, src, gc])
+	_mire_cells_tri(cells, f, col, glow, gc)
 
 
 ## 溟痕格的快速写法（docs/319 §22 ③）：一片溟痕的内区格 / 围边格各自拼成一个贴图三角形数组（每格两个三角形，
 ## 顶点 = 原来的目标矩形四角，UV = 原来的源矩形按贴图尺寸归一，算法同引擎画贴图矩形），一片两次提交，取代逐格 draw_texture_rect_region。
 ## 同贴图、同次序（内区 → 围边）、同颜色，格与格不重叠；几何按格表缓存在 cells[2]（格表本身已按溟痕位置 / 半径缓存），每帧只按帧号取 UV。
-## 光学发光层同样排一条三角形（g.glow_tex_next 里 5 项的条目，optical._draw_glow 认）。--wdold=4 走逐格旧写法对照
+## 光学发光层同样排一条三角形（g.glow_tex_next 里 5 项的条目，optical._draw_glow 认）
 func _mire_cells_tri(cells: Array, f: int, col: Color, glow: bool, gc: Color) -> void:
 	if cells.size() < 3:
 		cells.append(_mire_geo(cells))
@@ -1647,7 +1603,7 @@ func _mire_cells_tri(cells: Array, f: int, col: Color, glow: bool, gc: Color) ->
 			g.glow_tex_next.append([_mire_edge_e, pe, geo[4 + f], gc, true])
 
 
-## 溟痕格合并提交（docs/444，OPT_MIREMERGE）：原来每片溟痕两次 canvas_item_add_triangle_array（内区 → 围边），网页上每次都要新建一组顶点数组 / 缓冲。
+## 溟痕格合并提交（docs/444）：原来每片溟痕两次 canvas_item_add_triangle_array（内区 → 围边），网页上每次都要新建一组顶点数组 / 缓冲。
 ## world._draw_mires 期间开组：一片溟痕的包围盒和组里已有的任何一片都不相交时并进组（内区、围边各自接在组尾，顶点色逐顶点填同一颜色），
 ## 相交就先把组提交掉再开新组。组内各片互不重叠，所以「各片内区全部 → 各片围边全部」与「逐片内区 → 围边」画出来逐像素相同；
 ## 跨组的先后与原来相同。光学发光层的条目照旧逐片排（optical 另画一遍，顺序不变）
@@ -1661,7 +1617,7 @@ var _mg_glow := false
 func mire_group_begin() -> void:
 	_cm_clear()
 	_cm_kept = []
-	_mg_on = mire_v2 and g.world != null and g.world.wd_new(4) and not (g.opt_old & g.OPT_MIREMERGE)
+	_mg_on = mire_v2
 
 
 func mire_group_end() -> void:

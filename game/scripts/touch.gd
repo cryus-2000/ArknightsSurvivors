@@ -411,7 +411,7 @@ func draw_hud(vs: Vector2) -> void:
 	var hud: CanvasItem = g.hud
 	var font: Font = g.font
 	btn_rects.clear()
-	_tb = null if g.opt_old & g.OPT_TOUCHB else TriBatch.new()
+	_tb = TriBatch.new()
 	_draw_hud_body(hud, font, vs)
 	_seal(hud)
 	_tb = null
@@ -424,24 +424,24 @@ func _draw_hud_body(hud: CanvasItem, font: Font, vs: Vector2) -> void:
 	# 摇杆
 	if stick_id >= 0 and g.state == g.S.PLAY:
 		var rr: float = stick_r()
-		_circ(hud, stick_origin, rr + 10.0 * sk, Color(0.05, 0.12, 0.16, 0.35))
-		_arc(hud, stick_origin, rr + 10.0 * sk, 0.0, TAU, 40, Color(UI.CYAN.r, UI.CYAN.g, UI.CYAN.b, 0.5), 2.0)
+		_circ(stick_origin, rr + 10.0 * sk, Color(0.05, 0.12, 0.16, 0.35))
+		_arc(stick_origin, rr + 10.0 * sk, 0.0, TAU, 40, Color(UI.CYAN.r, UI.CYAN.g, UI.CYAN.b, 0.5), 2.0)
 		var knob: Vector2 = stick_origin + vec * rr
-		_circ(hud, knob, 24.0 * sk, Color(UI.CYAN.r, UI.CYAN.g, UI.CYAN.b, 0.35))
-		_arc(hud, knob, 24.0 * sk, 0.0, TAU, 24, Color(0.8, 1.0, 1.0, 0.8), 2.0)
+		_circ(knob, 24.0 * sk, Color(UI.CYAN.r, UI.CYAN.g, UI.CYAN.b, 0.35))
+		_arc(knob, 24.0 * sk, 0.0, TAU, 24, Color(0.8, 1.0, 1.0, 0.8), 2.0)
 	elif g.hud_live():
 		# 提示：左下角淡淡的摇杆位置（改过位置时稍亮一点：那里按下就是固定摇杆）
 		var c: Vector2 = L.stick.c
 		var ka: float = 0.2 if L.stick.custom else 0.12
 		if Cfg.stick_fixed:
 			var fr: float = stick_r() + 10.0 * sk   # 固定摇杆：常显底座，大小同按下后的底座
-			_circ(hud, c, fr, Color(0.05, 0.12, 0.16, 0.3))
-			_arc(hud, c, fr, 0.0, TAU, 40, Color(UI.CYAN.r, UI.CYAN.g, UI.CYAN.b, 0.4), 2.0)
-			_circ(hud, c, 24.0 * sk, Color(UI.CYAN.r, UI.CYAN.g, UI.CYAN.b, 0.25))
-			_arc(hud, c, 24.0 * sk, 0.0, TAU, 24, Color(0.8, 1.0, 1.0, 0.5), 2.0)
+			_circ(c, fr, Color(0.05, 0.12, 0.16, 0.3))
+			_arc(c, fr, 0.0, TAU, 40, Color(UI.CYAN.r, UI.CYAN.g, UI.CYAN.b, 0.4), 2.0)
+			_circ(c, 24.0 * sk, Color(UI.CYAN.r, UI.CYAN.g, UI.CYAN.b, 0.25))
+			_arc(c, 24.0 * sk, 0.0, TAU, 24, Color(0.8, 1.0, 1.0, 0.5), 2.0)
 			ka = 0.0
-		_arc(hud, c, 40.0 * sk, 0.0, TAU, 32, Color(UI.CYAN.r, UI.CYAN.g, UI.CYAN.b, ka), 1.5)
-		_circ(hud, c, 10.0 * sk, Color(UI.CYAN.r, UI.CYAN.g, UI.CYAN.b, ka))
+		_arc(c, 40.0 * sk, 0.0, TAU, 32, Color(UI.CYAN.r, UI.CYAN.g, UI.CYAN.b, ka), 1.5)
+		_circ(c, 10.0 * sk, Color(UI.CYAN.r, UI.CYAN.g, UI.CYAN.b, ka))
 	# 冲刺按钮：缺省在右下角编队区（源石锭框 + 「编队 n / m」）正上方；技能键 / 瞄准键缺省跟着冲刺键（touch_layout.default_center）
 	# 手机（界面层放大后逻辑高约 481，手机端 UI 优化 r2）：右侧竖列只放暂停 / 属性，冲刺键左移到 vs.x − 134
 	var ph: bool = vs.y < 520.0 or Cfg.phone_ui()
@@ -455,8 +455,8 @@ func _draw_hud_body(hud: CanvasItem, font: Font, vs: Vector2) -> void:
 		if g.hud_view.v2.on():
 			_v2_dash(hud, dc, dr, ready)
 		else:
-			_circ(hud, dc, dr, Color(0.05, 0.12, 0.16, 0.7 if ready else 0.45))
-			_arc(hud, dc, dr, -PI / 2.0, -PI / 2.0 + TAU * g.dash_frac(), 40, Color(UI.CYAN.r, UI.CYAN.g, UI.CYAN.b, 0.9 if ready else 0.5), 3.0)
+			_circ(dc, dr, Color(0.05, 0.12, 0.16, 0.7 if ready else 0.45))
+			_arc(dc, dr, -PI / 2.0, -PI / 2.0 + TAU * g.dash_frac(), 40, Color(UI.CYAN.r, UI.CYAN.g, UI.CYAN.b, 0.9 if ready else 0.5), 3.0)
 			var dfs: int = int(round(18.0 * clampf(ds, 0.85, 1.3)))
 			_tx(func(): UI.text(hud, font, dc + Vector2(-40, dfs * 0.45), "冲刺", dfs, Color(1, 1, 1, 0.9 if ready else 0.5), HORIZONTAL_ALIGNMENT_CENTER, 80))
 			if g.dash_max() > 1:   # 连冲：剩余次数
@@ -543,8 +543,8 @@ func _draw_side_buttons(hud: CanvasItem, font: Font, vs: Vector2, L: Dictionary,
 			var r := Rect2(c - Vector2(br, br), Vector2(br * 2.0, br * 2.0))
 			btn_rects.append([r, items[i][1]])
 			var lit: bool = flash.get(items[i][1], 0.0) > 0.0 or (items[i][1] == "pause" and g.state == g.S.PAUSE) or (items[i][1] == "stats" and g.state == g.S.STATS)
-			_circ(hud, c, br, Color(0.05, 0.12, 0.16, 0.75 if lit else 0.55))
-			_arc(hud, c, br, 0.0, TAU, 32, Color(UI.CYAN.r, UI.CYAN.g, UI.CYAN.b, 0.9 if lit else 0.5), 2.0)
+			_circ(c, br, Color(0.05, 0.12, 0.16, 0.75 if lit else 0.55))
+			_arc(c, br, 0.0, TAU, 32, Color(UI.CYAN.r, UI.CYAN.g, UI.CYAN.b, 0.9 if lit else 0.5), 2.0)
 			var ifs: int = int(round(20.0 * clampf(float(e.s), 0.8, 1.3)))
 			_tx(func(): UI.text(hud, font, c + Vector2(-20, ifs * 0.35), items[i][0], ifs, Color(1, 1, 1, 0.95 if lit else 0.8), HORIZONTAL_ALIGNMENT_CENTER, 40))
 			_tx(func(): UI.text(hud, font, c + Vector2(-30, br + 15), items[i][2], 13 if ph else 12, UI.SUB, HORIZONTAL_ALIGNMENT_CENTER, 60))
@@ -552,13 +552,13 @@ func _draw_side_buttons(hud: CanvasItem, font: Font, vs: Vector2, L: Dictionary,
 			if items[i][1] == "stats" and g.state == g.S.PLAY and (((g.t >= 6.0 and g.t < 16.0) and not g.tab_used) or g.tab_hint > 0.0):
 				_seal(hud)   # 呼吸外圈压在「属性」字上（原顺序）
 				var pulse: float = 0.5 + 0.5 * sin(g.t * 5.0)
-				_arc(hud, c, br + 4.0 + 2.0 * pulse, 0.0, TAU, 32, Color(UI.CYAN.r, UI.CYAN.g, UI.CYAN.b, 0.3 + 0.5 * pulse), 2.0)
+				_arc(c, br + 4.0 + 2.0 * pulse, 0.0, TAU, 32, Color(UI.CYAN.r, UI.CYAN.g, UI.CYAN.b, 0.3 + 0.5 * pulse), 2.0)
 
 
 ## 编辑式按键（docs/222 §14）：暗底圆 + 1 像素发丝圈；中文粗体 + 下一行字距拉开的小英文；按住时圈变青、底稍亮
 func _v2_btn(hud: CanvasItem, c: Vector2, r: float, held: bool, cn: String, en: String, cn_col := UI.TEXT) -> void:
-	_circ(hud, c, r, Color(0.157, 0.235, 0.25, 0.8) if held else Color(0.04, 0.047, 0.055, 0.7))
-	_arc(hud, c, r, 0.0, TAU, 40, UI.CYAN if held else Color(1, 1, 1, 0.42), 1.5 if held else 1.0)
+	_circ(c, r, Color(0.157, 0.235, 0.25, 0.8) if held else Color(0.04, 0.047, 0.055, 0.7))
+	_arc(c, r, 0.0, TAU, 40, UI.CYAN if held else Color(1, 1, 1, 0.42), 1.5 if held else 1.0)
 	var fs: int = 13 if r > 30.0 else (12 if r > 24.0 else 11)
 	var v2 = g.hud_view.v2
 	_tx(func():
@@ -576,9 +576,9 @@ func _v2_dash(hud: CanvasItem, c: Vector2, r: float, ready: bool) -> void:
 	var left: int = g.dash_left() if n > 1 else (1 if ready else 0)
 	for k in maxi(1, n):
 		var a: float = PI / 2.0 + (k - (maxi(1, n) - 1) / 2.0) * 0.38
-		_circ(hud, c + Vector2.from_angle(a) * (r - 7.0), 2.6, UI.CYAN if k < left else Color(1, 1, 1, 0.18))
+		_circ(c + Vector2.from_angle(a) * (r - 7.0), 2.6, UI.CYAN if k < left else Color(1, 1, 1, 0.18))
 	if not ready or left < n:
-		_arc(hud, c, r + 3.0, -PI / 2.0, -PI / 2.0 + TAU * g.dash_frac(), 40, Color(1, 1, 1, 0.5), 1.5)
+		_arc(c, r + 3.0, -PI / 2.0, -PI / 2.0 + TAU * g.dash_frac(), 40, Color(1, 1, 1, 0.5), 1.5)
 
 
 ## 指挥：圈里写「指挥」+「CMD」（11-08 用户：原来写当前模式「随行」，看不出是指挥键）；随行以外的模式字变金色；突击耐力是外圈一道细弧
@@ -588,7 +588,7 @@ func _v2_cmd(hud: CanvasItem, c: Vector2, r: float, st: int) -> void:
 	var sq = g.squad
 	if sq.stamina_on() and sq.stamina > 0.0:
 		var fc: Color = UI.GOLD if st == sq.ROAM else (Color(0.5, 0.52, 0.55) if sq.exhausted else UI.CYAN)
-		_arc(hud, c, r + 4.0, -PI / 2.0, -PI / 2.0 + TAU * clampf(sq.stamina, 0.0, 1.0), 32, fc, 2.0)
+		_arc(c, r + 4.0, -PI / 2.0, -PI / 2.0 + TAU * clampf(sq.stamina, 0.0, 1.0), 32, fc, 2.0)
 
 
 ## 瞄准键：圆底 + 准星图标；按住时亮、拖动时按钮上画小摇杆（同技能键），拖过死区 = 按住瞄准
@@ -601,28 +601,28 @@ func _draw_atk_button(hud: CanvasItem, font: Font, c: Vector2, sc := 1.0) -> voi
 		if atk_id >= 0:
 			_seal(hud)   # 拖动小摇杆压在按钮字上
 			var reach0 := r + 30.0
-			_arc(hud, c, reach0, 0.0, TAU, 40, Color(UI.CYAN.r, UI.CYAN.g, UI.CYAN.b, 0.35), 1.5)
-			_arc(hud, c, AIM_DEAD, 0.0, TAU, 24, Color(1, 1, 1, 0.25), 1.0)
+			_arc(c, reach0, 0.0, TAU, 40, Color(UI.CYAN.r, UI.CYAN.g, UI.CYAN.b, 0.35), 1.5)
+			_arc(c, AIM_DEAD, 0.0, TAU, 24, Color(1, 1, 1, 0.25), 1.0)
 			var k0: Vector2 = atk_drag.limit_length(reach0)
-			_circ(hud, c + k0, 12.0, Color(UI.CYAN.r, UI.CYAN.g, UI.CYAN.b, 0.45 if atk_drag.length() >= AIM_DEAD else 0.25))
-			_arc(hud, c + k0, 12.0, 0.0, TAU, 20, Color(0.85, 1.0, 1.0, 0.9), 2.0)
+			_circ(c + k0, 12.0, Color(UI.CYAN.r, UI.CYAN.g, UI.CYAN.b, 0.45 if atk_drag.length() >= AIM_DEAD else 0.25))
+			_arc(c + k0, 12.0, 0.0, TAU, 20, Color(0.85, 1.0, 1.0, 0.9), 2.0)
 		return
 	var ac := Color(1.0, 0.72, 0.4)
-	_circ(hud, c, r, Color(0.14, 0.08, 0.04, 0.8 if held else 0.55))
-	_arc(hud, c, r, 0.0, TAU, 40, Color(ac.r, ac.g, ac.b, 0.95 if held else 0.6), 3.0 if held else 2.0)
+	_circ(c, r, Color(0.14, 0.08, 0.04, 0.8 if held else 0.55))
+	_arc(c, r, 0.0, TAU, 40, Color(ac.r, ac.g, ac.b, 0.95 if held else 0.6), 3.0 if held else 2.0)
 	var wc := Color(1, 1, 1, 0.95 if held else 0.75)
-	_arc(hud, c, 9.0 * sc, 0.0, TAU, 24, wc, 2.0)
+	_arc(c, 9.0 * sc, 0.0, TAU, 24, wc, 2.0)
 	for d in [Vector2.RIGHT, Vector2.LEFT, Vector2.UP, Vector2.DOWN]:
-		_ln(hud, c + d * 5.0 * sc, c + d * 15.0 * sc, wc, 2.5)
-	_circ(hud, c, 2.0 * sc, Color(ac.r, ac.g, ac.b, 0.95))
+		_ln(c + d * 5.0 * sc, c + d * 15.0 * sc, wc, 2.5)
+	_circ(c, 2.0 * sc, Color(ac.r, ac.g, ac.b, 0.95))
 	if atk_id >= 0:
 		_seal(hud)   # 拖动小摇杆压在按钮字上（原顺序）
 		var reach := r + 30.0
-		_arc(hud, c, reach, 0.0, TAU, 40, Color(ac.r, ac.g, ac.b, 0.35), 1.5)
-		_arc(hud, c, AIM_DEAD, 0.0, TAU, 24, Color(1, 1, 1, 0.25), 1.0)
+		_arc(c, reach, 0.0, TAU, 40, Color(ac.r, ac.g, ac.b, 0.35), 1.5)
+		_arc(c, AIM_DEAD, 0.0, TAU, 24, Color(1, 1, 1, 0.25), 1.0)
 		var k: Vector2 = atk_drag.limit_length(reach)
-		_circ(hud, c + k, 12.0, Color(ac.r, ac.g, ac.b, 0.45 if atk_drag.length() >= AIM_DEAD else 0.25))
-		_arc(hud, c + k, 12.0, 0.0, TAU, 20, Color(1.0, 0.9, 0.75, 0.9), 2.0)
+		_circ(c + k, 12.0, Color(ac.r, ac.g, ac.b, 0.45 if atk_drag.length() >= AIM_DEAD else 0.25))
+		_arc(c + k, 12.0, 0.0, TAU, 20, Color(1.0, 0.9, 0.75, 0.9), 2.0)
 
 
 ## 手动技能键：圆底 + 技能图标 + 外圈充能；就绪时青色呼吸外圈。只在主控有已解锁的手动技能时画（干员契约 v2.3：手动只对主控）
@@ -641,79 +641,62 @@ func _draw_skill_button(hud: CanvasItem, font: Font, c: Vector2, sc := 1.0) -> v
 	var ready: bool = g.hud_view.squad.manual_castable(ld, i)
 	var lk: bool = ready and ld.invuln_only(i)   # 目标无敌（10-28）：图标压暗 + 锁标，仍可按
 	var held: bool = skill_id >= 0 or flash.get("skill", 0.0) > 0.0
-	_circ(hud, c, r, Color(0.05, 0.12, 0.16, 0.8 if ready or held else 0.5))
+	_circ(c, r, Color(0.05, 0.12, 0.16, 0.8 if ready or held else 0.5))
 	var tx: Texture2D = g.tex.get(ld.skill_def(i).get("icon", ""))
 	if tx != null:
 		var s := r * 1.2
-		_icon(hud, tx, Rect2(c - Vector2(s, s) / 2.0, Vector2(s, s)), Color.WHITE if ready and not lk else Color(0.55, 0.58, 0.62))
+		_icon(tx, Rect2(c - Vector2(s, s) / 2.0, Vector2(s, s)), Color.WHITE if ready and not lk else Color(0.55, 0.58, 0.62))
 	else:
 		_tx(func(): UI.text(hud, font, c + Vector2(-40, 7), ld.skill_def(i).get("name", "技能").substr(0, 2), 16, Color(1, 1, 1, 0.9 if ready else 0.5), HORIZONTAL_ALIGNMENT_CENTER, 80))
-	_arc(hud, c, r, -PI / 2.0, -PI / 2.0 + TAU * frac, 40, Color(UI.CYAN.r, UI.CYAN.g, UI.CYAN.b, 0.95 if ready else 0.5), 3.0)
+	_arc(c, r, -PI / 2.0, -PI / 2.0 + TAU * frac, 40, Color(UI.CYAN.r, UI.CYAN.g, UI.CYAN.b, 0.95 if ready else 0.5), 3.0)
 	if ready:
 		var pulse: float = 0.5 + 0.5 * sin(g.t * 6.0)
-		_arc(hud, c, r + 4.0 + 2.0 * pulse, 0.0, TAU, 40, Color(UI.CYAN.r, UI.CYAN.g, UI.CYAN.b, 0.35 + 0.4 * pulse), 2.0)
+		_arc(c, r + 4.0 + 2.0 * pulse, 0.0, TAU, 40, Color(UI.CYAN.r, UI.CYAN.g, UI.CYAN.b, 0.35 + 0.4 * pulse), 2.0)
 	_tx(func(): UI.text(hud, font, c + Vector2(-40, r + 17), ld.skill_def(i).get("name", ""), 13, UI.TEXT if ready else UI.SUB, HORIZONTAL_ALIGNMENT_CENTER, 80))
 	if lk:
 		_seal(hud)
 		var lc: Vector2 = c + Vector2(r * 0.62, r * 0.62)
-		_circ(hud, lc, 11.0, Color(0.04, 0.05, 0.07, 0.85))
-		_arc(hud, lc + Vector2(0, -3), 4.0, PI, TAU, 10, Color(0.92, 0.94, 0.96), 2.0)
-		_circ(hud, lc + Vector2(0, 2), 5.0, Color(0.92, 0.94, 0.96))
+		_circ(lc, 11.0, Color(0.04, 0.05, 0.07, 0.85))
+		_arc(lc + Vector2(0, -3), 4.0, PI, TAU, 10, Color(0.92, 0.94, 0.96), 2.0)
+		_circ(lc + Vector2(0, 2), 5.0, Color(0.92, 0.94, 0.96))
 	# 按住拖动：按钮上画小摇杆（外圈 = 拖动示意范围，内圈 = 死区，拖回内圈 = 自动瞄准）
 	if skill_id >= 0 and ld.manual_aims(i):
 		_seal(hud)   # 同上
 		var reach := r + 30.0
-		_arc(hud, c, reach, 0.0, TAU, 40, Color(UI.CYAN.r, UI.CYAN.g, UI.CYAN.b, 0.35), 1.5)
-		_arc(hud, c, AIM_DEAD, 0.0, TAU, 24, Color(1, 1, 1, 0.25), 1.0)
+		_arc(c, reach, 0.0, TAU, 40, Color(UI.CYAN.r, UI.CYAN.g, UI.CYAN.b, 0.35), 1.5)
+		_arc(c, AIM_DEAD, 0.0, TAU, 24, Color(1, 1, 1, 0.25), 1.0)
 		var k: Vector2 = skill_aim.limit_length(reach)
-		_circ(hud, c + k, 14.0, Color(UI.CYAN.r, UI.CYAN.g, UI.CYAN.b, 0.45 if aim_dir() != Vector2.ZERO else 0.25))
-		_arc(hud, c + k, 14.0, 0.0, TAU, 20, Color(0.85, 1.0, 1.0, 0.9), 2.0)
+		_circ(c + k, 14.0, Color(UI.CYAN.r, UI.CYAN.g, UI.CYAN.b, 0.45 if aim_dir() != Vector2.ZERO else 0.25))
+		_arc(c + k, 14.0, 0.0, TAU, 20, Color(0.85, 1.0, 1.0, 0.9), 2.0)
 
 
-## 合批（性能 docs/50 §21，OPT_TOUCHB）：按钮的圆 / 弧 / 线进一个 TriBatch（引擎同款几何），技能图标随后、字最后按字号成组画，
+## 合批（性能 docs/50 §21）：按钮的圆 / 弧 / 线进一个 TriBatch（引擎同款几何），技能图标随后、字最后按字号成组画，
 ## 一帧原来二三十次绘制调用压到几次。字只压在本按钮的图形上；拖动小摇杆 / 呼吸外圈这种要压在字上的，先 _seal 把前面的交掉再画（层次同原来）
 var _tb: TriBatch = null
 var _txt: Array[Callable] = []
 var _icons: Array = []
 
-func _circ(hud: CanvasItem, c: Vector2, r: float, col: Color) -> void:
-	if _tb != null:
-		_tb.circle(c, r, col)
-	else:
-		hud.draw_circle(c, r, col)
+func _circ(c: Vector2, r: float, col: Color) -> void:
+	_tb.circle(c, r, col)
 
 
-func _arc(hud: CanvasItem, c: Vector2, r: float, a0: float, a1: float, n: int, col: Color, w: float) -> void:
-	if _tb != null:
-		_tb.arc(c, r, a0, a1, n, col, w)
-	else:
-		hud.draw_arc(c, r, a0, a1, n, col, w)
+func _arc(c: Vector2, r: float, a0: float, a1: float, n: int, col: Color, w: float) -> void:
+	_tb.arc(c, r, a0, a1, n, col, w)
 
 
-func _ln(hud: CanvasItem, a: Vector2, b: Vector2, col: Color, w: float) -> void:
-	if _tb != null:
-		_tb.line(a, b, col, w)
-	else:
-		hud.draw_line(a, b, col, w)
+func _ln(a: Vector2, b: Vector2, col: Color, w: float) -> void:
+	_tb.line(a, b, col, w)
 
 
-func _icon(hud: CanvasItem, tx: Texture2D, r: Rect2, col: Color) -> void:
-	if _tb != null:
-		_icons.append([tx, r, col])
-	else:
-		hud.draw_texture_rect(tx, r, false, col)
+func _icon(tx: Texture2D, r: Rect2, col: Color) -> void:
+	_icons.append([tx, r, col])
 
 
 func _tx(f: Callable) -> void:
-	if _tb != null:
-		_txt.append(f)
-	else:
-		f.call()
+	_txt.append(f)
 
 
 func _seal(hud: CanvasItem) -> void:
-	if _tb == null:
-		return
 	_tb.flush(hud)
 	for it in _icons:
 		hud.draw_texture_rect(it[0], it[1], false, it[2])

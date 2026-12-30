@@ -500,10 +500,9 @@ func _pk(k: String) -> void:
 	_pt = now
 
 
-## 世界里的提示字（docs/451 §2.3，render/world_text_hud，缺省 0 = 关）：画质中 / 高时世界层画在低分辨率画布上，12–13 号的字只剩六七个美术像素高，
-## 「装填中 · 攻击打断」「假死 N 秒 · 同时击倒另一体」「安全区 N 秒」这些教玩家怎么打的字糊成一团。开着时先记下来，由界面层按屏幕分辨率画
-## （screens/hud._draw_under，和伤害数字同一层）；关着、或没有低分辨率画布（画质低）时照旧直接画进世界层
-var step_on := false          # 步子跟速度走（docs/451 §3 第 8 项，render/step_sync）：每帧开头读一次，_step_frame 用
+## 世界里的提示字（docs/451 §2.3）：画质中 / 高时世界层画在低分辨率画布上，12–13 号的字只剩六七个美术像素高，
+## 「装填中 · 攻击打断」「假死 N 秒 · 同时击倒另一体」「安全区 N 秒」这些教玩家怎么打的字会糊成一团，所以先记下来，由界面层按屏幕分辨率画
+## （screens/hud._draw_under，和伤害数字同一层）；没有低分辨率画布（画质低）时照旧直接画进世界层
 var wt_on := false
 var wtexts: Array = []             # [世界坐标（字框中点、基线）, 字, 字号, 颜色]，每帧重记
 
@@ -520,9 +519,8 @@ func draw_world() -> void:
 	wtexts.clear()
 	if FxU._puff_tx == null:   # 雾团小图开局第一帧就读，不等第一次爆炸
 		FxU._puff_load()
-	step_on = Bal.v("render/step_sync", 0.0) > 0.0 and not (g.opt_old & 72057594037927936)   # OPT_ART451
 	# 只在 hud._world_texts 真会画的时候才改记（对局进行中、没开面板、不是图鉴演示）；其余时候照旧画在世界里，字不会没了
-	wt_on = g.optical_on and g.state == Game.S.PLAY and g.demo_op == "" and not g.panel.visible and g.optical.lowres_on() and Bal.v("render/world_text_hud", 0.0) > 0.0 and not (g.opt_old & 72057594037927936)   # OPT_ART451
+	wt_on = g.optical_on and g.state == Game.S.PLAY and g.demo_op == "" and not g.panel.visible and g.optical.lowres_on()
 	# 敌方顶层（docs/226 §1，render/foe_top 缺省 1）：敌弹、Boss 弹拖尾 / 落地、预警填充与轮廓、主控标记改由 g.foe_top 在友方加色层之上画；
 	# 0 = 照旧全画在世界画布上（同一套函数、同一顺序）
 	if _lr_ab > 0 and Engine.get_process_frames() % _lr_ab == 0:
@@ -530,8 +528,6 @@ func draw_world() -> void:
 	_ft_on = Bal.v("render/foe_top", 1.0) > 0.0 and g.foe_top != null and not _ft_force_off
 	if not _wd_read:
 		_wd_args()
-	if wd_ab > 0 and Engine.get_process_frames() % wd_ab == 0:
-		wd_mask = 0 if wd_mask != 0 else wd_ab_bits   # --wdab=N[:掩码]：新旧写法同局轮换（docs/319 §22）
 	bbv2.frame(bulfx)   # 先注册出现 / 消失钩子、推进粒子时钟（render/boss_bullet_draw.gd）
 	bulfx.frame()   # 子弹出现 / 消失（render/bullet_fx.gd）：先认出本帧新弹 / 消失的弹，下面各遍画弹时乘出现缩放
 	scr_flash = maxf(0.0, scr_flash - g.get_process_delta_time())
@@ -802,7 +798,7 @@ func _draw_mires() -> void:
 	var bubbles: Array = []
 	var mote_budget: int = MIRE_MOTE_MAX if g.vfx.ambient_ok() and g.vfx._kv("mire_motes", 3.0) > 0.0 else 0   # docs/54 溟痕光尘（高画质、非触屏）
 	var vr0: Rect2 = view_rect(4.0 + LAY_SLACK)
-	g.map.mire_group_begin()   # docs/444 OPT_MIREMERGE：互不重叠的相邻几片溟痕的格合成一次提交
+	g.map.mire_group_begin()   # docs/444：互不重叠的相邻几片溟痕的格合成一次提交
 	for m in g.mires:
 		# 屏幕外的溟痕不画（性能，docs/50 §11；贴图 ±1.15 r、判定圈 r + 0.75，外扩到 1.2 r 再加 4 像素，屏幕内画面不变）
 		var mr: float = float(m.r) * 1.2
@@ -1093,31 +1089,13 @@ func _draw_warn_fills() -> void:
 var _ft_on := false
 var _ft_force_off := false   # 量测 / 对照用
 var _lr_ab: int = _lrab_arg()
-## 世界绘制优化（docs/319 §22）的新旧对照：--wdab=N 每 N 帧把新写法轮换成旧写法（同局量净差，性能桶 /wd0 = 旧、/wd1 = 新），
-## --wdab=N:<掩码> 只轮换掩码里的项；--wdold=<掩码> 固定走旧写法（截图逐像素对照）。位：1 Boss 弹第二版粒子，4 溟痕格，16 成长节点提示环合批、32 铃兰光域常态快速版（docs/332 §3；--wdab 缺省掩码 15 不含这两位，要写 --wdab=N:48）。正常游戏都是 0。
 ## --noatlas：桌面也不拼敌人图集，走手机网页的原帧条路径（截图对照 / 量帧用）
-var wd_ab := 0
-var wd_ab_bits := 15
-var wd_mask := 0      # 本帧走旧写法的项（位同上）
 var wd_noatlas := false
 var _wd_read := false
 func _wd_args() -> void:
 	_wd_read = true
 	var cfg = g.get_node_or_null("/root/Cfg")
-	for a in (cfg.dev_args() if cfg != null else PackedStringArray()):
-		if a.begins_with("--wdab="):
-			var sp: PackedStringArray = a.substr(7).split(":")
-			wd_ab = int(sp[0])
-			wd_ab_bits = int(sp[1]) if sp.size() > 1 else 15
-		elif a.begins_with("--wdold="):
-			wd_mask = int(a.substr(8))
-		elif a == "--noatlas":
-			wd_noatlas = true
-
-
-## 某项本帧走新写法吗（位见 wd_ab）
-func wd_new(bit: int) -> bool:
-	return (wd_mask & bit) == 0
+	wd_noatlas = cfg != null and cfg.dev_args().has("--noatlas")
 
 
 static func _lrab_arg() -> int:
@@ -1502,7 +1480,7 @@ func _gem_v2_color(value: float, rest: bool) -> Color:
 	return color
 
 
-## ---- 掉落物剩余断点合批（docs/50 §13，OPT_PICKB）：空中影子（每颗一个椭圆）、特殊掉落（宝箱 / 磁铁 / 回复药剂）的光柱、
+## ---- 掉落物剩余断点合批（docs/50 §13）：空中影子（每颗一个椭圆）、特殊掉落（宝箱 / 磁铁 / 回复药剂）的光柱、
 ## 光圈与细环原来逐个 draw_*，夹在特殊掉落和空中源石锭的贴图之间，每颗都断批。现在：图元按引擎同款几何进 _pb 三角形批，
 ## 贴图先挂起；新图元或新贴图和挂起的贴图有重叠时先按原顺序交一次（图元 → 贴图），所以有重叠的前后关系和原来一样；
 ## 互不重叠的挂起贴图按贴图成组连续画。几何、颜色、取整与 _gem_air_shadow / vfx.spr 相同
@@ -1648,7 +1626,7 @@ func _gem_sprites(name: String, sc: float, ps: PackedVector2Array, cs: PackedCol
 ## Boss 登场聚光、博士 / 敌人 / 干员 / 骑士的影子、干员脚下层；evr：ENTITY_MARGIN 视野矩形（排序层共用）
 func _draw_shadows(evr: Rect2) -> void:
 	g.boss_intro.draw_world()   # Boss 登场：脚下聚光圈 + 扩散环（合批；没有登场时直接返回）
-	var fine: bool = g.map.shadow_fine_now()   # docs/451 §2.1（render/shadow_fine）
+	var fine: bool = g.map.shadow_fine_now()   # docs/451 §2.1
 	g.vfx.spr("shadow", 1, 0, g.doc_pos + Vector2(0, 6), Game.PX * (1.0 if fine else 1.3))
 	_pk("shd_pre")
 	g.squad.draw_auras()
@@ -1701,7 +1679,7 @@ func _draw_sorted_entities(evr: Rect2) -> void:
 	_am_mode = 0
 
 
-## 排序实体的快速写法（性能 docs/50 §14，OPT_SORT）：排序键进 PackedFloat64Array 原生排序（不走 sort_custom 的闭包比较，
+## 排序实体的快速写法（性能 docs/50 §14）：排序键进 PackedFloat64Array 原生排序（不走 sort_custom 的闭包比较，
 ## 也不给每只实体建 [键, 类, 对象] 三元数组），键 → 实体用字典对回去。键两两不同时排出来的次序唯一，与旧写法相同。
 ## 键相同（多半是整数坐标的景物同一行）的几样按加入顺序画（稳定）；旧写法 sort_custom 是不稳定排序，同键的先后随整表内容变，
 ## 两件同一行又互相压着的景物可能逐帧换前后——这是唯一可能和旧写法不同的地方
@@ -1843,14 +1821,14 @@ func _danger_want() -> float:
 
 
 func _late_fx_k() -> float:
-	if Bal.v("render/late_fx", 0.0) <= 0.0 or g.demo_op != "" or (g.opt_old & 1073741824):   # OPT_LATEFX（仅 --optab 对照）
+	if Bal.v("render/late_fx", 0.0) <= 0.0 or g.demo_op != "":
 		return 0.0
 	return clampf((g.t - Bal.v("render/late_fx_t0", 480.0)) / maxf(Bal.v("render/late_fx_ramp", 60.0), 0.001), 0.0, 1.0)
 
 
 ## 后期队友第二档（docs/430，12-03 玩家「后期特效多到看不清怪的攻击」）：late_fx_t2 秒（缺省 6:00）起 late_fx_ramp2 秒爬满；0 = 关
 func _late_fx_k2() -> float:
-	if Bal.v("render/late_fx_t2", 360.0) <= 0.0 or (g.opt_old & Game.OPT_ENMARK):
+	if Bal.v("render/late_fx_t2", 360.0) <= 0.0:
 		return 0.0
 	return clampf((g.t - Bal.v("render/late_fx_t2", 360.0)) / maxf(Bal.v("render/late_fx_ramp2", 60.0), 0.001), 0.0, 1.0)
 
@@ -2874,7 +2852,7 @@ func draw_enemy(e: Dictionary) -> void:
 var _am_mode := 0
 
 ## 缓存路径的排除条件（docs/39 §8）。Boss / 宝箱 / 骑士帧条 / DC_SKIP_TYPES 这几项开局后不会变（boss、chest、tex、type 只在生成时写），
-## 第一次判过记在 e.dcs，以后只查会变的状态（docs/50 §14 OPT_EDRAW 的快速写法；10-15 删掉逐项全判的旧版，docs/101 S2）
+## 第一次判过记在 e.dcs，以后只查会变的状态（docs/50 §14）
 func _dc_ok(e: Dictionary) -> bool:
 	if elite_mark_v2 and not e.boss and (e.elite or e.get("squad", false)):
 		return false   # Marked enemies keep their full visual path outside the persistent sprite cache.
@@ -2890,8 +2868,6 @@ func _dc_ok(e: Dictionary) -> bool:
 		return false
 	if e.nova_w > 0.0 or e.blast_w > 0.0 or e.burst_w > 0.0 or e.pose > 0.0:
 		return false
-	if (e.squash > 0.0 or e.air > 0.0) and (g.opt_old & 8589934592):
-		return false   # OPT_DCSQ（仅 --optab 对照）：受击形变 / 托起的敌人走原路径（11-07 前的写法）
 	if e.get("part", false) or e.get("under", false) or e.get("gate_hold", false) or e.get("sword_t", 0.0) > 0.0 or e.get("break_t", 0.0) > 0.0:
 		return false
 	if e.has("sfx_sink"):
@@ -2904,7 +2880,7 @@ func _dc_ok(e: Dictionary) -> bool:
 		return false
 	if float(e.get("chop_t", -1.0)) >= 0.0:
 		return false   # 进阶凿冰人举镐下砸（enemy_ai._chop）按出手进度选帧：走原路径   # 举肢准备（attack_preparing）进缓存（签名 [6]，_dc_prep）：高阶四种在 300 像素内几乎一直处在准备态，原来六七成走原路径（docs/158 §7）
-	if not e.tex_attack and _wl_lean and float(e.get("shot_wind_until", -9.0)) > g.t - 0.3 and not (g.opt_old & 549755813888):
+	if not e.tex_attack and _wl_lean and float(e.get("shot_wind_until", -9.0)) > g.t - 0.3:
 		return false   # 远程开火前摇 + 出手后 0.3 秒（docs/429 第 6 项 A①②：出手前闪白、无帧条的后仰 → 前冲）：只有没有攻击帧条、靠兜底姿态的怪才退出缓存（有帧条的上一行已覆盖前摇；12-02 帧时收窄）
 	if g.t - float(e.get("burst_fx_t", -9.0)) < BURST_FX_FRAMES / BURST_FX_FPS:
 		return false   # 囊海爬行者破膜帧条在播（docs/96 §1.3）：本体前后各一层，走原路径
@@ -2921,8 +2897,6 @@ func _dc_why(e: Dictionary) -> String:
 		return "wind"
 	if e.nova_w > 0.0 or e.blast_w > 0.0 or e.burst_w > 0.0 or e.pose > 0.0:
 		return "nova"
-	if (e.squash > 0.0 or e.air > 0.0) and (g.opt_old & 8589934592):
-		return "squash"
 	if e.get("part", false) or e.get("under", false) or e.get("gate_hold", false) or e.get("sword_t", 0.0) > 0.0 or e.get("break_t", 0.0) > 0.0:
 		return "part"
 	if e.has("sfx_sink"):
@@ -2940,7 +2914,7 @@ func _dc_why(e: Dictionary) -> String:
 	return "burst"
 
 
-## 步子跟速度走（docs/451 §3 第 8 项，render/step_sync，缺省 0 = 关）：走路帧条原来只按原作动画的时长放，和怪跑多快无关，
+## 步子跟速度走（docs/451 §3 第 8 项）：走路帧条原来只按原作动画的时长放，和怪跑多快无关，
 ## 收割者这类快的看着是滑过来的。data/enemy_step.json 登记了「放一遍该走过多远」的几种，换图改按走过的距离推；
 ## 只会比原来快、不会更慢，每秒最多放 STEP_MAX 遍（被击退 / 拉走的那一下不至于抖腿）。
 ## e.step = [放到第几张, 上次的时刻, 上次的位置]：按差值累加，速度变了也不跳帧；两条画法共用，同一帧算两次结果一样
@@ -3060,7 +3034,7 @@ func _dc_emit(e: Dictionary, c: Array) -> void:
 		frame = int((g.t - float(e.get("prepare_started", g.t))) * 3.0) % 2   # 举肢准备（_dc_prep）：和 _draw_enemy_full 同一选帧，再换算到帧条真实帧数
 		if c[23]:
 			frame = A.enemy_remap_frame(c[8], 4, frame)
-	elif step_on and c[24] > 0.0:
+	elif c[24] > 0.0:
 		frame = _step_frame(e, frames, c[10], Fxr.react_t(g, e), c[24])
 	else:
 		frame = int(Fxr.react_t(g, e) * float(c[10]) + e.id * 0.37) % frames
@@ -3414,8 +3388,6 @@ func _wind_look(e: Dictionary, ed: Dictionary, sq: Vector2, col: Color) -> void:
 	_wl_dx = 0.0
 	_wl_sq = sq
 	_wl_col = col
-	if g.opt_old & 549755813888:
-		return   # --optab 同局轮换的「旧」（docs/429 帧时，位 2^39）
 	var swu: float = e.get("shot_wind_until", -9.0)
 	var dw: float = e.get("dash_w", 0.0)
 	# 快速出口：没有任何蓄力 / 出招状态（绝大多数怪的绝大多数帧）
@@ -3483,7 +3455,7 @@ func _draw_enemy_full(e: Dictionary) -> void:
 			if e.enraged:
 				fps *= float(D.ENEMIES.get(e.type, _NO_DEF).get("rage_move_fps_mult", 1.0))   # 收割者狂奔时腿更快（enemies.json）
 			frame = int(vt * fps + e.id * 0.37) % frames
-			if step_on and A.enemy_step(name) > 0.0:
+			if A.enemy_step(name) > 0.0:
 				frame = _step_frame(e, frames, fps, vt, A.enemy_step(name))
 			if e.has("sfx_mf"):
 				frame = int(e.sfx_mf) % frames   # 主题机制按走过的距离推的走路帧（萨米利刃 / 游荡者迈步，mech_fx._blade_gait 写，纯画面）
@@ -4336,7 +4308,7 @@ func _draw_mire_bubbles(bubbles: Array) -> void:
 ## 世界层视野表（docs/101 B4 ①，§3.2 ⑥）：draw_world 开头扫一遍敌人，按原顺序分两张表——
 ## _vis_ent：ENTITY_MARGIN 外扩内（影子 / 排序实体 / 精英登场）；_vis_tell：TELL_MARGIN 外扩内或 Boss（敌人预警）。
 ## 两张表都是各层原来那次全表遍历的超集、次序不变，各层仍按自己的范围 / 条件再判一次，所以画面逐像素相同。
-## 只在 draw_world 这一帧内有效（之后敌人表会变）；OPT_VIS 置位或没建表时各层照旧扫 g.enemies
+## 只在 draw_world 这一帧内有效（之后敌人表会变）；没建表时各层照旧扫 g.enemies
 var _vis_ent: Array = []
 var _vis_tell: Array = []
 var _vis_on := false
@@ -4345,9 +4317,7 @@ var _vis_on := false
 func _build_vis(evr: Rect2) -> void:
 	_vis_ent.clear()
 	_vis_tell.clear()
-	_vis_on = not (g.opt_old & Game.OPT_VIS)
-	if not _vis_on:
-		return
+	_vis_on = true
 	var tvr: Rect2 = view_rect(TELL_MARGIN)   # ⊃ evr（ENTITY_MARGIN < TELL_MARGIN）
 	for e in g.enemies:
 		var ep: Vector2 = e.pos
@@ -4577,7 +4547,7 @@ func ground_y() -> float:
 	return _gy
 
 
-## 被托起的敌人留在地上的影子：k = 随高度缩小变淡的比例。影子开关（render/shadow_fine）开着时同样取对应大小的一档，不画平涂圆片
+## 被托起的敌人留在地上的影子：k = 随高度缩小变淡的比例。主题配了影子就同样取对应大小的一档，不画平涂圆片
 func _air_shadow(e: Dictionary, k: float) -> void:
 	var p: Vector2 = e.pos + Vector2(0, e.r * 0.8)
 	if g.map.shadow_fine_now():
@@ -4771,7 +4741,7 @@ func _mark_rim(w: Dictionary) -> void:
 
 
 func draw_warn_outlines(ground := false) -> void:
-	var mk: bool = EbDraw.mark_on(g)
+	var mk: bool = EbDraw.mark_on()
 	for w in g.warns:
 		if mk and not w.done and bool(w.get("ground", false)) == ground and _mark_exclusive(w):
 			_mark_rim(w)   # 敌方标记（docs/430）：各 Boss 专属预警（自画材质）外缘统一补一圈深色描边 + 白芯亮线，里面的专属画面不动
@@ -4929,7 +4899,7 @@ var _zq_at: Array = [Vector2.INF, 0.0]    # 圈边溟痕：上次重算格子用
 const ZB_SEG := 22.0
 
 
-## 黑潮缩圈快速写法（性能 docs/50 §14，OPT_ZONE）：
+## 黑潮缩圈快速写法（性能 docs/50 §14）：
 ## 圈外暗区 seg 段的圆周点按单位方向表（seg + 1 个，算式同 Vector2.from_angle(TAU × i / seg)，末点是 TAU 本身）整组乘 Transform2D 得到
 ## （zone_c + d × 半径，逐位相同），可见判定同旧写法，整批无索引三角形一次提交（三角形与 tb_quad 的相同、同序）
 var _zdark_dirs := {}   # seg -> PackedVector2Array(seg + 1)
@@ -4938,7 +4908,7 @@ var _zone_btabs := {}   # 溟痕块数 nb -> [方向, 径向偏移, 大小, 翻�
 
 
 ## 黑潮带的一段连续弧：内沿→中线、中线→外沿两条带，各自画成一个多边形（边线正走、另一边倒走），顶点色和原来逐段画的一致
-## 快速写法（docs/50 §15 D1，OPT_BAND）：三条边线首尾接成一个点数组，按「相邻两列四个点两个三角形」的带状剖分（索引表按点数缓存）
+## 快速写法（docs/50 §15 D1）：三条边线首尾接成一个点数组，按「相邻两列四个点两个三角形」的带状剖分（索引表按点数缓存）
 ## 一次提交；原来 draw_polygon 在引擎里当场耳切三角化（O(n²)）。顶点、顶点色相同，只是带内部的三角形划分不同（渐变插值方向略变）
 var _band_idx := {}   # 每条边线点数 m -> [索引 PackedInt32Array, 顶点色 PackedColorArray]
 

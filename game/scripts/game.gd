@@ -537,57 +537,12 @@ var realtime := false            # --realtime（仅测试，配合 --balance --p
 var playclock_test := false     # --playclock（仅测试，配合 --balance --realtime）：开垂直同步、按玩家局的 PlayClock 分步推进，测玩家实际帧时间（docs/50 §10）
 var upd_n := 0                  # _update 调用次数（--perfdump 逐帧记模拟步数）
 var perf_alt := false           # --perfab=N（仅测试）：autotest 每 N 帧轮换，同局对照两种实现（docs/50 §10）
-## 2026-10-15（docs/101 S2）：下面 1–32768 这些位的旧实现都已删掉，只有 OPT_HUDB（128）的旧写法还在 HUD 里（归界面与美术）；
-## 编号保留不复用，--optab / --optmask / --optold 框架照旧，给以后的对照位（如原生代码 OPT_CPP = 131072，docs/101 §4.7）用。
-## 性能优化同局对照（docs/50 §11，仅测试）：--optab=N 每 N 帧在「新实现」与「旧实现」之间轮换；opt_old 是当前走旧实现的优化位（OPT_*），
-## --optmask=<位> 只轮换其中几项（缺省全部）；--optold=<位> 整局固定走旧实现。正常游戏恒为 0（全走新实现）。各项新旧实现逐帧结果相同
+## 新旧实现同局对照（docs/50 §11，仅测试）：--optab=N 每 N 帧在「新实现」与「旧实现」之间轮换；opt_old 是当前走旧实现的位（OPT_*），
+## --optmask=<位> 写明轮换哪几位；--optold=<位> 整局固定走旧实现。正常游戏恒为 0（全走新实现）。
+## 定稿的那次提交里就把旧实现和它的位一起删掉，别攒着（2026-12-30 一次清了三十几个，docs/465 §4）；删掉的编号可以再用
 var opt_old := 0
-const OPT_HUDB := 128     # HUD 合批（docs/50 §13）：旧实现已删（docs/101 S2，10-15），位保留不再选路
-const OPT_PICKB := 256    # 掉落物剩余断点合批（docs/50 §13：空中影子 / 特殊掉落的圈与光柱进三角形批、贴图成组），画面相同
-## docs/50 §14 脚本热点（画面、玩法不变）：
-const OPT_CV := 512       # 干员合批画布（characters/batch_canvas.gd）：圆 / 弧 / 线 / 矩形整组生成顶点（单位方向表 × 变换），无索引三角形
-const OPT_ZONE := 1024    # 黑潮缩圈：圈外暗区的圆周点按方向表整组生成、一次提交；溟痕带的每段方向与溟痕块的大小 / 偏移 / 翻转按段数缓存
-const OPT_SORT := 2048    # 排序实体：键进 PackedFloat64Array 原生排序（不走 sort_custom 闭包），不建每只三元数组
-const OPT_EDRAW := 4096   # 敌人绘制：受光封顶逐只走轻量版、缓存路径判定的不变项记一次、词条先判再算头顶、预警 / 巢涌光环不建默认空数组
-## （8192 试过「敌人模拟」：循环外取引用、无招式种类跳过 pattern、分离按距离平方粗筛——同局实测只省约 0.02 毫秒，没留，docs/50 §14）
-## docs/50 §15 画面小改（用户 10-14 批准 D：几乎看不出的画面变化，玩法不变；同 seed TRACE 与 --optold 逐行相同）：
-const OPT_BAND := 8192    # 黑潮溟痕带：带状三角剖分（缓存索引表）一次提交，不再 draw_polygon 当场耳切三角化
-const OPT_LIGHT := 16384  # 敌人受光封顶：每帧按「到灯的距离」建一张表（整屏统一算一次），逐只只查表插值，不再逐只算衰减 / 软膝
-const OPT_PCAP := 32768   # 干员粒子 / 帧条上层数量上限（render/pfx_cap）：同屏超过上限时最旧的不画（粒子照常走完寿命，不改列表）
-const OPT_OPS := 65536    # 干员每帧分配（docs/101 S9）：stat 作用域键缓存、_trigs 按精英化 / 节点数缓存、_sustain 复用缓冲；玩法、画面不变
-const OPT_VIS := 262144   # 世界层视野表（docs/101 B4 ①）：draw_world 开头剔除一次、影子 / 排序 / 精英登场 / 敌人预警共用；置位时各层照旧自己扫全表。画面相同
 const OPT_CPP := 131072   # 原生代码对照位（docs/101 §4.7 / B8）：置位时走 GDScript 核心（enemies._motion_core 等）；原生库还没接入，现在恒走 GDScript
-## docs/50 §21（10-21，网页为主基准）：
-const OPT_HUDSQ := 524288   # HUD 编队栏：各干员 skill_hud() / portrait() 每帧取一次共用，每帧层不再算名字 / 精英标签；置位走旧写法（每帧取 2–3 次）。画面相同
-const OPT_HUDNC := 2097152   # HUD 块缓存（docs/126 §9.2）：置位时所有 HUD 块每帧画（同 --hudnocache），供 --optab 同局轮换量缓存的净收益。画面相同
 const OPT_PARA := 4194304   # 偏执狂二阶段「海嗣滴」弹：两个多边形进 TriBatch（Geometry2D 三角化后随批提交），不再每颗弹 tb_flush + 两次 draw_colored_polygon；置位走旧写法。画面相同（同一三角化）
-const OPT_SKDOM := 8388608   # 浊心斯卡蒂歌域笔触弧（fx_pxplane._sk_arc，docs/287 §3 ②）：角度 cos / sin 与粗细按节拍缓存；置位走旧写法（逐点重算），同时不用 OPT_SKMESH 存好的网格，量到的差里含网格省的那部分。两边都带 OPT_SKMESH | OPT_SKARC 再比才逐位相同（--skdomtest 也要带 OPT_SKARC）
-const OPT_SZAURA := 16777216   # 铃兰狐火光域（fx_pxplane_sz._put_ring，docs/449 §12）：圈平时两拍变一次，存成网格，没变的帧只平移；置位走最早的写法（逐像素 draw_rect），不是改前那版。画面相同
-const OPT_PXSTEP := 33554432   # 转平面条目清理（fx_pxplane._step，docs/287 §3 ⑤）：一帧只跑一次；置位走旧写法（每名干员每层都跑）。画面相同
-const OPT_SKPAT := 134217728   # 浊心斯卡蒂小图案（fx_pxplane._sk_pat：鱼 / 音符 / 上浮箭头，docs/287 §3 ⑧）：逐像素矩形展开成三角形缓存、一次提交；置位走旧写法（逐个 draw_rect）。画面相同
-const OPT_SDPF := 268435456   # 斯卡蒂终结技方向图集预读（run/ult_px_sd._prefetch，docs/287 §3 ⑦）：方向档稳定 3 帧才读、先放旧的；置位走旧写法（每跨一档就读）
-const OPT_PXEVICT := 536870912   # 转平面帧条 60 秒没画就放（fx_pxplane._tex_evict，docs/287 §3 ⑥）；置位不放（旧写法）
-const OPT_LATEFX := 1073741824   # 后期特效控制（render/late_fx，docs/293）帧时对照（docs/305）：置位时本帧 late_k = 0（同 8:00 前的画法）。只供 --optab 量净差
-const OPT_LOWFX := 2147483648   # 低档颗粒（docs/312，11-07）：置位走旧低档（low_grains 0.4、子弹颗粒整层关），只供 --optab 量净差
-const OPT_HITREACT := 4294967296   # 受击反应第 1 档（fx/hit_react，render/vfx.gd）帧时对照：置位时本帧按关处理（原小后坐 + 原火星）。只供 --optab 量净差（合入时与 OPT_LOWFX 撞位，改 2^32）
-const OPT_DCSQ := 8589934592   # 敌人画法缓存收进受击形变 / 托起（render/world.gd _dc_ok / _dc_emit，docs/313，11-07）：置位走旧写法（这两种状态整只走原路径）。画面相同（--dccheck）
-const OPT_EBPREP := 17179869184   # 敌弹绘制前整理（render/world_ebullet_draw，docs/50 §45，12-01）：单遍挑出第二版画法的弹 + 记下位置 / 缩放 / 贴图 / 弹色；置位走旧写法（四遍各自扫、逐遍重算）。画面相同
-const OPT_MCHOLD := 137438953472  # 中期 Boss 弹显形期点环（render/mid_card_draw.bullets，docs/50 §45）：同一帧方向表缓存、整圈点一次进批；置位走旧写法（逐点 tb_quad）。画面相同
-const OPT_BBPART := 274877906944   # Boss 弹第二版粒子（render/boss_bullet_draw._draw_parts_pk，萨米弹余烬尾焰等，docs/50 §45）：方块顶点直写本地 Packed 数组、一次进批；置位走 _draw_parts_fast（逐个 tb.quad）。画面相同
-const OPT_ENMARK := 1099511627776   # docs/430 敌我区分新加的逐帧画面代码（敌方标记：敌弹深色外描边 + 白芯、预警白芯；后期队友第二档）：置位走改前画法。只供 --optab 量净差
-const OPT_CUERING := 4398046511104   # 成长节点提示环（render/fx_pxplane_cue._ring，docs/443 §3）：方向表按格数缓存、同一层相邻两步吸附到同一格时只画一次；置位走旧写法（每步三格照画），同时关掉后期提示减量（late_fx_cue_cap / cue_sparks）。不透明时逐像素相同
-const OPT_SKARC := 8796093022208   # 浊心斯卡蒂笔触弧（fx_pxplane_sk._sk_arc_new，docs/443 §3）：分段减半（每段约 6 美术像素，弦高 < 0.1 像素），粗细起伏按原来的角度取样；置位走原分段，也不用 OPT_SKMESH 存好的网格。画面近似
-const OPT_GCRACK := 35184372088832   # 地面裂纹（render/ground_crack.draw，docs/443 §3）：长满后三层几何缓存成整组三角形、每帧只填颜色；置位走旧写法（逐段画线）。几何相同、层间叠放次序近似
-const OPT_NESTAURA := 70368744177664   # 巢穴光环像素环（render/world_aura_draw.draw_nest_auras → px_shape.ring_tb，docs/444）：方块写成三角形一批提交、角度表按 (seed, 段数) 缓存；置位走旧写法（逐块 draw_rect）。画面相同
-const OPT_MIREMERGE := 140737488355328   # 溟痕格合并提交（world/map._mire_group_*，docs/444）：互不重叠的相邻几片溟痕的内区 / 围边各合成一次三角形提交（原来每片两次）；置位走旧写法。画面相同
-const OPT_PXNAT := 281474976710656   # 逐格像素特效（docs/449）：合批画布的实心矩形在批空着时直接交引擎原生矩形、不再逐格展开成三角形；乌尔比安冲击波等大户按列合并。置位走旧写法；歌蕾蒂娅的旧写法已删（docs/449 §12.3），置位只是把同一批格子逐个画，要和改动前比用 px_ab.py --oldgame。画面相同
-const OPT_STORM := 562949953421312   # 萨米风雪边界（render/world_zone_draw，docs/449）：渐变环方向 / 下标缓存、贴图层逐顶点只算一次透明度、雪粒参数预先算好。置位走旧写法。画面相同
-const OPT_CUETICK := 1125899906842624   # 两处近似画法（docs/449 §3）：成长节点提示环（render/fx_pxplane_cue._ring_pat，圆心对齐 2 像素格后整圈是只跟半径有关的图案，算一次、之后平移；逐格最多差一格，三层改成分层叠）；安全区在动时圈边溟痕隔 4 像素才重算（render/world_zone_draw.draw_zone_band，停住后和逐帧重算相同）。置位走旧写法
-const OPT_ULTPX := 2251799813685248   # 终结技画面（docs/449 §4，render/px_cells.gd）：逐格像素整批提交，共用的多边形 / 圆逐行填充一次进批（run/ult_draw，画面相同）；艾丽妮的收尾斩击和冲击环、水月的冲击环改成多边形 / 存好的采样环（近似）。置位走旧写法
-const OPT_SKMESH := 4503599627370496   # 浊心斯卡蒂的圈（docs/449 §11，render/fx_pxplane_sk）：歌域、声浪、余音、潮涌、旋涡的形状算一次存成网格，之后只平移 / 旋转交给引擎；红光柱、水柱同色格子合成一块，音符亮点的位置只算一次。断口花样从 23–97 种里挑改成 8 种里挑，歌域边线最多差一个美术像素，其余画面相同。置位走旧写法
-const OPT_LGCELL := 9007199254740992   # 逻各斯的彗星、扇形咒域、咒文（docs/449 §12，render/fx_pxplane_lg）：彗星截面每拍算一次、所有彗星共用，扇形边线和咒文存成网格，格子成批交引擎；置位走旧写法（逐格重算、逐格提交）。画面相同
-const OPT_ART451 := 72057594037927936   # 美术体检样张（docs/451）：海床小景物 / 影子 / 世界里的字 / 屏外指示 / 特效统一 / 步子几个旋钮共用一位，置位按关处理，只供 --optab 同局量代价（一次只开一个旋钮）
-const OPT_TOUCHB := 1048576  # 触屏按钮（touch.gd draw_hud）：圆 / 弧 / 线进 TriBatch、图标与字随后成组画；置位走旧写法（逐个 draw_*）。画面相同（按钮互不重叠时）
 var bal_dt := 0.066             # --dt=<秒>（仅 --balance）：批跑每帧步长，缺省 0.066（9/30 起所有难度校准 / 云端基线的口径）；按位移判定的改动可用 --dt=0.016667 抽查（docs/36 §8.2）
 var placebo_n := 0              # --placebo=N（仅测试）：开局多抽 N 次主 rng——机制不变、换一份随机实现，判「改动」还是「这组 seed 的运气」（docs/36 §8.2）
 var rt_from := -1.0              # --rtfrom=<秒>（仅测试，配合 --realtime）：游戏时间到这一秒前按批跑步长快进，之后切成真实步长（量后期帧时间时省掉前面几分钟）

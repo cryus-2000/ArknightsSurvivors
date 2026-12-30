@@ -11,7 +11,6 @@ var g:
 		g = v
 		_ci = v if v is CanvasItem else null
 var _ci: CanvasItem = null   # 带类型的 g：原生调用不走动态分派
-var _game                    # 建的时候那个 g（对局）；g 会临时换成顶层画布，开关从这里读
 var active := false
 var xf := Transform2D.IDENTITY    # 当前 draw_set_transform（合批时只记下，不下发）
 var _gxf := Transform2D.IDENTITY  # 已经下发给 g 的变换
@@ -24,15 +23,15 @@ var tint := 0.0     # 队长特效往琥珀专属色偏的比例（同上，保�
 var mod_on := false # amul / dsat / boost / tint 任一生效（set_mod 维护；为假时绘制直接走原色，不多算）
 var dsat := 0.0     # 队友特效去饱和（docs/139 §10，render/mate_desat；squad._op_dim 按干员设）：颜色往同亮度灰拉，0 = 不变
 var amul := 1.0     # 后期降噪（render/declutter mate_k / lead_k）：squad 在干员特效阶段按「队友 / 主控」设的透明度系数，乘在每次绘制的颜色上；1 = 不变
-## 合批写法（性能 docs/50 §14 OPT_CV；10-15 删掉逐点 _add 的旧写法，docs/101 S2）：批里是无索引三角形列表，圆 / 弧的顶点用单位方向表
-## × Transform2D 整组生成（引擎原生运算，算式与逐点 _add 相同：c + d × r 再乘 xf，浮点结果逐位一致），不再每个顶点一次函数调用、
-## 每个三角形一个临时数组。三角形与顶点色和旧写法相同、同序，只是不共用顶点
+## 合批写法（性能 docs/50 §14）：批里是无索引三角形列表，圆 / 弧的顶点用单位方向表
+## × Transform2D 整组生成（引擎原生运算：c + d × r 再乘 xf），不再每个顶点一次函数调用、
+## 每个三角形一个临时数组
 static var _fans := {}     # 段数 -> 单位扇形三角形表（圆心 + 第 q、q+1 个圆周点，角度算式同 draw_circle）
 static var _adirs := {}    # 点数 -> 整圈弧（0 → TAU）的单位方向（算式同 _arc）
-static var _rings := {}    # Vector3(点数, 内半径, 外半径) -> 整圈弧以原点为心的三角形表（c + 表 = 旧写法的 c + d × r）
+static var _rings := {}    # Vector3(点数, 内半径, 外半径) -> 整圈弧以原点为心的三角形表（用时加圆心）
 static var _cbuf := {}     # 顶点数 -> 填色临时数组
 static var _c6 := PackedColorArray([Color(), Color(), Color(), Color(), Color(), Color()])   # 四边形的填色
-## 实心矩形直交（docs/449，OPT_PXNAT）：转平面特效大多是逐个美术像素的 2×2 小矩形，每格展开成六个顶点要过四层函数（约 1.5 微秒），
+## 实心矩形直交（docs/449）：转平面特效大多是逐个美术像素的 2×2 小矩形，每格展开成六个顶点要过四层函数（约 1.5 微秒），
 ## 引擎自己的矩形命令一次原生调用（约 0.15 微秒）且连着的矩形本来就合成一次绘制。批里没有攒着的三角形就直接交；有的话先接着攒，
 ## 连着来满 RUN 个再提交、后面改走原生（小图形夹杂时不多断批）。先后次序不变
 const RUN := 12
@@ -73,7 +72,7 @@ func pal(cols: Array) -> Array:
 
 
 ## 逐格特效直画：提交攒着的三角形，返回可以直接 draw_rect 的原生画布；颜色要先过 pal()。
-## 返回 null = 现在不能直画（量测静音 / 对照旧写法），调用方走原来逐格的写法
+## 返回 null = 现在不能直画（量测静音，或画布变换没有复位），调用方走原来逐格的写法
 func native() -> CanvasItem:
 	if not active:
 		return null if mute else _ci
@@ -91,13 +90,7 @@ func _to_native() -> void:
 		_gxf = Transform2D.IDENTITY
 
 
-func _old() -> bool:
-	var o = _game.get("opt_old")
-	return o != null and (int(o) & 281474976710656) != 0   # Game.OPT_PXNAT
-
-
 func _init(game) -> void:
-	_game = game
 	g = game
 
 
@@ -106,7 +99,7 @@ func begin() -> void:
 		var cfg = g.get_node_or_null("/root/Cfg") if g is Node and g.is_inside_tree() else null   # 不直接写自动加载：-s 契约测试编译链会带进本脚本（11-07 Codex 后期优化合入后 core 编译失败）
 		_off = 1 if cfg != null and cfg.dev_args().has("--nobatch") else 0   # 对照测量：--nobatch 关掉合批，逐条画（与改动前相同）
 	active = _off == 0
-	_nat = _ci != null and not _old()
+	_nat = _ci != null
 	_rn = 0
 	xf = Transform2D.IDENTITY
 	_gxf = Transform2D.IDENTITY
@@ -481,7 +474,7 @@ func _arc(c: Vector2, r: float, a0: float, a1: float, n: int, col: Color, width:
 	_arc_fast(c, ri, ro, a0, a1, n, col)
 
 
-# ---------------------------------------------------------------- 合批几何（docs/50 §14 OPT_CV）
+# ---------------------------------------------------------------- 合批几何（docs/50 §14）
 
 func _fill(n: int, col: Color) -> void:
 	_rn = 0

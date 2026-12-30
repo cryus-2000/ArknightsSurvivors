@@ -2026,48 +2026,7 @@ func _step_parts(list: Array) -> void:
 		spk.step(dt, g.world.view_rect(48.0))
 		_step_flashes(dt)
 		return
-	if g.world.wd_new(1):
-		_step_parts_fast(dt)
-		return
-	var keep := []
-	for q in parts:
-		q[4] = float(q[4]) + dt
-		if float(q[4]) >= float(q[5]):
-			continue
-		var kd: String = KINDS[int(q[6])]
-		var f := exp(-float(DRAG[kd]) * dt)
-		var v: Vector2 = q[2] * f
-		var gr := 0.0
-		match kd:
-			"spark", "debris":
-				gr = GRAV
-			"drip":
-				gr = GRAV * 0.9
-			"ember":
-				gr = -20.0
-			"bubble":
-				gr = -8.0
-				v.x = 10.0 * sin(float(q[4]) * 9.0 + float(q[7]))
-		q[3] = float(q[3]) - gr * dt
-		q[0] = (q[0] as Vector2) + v * dt
-		q[1] = float(q[1]) + float(q[3]) * dt
-		q[2] = v
-		if float(q[1]) <= 0.0 and kd in ["spark", "debris", "drip"]:
-			q[1] = 0.0
-			q[3] = 0.0
-			q[2] = v * 0.2   # 落地停住，在地上熄灭
-			if kd == "drip" and float(q[4]) < float(q[5]) - 0.15:
-				for s in [-1.0, 1.0]:
-					keep.append([(q[0] as Vector2) + Vector2(s * 2.0, 0), 0.5, Vector2(s * 25.0, 0), 30.0, 0.0, 0.18, KINDS.find("spark"), 0.0, q[8]])
-				continue
-		keep.append(q)
-	parts = keep
-	var fk := []
-	for fl in flashes:
-		fl[3] = float(fl[3]) + dt
-		if float(fl[3]) < 0.25:
-			fk.append(fl)
-	flashes = fk
+	_step_parts_fast(dt)
 
 
 ## 粒子推进的快速写法（docs/319 §22 ①）：同 _step_parts 后半段逐项同一算式、同一顺序（不抽随机数），
@@ -2126,11 +2085,6 @@ func _step_flashes(dt: float) -> void:
 	flashes = fk
 
 
-func _rc(t: String, k: float) -> Color:
-	var ramp: Array = RAMP[t]
-	return ramp[mini(4, int(clampf(k, 0.0, 0.999) * 5.0))]
-
-
 func _px(w, p: Vector2, c: Color) -> void:
 	var a := (p / PX).floor() * PX
 	w.tb_quad(a, a + Vector2(PX, 0), a + Vector2(PX, PX), a + Vector2(0, PX), c)
@@ -2139,76 +2093,18 @@ func _px(w, p: Vector2, c: Color) -> void:
 func _draw_parts(w, vr: Rect2) -> void:
 	if spk != null:
 		spk.draw(w._tbb, vr)
-	elif g.world.wd_new(1):
-		if g.opt_old & 274877906944:   # OPT_BBPART（仅 --optab 对照）
-			_draw_parts_fast(w, vr)
-		else:
-			_draw_parts_pk(w, vr)
 	else:
-		_draw_parts_old(w, vr)
+		_draw_parts_pk(w, vr)
 	_draw_flashes(w, vr)
 
 
-## 粒子绘制的快速写法（docs/319 §22 ①）：同 _draw_parts_old 逐粒同一判定、同一颜色算式、同一闪烁抽样次序（只有 trail / spark / debris / mote 抽 rng），
-## 方块直接进 world 的三角形批（同 tb_quad 的顶点与次序），按种类序号分支，不再每粒建临时数组、查字符串
 const _FLICK := [true, false, true, false, false, false, false, false, true, true]   # KINDS 序号：trail / mote / spark / debris 闪烁
 const _K_GLINT := 3
 const _K_BIOLUM := 4
-func _draw_parts_fast(w, vr: Rect2) -> void:
-	var tb = w._tbb
-	var dx := Vector2(PX, 0)
-	var dy := Vector2(0, PX)
-	var dxy := Vector2(PX, PX)
-	for q in parts:
-		var p: Vector2 = (q[0] as Vector2) + Vector2(0, -float(q[1]))
-		if not vr.has_point(p):
-			continue
-		var ki: int = int(q[6])
-		var ka: float = float(q[4]) / float(q[5])
-		if _FLICK[ki] and rng.randf() < 0.18:
-			continue   # 闪烁
-		var ramp: Array = RAMP[q[8]]
-		var c: Color
-		var hdr := 1.0
-		if ki == _K_BIOLUM:
-			var a := 0.5 + 0.5 * sin(float(q[4]) * 7.0 + float(q[7]))
-			c = ramp[1] if a > 0.6 else ramp[2]
-			c.a = (0.4 + 0.6 * a) * (1.0 - ka)
-			hdr = 1.3
-		elif ki == _K_EMBER:
-			c = ramp[mini(4, int(clampf(0.25 + ka * 0.75, 0.0, 0.999) * 5.0))]
-			c.a = clampf(1.2 - ka, 0.0, 1.0)
-			hdr = 2.0
-		elif ki == _K_BUBBLE:
-			c = ramp[1]
-			c.a = 0.8 * (1.0 - ka)
-		elif ki == _K_GLINT:
-			c = ramp[0] if ka < 0.4 else ramp[2]
-			c.a = clampf(1.1 - ka, 0.0, 1.0)
-			hdr = 2.2
-		else:
-			c = ramp[mini(4, int(clampf(ka, 0.0, 0.999) * 5.0))]
-			c.a = clampf(1.15 - 0.6 * ka, 0.0, 1.0)
-			hdr = 2.0
-		c = Color(c.r * hdr, c.g * hdr, c.b * hdr, c.a)
-		if ki == _K_BUBBLE and ka < 0.7:
-			var cb := Color(c.r, c.g, c.b, c.a * 0.7)
-			for d in [dx, -dx, dy, -dy]:
-				var a2: Vector2 = ((p + d) / PX).floor() * PX
-				tb.quad(a2, a2 + dx, a2 + dxy, a2 + dy, cb)
-			continue
-		var a0: Vector2 = (p / PX).floor() * PX
-		tb.quad(a0, a0 + dx, a0 + dxy, a0 + dy, c)
-		if ki == _K_GLINT and ka < 0.35:
-			var cg := Color(c.r, c.g, c.b, c.a * 0.55)
-			for d in [dx, -dx, dy, -dy]:
-				var a3: Vector2 = ((p + d) / PX).floor() * PX
-				tb.quad(a3, a3 + dx, a3 + dxy, a3 + dy, cg)
 
 
-## 直写顶点版（docs/50 §45，12-01；萨米利刃 / 游荡者弹的余烬尾焰走这里）：同 _draw_parts_fast 逐粒同一判定 / 颜色 / 抽样次序，
-## 方块顶点与颜色按下标直接写进本地 Packed 数组（不再每个方块建临时数组、查填色缓存），整段一次追加进 world 批，顶点与次序同 tb.quad。
-## OPT_BBPART 置位（仅 --optab 对照）走 _draw_parts_fast
+## 光粒不走 boss_spark 时逐粒画（docs/319 §22 ①、docs/50 §45；萨米利刃 / 游荡者弹的余烬尾焰走这里）：按种类序号分支；闪烁只有 trail / spark / debris / mote 抽 rng。
+## 方块顶点与颜色按下标直接写进本地 Packed 数组（不再每个方块建临时数组、查填色缓存），整段一次追加进 world 批，顶点与次序同 tb.quad
 func _draw_parts_pk(w, vr: Rect2) -> void:
 	var tb = w._tbb
 	var P := PackedVector2Array()
@@ -2306,52 +2202,6 @@ func _draw_parts_pk(w, vr: Rect2) -> void:
 	P.resize(n)
 	C.resize(n)
 	tb.tris(P, C)
-
-
-func _draw_parts_old(w, vr: Rect2) -> void:
-	for q in parts:
-		var p: Vector2 = (q[0] as Vector2) + Vector2(0, -float(q[1]))
-		if not vr.has_point(p):
-			continue
-		var kd: String = KINDS[int(q[6])]
-		var ka: float = float(q[4]) / float(q[5])
-		if kd in ["trail", "spark", "debris", "mote"] and rng.randf() < 0.18:
-			continue   # 闪烁
-		var t: String = q[8]
-		var ramp: Array = RAMP[t]
-		var c: Color
-		var hdr := 1.0
-		match kd:
-			"biolum":
-				var a := 0.5 + 0.5 * sin(float(q[4]) * 7.0 + float(q[7]))
-				c = ramp[1] if a > 0.6 else ramp[2]
-				c.a = (0.4 + 0.6 * a) * (1.0 - ka)
-				hdr = 1.3
-			"ember":
-				c = _rc(t, 0.25 + ka * 0.75)
-				c.a = clampf(1.2 - ka, 0.0, 1.0)
-				hdr = 2.0
-			"bubble":
-				c = ramp[1]
-				c.a = 0.8 * (1.0 - ka)
-			"glint":
-				c = ramp[0] if ka < 0.4 else ramp[2]
-				c.a = clampf(1.1 - ka, 0.0, 1.0)
-				hdr = 2.2
-			_:
-				c = _rc(t, ka)
-				c.a = clampf(1.15 - 0.6 * ka, 0.0, 1.0)
-				hdr = 2.0
-		c = Color(c.r * hdr, c.g * hdr, c.b * hdr, c.a)
-		if kd == "bubble" and ka < 0.7:
-			for d in [Vector2(PX, 0), Vector2(-PX, 0), Vector2(0, PX), Vector2(0, -PX)]:
-				_px(w, p + d, Color(c.r, c.g, c.b, c.a * 0.7))
-			continue
-		_px(w, p, c)
-		if kd == "glint" and ka < 0.35:
-			for d in [Vector2(PX, 0), Vector2(-PX, 0), Vector2(0, PX), Vector2(0, -PX)]:
-				_px(w, p + d, Color(c.r, c.g, c.b, c.a * 0.55))
-
 
 
 ## 瞬间闪光帧（逐格，5 帧 0.25 秒）：发射四芒星 / 消弹六片碎光 / 命中破环

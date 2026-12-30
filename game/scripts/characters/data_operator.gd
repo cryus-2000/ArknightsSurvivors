@@ -242,8 +242,6 @@ var _tg_key := -1
 var _tg: Array = []
 
 func _trigs() -> Array:
-	if g.opt_old & 65536:
-		return _trigs_build()
 	var k: int = elite * 4096 + taken.size()
 	if k != _tg_key:
 		_tg = _trigs_build()

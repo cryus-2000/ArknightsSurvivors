@@ -99,7 +99,7 @@ static func draw(cd: Dictionary, age: float, a: float, c: Color, sink, grow_t :=
 		var tn: Color = cd.tone
 		dark = Color(tn, 0.9 * al)
 		pit = [Color(tn, al), Color(tn.r * 0.6, tn.g * 0.6, tn.b * 0.65, al), Color(tn.r * 1.9, tn.g * 1.9, tn.b * 1.9, 0.8 * al)]
-	if grow >= 1.0 and sink is TbSink and not (sink.w.g.opt_old & 35184372088832):   # OPT_GCRACK
+	if grow >= 1.0 and sink is TbSink:
 		_draw_fast(cd, sink, a, al, glow, c, hot, dark, pit)
 		return
 	# 裂缝：逐段画实心梯形（中心线两侧按该点半宽展开）
@@ -143,7 +143,7 @@ static func draw(cd: Dictionary, age: float, a: float, c: Color, sink, grow_t :=
 
 ## 长满后的快速写法（docs/443 §3，进阶杂兵 Ⅱ 局后期每帧 4 条左右、逐段 200 多次画线调用）：几何与下面逐段写法相同
 ## （同一个 TriBatch.line_q / fan 算式、同一最小线宽），按层缓存成整组三角形（外发光带 / 暗色裂缝 / 亮芯 / 碎坑 / 坑心 / 坑内裂纹），
-## 每帧只按本帧透明度填一次颜色。差别只在层间次序：旧写法逐段交错（第 i 段的发光带、暗缝、亮芯，再第 i+1 段），这里整层先后画，接缝处叠放略有不同
+## 每帧只按本帧透明度填一次颜色。差别只在层间次序：逐段写法是一段段交错（第 i 段的发光带、暗缝、亮芯，再第 i+1 段），这里整层先后画，接缝处叠放略有不同
 const _TB = preload("res://scripts/render/tri_batch.gd")
 
 static func _draw_fast(cd: Dictionary, sink, a: float, al: float, glow: float, c: Color, hot: float, dark: Color, pit: Array) -> void:

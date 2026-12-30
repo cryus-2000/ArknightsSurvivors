@@ -54,7 +54,7 @@ func check_px_metadata() -> void:
 
 func check_px_iteration() -> void:
 	var px = Pxp.new()
-	px.g = {"t": 1.0, "ppos": Vector2(10, 20), "opt_old": 0, "OPT_PXSTEP": 1, "OPT_PXEVICT": 2}
+	px.g = {"t": 1.0, "ppos": Vector2(10, 20)}
 	var an := {"oid": "angelina", "ly": "gd", "k": "a", "t0": 0.0, "life": 3.0}
 	var ka := {"oid": "kaltsit", "ly": "up", "k": "b", "t0": 0.0, "life": 3.0, "fol": Vector2(4, 6)}
 	var wd := {"oid": "wisadel", "ly": "up", "k": "c", "t0": 0.0, "life": 0.1}
@@ -84,11 +84,12 @@ func check_px_iteration() -> void:
 	wd.life = 3.0
 	wd.stk = 0.1
 	px.items = [wd, ka]
-	px.g.opt_old = px.g.OPT_PXSTEP
+	px._step_fr = -1   # 一帧只走一次：同一帧里要再走，先当成新的一帧
 	px.g.ppos = Vector2.ZERO
 	px._step()
 	check(px.items == [ka] and wd.has("stk") and ka.gp == Vector2(14, 26), "pxplane first item expired before hitstop, follow once per beat")
 	px.g.t = 1.1
+	px._step_fr = -1
 	px._step()
 	check(ka.gp == Vector2(4, 6) and ka.t0 == 0.1, "pxplane next follow beat")
 	for i in Pxp.ITEM_MAX:

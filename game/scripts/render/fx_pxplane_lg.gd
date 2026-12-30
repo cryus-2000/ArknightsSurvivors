@@ -271,7 +271,7 @@ static func _lg_bow_ctrl(a: Vector2, b: Vector2, bow: float) -> Vector2:
 
 static func _lg_glyph(pv: P, ci, p: Vector2, gi: int, col: Color, sc := 1) -> void:
 	var g = pv.g
-	var nc: CanvasItem = _lg_nc(pv, ci)
+	var nc: CanvasItem = pv._nc(ci)
 	if nc != null:
 		var q: Array = _lg_glyph_cells(ci, p, gi, col, float(sc))
 		for v in q[0]:
@@ -298,7 +298,7 @@ static func _lg_pool(pv: P, ci, l: Dictionary) -> void:
 	var burst: bool = l.b.get("burst", false)
 	var k: float = 1.0 - float(l.t) / maxf(0.01, float(l.dur)) if burst else 1.0
 	var r: float = float(l.r) / g.PX
-	var nc: CanvasItem = _lg_nc(pv, ci) if ci is BatchCanvas and ci.mesh_ok() else null
+	var nc: CanvasItem = pv._nc(ci) if ci is BatchCanvas and ci.mesh_ok() else null
 	if nc != null:
 		_lg_pool_ring(pv, ci, nc, l.pos, r * (0.6 + 0.4 * k), al, not burst)
 	else:
@@ -382,7 +382,7 @@ static func _lg_fill(pv: P, R: int) -> Texture2D:
 
 static func _lg_fan(pv: P, ci, o, fn: Dictionary) -> void:
 	var g = pv.g
-	if ci is BatchCanvas and ci.mesh_ok() and _lg_nc(pv, ci) != null:
+	if ci is BatchCanvas and ci.mesh_ok() and pv._nc(ci) != null:
 		_lg_fan_f(pv, ci, o, fn)
 		return
 	var b: Dictionary = fn.b
@@ -614,7 +614,7 @@ static func _lg_comet(pv: P, ci, path: PackedVector2Array, t: int, al := 1.0, bi
 static func _lg_draw_rt(pv: P, ci, it: Dictionary) -> void:
 	var g = pv.g
 	var px: float = g.PX
-	var nc: CanvasItem = _lg_nc(pv, ci)
+	var nc: CanvasItem = pv._nc(ci)
 	if nc != null:
 		var q: Array = _lg_rt_cells(pv, ci, it)
 		if not q.is_empty():
@@ -839,17 +839,13 @@ static func _lg_draw_raw(pv: P, o) -> void:
 				cv.draw_line(it.a, (it.a as Vector2).lerp(it.b, u), Color(0.55, 0.6, 1.0, 0.9), 4.0)
 
 
-# ================================================================ 快写法（docs/449 §12，OPT_LGCELL）
+# ================================================================ 快写法（docs/449 §12）
 ## 样子同上面逐格的画法，少的是重复计算：彗星的截面（每一步几格、离中线多远、什么颜色）只跟精英化和拍子有关，每拍算一次、所有彗星共用，
 ## 每颗只算自己的弧线；扇形的边线在朝右的正圆上算好，转向和压扁交给一次变换；咒文每拍算一次。边线和咒文存成网格，圆心移动只平移。
 ## 格子不逐个对齐（原因见 px_cells.gd 文件头），画质「低」没有那张低分辨率画布，照旧对齐
 
 static var _lg_tpl: Array = []   # 每个细字亮的格子，相对字的左上角
 static var _lg_side := PackedVector2Array()   # 扇形侧边的格子：每 9 步画 6 步
-
-static func _lg_nc(pv: P, ci) -> CanvasItem:   # null = 走逐格的旧写法
-	return null if pv.g.opt_old & pv.g.OPT_LGCELL else pv._nc(ci)
-
 
 static func _lg_gt(gi: int) -> PackedVector2Array:
 	if _lg_tpl.is_empty():

@@ -794,14 +794,12 @@ func in_lane(l: String) -> bool:
 	return lanes().has(l)
 
 
-## 干员视角的属性值：全局修正 + 职业 / 本人作用域的修正。作用域数组与拼好的键按职业缓存（docs/101 S9；g.opt_old 的 OPT_OPS 位走旧写法）
+## 干员视角的属性值：全局修正 + 职业 / 本人作用域的修正。作用域数组与拼好的键按职业缓存（docs/101 S9）
 var _sc_cls := ""
 var _sc: Array = []
 var _sc_key := ""
 
 func stat(name: StringName) -> float:
-	if g.opt_old & 65536:
-		return g.stats.value_for(name, scopes())
 	if _sc_cls != cls:
 		_sc_cls = cls
 		_sc = scopes()

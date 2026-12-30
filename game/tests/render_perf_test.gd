@@ -22,7 +22,7 @@ func frames():
 
 func check_pixel_fx_culling() -> void:
 	var px = preload("res://scripts/render/fx_pxplane.gd").new()
-	px.g = {"t": 1.0, "PX": 2.0, "optical_on": true, "optical_lo": false, "glow_next": [], "opt_old": 0, "OPT_PXEVICT": 536870912}
+	px.g = {"t": 1.0, "PX": 2.0, "optical_on": true, "optical_lo": false, "glow_next": []}
 	var vp := SubViewport.new()
 	vp.size = Vector2i(96, 64)
 	add_child(vp)
@@ -268,11 +268,15 @@ func _area(p: PackedVector2Array) -> float:
 	return s
 
 
-## 浊心的圈存成整块网格画（OPT_SKMESH，docs/449 §11）：和逐点画的一样，存的张数有上限
+## 浊心的圈存成整块网格画（docs/449 §11）：和逐点画的一样，存的张数有上限
 class RingCanvas:
 	extends "res://scripts/characters/batch_canvas.gd"
 	var got: Array = []   # 逐点画：[顶点, 颜色]，按下标展开
 	var put: Array = []   # 整块画：同上，已换到世界坐标
+	var loose := false    # 不许存网格：走逐点画的退路，拿它当标准
+
+	func mesh_ok() -> bool:
+		return not loose and super()
 
 	func add_tris(p: PackedVector2Array, c: PackedColorArray, i: PackedInt32Array) -> void:
 		got.append(_flat(p, c, i, Transform2D.IDENTITY, 1.0))
@@ -312,8 +316,7 @@ class RectCells:
 func check_ring_mesh() -> void:
 	const SK := preload("res://scripts/render/fx_pxplane_sk.gd")
 	var px = preload("res://scripts/render/fx_pxplane.gd").new()
-	px.g = {"t": 292.0 + 0.5 / 15.0, "PX": 2.0, "optical_on": true, "optical_lo": false, "glow_next": [], "world": {"fx_dim": 0.8, "lf_emit_k": 1.0},
-		"opt_old": 0, "OPT_SKMESH": 1, "OPT_SKDOM": 2, "OPT_SKARC": 4}
+	px.g = {"t": 292.0 + 0.5 / 15.0, "PX": 2.0, "optical_on": true, "optical_lo": false, "glow_next": [], "world": {"fx_dim": 0.8, "lf_emit_k": 1.0}}
 	var node := Node2D.new()
 	add_child(node)
 	var cv := RingCanvas.new(node)
@@ -328,8 +331,8 @@ func check_ring_mesh() -> void:
 				var sd: Array = SK.SK_SEED.get(kind, [0.0, 1])   # 断口花样落在存的那几种里，两种画法才是同一个图形（上面的时刻就是这么挑的）
 				ok(int(it.t0 * float(sd[0])) % int(sd[1]) < SK.SK_SEEDS, "%s beat %d uses a stored pattern" % [kind, f])
 				var res: Array = []
-				for old in [1, 0, 0]:   # 逐点；整块（新存）；整块（取用）
-					px.g.opt_old = old
+				for old in [true, false, false]:   # 逐点；整块（新存）；整块（取用）
+					cv.loose = old
 					px.g.glow_next = []
 					px._emit_n = 0
 					cv.got = []
@@ -341,20 +344,14 @@ func check_ring_mesh() -> void:
 				ok(str(res[0][2]) == str(res[1][2]), "%s beat %d tier %d: same glow points" % [kind, f, t])
 				n += 1
 	ok(n == 144, "every ring kind, beat, tier and style compared: %d" % n)
-	for bit in [2, 4]:   # 开发对照用的其它旧写法置位时也逐点画，免得拿存好的网格去比
-		px.g.opt_old = bit
-		cv.got = []
-		cv.put = []
-		SK._sk_draw_gd(px, cv, null, {"skr": "mini", "c": Vector2.ZERO, "r": 80.0, "t0": px.g.t})
-		ok(cv.put.is_empty() and not cv.got.is_empty(), "old drawing switch %d bypasses stored rings" % bit)
 	# 常驻的圈：转动交给变换，边线每个顶点离逐点画的不到一格；半径刚变的那一帧仍逐点画
 	for st in [[false, false, false], [true, false, false], [false, true, false], [false, false, true]]:
-		px.g.opt_old = 1
+		cv.loose = true
 		cv.got = []
 		cv.put = []
 		SK._sk_domain(px, cv, Vector2(41.3, 17.9), 268.0, 2, st[0], st[1], 77.4, 0.0, st[2], "x")
 		var want: Array = cv.got
-		px.g.opt_old = 0
+		cv.loose = false
 		for pass_i in 2:
 			cv.got = []
 			cv.put = []
@@ -363,40 +360,39 @@ func check_ring_mesh() -> void:
 		_turned(_join(want), _join(cv.put), "zone %s" % [st])
 	# 连携「歌声」：两圈反着转，正在淡出
 	var calls: Array = []
-	for old in [1, 0]:
-		px.g.opt_old = old
+	for old in [true, false]:
+		cv.loose = old
 		cv.got = []
 		cv.put = []
 		SK._sk_draw_gd(px, cv, null, {"skr": "song", "c": Vector2(41.3, 17.9), "r": 230.0, "t0": px.g.t - 2.8})
-		calls.append([_join(cv.got if old == 1 else cv.put), cv.put.size()])
+		calls.append([_join(cv.got if old else cv.put), cv.put.size()])
 	ok(calls[0][1] == 0 and calls[1][1] == 2, "song rings are two stored meshes: %d" % calls[1][1])
 	_turned(calls[0][0], calls[1][0], "song")
-	# 水柱、音符：同色格子合成一块，每格叠的颜色和逐格画的一样，发光点也一样
+	# 水柱、音符：同色格子合成一块，每格叠的颜色和逐格画的一样，发光点也一样（逐格的写法抄在 _column_cells / _note_glow 里当标准）
 	for f in 8:
 		for w in [3, 5, 9, 11]:
 			for h in [6.0, 30.0, 96.0]:
-				var res2: Array = []
-				for old in [1, 0]:
-					px.g.opt_old = old
-					px.g.glow_next = []
-					px._emit_n = 0
-					var cells := RectCells.new()
-					SK._sk_column(px, cells, Vector2(140, 200), w, h, SK.SK_B, f)
-					res2.append([cells.at, str(px.g.glow_next), cells.n])
-				ok(res2[0][0] == res2[1][0] and res2[0][1] == res2[1][1] and res2[1][2] <= res2[0][2], "water column width %d height %d beat %d covers the same cells" % [w, h, f])
+				var one := RectCells.new()
+				_column_cells(one, Vector2(140, 200), w, h, SK.SK_B, f)
+				var cells := RectCells.new()
+				px.g.glow_next = []
+				SK._sk_column(px, cells, Vector2(140, 200), w, h, SK.SK_B, f)
+				ok(one.at == cells.at and px.g.glow_next.is_empty() and cells.n <= one.n, "water column width %d height %d beat %d covers the same cells" % [w, h, f])
 	for f in 2:
 		for t in [0, 2]:
+			var pat: Array = SK.SK_NOTE2 if t >= 2 else SK.SK_NOTE
 			var glow: Array = []
-			for old in [1, 0]:
-				px.g.opt_old = old
+			for old in [true, false]:
 				px.g.glow_next = []
 				px._emit_n = 0
-				SK._sk_draw_up(px, cv, {"skr": "note", "c": Vector2(60, 40), "tier": t, "t0": px.g.t - float(f) / 15.0})
+				if old:
+					_note_glow(px, pat, Vector2(60, 40), f, SK.SK_R)
+				else:
+					SK._sk_draw_up(px, cv, {"skr": "note", "c": Vector2(60, 40), "tier": t, "t0": px.g.t - float(f) / 15.0})
 				var g2: Array = px.g.glow_next.map(func(e): return str(e))
 				g2.sort()
 				glow.append(g2)
 			ok(glow[0] == glow[1] and not glow[0].is_empty(), "note beat %d tier %d: same glow points" % [f, t])
-	px.g.opt_old = 0
 	# 上限：换着半径画，存的张数到顶就丢最早的，丢下来的留到下一帧
 	for i in SK.SK_MESH_MAX + 40:
 		SK._sk_draw_gd(px, cv, null, {"skr": "mini", "c": Vector2.ZERO, "r": 40.0 + 2.0 * i, "t0": px.g.t})
@@ -409,6 +405,29 @@ func check_ring_mesh() -> void:
 	ok(cv.put.is_empty() and not cv.got.is_empty(), "desaturated owner falls back to point-by-point")
 	px.g = null
 	node.queue_free()
+
+
+## 水柱逐格画：一段三格高，两边深、中间亮（头两拍中线更亮），顶上两段淡一档
+func _column_cells(ci, foot: Vector2, W: int, H: float, C: Array, f: int) -> void:
+	var px := 2.0
+	var x0: float = foot.x - float(W / 2) * px
+	var steps: int = maxi(1, int(H / (px * 3.0)))
+	for s in steps:
+		for x in W:
+			var col: Color = C[3] if x == 0 or x == W - 1 else (C[6] if f <= 1 and x == W / 2 else C[5])
+			col.a = 1.0 if s < steps - 2 else 0.55
+			ci.draw_rect(Rect2(Vector2(x0 + float(x) * px, foot.y - float(s + 1) * px * 3.0), Vector2(px, px * 3.0)), col)
+
+
+## 音符头两拍的发光点，逐格发：身子一个色，最下两行（符头）亮一档
+func _note_glow(px, pat: Array, c: Vector2, f: int, C: Array) -> void:
+	var w: float = float((pat[0] as String).length()) * 2.0
+	var tl: Vector2 = px._snap(c + Vector2(-w * 0.5 - 10.0, -float(pat.size()) * 2.0 - float(f) * 2.0 - 8.0))
+	for y in pat.size():
+		var row: String = pat[y]
+		for x in row.length():
+			if row[x] == "#":
+				px._glow(tl + Vector2(x, y) * 2.0, C[6] if y >= pat.size() - 2 else C[5])
 
 
 ## 转动交给变换的圈和逐点画的比：笔触（透明度 0.2 以上）逐顶点比位置和颜色，差不到一格；贴边渐变整圈都一样，只比离圆心多远
@@ -462,7 +481,8 @@ func _same(a: Array, b: Array, share: float) -> bool:
 
 
 ## 逐格画的假画布：draw_rect、存好的网格、成批交的格子（PxCells.tap）都折成「哪一格依次叠了哪些颜色」；贴图多边形原样记下。
-## 提亮和变淡照真画布的办法算：逐个画的先调色（tone），网格乘 modulate，成批交的由被测函数自己调
+## 提亮和变淡照真画布的办法算：逐个画的先调色，网格乘 modulate，成批交的由被测函数自己调。
+## loose = 不给原生画布、不许存网格：被测函数走逐格 draw_rect 的退路，拿它当标准
 class CellCanvas:
 	extends "res://scripts/characters/batch_canvas.gd"
 	var at := {}
@@ -470,13 +490,19 @@ class CellCanvas:
 	var off := 0            # 没落在 2 像素格上的有几个：画质「低」一个都不许有
 	var meshes := 0
 	var polys: Array = []   # [顶点, 贴图坐标, 贴图, 颜色, 剖分]
-	var tone := false
+	var loose := false
+
+	func native() -> CanvasItem:
+		return null if loose else super()
+
+	func mesh_ok() -> bool:
+		return not loose and super()
 
 	func draw_rect(r: Rect2, c: Color, _filled := true, _w := -1.0, _aa := false) -> void:
-		square(r.position, r.size.x, _dim(c) if tone else c)
+		square(r.position, r.size.x, _dim(c) if loose else c)
 
 	func draw_colored_polygon(p: PackedVector2Array, c: Color, uv := PackedVector2Array(), tex: Texture2D = null) -> void:
-		polys.append([p, uv, tex, _dim(c) if tone else c, Geometry2D.triangulate_polygon(p)])
+		polys.append([p, uv, tex, _dim(c) if loose else c, Geometry2D.triangulate_polygon(p)])
 
 	func put_poly(idx: PackedInt32Array, p: PackedVector2Array, uv: PackedVector2Array, tex: Texture2D, c: Color) -> void:
 		polys.append([p, uv, tex, _dim(c) if mod_on else c, idx])
@@ -506,12 +532,12 @@ class CellCanvas:
 				at[k].append(c)
 
 
-## 第 t 种调色（0 照常、1 队友变淡、2 队长提亮）的假画布，接住成批交的格子；old = 旧写法，逐个调色
-func _cells_on(node: Node2D, t: int, old: bool) -> CellCanvas:
+## 第 t 种调色（0 照常、1 队友变淡、2 队长提亮）的假画布，接住成批交的格子；loose = 逐格画的退路
+func _cells_on(node: Node2D, t: int, loose: bool) -> CellCanvas:
 	var cv := CellCanvas.new(node)
 	cv.begin()
 	cv.set_mod(0.8 if t == 1 else 1.0, 0.0, 1.35 if t == 2 else 1.0, 0.0)
-	cv.tone = old
+	cv.loose = loose
 	preload("res://scripts/render/px_cells.gd").tap = cv.quads
 	return cv
 
@@ -536,22 +562,16 @@ class FakeWorld:
 	var lf_emit_k := 1.0
 	func late_fill_k() -> float:
 		return 0.9
-	func wd_new(_bit: int) -> bool:
-		return true
 
 
 class FakeGame:
 	extends Node
-	const OPT_LGCELL := 1
-	const OPT_PXNAT := 2
-	const OPT_SZAURA := 4
 	var t := 0.0
 	var PX := 2.0
 	var optical_on := true
 	var optical_lo := true
 	var glow_next: Array = []
 	var world := FakeWorld.new()
-	var opt_old := 0
 
 
 class FakeOp:
@@ -581,7 +601,7 @@ func _cells_off(a: Dictionary, b: Dictionary) -> int:
 	return off
 
 
-## 逻各斯（docs/449 §12）：成批画、存成网格画的，和旧写法逐格画的是同样的格子、同样的颜色和先后、同样的发光点。
+## 逻各斯（docs/449 §12）：成批画、存成网格画的，和逐格画的退路是同样的格子、同样的颜色和先后、同样的发光点。
 ## 队友变淡、队长提亮各轮到一遍；画质「低」没有低分辨率画布帮忙对齐，再查每格自己落在 2 像素格上
 func check_logos_cells() -> void:
 	const LG := preload("res://scripts/render/fx_pxplane_lg.gd")
@@ -617,11 +637,10 @@ func check_logos_cells() -> void:
 				{"lrt": "ring", "c": Vector2(400, 300), "r": 90.0 + 40.0 * t, "t0": g.t - 0.6 * u, "life": 0.6}]
 			for i in its.size():
 				var res: Array = []
-				for old in [1, 0]:
-					g.opt_old = old
+				for old in [true, false]:
 					g.glow_next = []
 					px._emit_n = 0
-					var cv := _cells_on(node, t, old == 1)
+					var cv := _cells_on(node, t, old)
 					LG._lg_draw_rt(px, cv, its[i].duplicate(true) if i != 0 else its[i])
 					res.append([cv, str(g.glow_next)])
 				var k: String = str(its[i].lrt)
@@ -649,7 +668,6 @@ func check_logos_cells() -> void:
 			var d: int = _cells_off(old.at, cv.at)
 			ok(old.n > 10 and old.n == cv.n and d <= 3 and (g.optical_lo or cv.off == 0), "rune pool %d fade %.1f: same cells (%d vs %d, %d differ, %d off grid)" % [i, al, old.n, cv.n, d, cv.off])
 			ok(cv.meshes == kept and px._lg_pm.size() == kept, "rune pool %d fade %.1f: %d kept" % [i, al, px._lg_pm.size()])
-	g.opt_old = 0
 	op.elite = 0
 	var n := 0
 	var cells := 0
@@ -666,12 +684,11 @@ func check_logos_cells() -> void:
 				if v == 5:
 					path = LG._lg_line_path(px, b, (b - a).normalized(), 14)
 				var res: Array = []
-				for old in [1, 0]:
-					g.opt_old = old
+				for old in [true, false]:
 					g.glow_next = []
 					px._emit_n = 0
-					var cv := _cells_on(node, 0, old == 1)
-					if old == 1:
+					var cv := _cells_on(node, 0, old)
+					if old:
 						LG._lg_comet(px, cv, path, t, 1.0, big, v * 37)
 					else:
 						var q: Array = LG._lg_comet_cells(px, cv, path, t, big, v * 37)
@@ -695,13 +712,12 @@ func check_logos_cells() -> void:
 				op.hw = {"fan_ang": fa}
 				var fn := {"b": {"deg": 100.0, "dur": 12.0, "tick": 0.5}, "t": 12.0 - el, "tick": tick}
 				var res: Array = []
-				for old in [1, 0, 0]:   # 逐格；新存；取用（人挪了一步，形状该照用）
-					g.opt_old = old
+				for old in [true, false, false]:   # 逐格；新存；取用（人挪了一步，形状该照用）
 					g.glow_next = []
 					px._emit_n = 0
 					if res.size() == 2:
 						op.pos += Vector2(6, -4)
-					var cv := _cells_on(node, n % 3, old == 1)
+					var cv := _cells_on(node, n % 3, old)
 					LG._lg_fan(px, cv, op, fn)
 					res.append([cv, g.glow_next.duplicate(true)])
 				var was: CellCanvas = res[0][0]
@@ -725,15 +741,13 @@ func check_logos_cells() -> void:
 	for k in 6:   # 没动也没转：过了一拍，咒文得换；到了每跳那一拍，边线得换成白的，过后换回来
 		g.t = 303.31 + float(mini(k, 3)) / 15.0
 		var two: Array = []
-		for old in [1, 0]:
-			g.opt_old = old
-			var cv := _cells_on(node, 0, old == 1)
+		for old in [true, false]:
+			var cv := _cells_on(node, 0, old)
 			LG._lg_fan(px, cv, op, {"b": {"deg": 100.0, "dur": 12.0, "tick": 0.5}, "t": 303.0 + 12.0 - g.t, "tick": 0.49 if k == 4 else 0.1})
 			two.append(cv.at)
 		ok(two[0].size() > 300 and _cells_off(two[0], two[1]) <= 3, "standing fan step %d: %d of %d cells differ" % [k, _cells_off(two[0], two[1]), two[0].size()])
 	for gi in 10:   # 咒文池上方浮着的细字
 		for sc in [1, 2]:
-			g.opt_old = 1
 			var cv := _cells_on(node, gi % 3, true)
 			LG._lg_glyph(px, cv, Vector2(33.4, 71.9), gi, LG.LG_AC, sc)
 			var c2 := _cells_on(node, gi % 3, false)
@@ -766,12 +780,11 @@ func check_sunk_chain() -> void:
 		var was := _cells_on(node, i % 3, true)
 		_sunk_before(was, ch, GL)
 		var res: Array = []
-		for bits in [FakeGame.OPT_PXNAT, 0]:
-			g.opt_old = bits
-			var cv := _cells_on(node, i % 3, bits != 0)
+		for loose in [true, false]:
+			var cv := _cells_on(node, i % 3, loose)
 			GL._draw_sunk(px, cv, ch)
 			res.append(cv)
-			ok(was.n > 100 and was.n == cv.n and _cells_off(was.at, cv.at) == 0, "sunken chain %d / %d: same cells as before (%d vs %d)" % [i, bits, was.n, cv.n])
+			ok(was.n > 100 and was.n == cv.n and _cells_off(was.at, cv.at) == 0, "sunken chain %d / %s: same cells as before (%d vs %d)" % [i, loose, was.n, cv.n])
 		ok(res[0].meshes == 0 and res[1].meshes == int(i < 12), "sunken chain %d: stored while it lies still" % i)
 	ok(px._gl_sm.size() == 8 and px._gl_old.size() == 4, "stored chains are capped: %d kept, %d waiting" % [px._gl_sm.size(), px._gl_old.size()])
 	_cells_done(px, g, node)
@@ -808,9 +821,8 @@ func check_suzuran_ring() -> void:
 	for i in 48:   # 平时、暖光、迷雾各 16 拍，中途换一次半径
 		var ring: Array = sz._aura_px(52 if i % 16 < 8 else 60, 40 + i, i / 16)
 		var two: Array = []
-		for bits in [FakeGame.OPT_SZAURA, 0]:
-			g.opt_old = bits
-			var cv := _cells_on(node, i % 3, bits != 0)
+		for loose in [true, false]:
+			var cv := _cells_on(node, i % 3, loose)
 			sz._put_ring(cv, Vector2(402 + 2 * i, -118), ring)
 			two.append(cv)
 		built[sz._ring_m] = true

@@ -164,7 +164,7 @@ static func actor_mod(g, pos: Vector2, raw := false) -> Color:
 	return _actor_mod_tail(a, _fc_amb, _fc_lcol, _fc_br, cap, raw)
 
 
-## 敌人逐只调用的快速版（性能 docs/50 §14，OPT_EDRAW）：每帧排序层开画前 actor_mod_begin(g) 一次——判开关、填灯光缓存；
+## 敌人逐只调用的快速版（性能 docs/50 §14）：每帧排序层开画前 actor_mod_begin(g) 一次——判开关、填灯光缓存；
 ## 返回 1 = 恒为白（同 actor_mod 的提前返回），2 = 逐只用 actor_mod_at（算式同 actor_mod）
 ## 敌人本体明度（docs/429 第 3 项）：地图 json enemy_value（缺省 1）乘在敌人受光缩放上（本体 / 白闪，描边不乘）；
 ## 水月 0.85「敌人轻压」，萨米不写。每帧 actor_mod_begin 读一次
@@ -177,7 +177,7 @@ static func enemy_k() -> Color:
 static func actor_mod_begin(g) -> int:
 	if _cap < 0.0:
 		_read()
-	_ek = float(g.map.theme.get("enemy_value", 1.0)) if g.map != null and not (g.opt_old & 549755813888) else 1.0   # 2^39：--optab 轮换的「旧」
+	_ek = float(g.map.theme.get("enemy_value", 1.0)) if g.map != null else 1.0
 	if _cap <= 0.0 and _tint <= 0.0 and _neu <= 0.0:
 		return 1
 	_fc_fill(g)
@@ -193,7 +193,7 @@ static func actor_mod_at(pos: Vector2) -> Color:
 	return _actor_mod_tail(a, _fc_amb, _fc_lcol, _fc_br, _cap, false) * enemy_k()
 
 
-## 整屏统一算一次（docs/50 §15 D2，OPT_LIGHT）：受光封顶只跟「到灯的距离」有关（同一帧灯的位置 / 半径 / 能量 / 颜色、ambient、亮度都一样），
+## 整屏统一算一次（docs/50 §15 D2）：受光封顶只跟「到灯的距离」有关（同一帧灯的位置 / 半径 / 能量 / 颜色、ambient、亮度都一样），
 ## 每帧在 actor_mod_begin 之后按距离建一张 LUT_N + 1 格的表（灯火贴图半径 64 格均分，每格的值按 actor_mod_at 同一算式），
 ## 逐只敌人只算到灯的距离、查表线性插值（原来每只都走衰减表 + 法线项 + 软膝的三层函数）。灯外（贴图半径以外）取表末格。
 ## 与逐只算的差别只在格与格之间的插值（亮度差远小于 1/255 量级），见 docs/50 §15 截图

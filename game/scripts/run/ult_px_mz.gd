@@ -30,10 +30,8 @@ var bursts_t := -1.0  # 一起炸开的游戏时间
 var ctr := Vector2.ZERO
 var sprays: Array = []
 var binds: Array = []   # [{e, t0, life}]
-var _emit_n := 0
-var _emit_frame := -1
-var _cache := {}      # 水母图案（旧写法：逐格清单；快写法：展开好的 [位置, 颜色, 发光点, 发光色]，docs/449 §4）
-var _cl = null        # 逐格像素的提交批（PxCells，快写法）
+var _cache := {}      # 水母图案：展开好的 [位置, 颜色, 发光点, 发光色]（docs/449 §4）
+var _cl = null        # 逐格像素的提交批（PxCells）
 static var _core_t := {}   # 小亮核图案（只跟第几拍有关）
 static var _runit := {}    # Vector2i(采样点数, 断口档) → 冲击环的单位圆采样点
 
@@ -72,7 +70,7 @@ func _ev(_u, kind: String, d: Dictionary) -> void:
 			binds = []
 			_cache = {}
 			_warm = []
-			if not (g.opt_old & g.OPT_ULTPX) and a.has("jl") and a.has("R"):
+			if a.has("jl") and a.has("R"):
 				_warm = _warm_list()
 		"burst":
 			if a == null:
@@ -100,44 +98,15 @@ func _live() -> bool:
 	return true
 
 
-func _glow(p: Vector2, c: Color) -> void:
-	if not g.optical_on:
-		return
-	var fr: int = Engine.get_process_frames()
-	if fr != _emit_frame:
-		_emit_frame = fr
-		_emit_n = 0
-	if _emit_n >= EMIT_CAP:
-		return
-	_emit_n += 1
-	g.glow_next.append([p, g.PX, Color(c.r, c.g, c.b, Bal.v("fx/px_plane_emit", 0.8))])
-
-
-## 一组美术像素点 [x, y, 颜色(可带 alpha), 发光 bool, 边长]，原点对齐 2 像素格；fg = 纯色剪影
-func _pts(w, o0: Vector2, lst: Array, fg = null) -> void:
-	var px: float = g.PX
-	var base: Vector2 = (o0 / 2.0).round() * 2.0
-	for q in lst:
-		var p: Vector2 = base + Vector2(roundf(float(q[0])), roundf(float(q[1]))) * px
-		var c: Color = q[2] if fg == null else fg
-		var sz: float = px * (float(q[4]) if q.size() > 4 else 1.0)
-		w.tb_quad(p, p + Vector2(sz, 0), p + Vector2(sz, sz), p + Vector2(0, sz), c)
-		if fg == null and q[3]:
-			_glow(p, c)
-
-
 # ================================================================ 海月水母（同 ak-mizuki-pp.js / ult_px_mizuki_gif.py 的 aurelia）
 
 func _aurelia(Rb: float, ph: float, al: float, bright: float, sil: bool) -> Array:
 	var key := "%d_%d_%d_%d_%d" % [int(Rb), int(ph * 10.0) % 63, int(al * 8.0), int(bright * 4.0), int(sil)]
-	var fast: bool = not (g.opt_old & g.OPT_ULTPX)
-	if fast:
-		key += "f"   # 两种写法存的东西不一样，同一局里来回切换时别混
 	if _cache.has(key):
 		return _cache[key]
 	if _cache.size() > 400:
 		_cache.clear()
-	var out: Array = _aurelia_tab(Rb, ph, al, bright, sil, g.PX) if fast else _aurelia_cells(Rb, ph, al, bright, sil)
+	var out: Array = _aurelia_tab(Rb, ph, al, bright, sil, g.PX)
 	_cache[key] = out
 	return out
 
@@ -246,66 +215,6 @@ static func _aurelia_geo(Rb: float, px: float) -> Array:
 	return [p, cl, gp, gk]
 
 
-func _aurelia_cells(Rb: float, ph: float, al: float, bright: float, sil: bool) -> Array:
-	var out: Array = []
-	var hh: float = maxf(2.0, Rb * 0.46)
-	var sag: float = Rb * 0.08
-	var body: Color = CY.lerp(Color.WHITE, bright)
-	var rim: Color = CYL if bright < 0.5 else Color.WHITE
-	var Ri: int = int(Rb)
-	for x in range(-Ri, Ri + 1):
-		var u: float = float(x) / Rb
-		var y0: int = int(roundf(-hh * pow(maxf(0.0, 1.0 - u * u), 0.6)))
-		var y1: int = int(roundf(sag * (1.0 - u * u)))
-		for y in range(y0, y1 + 1):
-			var edge: bool = y == y0 or y == y1 or absi(x) >= Ri
-			if sil:
-				out.append([x, y, Color.WHITE, false])
-			elif edge:
-				out.append([x, y, Color(rim.r, rim.g, rim.b, al), y == y0 and x % 3 == 0])
-			elif y <= y0 + 1 and u > -0.65 and u < -0.1:
-				out.append([x, y, Color(1, 1, 1, al), true])
-			else:
-				out.append([x, y, Color(body.r, body.g, body.b, 0.55 * al), false])
-	# 四个马蹄形生殖腺环（苜蓿形）
-	var gy: float = -hh * 0.42
-	var rgx: float = Rb * 0.3
-	var rgy: float = hh * 0.42
-	var rh: float = maxf(0.8, Rb * 0.16)
-	for k in 4:
-		var an: float = float(k) / 4.0 * TAU
-		var gx: float = cos(an) * rgx
-		var gyy: float = gy + sin(an) * rgy
-		var b := 0.0
-		while b < TAU:
-			var rel: float = fposmod(b - (an + PI), TAU)
-			if rel >= 0.6 and rel <= TAU - 0.6:
-				out.append([gx + cos(b) * rh, gyy + sin(b) * rh * 0.7, Color.WHITE if sil else Color(AC.r, AC.g, AC.b, al), not sil])
-			b += 0.35 / rh
-	# 缘须
-	for x in range(-Ri + 1, Ri):
-		var u2: float = float(x) / Rb
-		var y: int = int(roundf(sag * (1.0 - u2 * u2))) + 1
-		var L: int = 1 + ((x + 9) % 2) + (1 if Rb >= 20.0 and x % 3 == 0 else 0)
-		for s in L:
-			var cc: Color = rim if s == 0 else C8[4]
-			out.append([x, y + s, Color.WHITE if sil else Color(cc.r, cc.g, cc.b, al), false])
-	# 口腕
-	var La: float = maxf(2.0, Rb * 1.15)
-	for i in 4:
-		var x0: float = (float(i) / 3.0 - 0.5) * Rb * 0.5
-		for s in range(1, int(La) + 1):
-			var x: float = x0 + sin(s * 0.45 + i * 1.7 + ph) * (0.8 + 2.2 * s / La)
-			var y: float = sag + s
-			var wd: int = 2 if s < La * 0.6 else 1
-			for dd in wd:
-				var cc2: Color = CYL if dd == 0 else C8[5]
-				out.append([x + dd, y, Color.WHITE if sil else Color(cc2.r, cc2.g, cc2.b, al), false])
-			if s % 3 == 1 and not sil:
-				out.append([x + (-1.0 if i < 2 else 2.0), y, Color(AC.r, AC.g, AC.b, al * 0.9), false])
-	return out
-
-
 func _jelly_rb(j: Dictionary) -> float:
 	var s: Dictionary = j.s
 	var k: float = float(s.get("sc", 1.0)) / maxf(0.001, float(j.sc))   # 原逻辑压缩时 sc 1 → 0.4
@@ -317,71 +226,17 @@ func _jelly_rb(j: Dictionary) -> float:
 func draw_front(_u, w) -> void:
 	if not _live():
 		return
-	if not (g.opt_old & g.OPT_ULTPX):
-		_front_fast(w)
-		return
-	var t: float = float(a.get("t", 0.0))
-	var c1: float = float(a.get("jl_c1", 0.77))
-	if bursts_t < 0.0:
-		var kp: float = clampf((t - (c1 - 0.45)) / 0.45, 0.0, 1.0)
-		var kq: float = kp * kp
-		for i in a.jl.size():
-			var j: Dictionary = a.jl[i]
-			var s: Dictionary = j.s
-			var k: float = clampf((t - float(j.d0)) / 0.55, 0.0, 1.0)
-			if k <= 0.0:
-				continue
-			var ke: float = 1.0 - (1.0 - k) * (1.0 - k)
-			var Rb: float = _jelly_rb(j)
-			var bc: Vector2 = Vector2(s.c) + Vector2(0, 6)
-			_pts(w, bc, _aurelia(Rb, float(j.ph) + floorf(g.t * 15.0) * 0.4, 0.85 * ke, 0.6 * kq, false))
-			if kp > 0.0:   # 压缩：往里收的压扁断续细环（docs/429 第 5 项：光点吸入删了）
-				var r: float = 47.0 * (1.0 - kp) + 9.0
-				var ring: Array = []
-				var n: int = int(r * 6.4) + 8
-				for q in n:
-					if (q * 7) % 5 == 0:
-						continue
-					var th: float = float(q) / float(n) * TAU
-					ring.append([cos(th) * r, sin(th) * r * SQ, Color(CYL.r, CYL.g, CYL.b, 0.8 * kp), false])
-				_pts(w, bc + Vector2(0, Rb * 0.6), ring)
-	else:
-		var tb: float = g.t - bursts_t
-		var bf: int = int(floor(tb * 15.0 + 0.001))
-		var Rw: float = float(a.R)
-		for i in a.jl.size():
-			var j2: Dictionary = a.jl[i]
-			var p: Vector2 = Vector2(j2.s.c) + Vector2(0, 6)
-			if bf == 0:   # 伞盖一鼓（同冲击帧剪影的 1.45 倍）：白亮一拍
-				_pts(w, p, _aurelia(roundf(_jelly_rb(j2) * 1.45 / 2.0) * 2.0, float(j2.ph), 1.0, 1.0, false))
-			if bf <= 1:
-				_pts(w, p + Vector2(0, 12), _core(bf))
-			_pts(w, p + Vector2(0, 30), _ring(8.0, 75.0 + 30.0 * _hf(i, 7, 8), tb, 2, false))
-		_pts(w, a.c, _ring(Rw * 0.5 * 0.45, Rw * 0.5 * 1.02, tb - 1.0 / 15.0, 5, true))   # 厚冲击环从判定中心推到横扫半径（原版群心 R × 1.05 碎环 → 像素厚环，推到判定边缘）
-	_draw_sprays(w)
-	for bd in binds:
-		var age: float = g.t - float(bd.t0)
-		var e: Dictionary = bd.e
-		if age > float(bd.life) or e.get("dead", false):
-			continue
-		_pts(w, e.pos, _coil(float(e.get("r", 14.0)) * 0.5 + 2.0, _fade_al(age, float(bd.life))))
-	w.tb_flush()
+	_front_fast(w)
 
 
 ## 冲击帧剪影（ult._draw_hit_frame 在整屏底色之后调）：9 只海月水母放大 1.45 倍
 func draw_hf(_u, w, fg: Color) -> void:
 	if not _live():
 		return
-	if not (g.opt_old & g.OPT_ULTPX):
-		var cl = _cells()
-		for j in a.jl:
-			cl.put_tab(_aurelia(roundf(_jelly_rb(j) * 1.45 / 2.0) * 2.0, float(j.ph), 1.0, 0.0, true), _base(Vector2(j.s.c) + Vector2(0, 6)), fg)
-		cl.flush(w)
-		return
+	var cl = _cells()
 	for j in a.jl:
-		var Rb: float = roundf(_jelly_rb(j) * 1.45 / 2.0) * 2.0
-		_pts(w, Vector2(j.s.c) + Vector2(0, 6), _aurelia(Rb, float(j.ph), 1.0, 0.0, true), fg)
-	w.tb_flush()
+		cl.put_tab(_aurelia(roundf(_jelly_rb(j) * 1.45 / 2.0) * 2.0, float(j.ph), 1.0, 0.0, true), _base(Vector2(j.s.c) + Vector2(0, 6)), fg)
+	cl.flush(w)
 
 
 func _core(bf: int) -> Array:
@@ -404,69 +259,13 @@ func _core(bf: int) -> Array:
 	return out
 
 
-## 压扁冲击环：r0 → r1（美术像素，先快后慢），厚 thick 格；main = 群心那圈（白 → 青 → 紫，环后地面一闪），否则每只那一圈（细、青紫）
-func _ring(r0: float, r1: float, tau: float, thick: int, main: bool) -> Array:
-	var out: Array = []
-	if tau < 0.0 or tau > SHOCK_T + 2.0 / 15.0:
-		return out
-	var us: float = clampf(tau / SHOCK_T, 0.0, 1.0)
-	var rr: float = r0 + (r1 - r0) * (1.0 - pow(1.0 - us, 2.0))
-	var fade: float = 1.0 if tau < SHOCK_T else clampf(1.0 - (tau - SHOCK_T) / (2.0 / 15.0), 0.0, 1.0)
-	var cols: Array
-	if main:
-		cols = [Color.WHITE, Color.WHITE, CYL, CY, AC] if tau < SHOCK_T else [CYL, CY, AC, C8[4], C8[3]]
-	else:
-		cols = [CYL, CY] if tau < SHOCK_T else [CY, AC]
-	var n: int = int(rr * 6.6) + 16
-	for q in n:
-		if _hf(q, int(r1), 31) < 0.08 + 0.5 * (1.0 - fade):   # 断口，越到边越碎
-			continue
-		var th: float = float(q) / float(n) * TAU
-		var ct := Vector2(cos(th), sin(th) * SQ)
-		for jj in thick:
-			var cj: Color = cols[jj]
-			out.append([ct.x * (rr - jj), ct.y * (rr - jj), Color(cj.r, cj.g, cj.b, fade), jj == 0 and q % 3 == 0 and tau < SHOCK_T])
-		if main and tau < SHOCK_T and q % 2 == 0:   # 推过的地面一闪
-			for j2 in range(thick + 2, thick + 8, 2):
-				out.append([ct.x * (rr - j2), ct.y * (rr - j2), Color(C8[3].r, C8[3].g, C8[3].b, 0.45 * (1.0 - float(j2) / float(thick + 8))), false])
-	return out
-
-
-## 漏网缠绕：同 S2 的像素触手圈（1.25 圈矮螺旋，一勒一松）
 ## 末尾渐隐：剩下不到 FADE_T 秒时透明度按 15 fps 一拍一拍降到 0（真 alpha，不抖动）
 static func _fade_al(age: float, life: float) -> float:
 	var left: float = ceilf((life - age) * 15.0) / 15.0
 	return clampf(left / FADE_T, 0.0, 1.0)
 
 
-func _coil(er: float, al := 1.0) -> Array:
-	var out: Array = []
-	var f: int = int(floor(g.t * 15.0)) % 6
-	var sq_: float = [0.0, 1.0, 1.5, 1.0, 0.0, -0.5][f]
-	var rx: float = er - sq_ * 0.6
-	var ry: float = rx * SQ * 0.62
-	var TURN: float = TAU * 1.25
-	var an := 0.0
-	while an < TURN:
-		var z: float = 3.0 + an / TURN * 5.0
-		var sn: float = sin(an)
-		var x: float = cos(an) * rx
-		var y: float = sn * ry - z
-		var front: bool = sn > 0.0
-		var wd: float = 3.0 - an / TURN * 1.2
-		var dd := 0.0
-		while dd < wd:
-			var ci: int = 1 if dd < 0.8 else ((3 if front else 2) if dd < wd - 1.0 else (5 if front else 3))
-			var cc: Color = C8[ci]
-			out.append([x, y + dd - wd / 2.0, Color(cc.r, cc.g, cc.b, al), false])
-			dd += 1.0
-		if front and int(an * 3.0) % 4 == 0:
-			out.append([x, y, Color(AC.r, AC.g, AC.b, al), al > 0.5])
-		an += 0.5 / maxf(2.0, rx)
-	return out
-
-
-## 同 _coil：形状一共 6 拍、只跟怪的大小有关，算一次留着；透明度只在末尾渐隐时变，按类别上色（docs/50 §54.14）。逐格相同
+## 漏网缠绕：同 S2 的像素触手圈（1.25 圈矮螺旋，一勒一松）。形状一共 6 拍、只跟怪的大小有关，算一次留着；透明度只在末尾渐隐时变，按类别上色（docs/50 §54.14）
 static var _coil_geo := {}   # Vector2(半径, 拍) → [位置, 类别, 发光点位置]
 static var _coil_col := {}   # Vector3(半径, 拍, 透明度) → [逐格颜色, 发光色]
 
@@ -533,34 +332,8 @@ func _monster_burst(e: Dictionary, c0: Vector2) -> void:
 		sprays.pop_front()
 
 
-func _draw_sprays(w) -> void:
-	for sp in sprays:
-		var age: float = g.t - float(sp.t0)
-		if age > END_T:
-			continue
-		var col: Color = sp.col
-		var cols: Array = [col.lightened(0.45), col.lightened(0.15), col, col.darkened(0.3)]
-		var k: float = float(sp.k)
-		var lst: Array = []
-		var sd: int = int(sp.sd)
-		for q in int(SPRAY_N * minf(1.4, k)):
-			var ang: float = (sp.out as Vector2).angle() + (_hf(q, sd, 71) - 0.5) * 2.2
-			var spd: float = (30.0 + 70.0 * _hf(q, sd, 72)) * k
-			var vh: float = 30.0 + 60.0 * _hf(q, sd, 73)
-			var t_land: float = 2.0 * vh / 260.0
-			var tt: float = minf(minf(age, 0.9), t_land)
-			var h: float = maxf(0.0, vh * tt - 130.0 * tt * tt) if minf(age, 0.9) < t_land else 0.0
-			var cc: Color = cols[q % 4]
-			var hot: bool = age < 2.0 / 15.0 and q % 3 == 0
-			if hot:
-				cc = Color(1, 1, 1)
-			var al: float = _fade_al(age, END_T)
-			lst.append([cos(ang) * spd * tt, sin(ang) * spd * tt * SQ - h, Color(cc.r, cc.g, cc.b, al), hot, 2.0 if q % 3 != 2 else 1.0])
-		_pts(w, sp.p, lst)
-
-
-# ================================================================ 快写法（docs/449 §4，render/px_cells.gd）：水母 / 亮核 / 喷散同旧写法逐格相同，
-## 冲击环改用存好的单位圆采样点按半径放大（断口固定在环上、跟着环往外走；旧写法每帧重抽，断口乱跳）
+# ================================================================ 成批画（docs/449 §4，render/px_cells.gd）：水母 / 亮核 / 喷散先算成格子再整批提交，
+## 冲击环用存好的单位圆采样点按半径放大（断口固定在环上、跟着环往外走）
 
 func _cells():
 	if _cl == null:
@@ -610,7 +383,7 @@ func _front_fast(w) -> void:
 		for i in a.jl.size():
 			var j2: Dictionary = a.jl[i]
 			var p: Vector2 = Vector2(j2.s.c) + Vector2(0, 6)
-			if bf == 0:
+			if bf == 0:   # 伞盖一鼓（同冲击帧剪影的 1.45 倍）：白亮一拍
 				cl.put_tab(_aurelia(roundf(_jelly_rb(j2) * 1.45 / 2.0) * 2.0, float(j2.ph), 1.0, 1.0, false), _base(p))
 			if bf <= 1:
 				var ct = _core_t.get(bf)
@@ -619,7 +392,7 @@ func _front_fast(w) -> void:
 					_core_t[bf] = ct
 				cl.put_tab(ct, _base(p + Vector2(0, 12)))
 			_ring_fast(cl, p + Vector2(0, 30), 8.0, 75.0 + 30.0 * _hf(i, 7, 8), tb, 2, false)
-		_ring_fast(cl, a.c, Rw * 0.5 * 0.45, Rw * 0.5 * 1.02, tb - 1.0 / 15.0, 5, true)
+		_ring_fast(cl, a.c, Rw * 0.5 * 0.45, Rw * 0.5 * 1.02, tb - 1.0 / 15.0, 5, true)   # 厚冲击环从判定中心推到横扫半径（原版群心 R × 1.05 碎环 → 像素厚环，推到判定边缘）
 	for sp in sprays:
 		var age: float = g.t - float(sp.t0)
 		if age > END_T:
@@ -639,7 +412,8 @@ func _front_fast(w) -> void:
 	cl.emit(EMIT_CAP, Bal.v("fx/px_plane_emit", 0.8))
 
 
-## 冲击环一圈：半径、厚度、颜色分档、渐隐同 _ring；采样点取 64 的倍数、断口档位固定，按环转一个角度免得九圈断在同一处
+## 压扁冲击环一圈：r0 → r1（美术像素，先快后慢），厚 thick 格；main = 群心那圈（白 → 青 → 紫，环后地面一闪），否则每只那一圈（细、青紫）。
+## 采样点取 64 的倍数、断口档位固定，按环转一个角度免得九圈断在同一处
 func _ring_fast(cl, o0: Vector2, r0: float, r1: float, tau: float, thick: int, main: bool) -> void:
 	if tau < 0.0 or tau > SHOCK_T + 2.0 / 15.0:
 		return

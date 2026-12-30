@@ -94,7 +94,7 @@ static func _who(r, to: String):
 static func _add(r, it: Dictionary) -> void:
 	var cap: int = CAP
 	var w = r.g.world
-	if w != null and w.late_k > 0.0 and not (r.g.opt_old & r.g.OPT_CUERING):   # OPT_CUERING 置位时也关掉这条（同局轮换量合计收益）
+	if w != null and w.late_k > 0.0:
 		# 后期减量（docs/443 §3，同 docs/293 A 版口径：只减数量、不降亮度）：同屏上限 32 → render/late_fx_cue_cap（16），火花颗数 × late_fx_cue_sparks（0.5）
 		cap = int(round(lerpf(float(CAP), w.late_fx_v("cue_cap", 16.0), w.late_k)))
 		if it.has("n"):
@@ -191,133 +191,27 @@ static func _ring(r, ci, c: Vector2, rr: float, col: Color, a: float, seed: int,
 	lt.a = a * (1.0 if cols.size() < 3 else lt.a)
 	if gcol.r < 0.0:
 		gcol = col
-	var gl := 0
-	# 11-11 docs/332 §3：合批画布开着时，整环的像素格先拼进一个三角形数组、一次接到批尾（原来每格一次 _px → draw_rect，
-	# 一个半径 160 的环约 1500 次 GDScript 调用；水月后期成长节点提示常驻十几个环）。顶点 / 次序 / 颜色与逐格 draw_rect 相同（batch_canvas._quad 点序，
-	# 调色在 add_quads 里按同一 _dim 做），逐像素一致。--wdold=16 / --wdab=N:16 退回逐格
-	var bat: bool = ci is RefCounted and bool(ci.get("active")) and r.g.world != null and r.g.world.wd_new(16)
-	if bat and not (r.g.opt_old & r.g.OPT_CUERING):
-		if not (r.g.opt_old & r.g.OPT_CUETICK):
-			_ring_pat(r, ci, c, rr, n, px, [dk, mc, lt], lt_on, a, seed, gap, gcol)
-		else:
-			_ring_fast(r, ci, c, rr, n, px, dk, mc, lt, lt_on, a, seed, gap, gcol)
+	if ci is RefCounted and bool(ci.get("active")):   # 合批画布开着：整环照存好的图案画（逐格画一个半径 160 的环约 1500 次调用，水月后期常驻十几个环）
+		_ring_pat(r, ci, c, rr, n, px, [dk, mc, lt], lt_on, a, seed, gap, gcol)
 		return
-	var pts := PackedVector2Array()
-	var cls := PackedColorArray()
-	var k := 0
-	if bat:
-		pts.resize(n * 18)
-		cls.resize(n * 18)
+	var gl := 0
 	for i in n:
 		if gap != 0.0 and _off(i, n, seed, gap):
 			continue
 		var ang: float = TAU * float(i) / float(n)
 		var dv := Vector2(cos(ang), sin(ang) * sy)
-		if bat:
-			k = _qpx(pts, cls, k, c + dv * (rr + px), px, dk)
-			k = _qpx(pts, cls, k, c + dv * rr, px, mc)
-			if lt_on:
-				k = _qpx(pts, cls, k, c + dv * (rr - px), px, lt)
-		else:
-			r._px(ci, c + dv * (rr + px), dk)
-			r._px(ci, c + dv * rr, mc)
-			if lt_on:
-				r._px(ci, c + dv * (rr - px), lt)
+		r._px(ci, c + dv * (rr + px), dk)
+		r._px(ci, c + dv * rr, mc)
+		if lt_on:
+			r._px(ci, c + dv * (rr - px), lt)
 		if a > 0.5 and gcol.a > 0.0 and i % 9 == seed % 9 and gl < 8:
 			r._glow(c + dv * rr, gcol)
 			gl += 1
-	if bat and k > 0:
-		pts.resize(k)
-		cls.resize(k)
-		ci.add_quads(pts, cls)
 
 
-## 提示环快速写法（docs/443 §3，后期电脑网页最贵的一项：水月后期同屏 20 多个环、每环每步三格，逐帧上万格）：
-## ① 方向 (cos, sin × SY) 按格数 n 缓存；② 每一层（外暗 / 中 / 内亮）记上一格吸附后的位置，相邻两步落在同一 2 像素格时不再重复画
-##   （步长 1 美术像素 < 吸附格，又被 SY 压扁，约一半以上是重复格）。同一格叠画只在半透明时更深一点，不透明时逐像素相同；
-## 火花发光点、断口、颜色、次序照旧写法。OPT_CUERING 置位走旧写法（--optab 同局量净差）
-static var _dirs := {}
-
-static func _ring_fast(r, ci, c: Vector2, rr: float, n: int, px: float, dk: Color, mc: Color, lt: Color, lt_on: bool, a: float, seed: int, gap: float, gcol: Color) -> void:
-	var dk_key: int = n if gap >= 0.0 else -n
-	var dirs = _dirs.get(dk_key)
-	if dirs == null:
-		var sy: float = _sy(gap)
-		dirs = PackedVector2Array()
-		dirs.resize(n)
-		for i in n:
-			var ang: float = TAU * float(i) / float(n)
-			dirs[i] = Vector2(cos(ang), sin(ang) * sy)
-		_dirs[dk_key] = dirs
-	var pts := PackedVector2Array()
-	var cls := PackedColorArray()
-	pts.resize(n * 18)
-	cls.resize(n * 18)
-	var k := 0
-	var r0: float = rr + px
-	var r2: float = rr - px
-	var l0 := Vector2.INF
-	var l1 := Vector2.INF
-	var l2 := Vector2.INF
-	var ox := Vector2(px, 0.0)
-	var oy := Vector2(0.0, px)
-	var oxy := Vector2(px, px)
-	var gl := 0
-	var glow_on: bool = a > 0.5 and gcol.a > 0.0
-	var gs: int = seed % 9
-	for i in n:
-		if gap != 0.0 and _off(i, n, seed, gap):
-			continue
-		var dv: Vector2 = dirs[i]
-		var p0: Vector2 = ((c + dv * r0) / 2.0).round() * 2.0
-		if p0 != l0:
-			l0 = p0
-			pts[k] = p0
-			pts[k + 1] = p0 + ox
-			pts[k + 2] = p0 + oxy
-			pts[k + 3] = p0
-			pts[k + 4] = p0 + oxy
-			pts[k + 5] = p0 + oy
-			for j in 6:
-				cls[k + j] = dk
-			k += 6
-		p0 = ((c + dv * rr) / 2.0).round() * 2.0
-		if p0 != l1:
-			l1 = p0
-			pts[k] = p0
-			pts[k + 1] = p0 + ox
-			pts[k + 2] = p0 + oxy
-			pts[k + 3] = p0
-			pts[k + 4] = p0 + oxy
-			pts[k + 5] = p0 + oy
-			for j in 6:
-				cls[k + j] = mc
-			k += 6
-		if lt_on:
-			p0 = ((c + dv * r2) / 2.0).round() * 2.0
-			if p0 != l2:
-				l2 = p0
-				pts[k] = p0
-				pts[k + 1] = p0 + ox
-				pts[k + 2] = p0 + oxy
-				pts[k + 3] = p0
-				pts[k + 4] = p0 + oxy
-				pts[k + 5] = p0 + oy
-				for j in 6:
-					cls[k + j] = lt
-				k += 6
-		if glow_on and i % 9 == gs and gl < 8:
-			r._glow(c + dv * rr, gcol)
-			gl += 1
-	if k > 0:
-		pts.resize(k)
-		cls.resize(k)
-		ci.add_quads(pts, cls)
-
-
-## 环身图案缓存（docs/449，OPT_CUETICK）：圆心先对齐 2 像素格，环就成了一张只跟半径（和断口种子）有关的像素图案——
+## 环身图案缓存（docs/449）：圆心先对齐 2 像素格，环就成了一张只跟半径（和断口种子）有关的像素图案——
 ## 同一种提示反复用同几个半径，图案算一次、之后整组平移，每帧不再逐格算（网页后期一帧 80 毫秒，按拍缓存一帧也省不到，只能省掉「算」本身）。
-## 与 _ring_fast 的差别：圆心吸附（逐格最多差一格，跟着敌人走的环不再闪格）；三层按外暗 → 中 → 内亮分层叠，不再按角度交错
+## 与 _ring 里逐格写法的差别：圆心吸附（逐格最多差一格，跟着敌人走的环不再闪格）；三层按外暗 → 中 → 内亮分层叠，不再按角度交错
 ## （原来左右半圈谁压谁不一样）。半径、颜色、透明度、断口、发光点不变
 const PAT_MAX := 160
 static var _pats := {}
@@ -383,7 +277,7 @@ static func _ring_bake(rr: float, n: int, px: float, lt_on: bool, seed: int, gap
 	return out
 
 
-## 四角准星快速写法（docs/443 §3）：格子、次序、颜色与下面逐格 r._px 的旧写法相同（每格 = batch_canvas.draw_rect 的 _quad 点序），
+## 四角准星快速写法（docs/443 §3）：格子、次序、颜色与 draw_up 里逐格 r._px 的写法相同（每格 = batch_canvas.draw_rect 的 _quad 点序），
 ## 只是直接写进一个数组、一次 add_quads（原来每个准星 160 次 _px → draw_rect → 新建小数组）
 static func _mark_fast(ci, cc: Vector2, h: float, px: float, dk: Color, lt: Color, mc: Color) -> void:
 	var pts := PackedVector2Array()
@@ -467,7 +361,7 @@ static func draw_up(r, ci, it: Dictionary) -> void:
 			var cc: Vector2 = c + Vector2(0, -er * 0.55)
 			var dk: Color = col.darkened(0.6)
 			dk.a = a
-			if ci is RefCounted and bool(ci.get("active")) and not (r.g.opt_old & r.g.OPT_CUERING):
+			if ci is RefCounted and bool(ci.get("active")):
 				_mark_fast(ci, cc, h, px, dk, lt, mc)   # docs/443 §3：同一组格子、同一次序，整组进批
 				if u < 0.5:
 					r._glow(cc, col)

@@ -433,7 +433,7 @@ func hit_react(e: Dictionary, crit: bool, weak: bool, hd: Dictionary = {}, dmg :
 
 ## 三档命中的画面 / 声音（hit_tier 定档后调；远处 / 特效过多时只留白闪）
 func _hr_on() -> bool:
-	return float(Bal.s1("fx").get("hit_react", 0.0)) > 0.0 and not (g.opt_old & Game.OPT_HITREACT)
+	return float(Bal.s1("fx").get("hit_react", 0.0)) > 0.0
 
 
 ## 出手位置：伤害描述符里的干员（h.op）当前所在；找不到（召唤物 / 环境 / 藏品）退回队长位置
@@ -1195,7 +1195,7 @@ func spr(name: String, frames: int, frame: int, pos: Vector2, scale := Game.PX, 
 	FD.blit(g.wcv, tx, FD.src(fw, fh, frames, frame), pos + g.draw_off, Vector2(fw, fh) * scale * sq, anchor, flip, col)   # flip：以锚点为轴水平镜像
 
 
-## 影子：k = 倍率（1 = 干员那么大）。render/shadow_fine 开着时按大小取一档、一格一个美术像素（docs/451 §2.1）；关着照旧把小图拉大
+## 影子：k = 倍率（1 = 干员那么大）。按大小取一档、一格一个美术像素（docs/451 §2.1）；主题没配影子时照旧把小图拉大
 func shadow(pos: Vector2, k: float, al := 1.0) -> void:
 	if g.map.shadow_fine_now():
 		g.map.shadow_blit(g.wcv, pos + g.draw_off, k * 10.0, al)

@@ -9,14 +9,11 @@ var failures := 0
 
 class FakeWorld extends RefCounted:
 	var _tbb = Tri.new()
-	func wd_new(_bit: int) -> bool:
-		return true
 	func view_rect(_m: float) -> Rect2:
 		return Rect2(-420, -300, 840, 600)
 
 class FakeGame extends RefCounted:
 	var world = FakeWorld.new()
-	var opt_old := 0
 
 
 func ok(b: bool, label: String) -> void:

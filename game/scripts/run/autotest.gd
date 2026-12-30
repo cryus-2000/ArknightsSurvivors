@@ -730,7 +730,7 @@ func _bossdup_step() -> void:
 
 
 ## --optab=N / --optmask=位 / --optold=位（docs/50 §11，仅测试）：每 N 帧在新 / 旧实现之间轮换 g.opt_old（只在真实步长段轮换）；
-## --perf 分 /new /old 两桶
+## --perf 分 /new /old 两桶。还能轮换的位在 game.gd OPT_*，缺省的掩码里一个都没有，用时要写 --optmask
 var _optab := -1
 var _optmask := 0xffff
 func _opt_ab() -> void:
@@ -2419,8 +2419,6 @@ func _perf_sample() -> void:
 			w += "/old" if g.opt_old != 0 else "/new"   # --optab：这一帧（上一帧的模拟与绘制）走的是旧 / 新实现
 		if perf_ab > 0:
 			w += "/b" if g.perf_alt else "/a"
-		if g.world.wd_ab > 0:
-			w += "/wd0" if g.world.wd_mask != 0 else "/wd1"   # --wdab：上一帧世界绘制走旧 / 新写法（docs/319 §22）
 		if g.world._lr_ab > 0:
 			w += "/ft0" if g.world._ft_force_off else "/ft1"   # --lrab：上一帧敌方顶层 + 队长剪影关 / 开（docs/226 §4）   # --perfab：上一帧是在哪个实现下跑的（轮换在采样之后）
 		if not perf.has(w):

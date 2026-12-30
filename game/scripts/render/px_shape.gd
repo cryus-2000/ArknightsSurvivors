@@ -64,7 +64,7 @@ static func ring(ci, p: Vector2, r: float, s: float, col: Color, sy := 1.0, rot 
 		block(ci, p + Vector2(cos(a) * r, sin(a) * r * sy), ss, col)
 
 
-## ring 的快速写法（docs/444，OPT_NESTAURA）：同一组方块、同一次序，不逐块 draw_rect，而是写成三角形追加进 tb（render/tri_batch.gd），
+## ring 的快速写法（docs/444）：同一组方块、同一次序，不逐块 draw_rect，而是写成三角形追加进 tb（render/tri_batch.gd），
 ## 调用方在原来那批 draw_rect 的位置一次提交。角度表 TAU × (i + 0.25 × _h(seed + i)) / n 按 (seed, n) 缓存（与原算式逐位相同，
 ## 只是把 rot 之外的部分先算好）；方块位置 = block() 同一算式（snap(p + 偏移 − 半边)），矩形三角形点序同 TriBatch.rect
 static var _ang := {}
