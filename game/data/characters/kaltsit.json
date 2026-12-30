@@ -76,7 +76,7 @@
   "clear_win": 4.0,
   "clear_r": 70,
   "clear_mult": 0.35,
-  "_m3": "Mon3tr 血条（docs/plans/2026-10-29-mon3tr-hp-plan.md，用户 10-29 定）：m3_hp_k 生命上限 = 队长生命上限 × 它；m3_hurt_mult 近战怪碰到它每只每秒一次 敌伤 × 它；m3_aggro_r / m3_aggro_share 它周围这么远内这个比例的近战怪改追它；m3_regen_secs 脱战 3 秒后空到满秒数；m3_revive_secs 倒地后复活秒数（熔毁终结技用掉它后同样）；m3_revive_hp 复活时的生命比例；m3_revive_inv 复活后无敌秒；m3_danger_hp / m3_danger_burst 队长生命低于它 / 3 秒内掉血超过它（最大生命比例）时治疗只给队长；m3_heal_gap 它的生命比例要比队长低多少才分到治疗；m3_heal_share_max 最近 10 秒治疗拍给它的占比上限；m3_heal_k 治疗对它的效率倍率。balance.json kaltsit/<同名键> 可覆盖，kaltsit/m3_hp = 0 回旧行为（无敌、治疗只给队长）",
+  "_m3": "Mon3tr 血条（docs/plans/2026-10-29-mon3tr-hp-plan.md，用户 10-29 定）：m3_hp_k 生命上限 = 队长生命上限 × 它；m3_hurt_mult 近战怪碰到它每只每秒一次 敌伤 × 它；m3_aggro_r / m3_aggro_share 它周围这么远内这个比例的近战怪改追它；m3_regen_secs 脱战 3 秒后空到满秒数；m3_revive_secs 倒地后复活秒数（熔毁终结技用掉它后同样）；m3_revive_hp 复活时的生命比例；m3_revive_inv 复活后无敌秒；m3_danger_hp / m3_danger_burst 队长生命低于它 / 3 秒内掉血超过它（最大生命比例）时治疗只给队长；m3_heal_gap 它的生命比例要比队长低多少才分到治疗；m3_heal_share_max 最近 10 秒治疗拍给它的占比上限；m3_heal_k 治疗对它的效率倍率。balance.json kaltsit/<同名键> 可覆盖",
   "m3_hp_k": 3.0,
   "m3_hurt_mult": 0.4,
   "m3_aggro_r": 150,
