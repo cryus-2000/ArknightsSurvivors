@@ -1,9 +1,8 @@
 ## 终结技形态（docs/198 §4.1–4.5，第一批 5 人）+ 连携终结技通用版（§7.3）。框架在 run/ult.gd（u），本文件只写各人怎么出招。
 ## 约定：start 返回动作状态字典，step 每帧推进、返回 true = 结束；伤害一律走 u.hit（按目标生命定的预算，frac = 这段占预算的比例）；
-## 画面：5 人专属终结技走 Codex 第一批帧条（u.strip / tiles_line / tiles_arc，规格 art/incoming/ult_batch1_1029/manifest.json），
-## 帧条接上的部分占位图形已删或减淡；瞄准指示、冲击环、其余 15 人通用版、连携终结技里队友那几下仍是 u.shape 程序占位。
+## 画面：各人写在 run/ult_op/<id>.gd（Codex 第一批帧条、pixfx 大贴图、转平面叠加层）；瞄准指示、冲击环、连携终结技里队友那几下是 u.shape 程序图形。
 ## 每段命中各记一张已命中表（e.id），同一敌人同一段只打一次；外缘 15% 宽的衰减带传 edge（§3.3）。不抽随机数，散布按序号算。
-## 其余 15 人暂无专属终结技：以自身为中心半径 460 的冲击环（0.3 秒扩满，100% 预算）。
+## 没有专属招式的干员（现在没有）走通用版：以自身为中心半径 460 的冲击环（0.3 秒扩满，100% 预算）。
 ## 连携终结技：start_cult 按 ult/cult_style 分派（0 = 通用版：队长终结技形态 + 队友冲到敌群打放大冲击，同时落地时屏内敌人一次补满预算）。
 extends RefCounted
 
@@ -17,8 +16,6 @@ const POINT_OPS := ["texas", "kaltsit", "ulpianus"]
 const COL_SK_RED := Color(0.78, 0.06, 0.14)
 const COL_SK_TEAL := Color(0.25, 0.95, 0.82)
 const COL_STEEL := Color(0.72, 0.8, 0.9)
-
-
 
 
 static func aim_kind(id: String) -> String:
@@ -107,7 +104,7 @@ static func step(u, a: Dictionary, dt: float) -> bool:
 		"exusiai":
 			return _OP("exusiai")._ex_step(u, a, o)
 		"skalter":
-			return _OP("skalter")._sk_step(u, a, o, dt)
+			return _OP("skalter")._sk_step(u, a, o)
 		"kaltsit":
 			return _OP("kaltsit")._ka_step(u, a, o)
 		"ulpianus":
@@ -198,7 +195,7 @@ static func _abort(u, a: Dictionary) -> void:
 
 
 ## 弧状拼接段的参考半径（1x 像素，manifest arc_reference_radius_logical）：素材按这个半径画弧
-const ARC_R0 := {"fx_ult_skalter_domain_back": 123.6385, "fx_ult_kaltsit_crack_back": 185.4578, "fx_ult_ulpianus_crack_back": 185.4578}
+const ARC_R0 := {"fx_ult_skalter_domain_back": 123.6385}
 
 
 ## 弧状拼接段铺到半径 r：沿切向缩放 k = √(r / 参考半径)、径向反缩 1 / k —— 弧的曲率正好变成 r（小角度近似），
@@ -212,16 +209,16 @@ static func _arc(u, name: String, c: Vector2, r: float, opt: Dictionary = {}) ->
 	return u.tiles_arc(name, c, r, op)
 
 
-## 拿掉一组帧条实例（每帧重铺的光束 / 锁链、提前收掉的锁定标记）：直接从 u.shapes 移除，当帧就不画
+## 拿掉一组帧条实例（每帧重铺的锁链、提前收掉的锁定标记）：直接从 u.shapes 移除，当帧就不画
 static func _kill(u, arr: Array) -> void:
 	for s in arr:
 		u.shapes.erase(s)
 	arr.clear()
 
 
-## 动作里挂着的长寿命帧条（a.fx 列表；锁定标记、海嗣、巨锚、光束、锁链）：动作结束 / 中途被清掉时一起收
+## 动作里挂着的长寿命帧条（a.fx 列表；锁定标记、海嗣、巨锚、锁链）：动作结束 / 中途被清掉时一起收
 static func _fx_end(u, a: Dictionary) -> void:
-	for key in ["fx", "beam", "chain"]:
+	for key in ["fx", "chain"]:
 		if a.get(key) is Array:
 			_kill(u, a[key])
 	if a.get("locks") is Array:

@@ -1,6 +1,6 @@
 extends Node
-## 终结技慢动作瞄准 v2（docs/209 §3，ult/aim）：按 Q 进入 0.3 倍慢动作、录片计划把落点挪过去、轻点后保持瞄准再按 Q 释放、
-## 按住到 aim_max 自动释放、自身周围类不停留、开关 0 回旧路径。
+## 终结技慢动作瞄准（docs/209 §3）：按 Q 进入 0.3 倍慢动作、录片计划把落点挪过去、轻点后保持瞄准再按 Q 释放、
+## 按住到 aim_max 自动释放、自身周围类也停在瞄准里；批跑不走慢动作瞄准。
 ## godot --headless --path game res://tests/ult_aim_test.tscn -- --regression --balance --seed=1 --op=texas --ultaim
 ## 全部通过时打印 "ULT AIM checks=N failures=0"
 
@@ -91,16 +91,12 @@ func _ready() -> void:
 		n += 1
 	ok(u.phase != "aim" and n <= int(ceil(u._aim_max / dt)) + 2, "按住到上限自动释放（%d 帧）" % n)
 	step.call(600)
-	# 4. 自身周围类（11-01 用户「原地放的终结技也要先显示范围再确认」，ult/aim_self）：也停在瞄准里看范围；开关 0 = 旧的不停留
+	# 4. 自身周围类（11-01 用户「原地放的终结技也要先显示范围再确认」）：也停在瞄准里看范围
 	u.aim_kind = "none"
 	var mm: Array = Aim.begin(u)
 	ok(float(mm[1]) > float(mm[0]) + 0.1, "自身周围类也停在瞄准里（上限 %.2f）" % float(mm[1]))
 	ok(Aim.shape_of(u).kind == "disc" and Vector2(Aim.shape_of(u).c) == u.caster.pos, "自身周围类范围 = 以队长为中心的圆（跟着人走）")
 	ok(Aim._tip(u).begins_with("按住看范围"), "自身周围类提示「按住看范围」（%s）" % Aim._tip(u))
-	Bal.sec("ult")["aim_self"] = 0
-	mm = Aim.begin(u)
-	ok(absf(float(mm[0]) - float(mm[1])) < 0.0001, "ult/aim_self 0：上限 = 下限（旧的不停留）")
-	Bal.sec("ult")["aim_self"] = 1
 	# 6. 触屏拖动（docs/209 §3）：走 Input.parse_input_event 整条链（含 Godot 从 0 号触点模拟出的鼠标左键 → game._unhandled_input → ult.aim_click），
 	#    按下终结技键进瞄准、拖动写落点、松手按拖到的落点放
 	if kind == "point":
@@ -202,9 +198,11 @@ func _ready() -> void:
 		u.energy = u.FULL
 		ok(not u.press_q() and u.phase == "", "圆盘开着时按不出终结技（phase=%s）" % u.phase)
 		g.wheel.cancel()
-	# 5. 开关 0：旧路径
-	Bal.sec("ult")["aim"] = 0
-	ok(not Aim.on(u), "ult/aim 0 不走 v2")
+	# 5. 自测 / 批跑（autotest 不带 --ultaim）：自动瞄准，不进慢动作
+	g.mode = g.Mode.AUTOTEST
+	u.manual_q = true   # 只在下面按 Q 时放，别让自动释放插进来
+	Aim._arg = 0
+	ok(not Aim.on(u), "批跑不走慢动作瞄准")
 	Bal.sec("ult")["windup_slow"] = 0
 	u.energy = u.FULL
 	u.press_q()
@@ -218,10 +216,12 @@ func _ready() -> void:
 	Bal.sec("ult")["windup_slow"] = 1
 	u.energy = u.FULL
 	u.press_q()
-	ok(not u.aim_v2, "开关 0 时按 Q 走旧瞄准")
+	ok(not u.aim_v2, "批跑按 Q 走自动瞄准")
 	u.release_q()
 	step.call(600)
-	Bal.sec("ult")["aim"] = 1
+	g.mode = g.Mode.PLAY
+	u.manual_q = false
+	Aim._arg = 1
 	_done()
 
 

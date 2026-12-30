@@ -1,4 +1,4 @@
-## 斯卡蒂终结技「斩浪」转平面画面（docs/246 §16，开关 ult/px_plane，缺省 0 = 原画面；同开关见 docs/275）：只改画面，
+## 斯卡蒂终结技「斩浪」转平面画面（docs/246 §16）：只改画面，
 ## 招式时间轴 / 判定 / 伤害 / 顿帧 / 冲击帧逻辑全照 ult_moves_b._sd_*（docs/199 §7.16）。
 ## 画面由 pixelfx 效果 tools/pixelfx_fx/water/ak-skadi-ult-pp.js 烤成帧图集（tools/ult_px_skadi_bake.py）：
 ##   平面角 -90…90 每 22.5° 一张（另一半水平翻转），每张含招式 up（立起）/ gd（贴地）两层逐帧 + 冲击帧剪影；起手蓄力一张（朝左翻转）。
@@ -40,10 +40,6 @@ static func _pick_art() -> void:
 	TS = 0.5 if half else 1.0
 
 
-static func on() -> bool:
-	return (Bal.v("ult/px_plane", 0.0) > 0.0 or Bal.v("ult/px_plane_skadi", 0.0) > 0.0) and ResourceLoader.exists(META)   # 总开关或斯卡蒂一人（11-05 拆成按干员开）
-
-
 static func of(game):
 	if game.has_meta("ult_px_sd"):
 		return game.get_meta("ult_px_sd")
@@ -80,8 +76,6 @@ static func dir_key(d: Vector2) -> Array:
 # ================================================================ 事件（ult_moves_b._sd_* 发；只记画面）
 
 static func ev(u, kind: String, d: Dictionary) -> void:
-	if not on():
-		return
 	of(u.g)._ev(u, kind, d)
 
 
@@ -287,7 +281,7 @@ func _shock_r(ac: float) -> float:   # 世界像素（烤图 26 → 230 美术�
 ## 劈开慢动作（用户 11-05「斯卡蒂终结技应该是最后浪被劈开的时候这时候应该慢动作」）：按真实时间算，冲击帧顿帧（ult/sd_crash_stop）过后
 ## ult/sd_px_slow_t（0.5）秒 ult/sd_px_slow（0.3）倍速，再 ult/sd_px_slow_ease（0.15）秒加速回原速。挂在 ult.time_scale（演出类，批跑 / TRACE 不缩，同起手慢放）
 static func slow_scale(game) -> float:
-	if not on() or not game.has_meta("ult_px_sd"):
+	if not game.has_meta("ult_px_sd"):
 		return 1.0
 	var r = game.get_meta("ult_px_sd")
 	if r.st.is_empty() or not r.st.has("crash_rt"):

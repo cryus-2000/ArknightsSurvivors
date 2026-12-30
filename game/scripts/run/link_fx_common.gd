@@ -2,18 +2,11 @@
 ## ① 衔接：现身段（skill_link.PRE 0.18 秒）里队长先亮一下队长色 → 一道接力光从队长飞到接手队友脚下（队长色渐变到队友色、带拖尾）→ 队友脚下亮起本人色光柱；
 ## ② 小工具：哈希 / 变体种子 / 挑变体 / 贴图宽。
 ## 只画画面（u.strip / u.shape / u.light / u.grain），不抽模拟随机数；不加冲击帧、不整屏白闪（用户 10-31）；亮度 ≤ 0.85。
-## 贴图缺时 appear() 返回 false，调用方照画原来的程序光柱。
 extends RefCounted
 
 const A = preload("res://scripts/art.gd")
-const Bal = preload("res://scripts/core/balance.gd")
 const BEACONS := ["fx_link_beacon1", "fx_link_beacon2", "fx_link_beacon3"]   # 中性灰竖光柱（按人着色）
 const RELAY := ["fx_link_relay1", "fx_link_relay2", "fx_link_relay3"]        # 中性灰彗星光（头在右、尾往左）
-
-
-## 总开关 ult/link_fx_v2（缺省 1；0 = 原来的程序占位，录新旧对照用）
-static func on() -> bool:
-	return Bal.v("ult/link_fx_v2", 1.0) > 0.0
 
 
 static func h(x: float) -> float:
@@ -51,16 +44,13 @@ static func tint(c: Color, k := 1.0, al := 1.0) -> Color:
 	return Color(c.r * s, c.g * s, c.b * s, al)
 
 
-## 现身段每帧调（t = 0..PRE）：第一帧放衔接（队长亮 → 接力光 → 队友光柱），之后光柱随 t 收细；返回 false = 贴图缺，调用方照旧画
-static func appear(u, p, t: float, pre: float, cp: Color) -> bool:
-	if not on() or not u.fx_ready(BEACONS[0]):
-		return false
+## 现身段每帧调（t = 0..PRE）：第一帧放衔接（队长亮 → 接力光 → 队友光柱），之后光柱随 t 收细
+static func appear(u, p, t: float, pre: float, cp: Color) -> void:
 	var key := "link_fx_t0"
 	var t0: float = float(p.get_meta(key, -99.0)) if p.has_meta(key) else -99.0
 	if u.g.t - t0 > pre + 0.05:   # 新的一次现身：放一次衔接
 		p.set_meta(key, u.g.t)
 		_handoff(u, p, pre, cp)
-	return true
 
 
 static func _handoff(u, p, pre: float, cp: Color) -> void:

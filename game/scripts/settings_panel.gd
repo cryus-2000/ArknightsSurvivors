@@ -42,8 +42,7 @@ const ROWS := [
 	{"cn": "手柄震动", "en": "CONTROLLER RUMBLE", "key": "pad_rumble", "type": "bool"},
 	# 新手引导（docs/219）：三格 没玩过 / 玩过 / 关闭；改成没玩过 / 玩过时清掉已出过的卡，下一局重新教
 	{"cn": "新手引导", "en": "TUTORIAL", "key": "onboard", "type": "onboard"},
-	# 自动连携 / 自动终结技（docs/198 §1.4）：缺省桌面都关、手机自动连携开（Cfg._ready）；局内即时生效（run/ult.gd 每帧读）。ult/on = 0 时不列出
-	{"cn": "自动连携", "en": "AUTO CHAIN", "key": "auto_combo", "type": "bool", "note": "队友头像亮起后自动出手"},
+	# 自动终结技（docs/198 §1.4）：缺省关；局内即时生效（run/ult.gd 每帧读）。ult/on = 0 时不列出
 	{"cn": "自动终结技", "en": "AUTO ULTIMATE", "key": "auto_ult", "type": "bool", "note": "充满后，敌人密集、精英靠近或生命低于 30% 时自动释放"},
 	# 键位设置（11-16 用户「自由更改键位」）：点「调整」进键位页（screens/keybind_view.gd），键鼠 / 手柄两页、每动作两格、冲突交换、恢复默认；所有设备都列
 	{"cn": "键位设置", "en": "KEY BINDINGS", "key": "keybinds", "type": "keybind", "note": "自定义局内键盘、鼠标与手柄按键"},
@@ -72,7 +71,7 @@ const RUNS_HINT := "测试版：本地记录对局摘要（不上传）"
 const TABS := [
 	["声音", "SOUND", ["master", "music", "sfx", "voice", "voice_lang"]],
 	["画面", "DISPLAY", ["lang", "quality", "max_fps", "fullscreen", "res_index", "brightness", "ui_size_pct", "dmg_numbers", "fx_show", "reduce_motion", "perf"]],
-	["操作", "CONTROLS", ["auto_combo", "auto_ult", "onboard", "keybinds", "pad_rumble", "stick_fixed", "touch_layout"]],
+	["操作", "CONTROLS", ["auto_ult", "onboard", "keybinds", "pad_rumble", "stick_fixed", "touch_layout"]],
 ]
 
 ## 「存档」页：只在 B站 Toy 环境列出（_tabs）；面板高度仍按 TABS 定（这一页行数少），其他环境排版不变。
@@ -231,10 +230,8 @@ func _set_tab(t: int) -> void:
 			continue   # B站 Toy 版固定中文（docs/276 §2.4），不给选
 		if key == "runs" and not Cfg.runs_log_enabled():
 			continue   # 对外包不记录，也不显示这一行
-		if (key == "auto_combo" or key == "auto_ult") and preload("res://scripts/core/balance.gd").vi("ult/on", 1) <= 0:
-			continue   # 终结技总开关关着（balance ult/on = 0）：没有终结技 / 连携技，这两行不列出
-		if key == "auto_combo" and preload("res://scripts/core/balance.gd").vi("link/v2", 1) > 0:
-			continue   # 连携 v2（docs/209 §2）：连携全自动，没有这一行
+		if key == "auto_ult" and preload("res://scripts/core/balance.gd").vi("ult/on", 1) <= 0:
+			continue   # 终结技总开关关着（balance ult/on = 0）：没有终结技，这一行不列出
 		for i in ROWS.size():
 			if ROWS[i].key == key:
 				cur.append(i)

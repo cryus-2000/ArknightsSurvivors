@@ -669,8 +669,7 @@ func check_logos_cells() -> void:
 				var a := Vector2(100.3, 80.7)
 				var b: Vector2 = a + Vector2.from_angle(0.37 + v * 1.1) * 260.0
 				var u: float = [0.03, 0.12, 0.4, 0.7, 0.95, 1.0][v]
-				var big: bool = v == 3 and t == 2
-				var path: PackedVector2Array = LG._lg_arc_path(px, a, b, u, 36 if big else LG.LG_BOLT_LEN[t], 24.0, 1.0 if v % 2 == 0 else -1.0)
+				var path: PackedVector2Array = LG._lg_arc_path(px, a, b, u, LG.LG_BOLT_LEN[t], 24.0, 1.0 if v % 2 == 0 else -1.0)
 				if v == 5:
 					path = LG._lg_line_path(px, b, (b - a).normalized(), 14)
 				var res: Array = []
@@ -679,9 +678,9 @@ func check_logos_cells() -> void:
 					px._emit_n = 0
 					var cv := _cells_on(node, 0, old)
 					if old:
-						LG._lg_comet(px, cv, path, t, 1.0, big, v * 37)
+						LG._lg_comet(px, cv, path, t, v * 37)
 					else:
-						var q: Array = LG._lg_comet_cells(px, cv, path, t, big, v * 37)
+						var q: Array = LG._lg_comet_cells(px, cv, path, t, v * 37)
 						cv.quads(q[0], q[1], 2.0)
 					res.append([cv.at, str(g.glow_next), cv.n])
 				bad += _cells_off(res[0][0], res[1][0])

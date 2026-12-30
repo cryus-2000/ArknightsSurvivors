@@ -401,10 +401,6 @@
 "作战流程"
 ],
 [
-"res://scripts/run/combo.gd",
-"作战流程"
-],
-[
 "res://scripts/run/ult_aim.gd",
 "作战流程"
 ],

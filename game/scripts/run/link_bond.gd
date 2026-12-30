@@ -58,7 +58,7 @@ static func formed(ids: Array) -> Array:
 
 ## 局内界面（docs/221 B1）：当前编队成立的羁绊，和参与其中的干员 id 集合。link/bond 关时为空
 static func formed_now(g) -> Array:
-	if not ui_on() or g.squad == null:
+	if not on() or g.squad == null:
 		return []
 	return formed(g.squad.ops.map(func(p): return str(p.id)))
 
@@ -106,11 +106,6 @@ static func refresh(g) -> void:
 			if sfx != null:
 				sfx.play("ui_ok", -6.0, 1.1)
 	g.set_meta("bond_log", log)
-
-
-## 界面提示（选人页 / 招募卡 / 图鉴）：羁绊挂在连携 v2 上，v2 关时不列
-static func ui_on() -> bool:
-	return on() and Bal.vi("link/v2", 1) > 0
 
 
 ## 某干员参与的羁绊（图鉴 / 选人页 / 招募卡用）：[{bond, mates: [搭档 id…]}]
@@ -193,7 +188,7 @@ static func pick(u, ld, cands: Array) -> Dictionary:
 static func info(u, b: Dictionary, ld, pos: Vector2, r: float, mates: Array) -> Dictionary:
 	u.set_meta("lb_" + str(b.id), u.g.t)
 	u.stats["bond_" + str(b.id)] = int(u.stats.get("bond_" + str(b.id), 0)) + 1
-	return {"link": str(b.id), "bond": str(b.id), "from": ld, "pos": pos, "r": r, "skill": -1, "mates": mates}
+	return {"link": str(b.id), "bond": str(b.id), "from": ld, "pos": pos, "r": r, "mates": mates}
 
 
 static var _names := {}

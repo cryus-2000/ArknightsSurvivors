@@ -40,7 +40,7 @@ var slow_s := 0.0        # 在档里一共多少秒（对局时间）
 var web_at_peak: Dictionary = {}
 var mem_peak := 0.0
 var guard_hit := false
-var guard_stage := 0     # 护栏这局走到第几步（game._mem_guard：1 清缓存 / 2 降画质 / 3 分辨率缩放）
+var guard_stage := 0     # 护栏这局走到第几步（game._mem_guard：1 清缓存 / 3 分辨率缩放；2 = 降画质，只在早先的报告里有）
 var q0 := ""             # 开局画质档
 var enemy_mix := {}      # 敌人峰值那一刻的构成
 var mem_mix := {}        # 内存峰值那一刻的构成

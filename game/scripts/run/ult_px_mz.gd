@@ -1,5 +1,5 @@
-## 水月终结技 Q「水母群」转平面画面（docs/261 §8，开关 ult/px_plane_mizuki，缺省 1；只画）。
-## 以原版为底（ult_moves_b._mz_* + ult_fx_c.mz_jelly_*，ult/mz_jelly 缺省开）：时间轴、水母位置、漂浮 / 压缩 / 一起炸开、全屏渐暗、
+## 水月终结技 Q「水母群」转平面画面（docs/261 §8；只画）。
+## 以 ult_op/mizuki.gd 的水母群为底：时间轴、水母位置、漂浮 / 压缩 / 一起炸开、全屏渐暗、
 ## 每只 600 粒闪烁粒子云（换本人配色，原调用不动）、灯、顿帧、冲击帧时机都照旧；原版的声音全保留（出声的图形照常生成、只设成全透明）。
 ## 往上加的：水母画成海月水母（用户 11-05）——扁碟形半透明伞、四个马蹄形生殖腺环（荧光紫，进发光层）、细缘须、褶边口腕，压缩按整格一档档缩；
 ## 压缩时每只一圈往里收的压扁断续细环 + 光点吸入；炸开那一拍伞盖一鼓白亮 + 中心小亮核 2 拍 + 每只一圈细青紫环 +
@@ -25,7 +25,7 @@ const END_T := 1.35     # 炸开后粒子云 / 照地光 / 崩解的总寿命（
 const FADE_T := 0.45    # 末尾渐隐（11-06 用户「末尾那个要不要加个渐变消失」：0.3–0.5 秒、真 alpha、按 15 fps 拍走）
 
 var g
-var a = null          # 这一次终结技的招式字典（ult_moves_b._mz_start 返回的 a；jl / jl_c1 / jl_burst / t 由原逻辑更新，这里只读）
+var a = null          # 这一次终结技的招式字典（ult_op/mizuki.gd _mz_start 建的 a；jl / jl_c1 / t 由那边更新，这里只读）
 var bursts_t := -1.0  # 一起炸开的游戏时间
 var ctr := Vector2.ZERO
 var sprays: Array = []
@@ -34,10 +34,6 @@ var _cache := {}      # 水母图案：展开好的 [位置, 颜色, 发光点, 
 var _cl = null        # 逐格像素的提交批（PxCells）
 static var _core_t := {}   # 小亮核图案（只跟第几拍有关）
 static var _runit := {}    # Vector2i(采样点数, 断口档) → 冲击环的单位圆采样点
-
-
-static func on() -> bool:
-	return Bal.v("ult/px_plane_mizuki", 1.0) > 0.0   # 11-06 用户看过末尾渐隐后「过」：水月单独一个开关、缺省开（不跟艾丽妮的 ult/px_plane 绑）
 
 
 static func of(game):
@@ -53,11 +49,9 @@ static func _hf(x: int, y: int, k: int) -> float:
 	return float(((x * 73856093) ^ (y * 19349663) ^ (k * 83492791)) & 0xFFFF) / 65535.0
 
 
-# ================================================================ 事件（ult_fx_c.mz_jelly_* / ult_moves_b._mz_step 发；只记画面）
+# ================================================================ 事件（ult_op/mizuki.gd 发；只记画面）
 
 static func ev(u, kind: String, d: Dictionary) -> void:
-	if not on():
-		return
 	of(u.g)._ev(u, kind, d)
 
 
@@ -69,9 +63,7 @@ func _ev(_u, kind: String, d: Dictionary) -> void:
 			sprays = []
 			binds = []
 			_cache = {}
-			_warm = []
-			if a.has("jl") and a.has("R"):
-				_warm = _warm_list()
+			_warm = _warm_list()
 		"burst":
 			if a == null:
 				return
@@ -92,8 +84,6 @@ func _live() -> bool:
 	if bursts_t >= 0.0 and g.t - bursts_t > END_T + 0.7:
 		a = null
 		_cache = {}   # 放完就还内存（一次终结技的水母图案约 5 MB）
-		return false
-	if not a.has("jl"):
 		return false
 	return true
 
@@ -216,9 +206,7 @@ static func _aurelia_geo(Rb: float, px: float) -> Array:
 
 
 func _jelly_rb(j: Dictionary) -> float:
-	var s: Dictionary = j.s
-	var k: float = float(s.get("sc", 1.0)) / maxf(0.001, float(j.sc))   # 原逻辑压缩时 sc 1 → 0.4
-	return maxf(6.0, roundf(float(j.get("rb", 28.0)) * k / 2.0) * 2.0)   # 整格一档档缩
+	return maxf(6.0, roundf(float(j.rb) * float(j.k) / 2.0) * 2.0)   # 整格一档档缩（k 压缩时 1 → 0.4）
 
 
 # ================================================================ 绘制（ult.draw_world 招式图形之后、冲击帧之前）
@@ -235,7 +223,7 @@ func draw_hf(_u, w, fg: Color) -> void:
 		return
 	var cl = _cells()
 	for j in a.jl:
-		cl.put_tab(_aurelia(roundf(_jelly_rb(j) * 1.45 / 2.0) * 2.0, float(j.ph), 1.0, 0.0, true), _base(Vector2(j.s.c) + Vector2(0, 6)), fg)
+		cl.put_tab(_aurelia(roundf(_jelly_rb(j) * 1.45 / 2.0) * 2.0, float(j.ph), 1.0, 0.0, true), _base(Vector2(j.c) + Vector2(0, 6)), fg)
 	cl.flush(w)
 
 
@@ -348,7 +336,7 @@ static func _base(p: Vector2) -> Vector2:
 
 func _front_fast(w) -> void:
 	var t: float = float(a.get("t", 0.0))
-	var c1: float = float(a.get("jl_c1", 0.77))
+	var c1: float = float(a.jl_c1)
 	var cl = _cells()
 	if bursts_t < 0.0:
 		if not _warm.is_empty():
@@ -372,7 +360,7 @@ func _front_fast(w) -> void:
 				continue
 			var ke: float = 1.0 - (1.0 - k) * (1.0 - k)
 			var Rb: float = _jelly_rb(j)
-			var bc: Vector2 = Vector2(j.s.c) + Vector2(0, 6)
+			var bc: Vector2 = Vector2(j.c) + Vector2(0, 6)
 			cl.put_tab(_aurelia(Rb, float(j.ph) + floorf(g.t * 15.0) * 0.4, 0.85 * ke, 0.6 * kq, false), _base(bc))
 			if kp > 0.0:
 				cl.put(ring, Transform2D(0.0, _base(bc + Vector2(0, Rb * 0.6))), Color(CYL, 0.8 * kp))
@@ -382,7 +370,7 @@ func _front_fast(w) -> void:
 		var Rw: float = float(a.R)
 		for i in a.jl.size():
 			var j2: Dictionary = a.jl[i]
-			var p: Vector2 = Vector2(j2.s.c) + Vector2(0, 6)
+			var p: Vector2 = Vector2(j2.c) + Vector2(0, 6)
 			if bf == 0:   # 伞盖一鼓（同冲击帧剪影的 1.45 倍）：白亮一拍
 				cl.put_tab(_aurelia(roundf(_jelly_rb(j2) * 1.45 / 2.0) * 2.0, float(j2.ph), 1.0, 1.0, false), _base(p))
 			if bf <= 1:

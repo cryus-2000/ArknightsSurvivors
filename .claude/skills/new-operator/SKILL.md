@@ -35,7 +35,7 @@ description: 加一名新干员（原作查证 → 设计稿 → characters/<id>
 - **精一**：普攻追加一个可感知的机制 + 画面上一个小新元素（输出位 ≤ +8%）；**精二**：普攻形态质变、一眼认出，动词不能和 docs/91 §0.4 表里已有的重复，替换不叠加（docs/91 §0.2 / §0.5）。
 - **成长节点**（docs/202 §0）：节点 1、2 只落在普攻 / 已有天赋式行为 / S1；节点 4、5 可落在 S1 / S2，不依赖 S3；不做纯数值（倍率 / 半径 / 冷却 / 层数 +1），要新触发 / 新形状 / 新目标规则 / 引爆 / 标记 / 残留；普通节点自带 +6% 攻击（`NODE_ATK`）不动；不许第 7 个节点、不许 >20% 的单节点（docs/27 §9.5）。
 - **每个节点玩家选了以后 1 倍像素能看出变化**（docs/310 标准）：设计稿里每个节点写「画面：……」一列。
-- 终结技 Q / 连携 E（docs/198 / 199、280 §6；现行口径见 docs/spec/operator.md §1）：新干员也要一个终结技、一个连携效果，名字与说明进 `ult_text.json`；连携不和已有的重复。
+- 终结技 Q / 连携（全自动，没有按键；docs/199、280 §6，现行口径见 docs/spec/operator.md §1）：新干员也要一个终结技、一个连携效果，名字与说明进 `ult_text.json`；连携不和已有的重复。
   招式代码写 `game/scripts/run/ult_op/<id>.gd`（`extends "res://scripts/run/ult_moves_c.gd"`，接口 `_xx_start / _xx_step`，公用伤害 / 画法不加前缀直接用），在 `ult_moves_c.gd` 的 `IDS` / `start` / `step` 分派里写 `_OP("<id>")._xx_start(...)`，`run/ult_ops.gd IDS` 加她；只她用的终结技画面脚本（`ult_px_*`）由她的 ult_op 文件 preload，公用 ult.gd / ult_draw 只在她的状态（meta）在场时经 `UltOps.px("<id>")` 取（`ult_ops.PX` 登记），docs/415 §3。
 - 不改 `balance.json enemy / xp / levelup` 来适配她；不新增只对她生效的全局属性（用 `op:<id>` 作用域）。
 
@@ -65,7 +65,7 @@ description: 加一名新干员（原作查证 → 设计稿 → characters/<id>
 |---|---|
 | `game/data/lore.json` `<id>` | `profile`（性别 / 出身地 / 种族 / 所属，按 PRTS）+ `lore`（引言 = 招聘合同原文 + 转述正文） |
 | `game/data/balance.json` | `operators.<id>` = `{"tier": "A", "atk": 0, "aspd": 0, "range": 0, "skill_power": 0}`（先全 0，§⑨ 后再定档）；`vis_nodes/team/<id>`（精二给全队的一条效果，docs/249）；按需 `fx/hf_op/<id>`、`fx/melee_evo_op/<id>` |
-| `game/data/ult_text.json` `ops.<id>` | 终结技 `ult{name,en,desc}` + 连携 `link{…}` |
+| `game/data/ult_text.json` `ops.<id>` | 终结技 `ult{name,en,desc}` + 连携 `link_v2{name,en,kind,desc}` |
 | `game/data/ult_audio.json` `ops.<id>` | 终结技语音 `voice / voice_alt`、`hf_slot`（docs/205） |
 | `game/data/synergy.json` / `skill_link.gd` 表 | 有原作关系（PRTS 可查证）才加连携对（docs/160_op_synergy） |
 | `game/art/operators/avatar_eyes.json` `ops.<id>` | HUD 头像眼睛对齐 `{tex, fh, eye, d}`（memory hud-ult-badge） |
@@ -192,7 +192,7 @@ python tools/check.py --auto --jobs 1  > build/chk_auto.txt 2>&1; echo rc=$?   #
 | `characters/blocks/seg_<id>.gd` | docs/415 起各段 extends 公用链尾 ob_hw、按编队运行时读（op_blocks.gd 已删）；新瞬时积木仍要登记 `EXT_BLOCKS` / `EXEC_SEG`，公用调新段要 `_S` + 判断 | 常见专属时序（格挡后强化下一击、死亡扩散、追踪剑气）收成通用积木 |
 | `render/fx_pxplane.gd` `IDS / META_PREFIXED / KEEP_PFX` + `fx_pxplane_<短名>.gd` + 各处 `if id == "<id>"` | 转平面接管名单、帧条前缀、每人一节画法都是代码 | `data/fx_pxplane/<id>.json` 扩成「事件 → 件表」描述（帧条、层、跟随、颗粒、灯），通用解释器画；节点提示统一 `node_cue` 事件（docs/310 §2） |
 | `ob_summon.gd` 封印 / 观察画法 `if id == "lappland"` | 状态标记外观按 id 分支 | `st.*` 的 `look` 参数扩成数据（形状 / 色 / 位置） |
-| `run/combo.gd` 精英读招表、`run/skill_link.gd`（连携对、`KIND4`、颜色）、`run/link_bond.gd`、`run/ult.gd` 连携名、`run/ult_moves_c.gd`（终结技招式实现）、`run/ult_aim.gd`（瞄准预览形状） | 终结技 / 连携 / 读招全部按 id 写在代码表里 | 终结技做成积木（形状 + 时序 + 预览由同一份数据推出），连携对与类型并进 `synergy.json` / `ult_text.json` |
+| `run/skill_link.gd`（连携对、`KIND4`、颜色）、`run/link_bond.gd`、`run/ult.gd` 连携名、`run/ult_moves_c.gd`（终结技招式实现）、`run/ult_aim.gd`（瞄准预览形状） | 终结技 / 连携全部按 id 写在代码表里 | 终结技做成积木（形状 + 时序 + 预览由同一份数据推出），连携对与类型并进 `synergy.json` / `ult_text.json` |
 | `render/melee_impact.gd IDS`、`render/fx_grains.gd _<id>_step`、`characters/blocks/vis_growth.gd OWN_QI / QI_PROJ` | 命中色、材质颗粒、可见成长剑气帧条按 id | 并进 JSON（`col`、`hit_fx`、`vis_growth{proj}`） |
 | `core/roster.gd RARITY_5 / PRIORITY` | 星级、寻访权重 | JSON `rarity`、`roster_weight` |
 | `sfx.gd OP_SFX / OP_ALT / OP_DB / OP_GAP / VOICE_TRIM` | 音色映射与响度 | JSON `sfx` 段已部分支持，响度 / 借用一并挪进 |

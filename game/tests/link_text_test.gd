@@ -1,6 +1,6 @@
 extends Node
-## 图鉴「技能」页连携一行（docs/209 §2，data/ult_text.json link_v2）：20 人都有 v2 文案、类别与 skill_link.KIND4 一致、
-## 占位全部填上、link/v2 0 时退回旧 E 连携技一行；终结技一行在 ult/aim 1 时写按住瞄准。
+## 图鉴「技能」页连携一行（docs/209 §2，data/ult_text.json link_v2）：20 人都有连携文案、类别与 skill_link.KIND4 一致、
+## 占位全部填上；终结技一行写按住瞄准。
 ## godot --headless --path game res://tests/link_text_test.tscn -- --regression
 ## 全部通过时打印 "LINK TEXT checks=N failures=0"
 
@@ -29,7 +29,7 @@ func _ready() -> void:
 		var l2: Dictionary = e.get("link_v2", {})
 		ok(not l2.is_empty(), "%s 有 link_v2" % id)
 		ok(str(l2.get("kind", "")) == str(Link.KIND4.get(id, "?")), "%s 类别 %s == KIND4 %s" % [id, l2.get("kind", ""), Link.KIND4.get(id, "?")])
-		ok(str(l2.get("name", "")) != "", "%s v2 有名称" % id)   # 11-05 用户选定连携改名：18 人 v2 与旧 E 连携同名（bd4a311d7），不再要求不同
+		ok(str(l2.get("name", "")) != "", "%s 连携有名称" % id)
 		var rows: Array = gal._skill_rows(OpDefs.load_def(id))
 		var lr: Array = []
 		var ur: Array = []
@@ -38,7 +38,7 @@ func _ready() -> void:
 				lr = r
 			if str(r[0]).begins_with("ULTIMATE"):
 				ur = r
-		ok(lr.size() > 7 and str(lr[1]) == str(l2.get("name", "")), "%s 图鉴连携行用 v2 名称" % id)
+		ok(lr.size() > 7 and str(lr[1]) == str(l2.get("name", "")), "%s 图鉴连携行用文案里的名称" % id)
 		if lr.size() > 7:
 			var d := str(lr[7])
 			ok(not d.contains("{") and not d.contains("$"), "%s 占位已填：%s" % [id, d])
@@ -48,19 +48,6 @@ func _ready() -> void:
 	# 数值占位按 balance 现值
 	var sk := str(gal._skill_rows(OpDefs.load_def("skalter")).filter(func(r): return str(r[0]).begins_with("LINK"))[0][7])
 	ok(sk.contains("+%s%%" % OpDefs.text_fmt(Bal.v("ult/link_skalter_atk", 1.2) * 100.0 - 100.0, 0)), "浊心斯卡蒂伤害加成按现值：" + sk)
-	# 旧路径
-	var lsec: Dictionary = Bal.sec("link")
-	var usec: Dictionary = Bal.sec("ult")
-	var lv2 = lsec.get("v2", 1)
-	var uaim = usec.get("aim", 1)
-	lsec["v2"] = 0.0
-	usec["aim"] = 0.0
-	var old: Array = gal._skill_rows(OpDefs.load_def("texas")).filter(func(r): return str(r[0]).begins_with("LINK"))
-	ok(old.size() == 1 and str(old[0][1]) == str(ops.texas.link.name), "link/v2 0：退回旧 E 连携技一行")
-	var ou: Array = gal._skill_rows(OpDefs.load_def("texas")).filter(func(r): return str(r[0]).begins_with("ULTIMATE"))
-	ok(ou.size() == 1 and not str(ou[0][7]).contains("按住"), "ult/aim 0：终结技行退回旧说明")
-	lsec["v2"] = lv2
-	usec["aim"] = uaim
 	gal.free()
 	print("LINK TEXT checks=%d failures=%d" % [checks, failures])
 	get_tree().quit(1 if failures > 0 else 0)

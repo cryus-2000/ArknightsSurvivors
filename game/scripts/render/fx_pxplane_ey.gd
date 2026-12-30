@@ -111,15 +111,14 @@ static func _ev_ey(pv: P, o, kind: String, d: Dictionary, t: int, R, p: Dictiona
 			pv._push({"ert": "lrock", "a": la, "c": lc, "T": T, "t0": g.t, "life": T, "ly": "up", "gy": lc.y + 2.0, "oid": str(o.id), "k": ""})
 			pv._push({"ert": "lshadow", "a": Vector2(la.x, (d.get("foot", la) as Vector2).y), "c": lc, "T": T, "t0": g.t, "life": T, "ly": "gd", "oid": str(o.id), "k": ""})
 			R._light(o, la, 120.0, 0.5, 0.12, p.light)
-		"ey_link_hit", "ey_combo":   # 连携熔岩块砸地 / 旧连携技「放大熔岩弹」落点：火山爆团 + 一摊熔岩（只画边 + 熔岩泡）
+		"ey_link_hit":   # 连携熔岩块砸地：火山爆团 + 一摊熔岩（只画边 + 熔岩泡）
 			var c: Vector2 = d.get("c", d.get("at", o.pos))
 			var lr: float = float(d.get("r", 105.0))
-			var dur: float = 2.0 if kind == "ey_combo" else 0.9
 			R._light(o, c + Vector2(0, -30), maxf(240.0, lr * 2.0), 0.7, 0.15, p.light)
 			_ey_push(pv, o, "s3boom_r46_up", c, "up")
 			_ey_push(pv, o, "s3boom_r46_gd", c, "gd")
-			_ey_push(pv, o, "lava_r36_gd", c, "gd", {"loop": true, "life": dur})
-			_ey_push(pv, o, "lavaup_l36_up", c, "up", {"loop": true, "life": dur})   # 火星线、碎岩颗粒删去：docs/429 第 5 项，连携 = 熔岩巨块 + 爆团 + 熔岩池
+			_ey_push(pv, o, "lava_r36_gd", c, "gd", {"loop": true, "life": 0.9})
+			_ey_push(pv, o, "lavaup_l36_up", c, "up", {"loop": true, "life": 0.9})   # 火星线、碎岩颗粒删去：docs/429 第 5 项，连携 = 熔岩巨块 + 爆团 + 熔岩池
 		"ey_link_burn":   # 连携两跳点燃：敌身余烬删去（docs/429 第 5 项，火星并进爆团）
 			pass
 		"skill":

@@ -1,10 +1,8 @@
 {
-	"_doc": "图鉴「技能」页的终结技 / 连携技两行（gallery._skill_rows）。招式是本作新增（docs/198 / docs/199），名称为本作自拟，不是原作技能名；动作对应 run/ult_moves*.gd 与 run/combo.gd，触发条件对应 combo.gd 的 match id 段。改招式时同步这里。",
-	"ult_note": "由队长释放：能量满后按 {ult}",
-	"ult_note_touch": "由队长释放：能量满后点终结技键",
+	"_doc": "图鉴「技能」页的终结技 / 连携两行（gallery._skill_rows）。招式是本作新增（docs/198 / docs/199），名称为本作自拟，不是原作技能名；动作对应 run/ult_op/<id>.gd。改招式时同步这里。link_note* 只有还没做连携的干员那一行用。",
 	"link_note": "在队时满足条件即亮起，自动出手",
 	"link_note_touch": "在队时满足条件即自动出手",
-	"_v2_doc": "link_v2 / *_v2 / ult_note_aim*：小队指挥 v2（docs/209）下图鉴用这几项。link_v2 = 技能连携（run/skill_link.gd SAMPLE 表的接法，kind = KIND4 类别），全自动、由队长触发；名称本作自拟，避开原作技能名（铃兰「狐火」、乌尔比安「掷锚」原作已用）。{$键} 读 balance.json ult 段（relic_db.fill_desc 同一写法）。link_note_v2 的 {gap} 由 gallery 按 link/v2_gap 填。",
+	"_v2_doc": "link_v2 = 技能连携（run/skill_link.gd SAMPLE 表的接法，kind = KIND4 类别），全自动、由队长触发；名称本作自拟，避开原作技能名（铃兰「狐火」、乌尔比安「掷锚」原作已用）。{$键} 读 balance.json ult 段（relic_db.fill_desc 同一写法）。link_note_v2 的 {gap} 由 gallery 按 link/v2_gap 填。",
 	"link_note_v2": "队长放技能时自动出手（全队每 {gap} 秒最多一次；附近没有敌人时不出手，也不计间隔）。随行时掩护类优先，突击时追击类优先，部署时聚拢类优先；残血撤回中的干员不出手",
 	"ult_note_aim": "由队长释放：能量满后按住 {ult} 看范围（落点 / 方向类跟鼠标选），松开释放；轻点 {ult} 保持，再按一次 {ult} 或点左键释放",
 	"ult_note_aim_touch": "由队长释放：能量满后按住终结技键看范围（落点 / 方向类拖动选），松手释放",
@@ -12,105 +10,85 @@
 		"sbell2": {
 			"ult": {"name": "千分之一的心", "en": "", "desc": "摇铃，范围内由内向外升起祈愿的微光，聚到队长身前后化作大雪落下：范围内的敌人受到法术伤害，雪落定后慢慢冻结（Boss 除外），满层积雪留在原地"}
 		},
-    "typhon": {"ult": {"name": "冰原的影子", "en": "", "desc": "拉满巨弓，朝指定方向射出一支贯穿全屏的黑箭，沿线敌人定身（Boss 改为减速），随后沿线荡开一串涟漪"}, "link": {"name": "狩猎灾异", "en": "", "desc": "朝那片敌群里最重的敌人补一支重箭并使其定身（Boss 改为受到的伤害提升）", "trigger": "队长放技能时"}, "link_v2": {"name": "狩猎灾异", "en": "", "kind": "附加", "desc": "队长放技能时，朝那片敌群里最重的敌人补一支重箭，定身 1 秒（精英减半）；Boss 改为 3 秒内受到的伤害 +15%"}},
+    "typhon": {"ult": {"name": "冰原的影子", "en": "", "desc": "拉满巨弓，朝指定方向射出一支贯穿全屏的黑箭，沿线敌人定身（Boss 改为减速），随后沿线荡开一串涟漪"}, "link_v2": {"name": "狩猎灾异", "en": "", "kind": "附加", "desc": "队长放技能时，朝那片敌群里最重的敌人补一支重箭，定身 1 秒（精英减半）；Boss 改为 3 秒内受到的伤害 +15%"}},
 		"texas": {
 			"ult": {"name": "暴风骤雨", "en": "TEMPEST", "desc": "冲进落点一圈内接连斩出刀痕，同时斩开，隔半拍换个角度再斩一次，收刀回到原位"},
-			"link": {"name": "拔刀", "en": "DRAW", "desc": "沿队长冲刺的方向冲刺斩，路径上的敌人都挨一刀，前两名被阻挡", "trigger": "队长冲刺起步"},
 			"link_v2": {"name": "拔刀", "en": "DRAW", "kind": "追击", "desc": "瞬身穿过连携区域的主目标（精英优先），停在它身后；路径上的敌人受到伤害并眩晕 0.5 秒（精英减半）"}
 		},
 		"exusiai": {
 			"ult": {"name": "全弹倾泻", "en": "FULL BARRAGE", "desc": "自动锁定周围敌人，转瞬之间连续倾泻爆裂弹"},
-			"link": {"name": "天意", "en": "PROVIDENCE", "desc": "朝队长身后最近的敌群扫射一轮", "trigger": "队长冲刺起步"},
 			"link_v2": {"name": "天意", "en": "PROVIDENCE", "kind": "附加", "desc": "原地朝区域打出 8 发穿透曳光，每发穿过区域后再飞 250"}
 		},
 		"skalter": {
 			"ult": {"name": "吐息", "en": "BREATH", "desc": "海嗣张口聚光，粗吐息追着敌群烧过去、沿途接连爆炸，收尾一次大爆并留下领域"},
-			"link": {"name": "歌声", "en": "THE SONG", "desc": "声浪扫过敌群，之后 3 秒全队攻击速度提升", "trigger": "另一名队友的连携命中后"},
 			"link_v2": {"name": "歌声", "en": "THE SONG", "kind": "掩护", "desc": "歌声覆盖区域 3 秒；队长站在区域里时，全队伤害 +{$link_skalter_atk*100-100:0}%"}
 		},
 		"kaltsit": {
 			"ult": {"name": "歼灭", "en": "ANNIHILATE", "desc": "Mon3tr 冲到落点，连续三圈熔毁爆发；8 秒后重构归队"},
-			"link": {"name": "指令：守护", "en": "COMMAND: GUARD", "desc": "Mon3tr 扑击击退敌人，队长回复生命并清除神经损伤", "trigger": "队长生命低于 40%，或神经损伤达到 80%"},
 			"link_v2": {"name": "指令：守护", "en": "COMMAND: GUARD", "kind": "掩护", "desc": "Mon3tr 落到队长前方挡一次伤害（1.2 秒内）并推开身前的敌人，凯尔希为队长回复 {$link_kaltsit_heal*100:0}% 最大生命"}
 		},
 		"ulpianus": {
 			"ult": {"name": "处决", "en": "EXECUTION", "desc": "掷出铁锚，沿锁链冲过去，落地后四圈裂地"},
-			"link": {"name": "手术刀", "en": "SCALPEL", "desc": "砸下铁锚，击退并眩晕周围敌人", "trigger": "另一名队友的连携命中、附近敌人聚成一团时"},
 			"link_v2": {"name": "手术刀", "en": "SCALPEL", "kind": "聚拢", "desc": "掷锚钉住区域主目标（精英优先）1.5 秒，附近 180 内的普通敌人被拖向它"}
 		},
 		"skadi": {
 			"ult": {"name": "裂海", "en": "SPLIT THE SEA", "desc": "大剑下劈，身前立起一堵巨浪往前滚压，浪头被一剑劈开、溅起水柱"},
-			"link": {"name": "起舞", "en": "DANCE", "desc": "跃到队长冲刺的落点，大剑横扫一周并击退", "trigger": "队长冲刺结束"},
 			"link_v2": {"name": "起舞", "en": "DANCE", "kind": "追击", "desc": "拖着大剑冲过区域，身后留下一道水痕 1.5 秒，踩在水痕上的敌人每 0.5 秒受到一次伤害"}
 		},
 		"gladiia": {
 			"ult": {"name": "渊涡", "en": "ABYSSAL VORTEX", "desc": "掷出长槊，落点卷起海渊漩涡，把大范围的敌人拖向中心，收拢一砸，潮水再从中心爆开"},
-			"link": {"name": "猎物", "en": "PREY", "desc": "甩出钩索，把远处的精英或远程敌人拖到身边", "trigger": "屏幕内远离队长处出现精英或远程敌人"},
 			"link_v2": {"name": "猎物", "en": "PREY", "kind": "聚拢", "desc": "甩出钩索，把区域外 210 内最近的 6 名敌人拖进区域，眩晕 0.4 秒（精英减半）"}
 		},
 		"angelina": {
 			"ult": {"name": "奇点坠落", "en": "SINGULARITY FALL", "desc": "重力奇点把圈内敌人吸起悬空，停顿半拍后全部砸向地面"},
-			"link": {"name": "引力信笺", "en": "GRAVITY LETTER", "desc": "重力弹把周围敌人拉向目标，给出手的队友聚怪", "trigger": "另一名队友的连携亮起时（抢在它出手前）"},
 			"link_v2": {"name": "引力信笺", "en": "GRAVITY LETTER", "kind": "聚拢", "desc": "三枚碎片绕区域外圈往里收，把区域外 180 内的敌人带进区域并减速"}
 		},
 		"eyjafjalla": {
 			"ult": {"name": "这招怎么样", "en": "HOW ABOUT THIS", "desc": "地面龟裂、火柱冲起，熔岩块落满一圈，中间留下熔岩地面"},
-			"link": {"name": "小心火灾", "en": "MIND THE FIRE", "desc": "投出放大的熔岩弹，落点留下 2 秒熔岩", "trigger": "队长站定满 1.2 秒"},
 			"link_v2": {"name": "小心火灾", "en": "MIND THE FIRE", "kind": "附加", "desc": "高抛一块熔岩砸进区域，落点溅出碎岩并点燃命中的敌人，之后再灼烧两次"}
 		},
 		"wisadel": {
 			"ult": {"name": "太空大扫除", "en": "SPACE CLEANUP", "desc": "架炮后仰，朝指定方向一排排炮击，每处炮击后还有余震"},
-			"link": {"name": "天降厚礼", "en": "GIFT FROM ABOVE", "desc": "朝敌群补一发炮击，随后余震", "trigger": "另一名队友的连携命中后"},
 			"link_v2": {"name": "天降厚礼", "en": "GIFT FROM ABOVE", "kind": "附加", "desc": "队长这次技能后 1 秒内在区域里被打死的敌人留下暗红残影，0.35 秒后炸开（半径 60）；没有敌人被打死时，在主目标处补一发"}
 		},
 		"specter_unchained": {
 			"ult": {"name": "巨锯回旋", "en": "SAWBLADE ORBIT", "desc": "巨锯放大、绕身旋转，跟着队长移动；放出后 3 秒内不会倒下，受到的伤害降低"},
-			"link": {"name": "一分为二", "en": "CLEAVE IN TWO", "desc": "替身连斩三下，之后 2 秒队长生命不会低于 1", "trigger": "队长一次受到最大生命 10% 以上的伤害"},
 			"link_v2": {"name": "一分为二", "en": "CLEAVE IN TWO", "kind": "追击", "desc": "本人不动，分出一个暗红替身冲过区域斩一次"}
 		},
 		"mizuki": {
 			"ult": {"name": "小菜一碟", "en": "PIECE OF CAKE", "desc": "身后破土一条巨型触手，横扫指定方向的半圆，小触手再抓漏网之敌"},
-			"link": {"name": "多谢款待", "en": "THANKS FOR THE MEAL", "desc": "触手追击附近生命低于一半的敌人并束缚", "trigger": "身边多名敌人生命低于一半"},
 			"link_v2": {"name": "多谢款待", "en": "THANKS FOR THE MEAL", "kind": "聚拢", "desc": "区域里 6 名敌人脚下钻出触手，束缚 1 秒（精英减半）"}
 		},
 		"saria": {
 			"ult": {"name": "仅需一击", "en": "ONE BLOW", "desc": "举拳蓄力一拳砸地，冲击环向四周打出，脚下裂纹沿途接连爆开"},
-			"link": {"name": "防壁", "en": "BULWARK", "desc": "琥珀晶柱围住队长挡 2 秒，队长回复生命", "trigger": "队长生命低于 50%"},
 			"link_v2": {"name": "防壁", "en": "BULWARK", "kind": "掩护", "desc": "给队长一层护盾，挡一次伤害（1.5 秒内没用掉就收回）；区域地面钙化 1.5 秒，踩在上面的敌人减速 40%"}
 		},
 		"suzuran": {
 			"ult": {"name": "母爱", "en": "MOTHER'S LOVE", "desc": "忍冬在身旁现身，化作白光瞬身斩出，停顿半拍后斩痕爆裂"},
-			"link": {"name": "符文", "en": "RUNE", "desc": "狐火追向那批敌人，减速并使其受到的伤害提升", "trigger": "另一名队友的连携命中后"},
 			"link_v2": {"name": "符文", "en": "RUNE", "kind": "附加", "desc": "4 团狐火绕她转一圈，再各追向区域内一名敌人，命中后减速 30%，持续 1.5 秒"}
 		},
 		"logos": {
 			"ult": {"name": "丧钟", "en": "DEATH KNELL", "desc": "面前展开圆形咒域，区域内敌人头顶慢慢浮现咒文，一词念出后咒印一起压缩爆开，并清除区域内弹幕"},
-			"link": {"name": "面纱", "en": "VEIL", "desc": "咒文扩散，处决至多 6 名生命低于 30% 的普通敌人", "trigger": "屏幕内多名普通敌人生命低于 30%"},
 			"link_v2": {"name": "面纱", "en": "VEIL", "kind": "附加", "desc": "区域上空展开一圈咒文，当场消除区域内的敌方弹幕，区域内敌人减速 50%，持续 1 秒；不造成伤害"}
 		},
 		"hoshiguma": {
 			"ult": {"name": "般若", "en": "HANNYA", "desc": "盾「般若」砸地，嘲讽全场并把敌人吸到盾前，硬挡片刻后盾甲反震炸开"},
-			"link": {"name": "寸步不让", "en": "HOLD THE LINE", "desc": "冲到队长身边举盾推开周围敌人，队长短时间受到的伤害降低", "trigger": "队长短时间内连续被近战命中，或被敌人围住"},
 			"link_v2": {"name": "寸步不让", "en": "HOLD THE LINE", "kind": "掩护", "desc": "瞬到队长身侧举盾，挡一次伤害（1.5 秒内）；区域内的近战敌人被嘲讽 1 秒"}
 		},
 		"siege": {
 			"ult": {"name": "裁定", "en": "MY RULING", "desc": "高高跃起，巨锤砸向落点，冲击波横扫、敌人被震上半空"},
-			"link": {"name": "闪开", "en": "MAKE WAY", "desc": "跃向队长落点附近最密的敌群砸锤，眩晕敌人，其他干员技力回复加快", "trigger": "队长冲刺结束"},
 			"link_v2": {"name": "闪开", "en": "MAKE WAY", "kind": "冲阵", "desc": "从队长身边冲进区域，撞开沿途的敌人，到尽头一锤砸地，眩晕 0.5 秒（精英减半）"}
 		},
 		"irene": {
 			"ult": {"name": "剑与灯", "en": "SWORD AND LANTERN", "desc": "脚下盖下审判纹章，锁链钉住圈内敌人；原地旋身连斩三圈、朝四周连射，被钉住的敌人由近到远连环炸开"},
-			"link": {"name": "提灯", "en": "LANTERN", "desc": "连刺两下，对浮空、眩晕中的敌人伤害提升", "trigger": "屏幕内多名敌人浮空或眩晕"},
 			"link_v2": {"name": "提灯", "en": "LANTERN", "kind": "附加", "desc": "提灯照亮区域，区域内敌人 3 秒内受到的伤害 +{$link_irene_amp*100:0}%，随后补一刺穿过主目标"}
 		},
 		"lappland": {
 			"ult": {"name": "试着抵抗我吧", "en": "TRY AND RESIST", "desc": "朝前方扇形狂舞乱砍，剑气越砍越快越乱，最后一记横斩收尾，命中沉默"},
-			"link": {"name": "封锁", "en": "LOCKDOWN", "desc": "横扫打断精英这次出招，2 秒内不能再放特殊招式", "trigger": "精英开始读招"},
 			"link_v2": {"name": "封锁", "en": "LOCKDOWN", "kind": "追击", "desc": "站到区域边缘，掷出一道月牙剑气横扫过区域，命中的敌人沉默 1 秒"}
 		},
 		"lumen": {
 			"ult": {"name": "人性之光", "en": "LIGHT OF HUMANITY", "desc": "队长脚下升起灯塔光柱，光圈扩散灼烧，光束扫过周围一圈后熄灭"},
-			"link": {"name": "凡人之灯", "en": "MORTAL LAMP", "desc": "光弹清除队长的神经损伤，灯火回复，并照亮队长身边", "trigger": "队长神经损伤达到 60%，或灯火暗淡"},
 			"link_v2": {"name": "凡人之灯", "en": "MORTAL LAMP", "kind": "掩护", "desc": "队长灯火 +{$link_lumen_lamp:0}，清除神经损伤；区域里飘起灼烧光点 1.2 秒，每 0.3 秒对区域内敌人造成伤害"}
 		}
 	}

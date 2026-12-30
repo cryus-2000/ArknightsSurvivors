@@ -67,26 +67,12 @@ static func _ev_hsg(pv: P, o, kind: String, d: Dictionary, t: int, R, p: Diction
 				_light_only(pv, o, R, p, o.pos + dv2 * r2 * 0.6 + Vector2(0, -12), es, 90.0, 0.35)
 			else:
 				pv._burst_m(o, R, p, o.pos + dv2 * r2 * 0.6 + Vector2(0, -12), o.pos.y + dv2.y * r2 * 0.6 * 0.72, es, 2 + t, "shard" if t >= 1 else "rock", 90.0, 0.35)
-		"cover":   # 技能连携 v2「举盾」：队长身侧立起鬼面大盾 1.5 秒（盾跟着队长走：fol = 相对队长的偏移）
+		"cover":   # 连携「举盾」：队长身侧立起鬼面大盾 1.5 秒（盾跟着队长走：fol = 相对队长的偏移）
 			var sd2: Vector2 = d.get("side", Vector2.RIGHT)
 			var off: Vector2 = sd2 * 46.0
 			pv._push({"k": "hsg_cover_up", "t0": g.t, "gp": pv._snap(g.ppos + off), "fol": off, "flip": sd2.x < 0.0, "ly": "up", "oid": str(o.id)})
 			pv._push({"k": "hsg_cover_gd", "t0": g.t, "gp": pv._snap(g.ppos + off), "fol": off, "flip": sd2.x < 0.0, "ly": "gd", "oid": str(o.id)})
 			pv._burst_m(o, R, p, g.ppos + off + Vector2(0, -20), g.ppos.y + off.y + 2.0, [], 6, "shard", 140.0, 0.6)
-		"combo_dash":   # 连携技冲刺：沿途几颗碎石（代替通用干员色拖影）
-			var a0: Vector2 = d.get("from", o.pos)
-			var b0: Vector2 = d.get("to", o.pos)
-			for k in 3:
-				var q: Vector2 = a0.lerp(b0, 0.25 + 0.3 * k)
-				R._grains(o, q + Vector2(0, -4), q.y + 2.0, "rock", 2, {"tier": 1})
-		"combo":   # 连携技「举盾推挡」：盾落点立起大盾往外推 + 队长脚下冲击环与放射推痕
-			var cc: Vector2 = d.get("c", o.pos)
-			var at: Vector2 = d.get("at", o.pos)
-			var sd: Vector2 = d.get("side", Vector2.RIGHT)
-			var dk: Array = pv.pick_dir(sd.angle() if sd.length() > 0.5 else 0.0)
-			pv._push({"k": "hsg_shove_up_d%d" % dk[0], "t0": g.t, "gp": pv._snap(at), "flip": dk[1], "ly": "up", "oid": str(o.id)})
-			pv._push({"k": "hsg_shove_gd", "t0": g.t, "gp": pv._snap(cc), "flip": false, "ly": "gd", "oid": str(o.id)})
-			pv._burst_m(o, R, p, cc + Vector2(0, -10), cc.y + 2.0, d.get("es", []), 8, "rock", 200.0, 0.8)
 		"skill":
 			var i: int = int(d.get("i", -1))
 			if i == 1:   # 荆棘起手：一圈地刺破土（身后半圈排在她身后、身前半圈排在她身前）

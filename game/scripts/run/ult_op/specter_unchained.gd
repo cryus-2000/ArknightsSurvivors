@@ -6,28 +6,17 @@ extends "res://scripts/run/ult_moves_b.gd"
 
 
 ## 每 0.25 秒一圈（12 次），每次 8%；队长生命低于 50% 时每次 × (1 + 已损失生命 × 0.5)（精英 / Boss 封顶由 u.hit 管）。
-## 对齐表里队长不动（§3.2 按 3 秒移动 400 算 46%），静止只罩住约 26%；原来加了一股往锯刃卷的吸力（ult/su_pull 每秒 90，锯外 200 内），
-## 10-30 对齐表改成锯放大到 505（500 处精英、420 处 Boss 都在锯里），吸力缺省关掉
+## 对齐表里队长不动（§3.2 按 3 秒移动 400 算 46%），静止只罩住约 26% → 10-30 对齐表把锯放大到 505（500 处精英、420 处 Boss 都在锯里），原来往锯刃卷的那股吸力不要了
 static func _su_start(u, o) -> Dictionary:
 	var rt := _route(o)
 	var g = u.g
 	var dur: float = Bal.v("ult/su_t", 3.0)
-	u.ev["undying_until"] = g.t + dur   # 期间不会倒下（squad.prevent_death 读）
+	u.undying_until = g.t + dur   # 期间不会倒下（squad.prevent_death 读）
 	u.team_buff("ult:specter_saw", dur, [[&"dmg_taken", "mult", Bal.v("ult/su_taken", 0.5)]])
 	o.play_vis_anim("attack")
-	var col: Color = u._col(o)
-	var steel: Color = col.lerp(Color.WHITE, 0.25)
-	var a := {"dur": dur, "tick": 0, "n": int(Bal.v("ult/su_ticks", 12.0)), "beast": rt == "beast", "elegy": rt == "elegy", "teeth": [], "fx": [], "spin": 0.0}
-	if sp_bounce(u):   # 弹射撕裂（ult/sp_bounce，用户 10-30 新设计）：红黑剪影在敌人间弹射 + 收尾巨锯
-		sb_start(u, a, o, o.pos)
-	elif sp_v2(u):   # 巨锯 v2：一张整圈锯贴图（ult/sp_saw_v2）
-		sp_start(u, a, o.pos)
-	else:
-		a["rim"] = _keep(u, a, {"kind": "ring", "c": o.pos, "r": 60.0, "w": 14.0, "col": steel, "life": dur + 1.0})
-		a["rim2"] = _keep(u, a, {"kind": "ring", "c": o.pos, "r": 40.0, "w": 4.0, "col": Color(0.75, 0.12, 0.16), "life": dur + 1.0})
-		a["disk"] = _keep(u, a, {"kind": "circle", "c": o.pos, "r": 60.0, "col": col.darkened(0.4), "fill": 0.12, "life": dur + 1.0})
-		for i in int(Bal.v("ult/su_teeth", 30.0)):   # 半径 340 → 505 时 20 → 30，齿距不变
-			a.teeth.append(_keep(u, a, {"kind": "blade", "a": o.pos, "b": o.pos, "w": 9.0, "col": Color.WHITE, "glow": steel, "life": dur + 1.0}))
+	var a := {"dur": dur, "tick": 0, "n": int(Bal.v("ult/su_ticks", 12.0)), "beast": rt == "beast", "elegy": rt == "elegy", "fx": []}
+	# 弹射撕裂（用户 10-30 新设计）：红黑剪影在敌人间弹射 + 收尾巨锯
+	sb_start(u, a, o, o.pos)
 	if a.elegy:
 		a["slowr"] = _keep(u, a, {"kind": "ring", "c": o.pos, "r": 60.0, "w": 3.0, "col": Color(0.4, 0.6, 0.9), "life": dur + 1.0})
 	return a
@@ -41,45 +30,18 @@ static func _su_r(u, a: Dictionary) -> float:
 	return R
 
 
-static func _su_step(u, a: Dictionary, o, dt: float) -> bool:
+static func _su_step(u, a: Dictionary, o) -> bool:
 	var g = u.g
 	var t: float = a.t
 	var c: Vector2 = o.pos
 	var full_r: float = _su_r(u, a)
 	var R: float = full_r * clampf(t / 0.2, 0.3, 1.0)   # 锯刃 0.2 秒放大到位
 	var dur: float = a.dur
-	a.spin = float(a.spin) + dt * 11.0
-	var sp: float = a.spin
-	if a.has("sp_saws"):
-		sp_step(u, a, c, R, dt)
-	elif a.has("rim"):
-		a.rim.c = c
-		a.rim.r = R
-		a.rim2.c = c
-		a.rim2.r = R - 30.0
-		a.disk.c = c
-		a.disk.r = R
-	var nt: int = a.teeth.size()
-	for i in nt:   # 锯齿：外缘一圈斜向的刃，跟着转
-		var ang: float = sp + TAU * float(i) / float(nt)
-		var s: Dictionary = a.teeth[i]
-		s.a = c + Vector2.from_angle(ang) * (R - 22.0)
-		s.b = c + Vector2.from_angle(ang + 0.16) * (R + 26.0)
 	if a.has("slowr"):
 		a.slowr.c = c
 		a.slowr.r = R + 120.0
 	for s in a.fx:
 		_hold(s)
-	# 吸力：锯外 200 以内的敌人往锯刃卷（Boss 不吸），已进锯的不再拉
-	var pull: float = Bal.v("ult/su_pull", 0.0)   # 10-30 对齐表：锯放大到 505 后不再需要（原 90）
-	if pull > 0.0 and t < dur:
-		for e in u.in_circle(c, R + 200.0):
-			if e.boss:
-				continue
-			var off: Vector2 = c - e.pos
-			var dd: float = off.length()
-			if dd > R * 0.7:
-				g.enemies_sys.nudge(e, off / maxf(1.0, dd) * pull * dt)
 	if a.elegy and t < dur:   # 阿戈尔挽歌：锯外 120 一圈减速场
 		for e in u.in_circle(c, R + 120.0):
 			if e.pos.distance_to(c) > R:
@@ -91,110 +53,27 @@ static func _su_step(u, a: Dictionary, o, dt: float) -> bool:
 		var mul: float = (1.0 + (1.0 - hpk) * 0.5) if hpk < 0.5 else 1.0
 		var fr: float = Bal.v("ult/su_frac", 1.0 / 12.0) * mul   # 12 次合计 1（原 0.08 × 12 = 0.96）
 		var nb := 0
-		var sbp: bool = a.has("sb") and int(a.tick) < n   # 弹射版：前 11 圈标 pre，冲击帧 / 顿帧落在最后巨锯落地那一下（用户 10-31）
-		if a.has("sb") and int(a.tick) >= n:
+		var sbp: bool = int(a.tick) < n   # 前 11 圈标 pre，冲击帧 / 顿帧落在最后巨锯落地那一下（用户 10-31）
+		if not sbp:
 			a["hf"] = true
 			u.act["hf"] = true
 		for e in u.in_circle(c, full_r):
 			var de: float = e.pos.distance_to(c)
 			_hit(u, a, o, e, fr, {"src": "巨锯", "edge": de > full_r * (1.0 - _edge_w()), "pre": sbp})
-			if nb < 6 and de > full_r * 0.4:   # 锯过的地方飞血 / 火星（每圈最多 6 处）
+			if nb < 6 and de > full_r * 0.4:   # 锯过的地方记下来，给弹射路线用（每圈最多 6 处）
 				nb += 1
-				if a.has("sp_saws"):
-					sp_hit(u, a, e.pos, int(a.tick), nb)
-					continue
-				if a.has("sb"):
-					sb_hit(a, e.pos)
-					continue
-				var tg: Vector2 = (e.pos - c).orthogonal().normalized()
-				u.shape({"kind": "dots", "c": e.pos, "r": 18.0, "n": 5, "col": Color(0.85, 0.15, 0.2), "life": 0.25, "v": tg * 380.0})
-				u.shape({"kind": "line", "a": e.pos, "b": e.pos + tg * 30.0, "w": 2.0, "col": Color(1.0, 0.9, 0.7), "life": 0.15, "v": tg * 600.0})
-		if a.has("sb"):
-			sb_tick(u, a, c, full_r, int(a.tick), n)
-		elif a.has("sp_saws"):
-			sp_tick(u, a, c, full_r, int(a.tick))
-		else:
-			_ring(u, c, full_r + 6.0, full_r + 6.0, Color(1, 1, 1), 0.12, 6.0)
+				a.sb_pts.append(e.pos)
+		sb_tick(u, a, c, full_r, int(a.tick), n)
 		if int(a.tick) % 4 == 1:
-			if not a.has("sb"):
-				u.strip("fx_specter_saw_blood", c + Vector2(0, -6), {"sc": full_r / 70.0, "sy": 1.8})
 			o.play_vis_anim("attack")
 		o.screen_shake(0.25)
-	if int(a.tick) >= n and a.has("sp_saws"):
-		sp_end(u, a)
 	return int(a.tick) >= n
-
-
-# ---------------------------------------------------------------- docs/415：由 ult_fx_c.gd 挪来（只她用）
-static func sp_v2(u) -> bool:
-	return Bal.v("ult/sp_saw_v2", 1.0) > 0.0 and u.fx_ready(FC.SP_SAW)
-
-
-static func sp_start(u, a: Dictionary, c: Vector2) -> void:
-	var dur: float = a.dur
-	a["sp_rr"] = PF.tex_w(u, FC.SP_SAW) * 0.5
-	a["sp_vs"] = PF.vseed(u, c)
-	a["sp_rot"] = PF.h(float(a.sp_vs)) * TAU
-	a["sp_bite"] = 0.0
-	a["sp_shadow"] = {"kind": "circle", "c": c, "r": 60.0, "col": Color(0.02, 0.03, 0.05), "fill": 0.28, "life": dur + 1.0, "layer": "back"}
-	u.shape(a.sp_shadow)
-	var saws: Array = []
-	for k in [2, 1, 0]:   # 残影先画、本体最后（压在上面）
-		saws.append(u.strip(FC.SP_SAW, c, {"sc": 0.1, "life": dur + 1.0, "col": Color(1, 1, 1, [1.0, 0.38, 0.18][k]), "k": k}))
-	a["sp_saws"] = saws
-	u.light(c, 260.0, Color(0.75, 0.8, 0.9), 0.2)
-
-
-## 每帧：R = 当前锯半径（放大中）；锯齿尖落在 R + 26（原程序锯齿外端）
-static func sp_step(u, a: Dictionary, c: Vector2, R: float, dt: float) -> void:
-	a.sp_rot = float(a.sp_rot) + dt * Bal.v("ult/sp_spin", 7.5)
-	a.sp_bite = maxf(0.0, float(a.sp_bite) - dt)
-	var sc: float = (R + 26.0) / float(a.sp_rr)
-	var bite: float = clampf(float(a.sp_bite) / 0.08, 0.0, 1.0)
-	for s in a.sp_saws:
-		var k: int = int(s.k)
-		s.c = c
-		s.sc = sc
-		s.ang = -(float(a.sp_rot) - 0.075 * k)   # 顺时针转（锯齿朝顺时针勾）；残影落后
-		if k == 0:
-			var b: float = 1.0 + 0.35 * bite
-			s.col = Color(b, b, b, 1.0)
-	a.sp_shadow.c = c
-	a.sp_shadow.r = R * 0.98
-
-
-## 每一圈（0.25 秒）咬一下：亮一拍、短灯、锯缘 3 处迸火星（按哈希挑位置）
-static func sp_tick(u, a: Dictionary, c: Vector2, R: float, tick: int) -> void:
-	a.sp_bite = 0.08
-	u.light(c, R * 1.05, Color(0.7, 0.74, 0.82), 0.12)
-	var vs: float = float(a.sp_vs)
-	for q in 3:
-		var hh: float = PF.h(vs + tick * 7.0 + q * 3.1)
-		var p: Vector2 = c + Vector2.from_angle(TAU * (q + hh) / 3.0 + tick * 0.9) * R
-		PF.particles(u, p, 40, "ult_burst_s", FC.SP_SPARK, 0.0, vs + tick * 11.0 + q)
-
-
-## 锯到的敌人（每圈最多 6 处，同原画法的计数）：红 / 银火星沿切线迸
-static func sp_hit(u, a: Dictionary, p: Vector2, tick: int, i: int) -> void:
-	var vs: float = float(a.sp_vs) + tick * 13.0 + i * 5.0
-	PF.particles(u, p, 30, "ult_burst_s", [FC.SP_SPARK[2], FC.SP_SPARK[0]], 0.0, vs)
-	if i % 2 == 0:
-		u.grain("sh_shard", p, Vector2.from_angle(PF.h(vs) * TAU), Color(0.75, 0.15, 0.18), 4)
-
-
-static func sp_end(u, a: Dictionary) -> void:
-	for s in a.get("sp_saws", []):
-		s.max = float(s.age) + 0.3
-		s["fade"] = 0.3
-	if a.has("sp_shadow"):
-		a.sp_shadow.age = 0.0
-		a.sp_shadow.max = 0.3
 
 
 const SZ_SLASH := ["fx_sz_slash1", "fx_sz_slash2", "fx_sz_slash3"]
 
 
-# ================================================================ 归溟幽灵鲨 · 弹射撕裂（ult/sp_bounce，用户 10-30 新设计）
+# ================================================================ 弹射撕裂的画面（用户 10-30 新设计）
 ## 她化成一道红黑剪影，像弹珠一样在敌人之间来回弹射，锯刃每碰到一个就撕开一道口子（撕裂痕 + 血红火花），越弹越快；
 ## 收尾那一圈落下一把巨型整圈锯（带血色光晕），在敌群中心转一下、锯开后消散。
 ## 判定 / 时序 / 伤害照旧（每 0.25 秒一圈、圈内全吃）：每圈把这一圈锯到的敌人位置串成弹射路线，第 i 圈弹 1 + i/3 下（越弹越快）。
@@ -205,12 +84,7 @@ const SB_RED := Color(0.85, 0.12, 0.12)
 const SB_DARK := Color(0.22, 0.02, 0.04)
 
 
-static func sp_bounce(u) -> bool:
-	return Bal.v("ult/sp_bounce", 1.0) > 0.0 and u.fx_ready(FC.SP_SAW) and u.fx_ready(SZ_SLASH[0])
-
-
 static func sb_start(u, a: Dictionary, o, c: Vector2) -> void:
-	a["sb"] = true
 	a["sb_vs"] = PF.vseed(u, c)
 	a["sb_cur"] = c
 	a["sb_pts"] = []
@@ -219,11 +93,6 @@ static func sb_start(u, a: Dictionary, o, c: Vector2) -> void:
 	a["sb_fr"] = int(pr.get("frames", 1))
 	u.light(c, 200.0, Color(0.5, 0.08, 0.1), 0.25)
 	PF.particles(u, c, 60, "ult_burst_s", [SB_RED, SB_DARK], 0.0, float(a.sb_vs), 90.0)
-
-
-## 这一圈锯到的敌人（每圈最多 6 处，同原计数）：记下位置给弹射路线用
-static func sb_hit(a: Dictionary, p: Vector2) -> void:
-	a.sb_pts.append(p)
 
 
 ## 红黑剪影闪现在 p（life 秒，delay 后出现），朝向 fs

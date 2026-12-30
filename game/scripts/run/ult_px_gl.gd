@@ -1,7 +1,7 @@
-## 歌蕾蒂娅终结技（海渊漩涡）转平面叠加层（docs/263 §9，开关 ult/px_plane 或 ult/px_plane_gladiia，缺省 0 = 原画面）。
+## 歌蕾蒂娅终结技（海渊漩涡）转平面叠加层（docs/263 §9）。
 ## 口径（ult_brief 第 9 条，用户 11-05 晚「剩下的把配色能改的就改了，然后有的能用 pixelfx 加强一下的也做一下」）：
 ##   原版的造型、节奏、体量一律保留（掷枪落涡、漩涡贴图越转越快往里收、收拢一砸、凝住、潮水爆开）；
-##   ① 配色对齐到普攻 / 技能定稿那套：深海蓝 OP.gladiia（#182f51 → 白）+ 精二深渊紫点缀，原来的青白水色、白光团换掉 / 收小（颜色在 ult_moves_b._gl_* 里按 pal() 取）；
+##   ① 配色对齐到普攻 / 技能定稿那套：深海蓝 OP.gladiia（#182f51 → 白）+ 精二深渊紫点缀，原来的青白水色、白光团换掉 / 收小（颜色在 ult_op/gladiia.gd 里按 pal() 取）；
 ##   ② 只在最大那一下（爆开）加：冲击帧（原版就有，照旧）后的慢动作、实心小亮核 2 拍 + 满亮照地灯、压扁厚冲击环 4 拍推到判定边（推过的地面闪一下）、
 ##      贴地环形水爆（湿环 + 抛物线水滴，地上有影子，落地成白点）、怪物本色崩解（同 docs/275 §1.0）、轻震 3px / 0.12 秒。
 ## 只画：不碰判定 / 时序 / 伤害 / 随机数（散布全按坐标哈希）；慢动作挂 ult.time_scale（演出类，批跑 / TRACE 不缩）。
@@ -31,10 +31,6 @@ static var _core := PackedVector2Array()   # 亮核逐格的偏移和颜色
 static var _core_c := PackedColorArray()
 
 
-static func on() -> bool:
-	return Bal.v("ult/px_plane", 0.0) > 0.0 or Bal.v("ult/px_plane_gladiia", 0.0) > 0.0
-
-
 static func of(game):
 	if game.has_meta("ult_px_gl"):
 		return game.get_meta("ult_px_gl")
@@ -44,18 +40,13 @@ static func of(game):
 	return r
 
 
-## 配色（ult_moves_b._gl_* 按这个取；开关关时返回原版的颜色）
-static func pal(u, o) -> Dictionary:
-	if not on():
-		var col: Color = u._col(o)
-		return {"col": col, "foam": Color(0.82, 0.97, 1.0), "mote": Color(0.8, 1.0, 1.0), "cols": [Color(0.85, 1.0, 1.0), Color(0.5, 0.9, 0.95), Color(0.3, 0.75, 0.85), Color(0.7, 0.95, 1.0)],
-			"flash": Color(0.9, 1.0, 1.0), "light": Color(0.5, 0.95, 1.0), "ember": Color(0.7, 0.95, 1.0), "vo": Color(1, 1, 1, 0.55), "vi": Color(1.1, 1.15, 1.15, 0.7), "px": false}
+## 配色（ult_op/gladiia.gd 按这个取）
+static func pal(o) -> Dictionary:
 	var el: int = int(o.elite) if o != null and o.get("elite") != null else 0
 	var cols := [C[6], C[5], C[4], C[3]]
 	if el >= 2:
 		cols.append(ACC)
-	return {"col": C[4], "foam": C[6], "mote": C[6], "cols": cols, "flash": C[6], "light": LIGHT, "ember": ACC if el >= 2 else C[5],
-		"vo": Color(0.72, 0.84, 1.1, 0.55), "vi": Color(0.8, 0.9, 1.15, 0.7), "px": true}
+	return {"col": C[4], "foam": C[6], "cols": cols, "flash": C[6], "vo": Color(0.72, 0.84, 1.1, 0.55), "vi": Color(0.8, 0.9, 1.15, 0.7)}
 
 
 # ================================================================ 事件（ult_moves_b._gl_step 爆开那一刻转来；只记画面）
@@ -82,7 +73,7 @@ func _live() -> bool:
 
 ## 爆开后的慢动作：冲击帧两拍（ult/gl_px_slow_delay）过后 ult/gl_px_slow_t 秒 ult/gl_px_slow 倍速，再 ult/gl_px_slow_ease 秒加速回原速（真实时间）
 static func slow_scale(game) -> float:
-	if not on() or not game.has_meta("ult_px_gl"):
+	if not game.has_meta("ult_px_gl"):
 		return 1.0
 	var r = game.get_meta("ult_px_gl")
 	if r.st.is_empty():

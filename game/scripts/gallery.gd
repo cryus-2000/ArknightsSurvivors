@@ -2378,33 +2378,30 @@ func _skill_rows(cd: Dictionary) -> Array:
 			str(int(sk.sp)) if sk.has("sp") else "", tag, sk.get("mode", "auto") == "manual", str(sk.get("desc", "")), _skill_meta(sk, si)])
 	if cd.has("talent"):
 		rows.append(["TALENT  //  精英一", str(cd.talent.get("name", "")), "", "", "", "天赋", false, str(cd.talent.get("desc", "")), "精英一解锁"])
-	# 终结技 / 连携技（10-31 协调人：接在技能后面；本作新增招式，名称自拟，data/ult_text.json）；ult/on 关时不列
+	# 终结技 / 连携（10-31 协调人：接在技能后面；本作新增招式，名称自拟，data/ult_text.json）；ult/on 关时不列
 	var ut := Ult.text_table()
 	var ue: Dictionary = ut.get("ops", {}).get(str(cd.get("id", "")), {})
 	if not ue.is_empty() and Bal.vi("ult/on", 1) > 0:
 		var tu := "_touch" if UI._touch_ui() else ""
 		var ul: Dictionary = ue.get("ult", {})
-		var lk: Dictionary = ue.get("link", {})
-		var un := "ult_note_aim" if Bal.vi("ult/aim", 0) > 0 and ut.has("ult_note_aim") else "ult_note"
 		# 外文（docs/276 §10）：说明和提示各自查表，再用本语言的句号拼（整串拼好再查是查不到的）；译文自己带的句号先去掉（§16.9）
 		var L10 = UI.Loc
 		var stop := "." if L10.en() or L10.ko() else "。"
 		var dot := stop + "\n"
 		var ds := func(t: String) -> String: return L10.s(t).trim_suffix("。").trim_suffix(".") if L10.on() else t
 		rows.append(["ULTIMATE  //  终结技", str(ul.get("name", "")), str(ul.get("en", "")), "", "", "终结技", true,
-			ds.call(str(ul.get("desc", ""))) + dot + PlayKeys.fill(L10.s(str(ut.get(un + tu, ut.get(un, "")))))])
+			ds.call(str(ul.get("desc", ""))) + dot + PlayKeys.fill(L10.s(str(ut.get("ult_note_aim" + tu, ""))))])
 		var l2: Dictionary = ue.get("link_v2", {})
-		if Bal.vi("link/v2", 0) > 0 and not l2.is_empty():   # 指挥 v2（docs/209 §2）：技能连携，全自动、没有 E 键
+		if not l2.is_empty():   # docs/209 §2：全自动、没有按键
 			var lb := {}
 			for k in ["link_irene_amp", "link_kaltsit_heal", "link_lumen_lamp", "link_skalter_atk"]:
 				lb[k] = Bal.v("ult/" + k, {"link_irene_amp": 0.2, "link_kaltsit_heal": 0.03, "link_lumen_lamp": 10.0, "link_skalter_atk": 1.2}[k])
 			rows.append(["LINK  //  连携", str(l2.get("name", "")), str(l2.get("en", "")), "", "", str(l2.get("kind", "连携")), false,
 				Character.fill_line(ds.call(str(l2.get("desc", ""))), lb) + dot
 					+ ds.call(str(ut.get("link_note_v2", ""))).replace("{gap}", Character.text_fmt(Bal.v("link/v2_gap", 60.0), 0)) + stop])
-		else:
-			rows.append(["LINK  //  连携技", str(lk.get("name", "")), str(lk.get("en", "")), "", "", "连携", false,
-				(ds.call(str(lk.get("desc", ""))) + dot + ("Trigger: %s. %s" if L10.en() else "触发：%s。%s") % [ds.call(str(lk.get("trigger", ""))), L10.s(str(ut.get("link_note" + tu, "")))])])
-		if Bond.ui_on():   # 羁绊连携（docs/217）：连携栏下列出这名干员的全部羁绊
+		else:   # 还没做连携的干员（圣聆初雪）：这一行现在是空的（没有名字、没有说明），查到了没改，见 docs/465 第二步
+			rows.append(["LINK  //  连携技", "", "", "", "", "连携", false, dot + ("Trigger: . %s" if L10.en() else "触发：。%s") % L10.s(str(ut.get("link_note" + tu, "")))])
+		if Bond.on():   # 羁绊连携（docs/217）：连携栏下列出这名干员的全部羁绊
 			for br in Bond.gallery_rows(str(cd.get("id", ""))):
 				rows.append(["BOND  //  羁绊 · %s" % br[1], br[0], "", "", "", "羁绊", false, br[2]])
 	for r in rows:

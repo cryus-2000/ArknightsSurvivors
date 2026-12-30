@@ -1,7 +1,7 @@
 extends RefCounted
-## 界面 · 终结技 / 连携技 HUD（docs/198 §2.3 / §2.4 / §2.5 / §7.1 / §7.2 / §7.3）。g.ult 为 null（balance ult/on = 0）时 hud.gd 不调本文件。
+## 界面 · 终结技 / 连携 HUD（docs/198 §2.3 / §2.4 / §2.5 / §7.1 / §7.2 / §7.3）。g.ult 为 null（balance ult/on = 0）时 hud.gd 不调本文件。
 ## 桌面的能量画在正下方指挥台的队长头像环上（hud_v3），触屏画在右下「终结技」键上（hud_ult_v，位置 / 点按在 touch.gd 的 ult_btn）。
-## 本文件管：立绘切入、连携演出的左侧标识、小像素圆头像（没有高清帧时用）、界面自测 --ulthud=demo。
+## 本文件管：立绘切入、连携出手的左侧标识、小像素圆头像（没有高清帧时用）、界面自测 --ulthud=demo。
 ## 立绘切入（draw_cutins）：屏边斜切条带宽 1/3 屏、底色干员色、只写干员名，立绘用图鉴同款待机帧 @2x（A.tex_hi）；队长在左半屏从右边切入；
 ## 连携终结技多条按 i 叠成阶梯；按界面时钟 UM.now() − t0 与 dur 滑入 → 停留 → 滑出；Boss 战透明度 × 0.7。每帧重画（签名 null）。
 ## 合批：色块 / 圆 / 环进 Tris，头像是贴图多边形（圆形裁切，每个一次绘制，最多十来个），字最后按字号成组（hud.text_flush）
@@ -32,10 +32,9 @@ func _on() -> bool:
 	return g.ult != null and g.demo_op == "" and g.squad != null
 
 
-## 截图自测 --ulthud=demo（只认调试参数 Cfg.dev_args，对外包无效）：连携 / 协同还没有真实来源时看界面用——只改 HUD 读到的显示值，
-## 不改 g.ult 的状态（排队 = 全体队友轮流亮起、协同按 g.t 每 8 秒 +1 格）；另外每 5 秒（界面时钟）往 cutins 里塞一组连携终结技条带（cutins 只有 HUD 读）
+## 截图自测 --ulthud=demo（只认调试参数 Cfg.dev_args，对外包无效；连携终结技 ult/cult_on 开着才有东西看）：只改 HUD 读到的显示值，
+## 不改 g.ult 的状态（协同按 g.t 每 8 秒 +1 格）；另外每 5 秒（界面时钟）往 cutins 里塞一组连携终结技条带（cutins 只有 HUD 读）
 static var _demo: int = -1
-var _demo_q: Array = []
 var _demo_t := -99.0
 
 
@@ -43,22 +42,6 @@ func _demo_on() -> bool:
 	if _demo < 0:
 		_demo = 1 if Cfg.dev_args().has("--ulthud=demo") else 0
 	return _demo == 1
-
-
-func _q() -> Array:
-	if Bal.vi("link/v2", 1) > 0:
-		return []   # 连携 v2（docs/209 §2）：全自动，不亮头像、不画连携键 / E 提示
-	if not _demo_on():
-		return g.ult.queue
-	_demo_q.clear()
-	var lt: float = _lit_t()
-	var k := 0
-	for o in g.squad.ops:
-		if o.is_leader or o.pos == Vector2.INF:
-			continue
-		_demo_q.append({"o": o, "info": {}, "t0": 0.0, "left": lt - fmod(g.t, lt) if k == 0 else lt})
-		k += 1
-	return _demo_q
 
 
 ## 协同格数（balance ult/cells）；连携终结技关着（ult/cult_on 0）时 0 = 协同格不画、不出「连携终结技」字样
@@ -133,10 +116,6 @@ func _avatar(o, c: Vector2, r: float, tint := Color.WHITE) -> void:
 		pts.append(c + d * r)
 		uvs.append((src.get_center() + d * src.size.x * 0.5) / ts)
 	g.hud.draw_colored_polygon(pts, tint, uvs, t)
-
-
-func _lit_t() -> float:
-	return Bal.v("ult/lit_t", 2.5)
 
 
 func _boss_on() -> bool:
@@ -254,10 +233,7 @@ func draw_cutins(vs: Vector2) -> void:
 			var k2: float = (tt - (dur - CUT_OUT)) / CUT_OUT
 			off = 0.0 if rm else k2 * k2
 			a *= (1.0 - k2) if rm else (1.0 - 0.5 * k2)
-		if ci.get("small", false):   # 连携：小号条带，压在屏幕中下
-			_strip(ci, vs, right2, vs.y * 0.60, W * 0.62, H * 0.6, off, a)
-		else:
-			_strip(ci, vs, right2, y0 + i * step, W - i * 22.0, H, off, a)
+		_strip(ci, vs, right2, y0 + i * step, W - i * 22.0, H, off, a)
 
 
 ## 一条斜切条带：贴着 right（右边缘 / 左边缘），内侧斜切；立绘在靠屏边那头，名字在内侧
@@ -289,23 +265,16 @@ func _strip(ci: Dictionary, vs: Vector2, right: bool, y: float, w: float, hh: fl
 	tb.flush(g.hud)
 	# 立绘：图鉴同款待机帧（@2x），取上半身，按条带高放大；裁在条带框内（不出框）
 	var box := Rect2(minf(e, inner) + sx, y + 3.0, w, hh - 6.0)
-	var ids: Array = [str(ci.id)]
-	if ci.has("id2"):
-		ids.append(str(ci.id2))   # 组合升级：两人同框
-	var push := 0.0
-	var prev := 0.0
-	for oid in ids:
-		prev = push
-		push = _strip_art(_op_by_id(oid), e, sg, sx, y, hh, box, a, push)
+	var push: float = _strip_art(_op_by_id(str(ci.id)), e, sg, sx, y, hh, box, a)
 	# 名字：内侧，大号白字
 	var nm: String = str(ci.name)
 	var fs: int = 28 if hh >= 90.0 else (24 if hh >= 60.0 else 18)
 	if UI.Loc.on():
-		var d0: float = 34.0 + prev + (push - prev) / 0.8 + 8.0   # 立绘靠屏内的一边离屏边多远
+		var d0: float = 34.0 + push / 0.8 + 8.0   # 立绘靠屏内的一边离屏边多远
 		var key := [nm, fs, w, hh, d0, UI.Loc.lang, UI.fk]
 		if ci.get("nk") != key:   # 一条带子上的名字只排一次
 			ci["nk"] = key
-			ci["nf"] = _strip_fit(_duo(nm), UI._ks(g.hud, fs), w, hh, d0)
+			ci["nf"] = _strip_fit(UI.Loc.s(nm), UI._ks(g.hud, fs), w, hh, d0)
 		var f: Dictionary = ci.nf
 		var nx: float = inner - sg * float(f.m) - (float(f.room) if sg > 0.0 else 0.0) + sx
 		UI.draw_rows(g.hud, f.font, Vector2(nx, y + hh * 0.5 + f.size * 0.38 - (f.lines.size() - 1) * float(f.lh) * 0.5), f, Color(1, 1, 1, a), HORIZONTAL_ALIGNMENT_LEFT if right else HORIZONTAL_ALIGNMENT_RIGHT, f.room, 5)
@@ -315,11 +284,6 @@ func _strip(ci: Dictionary, vs: Vector2, right: bool, y: float, w: float, hh: fl
 	if not right:
 		tx0 = inner - 46.0 - tw
 	UI.text(g.hud, g.font, Vector2(tx0 + sx, y + hh * 0.5 + fs * 0.38), nm, fs, Color(1, 1, 1, a), HORIZONTAL_ALIGNMENT_LEFT if right else HORIZONTAL_ALIGNMENT_RIGHT, tw, 5)
-
-
-## 外文用：两人连携的名字「甲 × 乙」整串查不到译文，名字分开查
-func _duo(nm: String) -> String:
-	return " × ".join(Array(nm.split(" × ")).map(func(x: String) -> String: return UI.Loc.s(x)))
 
 
 ## 外文用：条带上的名字怎么排（docs/276 §16.7）。w × hh = 条带，d0 = 立绘靠屏内的一边离屏边多远。先照中文离斜边 46 排一行；放不下离斜边 22、折两行。
@@ -344,15 +308,16 @@ func _strip_fit(nm: String, hi: int, w: float, hh: float, d0: float) -> Dictiona
 		need = minf(need, two.w)
 	var room2: float = clampf(need + 1.0, maxf(1.0, w - 22.0 - d0), maxf(40.0, w - 32.0))
 	f = UI.rows_any(g.font, nm, hi, room2, 2, 10)
-	if f.lines.size() > 1 and f.size * 2.3 > hh:   # 两行不高出条带（连携的小号条）
+	if f.lines.size() > 1 and f.size * 2.3 > hh:   # 两行不高出条带
 		f = UI.rows_any(g.font, nm, floori(hh / 2.3), room2, 2, 10)
 	f.m = 22.0
 	f.room = room2
 	return f
 
 
-## 条带上的一张立绘（push = 已画立绘占去的宽度，第二张往屏内挪）；返回新的 push
-func _strip_art(o, e: float, sg: float, sx: float, y: float, hh: float, box: Rect2, a: float, push: float) -> float:
+## 条带上的立绘；返回它占去的宽度（没有立绘 = 0）
+func _strip_art(o, e: float, sg: float, sx: float, y: float, hh: float, box: Rect2, a: float) -> float:
+	var push := 0.0
 	if o != null:
 		var art: Dictionary = _art_of(o)
 		if not art.is_empty() and art.bb.size.y > 0.0:
@@ -360,8 +325,8 @@ func _strip_art(o, e: float, sg: float, sx: float, y: float, hh: float, box: Rec
 			var src_h: float = bb.size.y * 0.62
 			var k: float = (hh - 6.0) / src_h
 			var dw: float = bb.size.x * k
-			var px: float = (e + sg * (dw * 0.5 + 34.0 + push)) + sx   # 中心离屏边 34 + 半宽（第二张再往里挪）
-			push += dw * 0.8
+			var px: float = (e + sg * (dw * 0.5 + 34.0)) + sx   # 中心离屏边 34 + 半宽
+			push = dw * 0.8
 			var dst := Rect2(px - dw * 0.5, y + 3.0, dw, hh - 6.0)
 			var src := Rect2(bb.position, Vector2(bb.size.x, src_h))
 			var cl: Rect2 = dst.intersection(box)
@@ -373,10 +338,9 @@ func _strip_art(o, e: float, sg: float, sx: float, y: float, hh: float, box: Rec
 	return push
 
 
-## 连携轻量演出的标识（用户 10-31）：左侧闪出接手队友的小头像 + 连携名，0.08 秒淡入、link/tag_t（0.6）秒淡出；
+## 连携出手的标识（用户 10-31）：左侧闪出接手队友的小头像 + 连携名，0.08 秒淡入、link/tag_t（0.6）秒淡出；
 ## 防疲劳（只打聚光）的那几次不出；不做斜带切入。Boss 战透明度 × 0.7
-## 演出排队（docs/221 H1）：Boss 登场卡在场时连携提示先不出，卡片收起后再闪。只挪界面上的起点（_tag_rt），
-## 不动 ult.lf_rt（它还管压暗 / 慢放）
+## 演出排队（docs/221 H1）：Boss 登场卡在场时连携提示先不出，卡片收起后再闪。只挪界面上的起点（_tag_rt），不动 ult.lf_rt
 var _tag_src := -99.0
 var _tag_rt := -99.0
 func _tag_t() -> float:
@@ -415,7 +379,7 @@ func _draw_link_tag(vs: Vector2) -> void:
 	var tw := 200.0
 	var nm: String = str(u.lf_name)
 	if UI.Loc.on():   # 外文连携名长：底板按字宽加长（docs/276 §16.7）
-		nm = _duo(nm)
+		nm = UI.Loc.s(nm)
 		var duo = u.get("lf_op2")
 		tw = clampf(UI.tw(g.font, nm, 22) + (r * 1.55 if duo != null and duo.pos != Vector2.INF else 0.0) + 28.0, 200.0, 460.0)
 	var tb := Tris.new()

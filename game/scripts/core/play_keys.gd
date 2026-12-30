@@ -427,8 +427,6 @@ static func both(id: String, pad: bool, prose := false) -> String:
 
 ## 按键提示（pad = 最近用的是手柄）；兼容旧接口
 static func hint(action: String, _ult_on := true, pad := false) -> String:
-	if action == "combo":
-		return ""   # 11-05 E 键收回：连携没有键
 	return primary(action, pad)
 
 

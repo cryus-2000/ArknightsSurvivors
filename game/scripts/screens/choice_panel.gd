@@ -1134,7 +1134,7 @@ func show_choices(title: String, opts: Array, kind: String, sub := "", quiet := 
 					card.set_meta("links", g.progression.affinity.recruit_lines(str(o.id)))
 					if L.touch:
 						card.set_meta("more", true)   # 手机没有悬停：简介放得下也给「详情」键，点开看联动 / 连携
-				if Bond.ui_on():   # 羁绊（docs/217）：搭档已在队的点亮，没在队的灰显
+				if Bond.on():   # 羁绊（docs/217）：搭档已在队的点亮，没在队的灰显
 					var ids: Array = g.squad.ops.map(func(p): return str(p.id))
 					for bt in Bond.tags_for(str(o.id), ids):
 						chips.append(["羁绊 · " + str(bt[0]) + ("：" + str(bt[2]) if str(bt[2]) != "" else ""), UI.GOLD if bt[1] else Bond.DIM])

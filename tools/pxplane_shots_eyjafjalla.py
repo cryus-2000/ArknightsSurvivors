@@ -33,7 +33,7 @@ OPS = {
     # 艾雅法拉（docs/259）：技能画面在出手之后的爆点上——对齐到技能事件之后第一次爆点事件（evk）再加 off 帧（爆团鼓到最大）
     "eyjafjalla": {"name": "艾雅法拉", "modes": {3: "普攻 熔岩弹", 0: "S1 二重咏唱", 1: "S2 点燃", 2: "S3 火山"}, "off": {0: 4, 1: 4, 2: 4},
                    "evk": {0: "ey_boom", 1: "ey_boom", 2: "ey_s3"},
-                   "link": ["PXPLOG ey ey_link ", "PXPLOG ey ey_combo "], "link_k": 17, "link_name": "熔岩"},
+                   "link": ["PXPLOG ey ey_link "], "link_k": 17, "link_name": "熔岩"},
 }
 OP = "skadi"
 START = {("lumen", 2): 1.2}   # 流明 S3 在演示开头约 1.3 秒就起手：提前开拍
@@ -215,7 +215,7 @@ def fps_cmp(a):
 
 def linkcmp(a, base):
     """连携技三栏（docs/254）：实战局里本干员当队员（--lead 另指队长），fx/px_plane = 1 / 0 / 2 各录一段（同种子、同参数，玩法逐行一致），
-    从 1 那局的 PXPLOG（fx/recipe_log = 1）找连携事件（cover / combo）的游戏时间，换算成录像帧号，拼三栏 + 2 倍局部。"""
+    从 1 那局的 PXPLOG（fx/recipe_log = 1）找连携事件（cover 等）的游戏时间，换算成录像帧号，拼三栏 + 2 倍局部。"""
     t0, secs, st = a.t0, a.secs, 2
     dirs = {}
     for px in (1, 0, 2):
@@ -225,7 +225,7 @@ def linkcmp(a, base):
         dirs[px] = os.path.join(BUILD, tag + "_frames")
         print(run(tag, ex, 30, dirs[px]), flush=True)
     log = open(os.path.join(LOGS, "link1_s%d_%d.log" % (a.seed, t0)), encoding="utf-8").read()
-    pre = OPS[OP].get("link", ["PXPLOG hsg cover", "PXPLOG hsg combo "])
+    pre = OPS[OP].get("link", ["PXPLOG hsg cover"])
     evs = [l.split() for l in log.splitlines() if any(l.startswith(x) for x in pre)]
     evs = [e for e in evs if float(e[-1]) >= t0 + 0.2]   # 只要录制窗口里的出手
     print("连携事件", [(e[2], e[-1]) for e in evs], flush=True)

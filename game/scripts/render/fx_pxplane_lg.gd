@@ -132,7 +132,7 @@ static func _ev_logos(pv: P, o, kind: String, d: Dictionary, t: int, R, p: Dicti
 				return
 			pv._push({"lrt": "jump", "a": d.a, "b": d.b, "t0": g.t, "life": 3.0 / 15.0, "ly": "up", "gy": float(d.get("gy", 0.0)), "oid": "logos", "k": ""})
 			_lg_up(pv, o, "hits_e%d_up" % t, d.b, float(d.get("gy", 0.0)))
-		"lg_link":   # 连携 v2「消弹」（skill_link l_logos）：区域上空浮起一圈细字咒文（少数淡金 = 原作黑金），被消的每颗敌弹化一点墨落下
+		"lg_link":   # 连携「消弹」（skill_link l_logos）：区域上空浮起一圈细字咒文（少数淡金 = 原作黑金），被消的每颗敌弹化一点墨落下
 			var c: Vector2 = d.c
 			var r: float = float(d.r)
 			var gone: PackedVector2Array = d.get("gone", PackedVector2Array())
@@ -141,19 +141,6 @@ static func _ev_logos(pv: P, o, kind: String, d: Dictionary, t: int, R, p: Dicti
 			for i in mini(gone.size(), 16):
 				pv._push({"lrt": "pop", "c": pv._snap(gone[i]), "t0": g.t + 0.02 * (i % 5), "life": 0.4, "ly": "up", "gy": gone[i].y + 20.0, "oid": "logos", "k": "", "gi": i})
 			R._light(o, c, r + 60.0, 0.6, 0.15, p.light)
-		"lg_cshot":   # 连携技（combo.gd，link/v2 = 0）出手：一颗大彗星飞到落点
-			pv._push({"lrt": "vbolt", "a": d.a, "b": d.b, "t0": g.t, "life": float(d.travel), "ly": "up", "gy": (d.b as Vector2).y + 1.0, "oid": "logos", "k": "", "tier": 2, "side": 1.0, "big": true})
-		"lg_combo":   # 连携技「咒文扩散」落点：大墨环闪一下；处决的每只一道墨笔 + 殁亡咒文链（至多 6）
-			var tp: Vector2 = d.at
-			var es: Array = d.get("es", [])
-			pv._push({"lrt": "ring", "c": pv._snap(tp), "r": 240.0, "t0": g.t, "life": 0.45, "ly": "gd", "oid": "logos", "k": ""})
-			_lg_up(pv, o, "hit_e2_up", tp + Vector2(0, -10), tp.y + 1.0)
-			for i in mini(es.size(), 6):
-				var ee: Dictionary = es[i]
-				pv._push({"lrt": "jump", "a": tp + Vector2(0, -10), "b": ee.pos + Vector2(0, -8), "t0": g.t, "life": 4.0 / 15.0, "ly": "up", "gy": float(ee.pos.y) + 1.0, "oid": "logos", "k": ""})
-				pv._push({"k": "lg_exec_e2_up", "t0": g.t + 0.1, "gp": pv._snap(ee.pos), "gy": float(ee.pos.y) + 1.0, "flip": false, "ly": "up", "oid": "logos"})
-			R._light(o, tp, 260.0, 0.85, 0.15, p.light)
-			R._grains(o, tp + Vector2(0, -20), tp.y, "ink", 6, {"tier": 2})
 		"skill":
 			var si: int = int(d.get("i", -1))
 			if si == 1:   # 殁亡（永久）：起手一圈字环
@@ -496,17 +483,17 @@ static func _lg_line_path(pv: P, head: Vector2, dv: Vector2, n: int) -> PackedVe
 
 ## 墨迹彗星（原作 trail_01）：path = 弹头在前的弧线点列。白头尖细（6 格箭头，不做光球）；墨尾深蓝（墨边 + 一根蓝芯线 + 按拍闪的蓝点），
 ## 粗在前三成、往后收尖，沿弧线拖；尾旁零星淡金小星（原作 0.88 s）。精一：墨尾分成两股绞着走；精二：尾后一行细字（白 / 紫）
-static func _lg_comet(pv: P, ci, path: PackedVector2Array, t: int, al := 1.0, big := false, sd := 0) -> void:
+static func _lg_comet(pv: P, ci, path: PackedVector2Array, t: int, sd := 0) -> void:
 	var g = pv.g
 	var px: float = g.PX
 	var L: int = path.size() - 1
 	if L < 1:
 		return
 	var beat: int = int(floor(g.t * 15.0))
-	var W: float = 2.6 if big else 2.0
+	var W := 2.0
 	var head: Vector2 = path[0]
 	var dv0: Vector2 = (path[0] - path[1]).normalized()
-	var nL: float = float(LG_BOLT_LEN[mini(t, 2)] if not big else 36)
+	var nL: float = float(LG_BOLT_LEN[mini(t, 2)])
 	for i in range(2, L + 1):
 		var v: float = float(i) / nL
 		var dv: Vector2 = (path[i - 1] - path[i]).normalized()
@@ -526,14 +513,14 @@ static func _lg_comet(pv: P, ci, path: PackedVector2Array, t: int, al := 1.0, bi
 					col = LG_INK[0]
 				else:
 					col = LG_INK[1]
-				col.a = al * (1.0 if v < 0.75 else maxf(0.0, 1.0 - (v - 0.75) * 2.4))
+				col.a = 1.0 if v < 0.75 else maxf(0.0, 1.0 - (v - 0.75) * 2.4)
 				ci.draw_rect(Rect2(pv._snap(c0 + nv * float(q) * px), Vector2(px, px)), col)
 	var h0: Vector2 = pv._snap(head)
 	var nv0 := Vector2(-dv0.y, dv0.x)
 	var cells: Array = [[1, 0], [0, 0], [-1, 0], [-1, 1], [-1, -1], [-2, 0]]
 	for qq in cells:
 		var cell: Vector2 = h0 + (dv0 * float(qq[0]) + nv0 * float(qq[1])) * px
-		var hc: Color = Color(1, 1, 1, al) if int(qq[1]) == 0 else Color(LG_C[5].r, LG_C[5].g, LG_C[5].b, al)
+		var hc: Color = Color.WHITE if int(qq[1]) == 0 else LG_C[5]
 		ci.draw_rect(Rect2(pv._snap(cell), Vector2(px, px)), hc)
 	pv._glow(h0, LG_C[6])
 	pv._glow(h0 - dv0 * px, LG_C[5])
@@ -547,18 +534,17 @@ static func _lg_comet(pv: P, ci, path: PackedVector2Array, t: int, al := 1.0, bi
 			continue
 		var dvk: Vector2 = (path[idx - 1] - path[idx]).normalized()
 		var gp: Vector2 = pv._snap(path[idx] + Vector2(-dvk.y, dvk.x) * (4.0 if k == 0 else -5.0) * px)
-		var gc := Color(LG_GOLD.r, LG_GOLD.g, LG_GOLD.b, al)
-		ci.draw_rect(Rect2(gp, Vector2(px, px)), gc)
+		ci.draw_rect(Rect2(gp, Vector2(px, px)), LG_GOLD)
 		if ph > 0.7:
 			for o4 in [Vector2(1, 0), Vector2(-1, 0), Vector2(0, 1), Vector2(0, -1)]:
-				ci.draw_rect(Rect2(gp + o4 * px, Vector2(px, px)), Color(gc.r, gc.g, gc.b, al * 0.7))
+				ci.draw_rect(Rect2(gp + o4 * px, Vector2(px, px)), Color(LG_GOLD, 0.7))
 	# 咒文残光（法术弹的拖尾感）：尾后几个细字一路变淡；精零 1 个暗字、精一 2 个、精二 3 个亮字（白 / 紫）
 	var tail: Vector2 = path[L]
 	var dvt: Vector2 = (path[maxi(0, L - 1)] - path[L]).normalized()
 	for k in t + 1:
 		var gp2: Vector2 = tail - dvt * float(5 + 6 * k) * px
 		var gc2: Color = (LG_AC if (k + beat / 3) % 3 == 0 else LG_C[5]) if t >= 2 else LG_C[3 + t]
-		gc2.a = al * (0.9 - 0.25 * k) * (1.0 if t >= 2 else 0.7)
+		gc2.a = (0.9 - 0.25 * k) * (1.0 if t >= 2 else 0.7)
 		_lg_glyph(pv, ci, gp2, k + beat / 3 + sd, gc2)
 
 
@@ -591,17 +577,16 @@ static func _lg_draw_rt(pv: P, ci, it: Dictionary) -> void:
 			var tt: int = pv.tier(o)
 			var lift: float = minf(26.0, a0.distance_to(bo.to) * 0.12)
 			var sd0: int = int(bo.get("rune", 0)) & 1023
-			_lg_comet(pv, ci, _lg_arc_path(pv, a0, bo.to, u0, LG_BOLT_LEN[tt], lift, 1.0 if sd0 % 2 == 0 else -1.0), tt, 1.0, false, sd0)
+			_lg_comet(pv, ci, _lg_arc_path(pv, a0, bo.to, u0, LG_BOLT_LEN[tt], lift, 1.0 if sd0 % 2 == 0 else -1.0), tt, sd0)
 		"xbolt":
 			var xb: Dictionary = it.b
 			_lg_comet(pv, ci, _lg_line_path(pv, (xb.p as Vector2) + Vector2(0, -16), (xb.v as Vector2).normalized(), 14), mini(1, pv.tier(it.o)))
-		"vbolt":   # 咒域每跳 / 连携出手：贴着平面带一点侧弯飞到 b，飞到即止
+		"vbolt":   # 咒域每跳：贴着平面带一点侧弯飞到 b，飞到即止
 			var u: float = (g.t - float(it.t0)) / float(it.life)
 			if u < 0.0 or u > 1.0:
 				return
-			var big: bool = it.get("big", false)
 			var lift2: float = minf(24.0, (it.a as Vector2).distance_to(it.b) * 0.12)
-			_lg_comet(pv, ci, _lg_arc_path(pv, it.a, it.b, u, 36 if big else 24, lift2, float(it.get("side", 1.0))), int(it.tier), 1.0, big, int(it.get("side", 1.0) > 0.0))
+			_lg_comet(pv, ci, _lg_arc_path(pv, it.a, it.b, u, 24, lift2, float(it.get("side", 1.0))), int(it.tier), int(it.get("side", 1.0) > 0.0))
 		"lock":   # 提喻：笔尖 → 目标一道弯的蓝丝线（往上拱、随拍轻轻摆）+ 沿弧一行细字向目标流动；精一上下两行；精二字白紫相间、丝线成一串墨珠
 			# 11-05 第六轮用户「还有笔直的符文条」：原来是一条直线，改成二次弧（不再有笔直的字行）
 			var o2 = it.o
@@ -775,12 +760,11 @@ static func _lg_gt(gi: int) -> PackedVector2Array:
 
 
 ## 彗星截面：[每格离中线几格, 画到第 i 步为止共几格, 颜色, 尾饰颜色]。尾饰颜色 = 白、浅蓝、淡金、淡金 × 0.7，再每个尾字两种
-static func _lg_cut(pv: P, ci, t: int, big: bool, beat: int) -> Array:
-	var key: int = t + (3 if big else 0)
-	var e = pv._lg_ct.get(key)
+static func _lg_cut(pv: P, ci, t: int, beat: int) -> Array:
+	var e = pv._lg_ct.get(t)
 	if e == null or e[0] != beat:
-		var nL: float = 36.0 if big else float(LG_BOLT_LEN[t])
-		var W: float = 2.6 if big else 2.0
+		var nL: float = float(LG_BOLT_LEN[t])
+		var W := 2.0
 		var lat := PackedFloat32Array()
 		var ends := PackedInt32Array([0, 0])
 		var cols := PackedColorArray()
@@ -803,26 +787,26 @@ static func _lg_cut(pv: P, ci, t: int, big: bool, beat: int) -> Array:
 			fix.append(Color(LG_AC if t >= 2 else LG_C[3 + t], a))
 			fix.append(Color(LG_C[5] if t >= 2 else LG_C[3 + t], a))
 		e = [beat, lat, ends, cols, fix]
-		pv._lg_ct[key] = e
-		pv._lg_ctn.erase(key)
+		pv._lg_ct[t] = e
+		pv._lg_ctn.erase(t)
 	if not (ci is BatchCanvas and ci.mod_on):
 		return [e[1], e[2], e[3], e[4]]
 	var tone := Vector4(ci.amul, ci.boost, ci.dsat, ci.tint)
-	var n = pv._lg_ctn.get(key)
+	var n = pv._lg_ctn.get(t)
 	if n == null or n[4] != tone:
 		n = [e[1], e[2], PackedColorArray(Array(e[3]).map(ci._dim)), PackedColorArray(Array(e[4]).map(ci._dim)), tone]
-		pv._lg_ctn[key] = n
+		pv._lg_ctn[t] = n
 	return n
 
 
 ## 一颗彗星的格子：[左上角, 颜色]，叠放先后同逐格的画法
-static func _lg_comet_cells(pv: P, ci, path: PackedVector2Array, t: int, big: bool, sd: int) -> Array:
+static func _lg_comet_cells(pv: P, ci, path: PackedVector2Array, t: int, sd: int) -> Array:
 	var L: int = path.size() - 1
 	if L < 1:
 		return [PackedVector2Array(), PackedColorArray()]
 	var g = pv.g
 	var beat: int = int(floor(g.t * 15.0))
-	var cut: Array = _lg_cut(pv, ci, mini(t, 2), big, beat)
+	var cut: Array = _lg_cut(pv, ci, mini(t, 2), beat)
 	var lat: PackedFloat32Array = cut[0]
 	var ends: PackedInt32Array = cut[1]
 	var fix: PackedColorArray = cut[3]
@@ -902,17 +886,16 @@ static func _lg_rt_cells(pv: P, ci, it: Dictionary) -> Array:
 				bo["_pxu"] = u0
 			var tt: int = pv.tier(it.o)
 			var sd: int = int(bo.get("rune", 0)) & 1023
-			return _lg_comet_cells(pv, ci, _lg_arc_pts(a0, bo.to, u0, LG_BOLT_LEN[tt], minf(26.0, a0.distance_to(bo.to) * 0.12), 1.0 if sd % 2 == 0 else -1.0), tt, false, sd)
+			return _lg_comet_cells(pv, ci, _lg_arc_pts(a0, bo.to, u0, LG_BOLT_LEN[tt], minf(26.0, a0.distance_to(bo.to) * 0.12), 1.0 if sd % 2 == 0 else -1.0), tt, sd)
 		"xbolt":
 			var xb: Dictionary = it.b
-			return _lg_comet_cells(pv, ci, _lg_line_path(pv, (xb.p as Vector2) + Vector2(0, -16), (xb.v as Vector2).normalized(), 14), mini(1, pv.tier(it.o)), false, 0)
+			return _lg_comet_cells(pv, ci, _lg_line_path(pv, (xb.p as Vector2) + Vector2(0, -16), (xb.v as Vector2).normalized(), 14), mini(1, pv.tier(it.o)), 0)
 		"vbolt":
 			var u: float = (g.t - float(it.t0)) / float(it.life)
 			if u < 0.0 or u > 1.0:
 				return []
-			var big: bool = it.get("big", false)
 			var side: float = it.get("side", 1.0)
-			return _lg_comet_cells(pv, ci, _lg_arc_pts(it.a, it.b, u, 36 if big else 24, minf(24.0, (it.a as Vector2).distance_to(it.b) * 0.12), side), int(it.tier), big, int(side > 0.0))
+			return _lg_comet_cells(pv, ci, _lg_arc_pts(it.a, it.b, u, 24, minf(24.0, (it.a as Vector2).distance_to(it.b) * 0.12), side), int(it.tier), int(side > 0.0))
 	var C: Array = pv._pal(ci, LG_C)
 	var K: Array = pv._pal(ci, [LG_INK[0], LG_INK[1], LG_AC, LG_GOLD])
 	match kind:

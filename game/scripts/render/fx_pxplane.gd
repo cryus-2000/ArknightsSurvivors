@@ -709,14 +709,6 @@ func ev(o, kind: String, d: Dictionary) -> void:
 					_add_up(o, "leap_e%d" % t2, at2)
 					_add_gd(o, "leap_e%d" % t2, at2)
 					_burst(o, R, p, at2 + Vector2(0, -22), at2.y, es, 5 + t2, 140.0, 0.55)
-		"combo":   # 连携技「落潮横扫」（docs/246 §9，不分档）：整圈白刃大月牙 + 脚下一圈矮浪往外推 + 水滴、照地光
-			var at3: Vector2 = d.get("at", o.pos)
-			if Bal.v("fx/recipe_log", 0.0) > 0.0:
-				print("PXPLOG combo c %d 115 -" % Engine.get_process_frames())
-			_add_pair(o, "combo_spin", at3, true)   # 挂在人身上的整圈月牙：跟人走
-			_add_pair(o, "combo_swell", at3)
-			_cuts(o, d.get("es", []), 1, 4)
-			_burst(o, R, p, at3 + Vector2(0, -14), at3.y, d.get("es", []), 8, 160.0, 0.65)
 		"skill":
 			if int(d.get("i", -1)) == 2:   # 涌潮悲歌起手：身边冲起一柱大水 + 脚下一圈贴地水环
 				_add_gd(o, "s3cast", o.pos)
@@ -818,14 +810,9 @@ func _add(o, key: String, at: Vector2, ang: float) -> void:
 
 
 ## 以脚底为原点的一对件（立起 + 贴地）
-func _add_pair(o, key: String, at: Vector2, follow := false) -> void:
-	var a := {"k": key + "_up", "t0": g.t, "gp": _snap(at), "flip": false, "ly": "up", "oid": str(o.id)}
-	var b := {"k": key + "_gd", "t0": g.t, "gp": _snap(at), "flip": false, "ly": "gd", "oid": str(o.id)}
-	if follow:
-		a["fo"] = at - o.pos
-		b["fo"] = at - o.pos
-	_push(a)
-	_push(b)
+func _add_pair(o, key: String, at: Vector2) -> void:
+	_push({"k": key + "_up", "t0": g.t, "gp": _snap(at), "flip": false, "ly": "up", "oid": str(o.id)})
+	_push({"k": key + "_gd", "t0": g.t, "gp": _snap(at), "flip": false, "ly": "gd", "oid": str(o.id)})
 
 
 ## 方向件（不是斩击：不参与「只留最近两刀」）

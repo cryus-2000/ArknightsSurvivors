@@ -76,7 +76,7 @@ func _ready() -> void:
 	sq.extra_slot = true
 	var u = g.ult
 	var ld = sq.leader()
-	ok(u != null and LinkV2.on() and Bond.on() and str(ld.id) == "texas", "连携 v2 / 羁绊开着，队长德克萨斯")
+	ok(u != null and Bond.on() and str(ld.id) == "texas", "羁绊开着，队长德克萨斯")
 	if u == null or ld == null:
 		_done()
 		return
@@ -96,12 +96,12 @@ func _ready() -> void:
 	ok(LinkV2.lit(u, "guard", Vector2.INF), "羁绊：有队友接")
 	var q0: Dictionary = u.queue[0] if not u.queue.is_empty() else {}
 	ok(not q0.is_empty() and str(q0.o.id) == "exusiai" and str(q0.info.get("link", "")) == "b_penguin", "企鹅物流：能天使优先接、换急件专送（%s）" % str(q0.get("info", {}).get("link", "")))
-	ok(not q0.is_empty() and q0.info.has("v2") and q0.info.from == ld, "羁绊照 v2 记姿态、来源是队长")
+	ok(not q0.is_empty() and q0.info.has("gap0") and q0.info.from == ld, "羁绊照样记全队间隔、来源是队长")
 	u.queue.clear()
-	# 开关 0：照 v2 按姿态挑（随行 = 掩护类星熊）
+	# 羁绊关着：照姿态挑（随行 = 掩护类星熊）
 	Bal.sec("link")["bond"] = 0
 	ok(LinkV2.lit(u, "guard", Vector2.INF) and str(u.queue[0].o.id) == "hoshiguma" and not u.queue[0].info.has("bond"), "link/bond 0：随行照旧挑星熊、没有羁绊字段")
-	ok(Bond.tags_for("texas", ["exusiai"]).size() > 0 and not Bond.ui_on(), "link/bond 0：界面不列羁绊")
+	ok(Bond.tags_for("texas", ["exusiai"]).size() > 0 and not Bond.on(), "link/bond 0：界面不列羁绊")
 	Bal.sec("link")["bond"] = 1
 	u.queue.clear()
 	# 3. 轮换：德克萨斯同队能天使与拉普兰德，两对交替

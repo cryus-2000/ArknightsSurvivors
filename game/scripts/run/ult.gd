@@ -1,7 +1,7 @@
-## 终结技 · 连携技 · 连携终结技 框架（docs/198 §2 / §3.3 / §7 / §10.2；原型 claude/ult-proto，10-29）
+## 终结技 · 连携 · 连携终结技 框架（docs/198 §2 / §3.3 / §7 / §10.2；原型 claude/ult-proto，10-29）
 ## 总开关 balance.json ult/on（缺省 1）：0 = 本模块完全不求值，旧的响应动作 / 隐藏连携 / 钩与锚 / 手动技能照旧（同 seed TRACE 与基线逐行相同）。
-## 分工：本文件管能量、协同格、Q / E 输入、顿帧与慢动作、立绘切入、连携排队、自动档与机器人、按目标生命定的伤害预算、程序占位图形；
-##   每人的终结技形态与连携终结技在 run/ult_moves.gd，20 人连携触发与动作在 run/combo.gd，HUD / 手机键在 screens/hud_ult.gd。
+## 分工：本文件管能量、协同格、Q 输入、顿帧与慢动作、立绘切入、连携排队、自动档与机器人、按目标生命定的伤害预算、程序图形；
+##   每人的终结技形态与连携终结技在 run/ult_moves.gd，连携什么时候触发、谁来接在 run/link_v2.gd，接法动作在 run/skill_link.gd 与 run/link_bond.gd，HUD / 手机键在 screens/hud_ult.gd。
 ## 时间：所有阶段按游戏时间走（批跑可复现）；慢动作只在玩家局 / --realtime / --playclock 缩放真实步长（time_scale），顿帧走 vfx.stop，
 ## 机器人批跑里两者都不生效、阶段长度照旧，不碰随机数。
 extends RefCounted
@@ -9,16 +9,15 @@ extends RefCounted
 const ThemePack = preload("res://scripts/core/theme_pack.gd")   # 主题数据路径门面（docs/359 §2）
 const Bal = preload("res://scripts/core/balance.gd")
 const Moves = preload("res://scripts/run/ult_moves.gd")
-const Combo = preload("res://scripts/run/combo.gd")
-const Link = preload("res://scripts/run/skill_link.gd")   # 技能连携（combo/skill_link，10-30 起缺省开）
+const Link = preload("res://scripts/run/skill_link.gd")   # 连携的接法动作（每人一招）
 const UM = preload("res://scripts/ui_motion.gd")
 const A = preload("res://scripts/art.gd")
 const Aim = preload("res://scripts/run/ult_aim.gd")
 const PF = preload("res://scripts/run/ult_pixfx.gd")   # 收尾加强的余震碎屑 / 烟尘（docs/216 §5）
 const Bond = preload("res://scripts/run/link_bond.gd")   # 羁绊连携（link/bond，docs/217）
-const LinkV2 = preload("res://scripts/run/link_v2.gd")   # 连携 v2（link/v2，docs/209 §2）：全自动、只由队长触发、按姿态挑人   # 慢动作瞄准 v2（ult/aim，docs/209 §3）
+const LinkV2 = preload("res://scripts/run/link_v2.gd")   # 连携（docs/209 §2）：全自动、只由队长触发、按姿态挑人
 const UltOps = preload("res://scripts/run/ult_ops.gd")   # docs/415 第 5 步：各人专用的转平面画面（ult_px_*）跟着各人招式文件按编队读；这里只在那人的状态在场（meta）时取
-const UltDraw = preload("res://scripts/run/ult_draw.gd")   # 终结技画面层的绘制细节（舞台 / 冲击帧 / 像素形 / 定格白 / 连携闪 / 吸气 / 起手，docs/286 §4 第三批拆出）
+const UltDraw = preload("res://scripts/run/ult_draw.gd")   # 终结技画面层的绘制细节（冲击帧 / 像素形 / 定格白 / 吸气 / 起手，docs/286 §4 第三批拆出）
 var _dbg_noult: bool = preload("res://scripts/render/declutter.gd").dbg("noult")   # 特效预算量测（docs/368）：发布版恒 false
 
 var CELLS := 7                # 协同格数（balance ult/cells，_init 读；HUD 读 u.CELLS）
@@ -67,20 +66,9 @@ var _mouse0 := Vector2.ZERO
 var _plan_goal := Vector2.ZERO
 
 # ---- 连携（§2.5 / §5）
-var cd := {}                # 干员 id → 冷却结束时刻
-var queue: Array = []       # 亮起排队：{"o", "info", "t0", "left"}；只有队首倒计时
-var combo_acts: Array = []  # Combo.fire 返回的动作，Combo.step 推进
-var ev := {
-	"dash_start_t": -99.0, "dash_dir": Vector2.RIGHT, "dash_from": Vector2.ZERO,
-	"dash_end_t": -99.0, "dash_end_pos": Vector2.ZERO,
-	"ult_t": -99.0,         # 队长上一次放终结技 / 连携终结技（出招那一刻）
-	"cult_t": -99.0,
-	"hits": [],             # 连携命中记录 [{"t", "pos", "op", "n", "gathered"}]（D 类读，最近 4 条）
-	"melee_t": [],          # 队长被近战命中的时刻（最近 6 条）
-	"big_t": -99.0, "big_src": {},   # 队长一次吃 ≥ 10% 最大生命的时刻与来源敌人
-	"last_src": {},         # 最近一次打到队长的敌人
-}
-var _prev_dash := 0.0
+var queue: Array = []       # 排队等出手：{"o", "info"}
+var combo_acts: Array = []  # Link.fire 返回的动作，Link.step / Bond.step 推进
+var undying_until := -1.0   # 队长生命不会低于 1 的截止时刻（归溟幽灵鲨终结技写，squad.prevent_death 读）
 var _filled := false
 var _refill_t := 0.0
 var _swarm_t := -1.0
@@ -132,7 +120,7 @@ var shapes: Array = []      # 程序占位图形（draw_world 画），见 shape
 var cutins: Array = []      # 立绘切入条带（HUD 画）：{"id", "name", "col", "t0", "dur", "i"}；t0 / dur 按真实时间（UM.now）
 
 # ---- 统计（批跑汇总 / ult_bench）
-var stats := {"ult": 0, "cult": 0, "combo": 0, "combo_auto": 0, "combo_e": 0, "combo_up": 0, "lit": 0, "miss": 0,
+var stats := {"ult": 0, "cult": 0, "combo": 0, "combo_auto": 0, "combo_up": 0, "lit": 0, "miss": 0,
 	"first_full": -1.0, "ult_times": [], "cult_times": [], "lit_by": {}, "link_by": {}, "e_out": 0.0, "e_kill": 0.0, "e_hurt": 0.0, "e_combo": 0.0, "full_times": [], "idle_full_s": 0.0,
 	"v2_links": 0, "link_t": [], "casts": []}
 
@@ -240,36 +228,7 @@ func on_lose(amount: float) -> void:
 		_gain(v, "hurt")
 
 
-## combat.hurt（敌人打到队长，扣血之后）：连携 C 类的判定记录
-func on_hurt(amount: float, src: Dictionary) -> void:
-	if not src.is_empty():
-		ev.last_src = src
-	if str(g.in_type[0]) == "近战":
-		var mt: Array = ev.melee_t
-		mt.append(g.t)
-		if mt.size() > 6:
-			mt.pop_front()
-	if amount >= 0.1 * g.max_hp:
-		ev.big_t = g.t
-		ev.big_src = src if not src.is_empty() else ev.last_src
-
-
-## 连携命中（combo.gd 在第一下命中时调）：能量 +2（每 12 秒至多 1 次）、协同 +1 格（每 40 秒至多 1 格）；记进 ev.hits 给 D 类
-func combo_landed(o, pos: Vector2, n_hit: int, gathered := 0) -> void:
-	_combo_hit_fx(o, pos)
-	var hs: Array = ev.hits
-	hs.append({"t": g.t, "pos": pos, "op": str(o.id), "n": n_hit, "gathered": gathered})
-	if hs.size() > 4:
-		hs.pop_front()
-	if g.t - _combo_e_t >= Bal.v("ult/e_combo_gap", 12.0):
-		_combo_e_t = g.t
-		_gain(Bal.v("ult/e_combo", 2.0), "combo")
-	if cult_on() and cells < CELLS and g.t - _cell_t >= Bal.v("ult/cell_gap", 40.0):
-		_cell_t = g.t
-		cells += 1
-
-
-## 连携 v2 出手：能量 +ult/e_combo（每 ult/e_combo_gap 秒至多 1 次）、协同 +1 格（每 ult/cell_gap 秒至多 1 格）；不打连携命中的顿帧 / 大环
+## 连携出手：能量 +ult/e_combo（每 ult/e_combo_gap 秒至多 1 次）、协同 +1 格（每 ult/cell_gap 秒至多 1 格）
 func link_landed(o) -> void:
 	stats.v2_links = int(stats.get("v2_links", 0)) + 1
 	stats.link_t.append(snappedf(g.t, 0.1))
@@ -339,7 +298,6 @@ func tick(dt: float) -> void:
 	if g.state != g.S.PLAY:
 		_clear()
 		return
-	_events()
 	_test_swarm()
 	_test_skill()
 	if not _filled and g.t >= Bal.v("ult/test_fill_at", -1.0) and Bal.v("ult/test_fill_at", -1.0) >= 0.0:
@@ -365,7 +323,6 @@ func tick(dt: float) -> void:
 		g.invuln = maxf(g.invuln, 0.1)   # 播放期间队长不能走也不能冲刺：无敌，不闪烁（同技能位移的无敌）
 		g.invuln_move_until = maxf(g.invuln_move_until, g.t + 0.1)
 	_tick_combo(dt)
-	LinkV2.tick_waves(self)
 	if phase == "" and energy >= FULL and _auto_ult():
 		_auto_cast()
 
@@ -394,21 +351,9 @@ func _clear() -> void:
 			a.p.syn_mv = {}
 	combo_acts.clear()
 	queue.clear()
-	v2_waves.clear()
 	if phase != "":
 		phase = ""
 		act = {}
-
-
-func _events() -> void:
-	if g.dash_t > 0.0 and _prev_dash <= 0.0:
-		ev.dash_start_t = g.t
-		ev.dash_dir = g.dash_dir
-		ev.dash_from = g.ppos
-	elif g.dash_t <= 0.0 and _prev_dash > 0.0:
-		ev.dash_end_t = g.t
-		ev.dash_end_pos = g.ppos
-	_prev_dash = g.dash_t
 
 
 # ================================================================ 最终 Boss 无敌段「免疫」提醒（docs/435 §四.2，spec/boss §10 第 4 条；12-04 用户改「只提醒、不拦截」）
@@ -534,7 +479,7 @@ func _begin(ld, k: String) -> void:
 	_aim_max = _aim_min + Bal.v("ult/hold_max", 1.0) * sc
 	aim_v2 = false
 	if Aim.on(self):
-		var mm: Array = Aim.begin(self)   # 慢动作瞄准 v2：0.3 倍、最长 1.5 真实秒；自身周围类只闪一下
+		var mm: Array = Aim.begin(self)   # 慢动作瞄准：0.3 倍、最长 1.5 真实秒
 		_aim_min = mm[0]
 		_aim_max = mm[1]
 	phase = "aim"
@@ -623,7 +568,6 @@ func _cast_done() -> void:
 	_mute_mates("")   # 最后一下伤害 / 演出收尾：队友恢复说话
 
 
-var v2_waves: Array = []    # 连携 v2 余波（link_v2.spread_start / tick_waves，link/v2_spread）
 var _ult_at := Vector2.INF   # 这次终结技的作用中心（落点 / 方向前方 300 / 自身）；快检 ult_aim 读（11-01 用户「终结技后不用连携」后不再触发连携）
 
 
@@ -651,7 +595,6 @@ func _cast_go() -> void:
 	_tail_end = -1.0
 	_ult_at = aim if aim_kind == "point" else (caster.pos + aim_dir * 300.0 if aim_kind == "dir" else caster.pos)
 	_cast_t = g.t
-	ev.ult_t = g.t
 	if not stats.casts.is_empty():
 		var nv := 0
 		for e in in_view(caster.pos):
@@ -660,7 +603,6 @@ func _cast_go() -> void:
 		stats.casts[-1]["mv"] = nv
 	_ua("cast")
 	if kind == "cult":
-		ev.cult_t = g.t
 		act = Moves.start_cult(self, caster, aim, aim_dir)
 		var dur: float = Bal.v("ult/cult_buff_t", 10.0)
 		team_buff("ult:cult_buff", dur, [[&"dmg", "mult", Bal.v("ult/cult_atk", 1.2)], [&"sp_gain", "mult", Bal.v("ult/cult_sp", 1.3)],
@@ -743,10 +685,6 @@ func _auto_ult() -> bool:
 	return g.bot != null or g.autotest or g.auto_play != null or _cfg("auto_ult", false)   # 无敌包自动模式（run/auto_play.gd）同机器人自动放
 
 
-func auto_combo() -> bool:
-	return g.bot != null or g.autotest or g.auto_play != null or _cfg("auto_combo", g.touch != null and g.touch.active)
-
-
 func _auto_cast() -> void:
 	var ld = g.squad.leader()
 	if ld == null or ld.pos == Vector2.INF or ld.cmd_down > 0.0:
@@ -785,105 +723,37 @@ func _tick_combo(dt: float) -> void:
 			p.syn_mv = {}
 			combo_acts.remove_at(k)
 			continue
-		if ((Bond.step(self, a, dt) if a.has("mates") else Link.step(self, a, dt)) if a.has("link") else Combo.step(self, a, dt)):
+		if Bond.step(self, a, dt) if a.has("mates") else Link.step(self, a, dt):
 			if p != null and not p.syn_mv.is_empty():
 				p.syn_mv = {}
 			if p != null and p.pos != Vector2.INF and p.pos.distance_to(g.ppos) > 80.0:
 				shape({"kind": "line", "a": p.pos, "b": g.ppos, "w": 5.0, "col": _col(p), "life": 0.3})   # 残影回队
 			combo_acts.remove_at(k)
-	# 亮起判定（队长不放连携；冷却中 / 已在排队 / 正在出连携的不判）；连携 v2 不再有 E 连携技（A–D 四类）亮起
-	for o in (g.squad.ops if not LinkV2.on() else []):
-		if o.is_leader or o.pos == Vector2.INF or o.cmd_down > 0.0:
-			continue
-		var oid := str(o.id)
-		if g.t < float(cd.get(oid, -99.0)) or _queued(o) or _busy(o):
-			continue
-		var info: Dictionary = Combo.check(self, o)
-		if not info.is_empty():
-			if queue.is_empty():
-				var sfx: Node = g.get_node_or_null("/root/Sfx") if g.is_inside_tree() else null
-				if sfx != null:
-					sfx.play("ui_ok", -6.0, 1.45)   # 就绪音（队首亮起时）
-			queue.append({"o": o, "info": info, "t0": g.t, "left": Bal.v("ult/lit_t", 2.5)})
-			stats.lit += 1
-			stats.lit_by[oid] = int(stats.lit_by.get(oid, 0)) + 1
-			Combo.on_lit(self, o, info)
 	if queue.is_empty():
 		return
-	var head: Dictionary = queue[0]
-	head.left -= dt
-	if head.o.pos == Vector2.INF or head.o.cmd_down > 0.0 or head.o.is_leader:
+	var o = queue[0].o
+	if o.pos == Vector2.INF or o.cmd_down > 0.0 or o.is_leader:
 		queue.pop_front()
 		return
-	if head.left <= 0.0:
-		queue.pop_front()   # 漏按：什么也不发生，冷却不走
-		stats.miss += 1
-		return
-	if LinkV2.on():
-		if Bal.v("ult/lit_t", 2.5) - head.left >= Bal.v("link/v2_delay", 0.15) or head.info.has("v2"):
-			_fire_head(true)   # v2：全自动，亮起后不等按键
-		return
-	if auto_combo() and Bal.v("ult/lit_t", 2.5) - head.left >= Bal.v("ult/auto_delay", 0.6):
-		_fire_head(true)
+	_fire_head()   # 全自动：排到队首就出手
 
 
-## E（手柄 Ⓨ、手机连携键）：放队首
-func press_e() -> bool:
-	if LinkV2.on():
-		return false   # 连携 v2：全自动，E 键不再有动作
-	if queue.is_empty() or g.state != g.S.PLAY:
-		return false
-	_fire_head(false)
-	return true
-
-
-func _fire_head(auto: bool) -> void:
+func _fire_head() -> void:
 	var q: Dictionary = queue.pop_front()
 	var o = q.o
-	if q.info.has("link"):   # 技能连携：接进那个技能，不走连携冷却
-		if q.info.has("v2") and in_circle(q.info.pos, float(q.info.get("r", 150.0)) + 60.0).is_empty():
-			LinkV2.refund(self, q.info)   # 亮起到出手之间区域被清空：不出手、退还全队间隔，留到下次有目标再接
-			return
-		var la: Dictionary = Link.fire(self, o, q.info)
-		stats.link_by[str(o.id)] = int(stats.link_by.get(str(o.id), 0)) + 1   # 遥测：每人技能连携出手次数
-		stats.combo += 1
-		if auto:
-			stats.combo_auto += 1
-		else:
-			stats.combo_e += 1
-		combo_acts.append(la)
-		if q.info.has("v2"):
-			link_landed(o)   # v2：每次连携 +1 协同格（喂连携终结技）+ 能量
-			LinkV2.spread_start(self, o, q.info)
-		link_flash(o, _link_label(o, str(q.info.link)) if not q.info.has("bond") else Bond.bond_name(str(q.info.bond)))
-		if q.info.has("bond"):
-			lf_op2 = q.info.from   # 羁绊：标识里并排出两个人的头像
-		var tc: Color = _col(o)
-		shape({"kind": "line", "a": o.pos, "b": q.info.pos, "w": 5.0, "col": tc, "life": 0.2})   # 技能连携：只留一道干员色残影（不出条带、不慢放）
+	if in_circle(q.info.pos, float(q.info.get("r", 150.0)) + 60.0).is_empty():
+		LinkV2.refund(self, q.info)   # 排进来到出手之间区域被清空：不出手、退还全队间隔，留到下次有目标再接
 		return
-	var dir: Vector2 = g.move_in.normalized() if (not auto and g.move_in != Vector2.ZERO) else Vector2.ZERO
-	var a: Dictionary = Combo.fire(self, o, q.info, dir)
-	cd[str(o.id)] = g.t + Combo.cd_of(str(o.id)) * Bal.v("ult/combo_cd_mult", 1.0)
+	var la: Dictionary = Link.fire(self, o, q.info)
+	stats.link_by[str(o.id)] = int(stats.link_by.get(str(o.id), 0)) + 1   # 遥测：每人连携出手次数
 	stats.combo += 1
-	if auto:
-		stats.combo_auto += 1
-	else:
-		stats.combo_e += 1
-	if not a.is_empty():
-		a["p"] = a.get("p", o)
-		combo_acts.append(a)
-		_combo_fx(o, q.info)
-
-
-## 组合升级等「自动接一段」用：不走亮起、不占冷却，直接挂一个动作
-func add_act(a: Dictionary) -> void:
-	if not a.is_empty():
-		stats.combo_up += 1
-		combo_acts.append(a)
-		var p = a.get("p")
-		var hs: Array = ev.hits
-		if p != null and p.pos != Vector2.INF:
-			_combo_fx(p, {"tgt": a.get("tgt"), "pos": a.get("tpos", p.pos)}, str(hs[-1].op) if not hs.is_empty() and str(hs[-1].op) != str(p.id) else "")
+	stats.combo_auto += 1
+	combo_acts.append(la)
+	link_landed(o)   # 每次连携 +1 协同格（喂连携终结技）+ 能量
+	link_flash(o, _link_label(o, str(q.info.link)) if not q.info.has("bond") else Bond.bond_name(str(q.info.bond)))
+	if q.info.has("bond"):
+		lf_op2 = q.info.from   # 羁绊：标识里并排出两个人的头像
+	shape({"kind": "line", "a": o.pos, "b": q.info.pos, "w": 5.0, "col": _col(o), "life": 0.2})   # 只留一道干员色残影（不出条带、不慢放）
 
 
 func _queued(o) -> bool:
@@ -898,13 +768,6 @@ func _busy(o) -> bool:
 		if a.get("p") == o:
 			return true
 	return false
-
-
-func lit(o) -> Dictionary:
-	for q in queue:
-		if q.o == o:
-			return q
-	return {}
 
 
 # ================================================================ 伤害预算（§3.3 / §7.3）
@@ -1190,20 +1053,18 @@ func cutin_holds_banner() -> bool:
 	return cutin_on()
 
 
-## 立绘切入条带正在场（小条不算）
+## 立绘切入条带正在场
 func cutin_on() -> bool:
 	if cutins.is_empty():
 		return false
 	var now := UM.now()
 	for ci in cutins:
-		if not ci.get("small", false) and now >= float(ci.t0) - 0.05 and now <= float(ci.t0) + float(ci.dur) + 0.1:
+		if now >= float(ci.t0) - 0.05 and now <= float(ci.t0) + float(ci.dur) + 0.1:
 			return true
 	return false
 
 
 func _cutin(ld, k: String) -> void:
-	if Bal.v("ult/cutin", 1.0) <= 0.0:
-		return
 	var now := UM.now()
 	if k == "cult":
 		var i := 0
@@ -1381,46 +1242,16 @@ func draw_world_back(w) -> void:
 			else:
 				UltDraw._px_shape(self, w, s, 1.0 - s.age / maxf(0.001, s.max), s.get("col", Color.WHITE), dim)   # 灼地 / 影子等地面图形（一律像素画法）
 	w.tb_flush()
-	if g.has_meta("ult_px_ir") and UltOps.px("irene").on():   # docs/415：状态（meta）只在她的招式里建；没建过 = 新建的空状态，原来也什么都不画
+	if g.has_meta("ult_px_ir"):   # docs/415：状态（meta）只在她的招式里建；没建过 = 新建的空状态，原来也什么都不画
 		g.get_meta("ult_px_ir").draw_back(self, w)   # 艾丽妮「宣判」转平面：纹章 + 裂缝（docs/275）
-	if g.has_meta("ult_px_sd") and UltOps.px("skadi").on():
+	if g.has_meta("ult_px_sd"):
 		g.get_meta("ult_px_sd").draw_back(self, w)   # 斯卡蒂「斩浪」转平面：贴地层（docs/246 §16）
-	if g.has_meta("ult_px_gl") and UltOps.px("gladiia").on():
+	if g.has_meta("ult_px_gl"):
 		g.get_meta("ult_px_gl").draw_back(self, w)   # 歌蕾蒂娅：冲击环 / 地面闪 / 湿环 / 水滴影子（docs/263 §9）
 
 
-# ================================================================ 舞台（技能连携样片，用户 10-29；之后终结技也用）
-## stage(pos, op)：背景压暗到约 75%（ult/stage_dim 0.25 的黑）、镜头推到 ult/stage_cam（1.1）、出手队友放大 ult/stage_pop（1.25）带两层残影，
-## 持续 ult/stage_t（0.45）真实秒：0.06 秒压下 → 停 → 最后 0.15 秒恢复（用户 10-29 返工：一局 20–30 次，要轻要快，不抢镜）。纯画面
-var _stage_rt := -99.0
-var _stage_pos := Vector2.ZERO
-var _stage_op = null
-
-
 func on_skill(o, i: int) -> void:
-	if LinkV2.on():
-		LinkV2.on_skill(self, o, i)
-	elif Link.on():
-		Link.on_skill(self, o, i)
-
-
-func stage(pos: Vector2, op) -> void:
-	_stage_rt = UM.now()
-	_stage_pos = pos
-	_stage_op = op
-
-
-## 0..1：舞台强度（压暗 / 推镜 / 放大共用）
-func stage_k() -> float:
-	var t: float = UM.now() - _stage_rt
-	var T: float = Bal.v("ult/stage_t", 0.45)
-	if t < 0.0 or t > T:
-		return 0.0
-	if t < 0.06:
-		return t / 0.06
-	if t > T - 0.15:
-		return (T - t) / 0.15
-	return 1.0
+	LinkV2.on_skill(self, o, i)
 
 
 ## 推镜（run/cam_fx.gd 读，§7.1）：瞄准 1.08 → 出招前 0.6 秒 1.12 → 0.4 秒拉回 1.0；按游戏时间算，纯画面
@@ -1462,9 +1293,6 @@ func _base_zoom() -> float:
 
 
 func _cam_punch0() -> float:
-	var sk: float = stage_k()
-	if sk > 0.0:
-		return lerpf(1.0, Bal.v("ult/stage_cam", 1.1), sk)
 	var ip: float = _imp_punch()
 	if ip > 1.0:
 		return ip
@@ -1497,16 +1325,10 @@ func time_scale() -> float:
 		if kind != "cult" and _sf_rt > 0.0 and sf_on():   # 暂停后接的瞄准慢放缩短：游戏时间不变，真实时间 slow_t → sf_slow_t
 			s = minf(1.0, s * Bal.v("ult/slow_t", 0.5) / maxf(0.05, Bal.v("ult/sf_slow_t", 0.3)))
 	s = minf(s, _imp_scale())
-	if lf_slow_on():
-		s = minf(s, Bal.v("link/slow", 0.3))   # 连携轻量演出：0.3 倍 0.2 真实秒后弹回
-	if UM.now() - _cmb_rt < Bal.v("ult/combo_slow_t", 0.3):
-		s = minf(s, Bal.v("ult/combo_slow", 0.5))
-	if UM.now() - _link_rt < Bal.v("ult/link_slow_t", 0.12):
-		s = minf(s, Bal.v("ult/link_slow", 0.6))   # 技能连携出手瞬间的轻微放慢（比终结技弱一档）
 	if UM.now() - _prep_rt < _prep_t:
 		s = minf(s, _prep_s)   # 招式自己要的预备式慢动作（prep_slow；铃兰忍冬拔刀蓄势，用户 10-31）
 	if g.has_meta("ult_px_sd"):   # slow_scale 没有状态时恒为 1
-		s = minf(s, UltOps.px("skadi").slow_scale(g))   # 斯卡蒂转平面：劈浪后浪被劈开的慢动作（docs/246 §16.4，ult/px_plane 开着才有）
+		s = minf(s, UltOps.px("skadi").slow_scale(g))   # 斯卡蒂转平面：劈浪后浪被劈开的慢动作（docs/246 §16.4）
 	if g.has_meta("ult_px_gl"):
 		s = minf(s, UltOps.px("gladiia").slow_scale(g))   # 歌蕾蒂娅转平面：潮水爆开后的慢动作（docs/263 §9）
 	return s
@@ -1521,11 +1343,8 @@ func draw_world(w) -> void:
 	if _dbg_noult:
 		return   # --clutterdbg=noult（量测，docs/368 §1.3）：终结技画面层整层不画，代码与随机数照跑
 	var dim: float = _dim()
-	var px: bool = Bal.vi("ult/px_style", 1) > 0   # 像素风光栅化（用户 10-30）
-	UltDraw._draw_stage(self, w)   # 舞台：压暗 + 放大的出手队友（在本层图形之前画，特效亮在上面）
 	UltDraw._draw_windup(self, w)   # 起手慢放：蓄力粒子往身上收 + 脚下光圈收紧
 	UltDraw._draw_sf(self, w)   # 超必杀暂停：压暗到约 30% + 队长轮廓光 + 手部闪光 + 干员色放射速度线
-	UltDraw._draw_lf(self, w)   # 连携轻量演出：压暗到约 60% + 接手队友原亮度
 	for s in shapes:
 		if s.age < 0.0:
 			continue
@@ -1541,45 +1360,9 @@ func draw_world(w) -> void:
 			continue
 		var k: float = 1.0 - s.age / maxf(0.001, s.max)
 		var col: Color = s.get("col", Color.WHITE)
-		if px:
-			UltDraw._px_shape(self, w, s, k, col, dim)
-			continue
-		match str(s.kind):
-			"circle":
-				w.tb_circle(s.c, s.r, Color(col, float(s.get("fill", 0.3)) * k * dim), 1.0, 40)
-			"ring":
-				var r: float = lerpf(float(s.get("r1", s.r)), float(s.r), clampf(s.age / maxf(0.001, s.max * 0.5), 0.0, 1.0))
-				w.tb_ring(s.c, r, float(s.get("w", 3.0)), Color(col, 0.85 * k * dim), 48)
-			"sector":
-				var pts := PackedVector2Array([s.c])
-				var a0: float = float(s.a) - float(s.half)
-				for i in 21:
-					pts.append(s.c + Vector2.from_angle(a0 + float(s.half) * 2.0 * i / 20.0) * float(s.r))
-				w.tb_poly(pts, Color(col, float(s.get("fill", 0.3)) * k * dim))
-			"band":
-				var d: Vector2 = (s.b - s.a).normalized().orthogonal() * float(s.w) * 0.5
-				w.tb_quad(s.a + d, s.b + d, s.b - d, s.a - d, Color(col, float(s.get("fill", 0.3)) * k * dim))
-			"line":
-				w.tb_line(s.a, s.b, Color(col, 0.9 * k * dim), float(s.get("w", 3.0)))
-			"blade":
-				var gr: float = float(s.get("grow", 0.0))
-				var gk: float = clampf(s.age / gr, 0.0, 1.0) if gr > 0.0 else 1.0
-				var m: Vector2 = (s.a + s.b) * 0.5
-				var ha: Vector2 = (s.a - m) * gk
-				var nrm: Vector2 = (s.b - s.a).normalized().orthogonal()
-				var fo: float = float(s.get("fo", 0.08))   # 停住时满亮，最后 fo 秒淡出（缺省 0.08；德克萨斯 10-31 起不碎、慢慢淡 0.7 秒）
-				var fa: float = 1.0 if s.age < s.max - fo else maxf(0.0, (s.max - s.age) / fo)
-				var bw: float = float(s.get("w", 8.0))
-				var gc: Color = s.get("glow", Color(0.45, 0.85, 1.0))
-				w.tb_quad(m + ha, m + nrm * bw * 1.5, m - ha, m - nrm * bw * 1.5, Color(gc, 0.35 * fa * dim))
-				w.tb_quad(m + ha, m + nrm * bw * 0.5, m - ha, m - nrm * bw * 0.5, Color(col, fa * dim))
-			"dots":
-				var n: int = int(s.get("n", 12))
-				for i in n:
-					var ang: float = i * 2.39996
-					var rr: float = float(s.r) * sqrt(float(i + 1) / n) * (0.6 + 0.4 * (1.0 - k))
-					w.tb_circle(s.c + Vector2.from_angle(ang) * rr, 3.0, Color(col, 0.9 * k * dim), 1.0, 6)
-	if phase == "aim" and caster != null and not aim_v2:   # v2 的范围格画在 HUD 层（ult_aim.draw）
+		UltDraw._px_shape(self, w, s, k, col, dim)
+		continue
+	if phase == "aim" and caster != null and not aim_v2:   # 自动瞄准（批跑 / 录像）；玩家瞄准的范围格画在 HUD 层（ult_aim.draw）
 		var c: Color = _col(caster).lerp(Color.WHITE, 0.3)
 		if aim_kind == "point":
 			var r: float = Moves.aim_r(str(caster.id))
@@ -1591,15 +1374,15 @@ func draw_world(w) -> void:
 			var r2: float = Moves.aim_r(str(caster.id)) if kind != "cult" else VIEW.x * 0.5
 			UltDraw._px_disc(self, w, caster.pos, r2 + 1.5, r2 - 1.5, _pc(c, 0.8))
 	w.tb_flush()
-	if g.has_meta("ult_px_ir") and UltOps.px("irene").on():
+	if g.has_meta("ult_px_ir"):
 		g.get_meta("ult_px_ir").draw_front(self, w)   # 艾丽妮「宣判」转平面：光链 / 斩线 / 爆 / 收尾斩击（docs/275）
-	if g.has_meta("ult_px_ho") and UltOps.px("hoshiguma").on():
+	if g.has_meta("ult_px_ho"):
 		g.get_meta("ult_px_ho").draw_front(self, w)   # 星熊「般若反震」：怪物崩解喷散（docs/254 §9）
-	if g.has_meta("ult_px_sd") and UltOps.px("skadi").on():
+	if g.has_meta("ult_px_sd"):
 		g.get_meta("ult_px_sd").draw_front(self, w)   # 斯卡蒂「斩浪」转平面：立起层（docs/246 §16）
-	if g.has_meta("ult_px_gl") and UltOps.px("gladiia").on():
+	if g.has_meta("ult_px_gl"):
 		g.get_meta("ult_px_gl").draw_front(self, w)   # 歌蕾蒂娅：亮核 / 水滴 / 崩解（docs/263 §9）
-	if g.has_meta("ult_px_mz") and UltOps.px("mizuki").on():
+	if g.has_meta("ult_px_mz"):
 		g.get_meta("ult_px_mz").draw_front(self, w)   # 水月「水母群」转平面：海月水母 / 压缩环 / 炸开亮核与冲击环 / 崩解 / 缠绕（docs/261 §8）
 	UltDraw._draw_inhale(self, w)
 	UltDraw._draw_hit_frame(self, w)
@@ -1661,21 +1444,17 @@ func debris(pos: Vector2, col: Color, tier := 2) -> void:
 		g.optical.particles.tier_burst(pos, _pc(col, 1.0), clampi(tier, 1, 3))
 
 
-# ================================================================ 冲击帧与连携演出（10-29 用户看录像反馈）
-## ① 终结技的强调放在**打出大范围伤害的那一帧**：顿帧 ult/imp_freeze（0.1）→ ×ult/imp_slow（0.25）慢放 ult/imp_slow_t（0.45 真实秒）
+# ================================================================ 冲击帧（10-29 用户看录像反馈）
+## 终结技的强调放在**打出大范围伤害的那一帧**：顿帧 ult/imp_freeze（0.1）→ ×ult/imp_slow（0.25）慢放 ult/imp_slow_t（0.45 真实秒）
 ##   → ult/imp_ease（0.35 秒）先慢后快缓动回 1；推镜 1.15 在慢放里缓慢拉回；闪白（减少动态效果开时换暗色描边扩散）；
 ##   冲击时压低配乐、恢复速度那一刻爆一声（镜头震动全项目已移除，这里用一次小推镜代替）。
 ##   冲击帧 = 这一次终结技第一下真正掉血的命中（hit() 自动标；opt.pre = true 的段不算，乌尔比安锁链路径就是 pre，冲击帧落在第一圈裂地）。
-## ② 连携技：出手时干员色残影 → 0.3 秒 ×0.5 慢放 + 小号立绘条带；第一下命中顿帧 0.05 + 大号冲击环；结束时残影回队；
-##   组合升级自动接的那段条带写两人名字、两张立绘。
 ## 全是演出：时间缩放登记为 fx 类、镜头走 cam_fx、按真实时间（UM.now）算，批跑不缩、不碰随机数。
 var _imp_rt := -99.0
 var _imp_serial := -1
 var _imp_boom := true
 var _imp_pos := Vector2.ZERO
 var flash_rt := -99.0          # HUD 闪白起点（真实时间）
-var _cmb_rt := -99.0           # 连携短慢放起点（真实时间）
-var _link_rt := -99.0          # 技能连携出手瞬间放慢起点（真实时间）
 var cam_hold := Vector2.INF     # 终结技期间镜头钉住的位置（艾丽妮「宣判」穿梭时不跟队长晃，用户 10-31「镜头不要晃，固定」）；g.t < cam_hold_until 时 game.cam_center 用它
 var cam_hold_until := -99.0
 var hush_until := -99.0         # 配乐压成寂静到这个真实时间（逻各斯终结技「时空暂停」，用户 10-31；music_director 读）
@@ -1729,10 +1508,6 @@ func _wave_tick() -> void:
 	var e: float = 1.0 - pow(1.0 - k, 1.3)   # 接近匀速、末段略收（看得清环一路扫过去）
 	g.post.wave = Vector4(sp.x / maxf(1.0, vs.x), sp.y / maxf(1.0, vs.y), 0.02 + 1.9 * e, (1.0 - smoothstep(0.7, 1.0, k)) * (0.0 if Cfg.reduce_motion else 1.0))
 	g.post.wave_desat = 0.6
-
-
-func link_slow() -> void:
-	_link_rt = UM.now()
 
 
 ## 预备式慢动作：从现在起 dur 真实秒内时间 × scale（演出类，同瞄准慢放：只在玩家局 / 录像生效，批跑不改模拟步长）
@@ -1832,7 +1607,7 @@ func _imp_scale() -> float:
 	var t: float = _imp_age() - _imp_fr()
 	var st: float = _imp_st()
 	var et: float = Bal.v("ult/imp_ease", 0.35)
-	if caster != null and str(caster.id) == "mizuki" and UltOps.px("mizuki").on():
+	if caster != null and str(caster.id) == "mizuki":
 		et = Bal.v("ult/px_mz_ease", 0.15)   # 水月转平面（docs/261 §8，终结技任务单：慢放后 0.15 秒加速回正常）；只缩真实时间，批跑不缩、TRACE 不受影响
 	var lo: float = Bal.v("ult/imp_slow", 0.25)
 	if t < 0.0 or t >= st + et:
@@ -1920,8 +1695,8 @@ func _ua(slot: String, vol = null) -> void:
 		return
 	var oid := str(caster.id)
 	var nm := "ult_%s_%s" % [oid, slot]
-	if (Bal.v("ult/px_plane", 0.0) > 0.0 or Bal.v("ult/px_plane_" + oid, 0.0) > 0.0) and ResourceLoader.exists("res://audio/sfx/%s_px.wav" % nm):
-		nm += "_px"   # 终结技转平面开着时的加强版（docs/262 §11：能天使 impact 在原文件上补拉长的低频余音）；关着就是原声
+	if ResourceLoader.exists("res://audio/sfx/%s_px.wav" % nm):
+		nm += "_px"   # 转平面画面配的加强版（docs/262 §11：能天使 impact 在原文件上补拉长的低频余音）
 	sfx.ensure([nm])
 	var vt: Dictionary = _aud(oid).get("vol", {})
 	if vol == null:
@@ -2032,32 +1807,6 @@ func _fx_sfx(s: Dictionary) -> void:
 		nm = str(sl[i % sl.size()])
 	if nm != "":
 		_ua(nm, r.get("vol"))
-
-
-## 连携出手演出：残影拖尾 + 短慢放 + 小立绘条带（自动连携同样）
-func _combo_fx(o, info: Dictionary, pair_id := "") -> void:
-	var tp: Vector2 = o.pos
-	var tg = info.get("tgt")
-	if tg is Dictionary and not tg.get("dead", true):
-		tp = tg.pos
-	elif info.has("pos"):
-		tp = info.pos
-	var c: Color = _col(o)
-	shape({"kind": "line", "a": o.pos, "b": tp, "w": 8.0, "col": c.lerp(Color.WHITE, 0.25), "life": 0.35})
-	for k in 4:
-		shape({"kind": "circle", "c": o.pos.lerp(tp, 0.25 * k), "r": 16.0 - 2.0 * k, "col": c, "fill": 0.55 - 0.1 * k, "life": 0.25 + 0.06 * k})
-	link_flash(o, o.display_name() if pair_id == "" else "%s × %s" % [g.squad.get_op(pair_id).display_name() if g.squad.get_op(pair_id) != null else "", o.display_name()])
-
-
-## 连携命中（combo_landed 里调）：顿帧 0.05 + 大号冲击环（比普攻明显大一号）
-func _combo_hit_fx(o, pos: Vector2) -> void:
-	g.vfx.stop(Bal.v("ult/combo_freeze", 0.05), "combo", true)
-	var c: Color = _col(o).lerp(Color.WHITE, 0.35)
-	shape({"kind": "ring", "c": pos, "r": 150.0, "r1": 20.0, "w": 8.0, "col": c, "life": 0.4})
-	shape({"kind": "circle", "c": pos, "r": 90.0, "col": c, "fill": 0.35, "life": 0.18})
-	for k in 8:
-		var d := Vector2.from_angle(k * TAU / 8.0 + 0.2)
-		shape({"kind": "line", "a": pos + d * 30.0, "b": pos + d * 140.0, "w": 4.0, "col": c, "life": 0.22})
 
 
 ## 批跑汇总（autotest / bot 结果行带上）
@@ -2185,16 +1934,13 @@ func _sf_tick() -> void:
 var _sf_wcache := {}
 
 
-# ================================================================ 连携轻量演出（用户 10-31 批准；协调人：在超必杀那套上加、比终结技低一档）
-## 连携出手（技能连携 Link.fire / 普通连携 Combo.fire，E 或自动）那一刻：
-##   压暗：背景压到约 60%（link/dim 0.4 的黑），link/dim_in（0.06）秒淡入、停到 link/dim_t（0.25）秒、再 link/dim_out（0.15）秒淡出；
-##     接手队友原大小原亮度画在压暗层之上；连携自己的特效（前景层 u.shape / u.strip，含 link_fx_common 的接力光与光柱）本来就画在压暗层之后，保持原亮度；
-##   聚光：队友脚下一圈本人色光（地面椭圆 + u.light，link/spot_t 0.5 秒，亮度封顶 0.85），压暗时照样亮；
-##   慢放：link/slow（0.3）倍、link/slow_t（0.2）真实秒，到点直接弹回（不定格）；
+# ================================================================ 连携出手的提示（用户 10-31 批准；11-01 起不压暗、不慢放，docs/209 §2.2「不停顿、不挡视线」）
+## 连携出手（_fire_head）那一刻：
+##   聚光：队友脚下一圈本人色光（地面椭圆 + u.light，link/spot_t 0.5 秒，亮度封顶 0.85）；
 ##   标识：HUD 左侧闪出队友小头像 + 连携名，link/tag_t（0.6）秒淡出（hud_ult._draw_link_tag；不做斜带切入）；
-##   防疲劳：离上一次连携演出不到 link/calm（8）游戏秒，只打聚光，不压暗、不慢放、不出标识。
-## 不加冲击帧、不白闪（用户 10-31「一直闪频不好」）。压暗 / 慢放都是画面与 time_dilation 的 fx 类：批跑不生效，同 seed TRACE 不变。
-const LINK_NAME := {"pursue": "追击", "lava": "熔岩", "gather": "钩索", "cover": "举盾", "boom_rain": "爆炸剑雨", "cross": "十字斩",
+##   防疲劳：离上一次连携提示不到 link/calm（8）游戏秒，只打聚光，不出标识。
+## 不加冲击帧、不白闪（用户 10-31「一直闪频不好」）。纯画面，同 seed TRACE 不变。
+const LINK_NAME := {"pursue": "追击", "lava": "熔岩", "gather": "钩索", "cover": "举盾",
 	"l_typhon": "狩猎灾异", "l_lappland": "月牙剑气", "l_specter": "替身斩", "l_irene": "提灯一照", "l_mizuki": "小触手", "l_skadi": "拖刃冲锋", "l_siege": "冲阵",
 	"l_exusiai": "穿透扫射", "l_wisadel": "好礼", "l_logos": "消弹", "l_suzuran": "狐火", "l_angelina": "引力环", "l_ulpianus": "掷锚",
 	"l_saria": "钙质护盾", "l_kaltsit": "Mon3tr 掩护", "l_lumen": "灯火", "l_skalter": "歌声"}
@@ -2202,22 +1948,18 @@ const LINK_NAME := {"pursue": "追击", "lava": "熔岩", "gather": "钩索", "c
 func _link_label(o, key: String) -> String:
 	if key.begins_with("l_"):
 		var e: Dictionary = text_table().get("ops", {}).get(key.substr(2), {})
-		var n := str(e.get("link_v2", {}).get("name", e.get("link", {}).get("name", "")))
+		var n := str(e.get("link_v2", {}).get("name", ""))
 		if n != "":
 			return n
 	return str(LINK_NAME.get(key, o.display_name()))
 
 
-var lf_rt := -99.0        # 本次演出起点（真实时间）
-var lf_full := false      # 完整演出（否则防疲劳：只打聚光）
+var lf_rt := -99.0        # 本次提示起点（真实时间）
+var lf_full := false      # 出标识（否则防疲劳：只打聚光）
 var lf_op = null
 var lf_op2 = null         # 羁绊连携的另一人（队长）；普通连携为 null
 var lf_name := ""
-var _lf_g := -INF         # 上一次演出的游戏时刻
-
-
-func lf_on() -> bool:
-	return true
+var _lf_g := -INF         # 上一次提示的游戏时刻
 
 
 func link_flash(p, nm: String) -> void:
@@ -2236,27 +1978,6 @@ func link_flash(p, nm: String) -> void:
 	shape({"kind": "ellipse", "c": p.pos + Vector2(0, 6), "rx": 58.0, "ry": 22.0, "col": Color(sc, 1.0), "fill": 0.42, "life": st})
 	shape({"kind": "ellipse", "c": p.pos + Vector2(0, 6), "rx": 34.0, "ry": 13.0, "col": Color(sc.lerp(Color.WHITE, 0.25), 1.0), "fill": 0.38, "life": st * 0.8})
 	light(p.pos, 150.0, sc, st)
-
-
-## 压暗强度 0..1（只在完整演出里）
-func lf_dim_k() -> float:
-	if not lf_full or LinkV2.on():   # 连携 v2：不压暗（docs/209 §2.2「不停顿、不挡视线」）
-		return 0.0
-	var t: float = UM.now() - lf_rt
-	var ti: float = Bal.v("link/dim_in", 0.06)
-	var th: float = Bal.v("link/dim_t", 0.25)
-	var to: float = Bal.v("link/dim_out", 0.15)
-	if t < 0.0 or t > th + to:
-		return 0.0
-	if t < ti:
-		return t / ti
-	if t > th:
-		return 1.0 - (t - th) / to
-	return 1.0
-
-
-func lf_slow_on() -> bool:
-	return lf_full and not LinkV2.on() and UM.now() - lf_rt < Bal.v("link/slow_t", 0.2)
 
 
 # ---------------------------------------------------------------- --ultdur（docs/216 §4）：量一次终结技的真实时长（界面时钟 UM.now，--fixed-fps 下按固定步长）。
@@ -2350,7 +2071,7 @@ func _fin_release() -> void:
 		PF.dust(self, _imp_pos + dq * (40.0 + 50.0 * PF.h(sd + q * 2.0)), 150.0 + 90.0 * PF.h(sd + q * 3.0), 0.03 * q, sd + q, dq * 30.0, grey)
 
 
-# ---------------------------------------------------------------- 演出时长统一（用户 11-01「20 人演出时长统一」，docs/216 §6；开关 ult/dur_unify 缺省 1，0 = 各招原速）
+# ---------------------------------------------------------------- 演出时长统一（用户 11-01「20 人演出时长统一」，docs/216 §6）
 ## 每人一个演出时间系数：招式步进（_tick_ult）和这次终结技的图形 / 帧条寿命（_tick_shapes）一起乘它，整条画面时间线同比伸缩，
 ## 只在出招阶段（phase cast）伸缩，瞄准和招式结束后的余韵照原速；伤害份额与判定形状不变（落点时刻跟着同比缩放）；
 ## 超必杀暂停、顿帧、冲击帧、冲击慢放按真实时间走，不受影响。
@@ -2361,7 +2082,7 @@ const TK := {"lumen": 1.03, "specter_unchained": 1.06}
 var _tk := 1.0
 
 
-## 段表（docs/216 §7 v3）：不打乱动作的段来补 / 削时长，目标「按下 → 招式结束」3–4.5 秒；balance ult/seg_<干员>_<段> 可覆盖，ult/dur_unify 0 = 全部回原样。
+## 段表（docs/216 §7 v3）：不打乱动作的段来补 / 削时长，目标「按下 → 招式结束」3–4.5 秒；balance ult/seg_<干员>_<段> 可覆盖。
 ## 偏短的（用户 11-02：出手要「一下子打出去」，别拖慢出手）：imp_fr = 冲击那一下的顿帧多停多久（真实秒）、imp_slow = 冲击慢放多放多久（真实秒，×ult/imp_slow 0.25；
 ## 两项只在看得见的局里有），post = 招式收尾后留多久余韵（游戏秒，不再步进，冲击波 / 碎屑 / 烟尘 / 光效照常消散，队长仍锁着）；
 ## 其余是各招自己的段：浊心斯卡蒂 sweep = 吐息追烧时长（原 3.4）；艾雅法拉 lava_t / lava_n = 熔岩地面持续 / 跳数（原 2.2 / 5，合计份额不变）；
@@ -2380,14 +2101,12 @@ var _tail_end := -1.0   # 余韵段结束的游戏时间（< 0 = 不在余韵里
 
 
 func seg(id: String, key: String, base: float) -> float:
-	if Bal.v("ult/dur_unify", 1.0) <= 0.0 or kind != "ult":
+	if kind != "ult":
 		return base
 	return Bal.v("ult/seg_%s_%s" % [id, key], float(SEG.get(id, {}).get(key, base)))
 
 
 func tk_of(id: String) -> float:
-	if Bal.v("ult/dur_unify", 1.0) <= 0.0:
-		return 1.0
 	return clampf(Bal.v("ult/tk_" + id, float(TK.get(id, 1.0))), 0.5, 2.5)
 
 

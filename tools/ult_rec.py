@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""终结技原型审阅录像（docs/198，10-29）：每段一名队长，局内自动放终结技 / 连携 / 连携终结技，原速 30 帧（--realtime），出 mp4。
+"""终结技原型审阅录像（docs/198，10-29）：每段一名队长，局内自动放终结技 / 技能连携 / 连携终结技，原速 30 帧（--realtime），出 mp4。
 用法：python tools/ult_rec.py [--clips texas,exusiai,skalter,kaltsit,ulpianus,cult] [--at 30] [--secs 14] [--tag 名] [--jobs 3]
   每个队长一段：编队带两名有连携的队友，能量倍率调高让终结技在录制窗口里放出；cult = 协同满 + 连携终结技那一段。
   输出 build/ult_rec/<tag>/<段>.mp4，再拼一条 all.mp4。"""
@@ -16,16 +16,14 @@ CLIPS = {
     "kaltsit": ("kaltsit", "hoshiguma,lumen", []),
     "ulpianus": ("ulpianus", "gladiia,specter_unchained", []),
     "cult": ("texas", "exusiai,lappland", ["--bal=ult/test_cells=7", "--bal=ult/cult_on=1"]),   # 连携终结技 11-02 起缺省关（ult/cult_on）
-    "combo": ("texas", "exusiai,siege", ["--bot=master", "--bal=ult/test_fill_at=-1"], 90.0),
-    "link1": ("texas", "exusiai,lappland", ["--bal=combo/skill_link=1", "--bal=ult/test_fill_at=-1", "--bal=ult/test_skill_at=62", "--bal=ult/test_skill_idx=0"], 60.0),   # 技能连携样片①：德克萨斯剑雨 + 能天使 → 爆炸剑雨
-    "link2": ("lappland", "texas,saria", ["--bal=combo/skill_link=1", "--bal=ult/test_fill_at=-1", "--bal=ult/test_skill_at=62", "--bal=ult/test_skill_idx=1"], 60.0),   # 样片②：拉普兰德狼魂剑气 + 德克萨斯 → 十字斩
-    "lf": ("texas", "exusiai,lappland", ["--bal=combo/skill_link=1", "--bal=ult/test_fill_at=-1", "--bal=ult/test_skill_at=61.5", "--bal=ult/test_skill_idx=0", "--bal=ult/test_skill_every=4", "--bal=ult/link_gap=3.5", "--bal=link/calm=0"], 60.0),   # 连携轻量演出（link/flash）：约 4 秒一次、关掉防疲劳（link/calm=0，只为录像），每次完整演出
-    "lf_calm": ("texas", "exusiai,lappland", ["--bal=combo/skill_link=1", "--bal=ult/test_fill_at=-1", "--bal=ult/test_skill_at=61.5", "--bal=ult/test_skill_idx=0", "--bal=ult/test_skill_every=3", "--bal=ult/link_gap=1"], 60.0),   # 同上隔 3 秒：防疲劳（第一次完整，之后只打聚光）
-    "s_pursue": ("skadi", "texas", ["--bal=combo/skill_link=1", "--bal=ult/test_fill_at=-1", "--bal=ult/test_skill_at=61.2", "--bal=ult/test_skill_idx=0", "--bal=ult/test_skill_every=3"], 60.0),   # 技能连携四类样片：追击·德克萨斯
-    "s_lava": ("skadi", "eyjafjalla", ["--bal=combo/skill_link=1", "--bal=ult/test_fill_at=-1", "--bal=ult/test_skill_at=61.2", "--bal=ult/test_skill_idx=0", "--bal=ult/test_skill_every=3"], 60.0),   # 技能连携四类样片：附加·艾雅法拉
-    "s_gather": ("skadi", "gladiia", ["--bal=combo/skill_link=1", "--bal=ult/test_fill_at=-1", "--bal=ult/test_skill_at=61.2", "--bal=ult/test_skill_idx=0", "--bal=ult/test_skill_every=3"], 60.0),   # 技能连携四类样片：聚拢·歌蕾蒂娅
-    "s_cover": ("skadi", "hoshiguma", ["--bal=combo/skill_link=1", "--bal=ult/test_fill_at=-1", "--bal=ult/test_skill_at=61.2", "--bal=ult/test_skill_idx=0", "--bal=ult/test_skill_every=3"], 60.0),   # 技能连携四类样片：掩护·星熊
-    "combo2": ("skadi", "gladiia,ulpianus", ["--bot=master", "--bal=ult/test_fill_at=-1"], 90.0),   # 深海猎人：组合升级自动接（两人同框条带）   # 连携：两人都跟队长冲刺（master 机器人会冲刺）；这段不放终结技
+    "link1": ("texas", "exusiai,lappland", ["--bal=ult/test_fill_at=-1", "--bal=ult/test_skill_at=62", "--bal=ult/test_skill_idx=0"], 60.0),   # 技能连携样片①：德克萨斯剑雨 + 能天使 → 爆炸剑雨
+    "link2": ("lappland", "texas,saria", ["--bal=ult/test_fill_at=-1", "--bal=ult/test_skill_at=62", "--bal=ult/test_skill_idx=1"], 60.0),   # 样片②：拉普兰德狼魂剑气 + 德克萨斯 → 十字斩
+    "lf": ("texas", "exusiai,lappland", ["--bal=ult/test_fill_at=-1", "--bal=ult/test_skill_at=61.5", "--bal=ult/test_skill_idx=0", "--bal=ult/test_skill_every=4", "--bal=ult/link_gap=3.5", "--bal=link/calm=0"], 60.0),   # 连携轻量演出（link/flash）：约 4 秒一次、关掉防疲劳（link/calm=0，只为录像），每次完整演出
+    "lf_calm": ("texas", "exusiai,lappland", ["--bal=ult/test_fill_at=-1", "--bal=ult/test_skill_at=61.5", "--bal=ult/test_skill_idx=0", "--bal=ult/test_skill_every=3", "--bal=ult/link_gap=1"], 60.0),   # 同上隔 3 秒：防疲劳（第一次完整，之后只打聚光）
+    "s_pursue": ("skadi", "texas", ["--bal=ult/test_fill_at=-1", "--bal=ult/test_skill_at=61.2", "--bal=ult/test_skill_idx=0", "--bal=ult/test_skill_every=3"], 60.0),   # 技能连携四类样片：追击·德克萨斯
+    "s_lava": ("skadi", "eyjafjalla", ["--bal=ult/test_fill_at=-1", "--bal=ult/test_skill_at=61.2", "--bal=ult/test_skill_idx=0", "--bal=ult/test_skill_every=3"], 60.0),   # 技能连携四类样片：附加·艾雅法拉
+    "s_gather": ("skadi", "gladiia", ["--bal=ult/test_fill_at=-1", "--bal=ult/test_skill_at=61.2", "--bal=ult/test_skill_idx=0", "--bal=ult/test_skill_every=3"], 60.0),   # 技能连携四类样片：聚拢·歌蕾蒂娅
+    "s_cover": ("skadi", "hoshiguma", ["--bal=ult/test_fill_at=-1", "--bal=ult/test_skill_at=61.2", "--bal=ult/test_skill_idx=0", "--bal=ult/test_skill_every=3"], 60.0),   # 技能连携四类样片：掩护·星熊
 }
 # 20 人终结技各一段（u_<干员>）：队长 + 两名不同的队友，0:31.5 充满放出（录像口径同上）
 _ALL20 = "angelina exusiai eyjafjalla gladiia hoshiguma irene kaltsit lappland logos lumen mizuki saria siege skadi skalter specter_unchained suzuran texas ulpianus wisadel".split()
@@ -33,7 +31,7 @@ for _op in _ALL20:
     _mates = [m for m in ["saria", "exusiai", "lappland"] if m != _op][:2]
     CLIPS["u_" + _op] = (_op, ",".join(_mates), [])
 # 20 人技能连携各一段（l_<干员>）：队长斯卡蒂（接的是斯卡蒂本人时队长换塞雷娅）+ 这一名队友，61.2 秒起队长每 3 秒放一次技能
-_LINK = ["--bal=combo/skill_link=1", "--bal=ult/test_fill_at=-1", "--bal=ult/test_skill_at=61.2", "--bal=ult/test_skill_idx=0", "--bal=ult/test_skill_every=3"]
+_LINK = ["--bal=ult/test_fill_at=-1", "--bal=ult/test_skill_at=61.2", "--bal=ult/test_skill_idx=0", "--bal=ult/test_skill_every=3"]
 for _op in _ALL20:
     CLIPS["l_" + _op] = ("saria" if _op == "skadi" else "skadi", _op, _LINK, 60.6)
 # 羁绊连携（docs/217）各一段（b_<羁绊>）：队长 + 搭档 + 塞雷娅（无羁绊），连携间隔压到 2.5 秒、队长每 3 秒放一次技能（只为录像）

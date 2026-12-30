@@ -1,32 +1,16 @@
 ## docs/415 第 5 步：exusiai 的终结技招式（由 ult_moves.gd 拆出，按编队运行时读；公用函数 / 常量在父脚本里，不加前缀直接用）
 extends "res://scripts/run/ult_moves.gd"
 
-const UPX = preload("res://scripts/run/ult_px_exusiai.gd")   # 能天使终结技转平面（docs/262 §11，ult/px_plane，只画）：原画面照旧，最大那一下叠冲击环 / 照地光 / 崩解 / 粒子云   # docs/415：只有她用，跟着这个文件读
+const UPX = preload("res://scripts/run/ult_px_exusiai.gd")   # 能天使终结技转平面（docs/262 §11，只画）：头顶大光环 + 最大那一下叠冲击环 / 照地光 / 崩解；只有她用，跟着这个文件读
 
 
 # ================================================================ 能天使（§4.2）：自动锁定半径 ult/ex_r，2.5 秒 24 发 / 秒爆裂弹
 ## 10-30 用户「现在看不出来」返工：她本人双枪举起、左右两侧枪口火光常亮、每发在枪口闪；锁定目标套红金锁定框（菱形框 + 金环，跟着目标走）；
 ## 爆裂弹爆点加大加亮，同一发的溅射之间有短连锁闪线（10-30 第二轮：相邻两发之间的长连线、整条长曳光已删，改成一颗颗在飞的子弹，见 _ex_bullet）；曳光加粗、红金两色交替；锁定的都打完后剩余发数打圈内空地（只有画面），
 ## 持续期间满屏都是她的弹道与爆炸。锁定半径 480 → ult/ex_r（505 → 545，10-30 §3.4 对齐：均匀场景小怪倒下 44 → 51%；聚怪由 ult/ex_tgt 目标上限压在 75% 内）：参考场景 500 处那只精英原来锁不上（精英只到 27%）
-const EX_RED := Color(0.95, 0.16, 0.2)
 
-
-const EX_GOLD := Color(1.0, 0.8, 0.28)
-
-
-const EX_VERM := Color("#f07048")   # 转平面配色对齐（docs/262 §11，ult_brief §9）：原红 (0.95, 0.16, 0.2) 是危险红，换成普攻 / 技能定稿的朱橙
-
-
+const EX_VERM := Color("#f07048")   # 配色对齐到普攻 / 技能定稿（docs/262 §11）：朱橙，不用危险红
 const EX_GOLD2 := Color("#ffd86a")
-
-
-## 能天使终结技的红 / 金：ult/px_plane 开着时对齐到普攻 / 技能定稿的朱橙 / 金（docs/262），关着照原色
-static func _exr() -> Color:
-	return EX_VERM if UPX.on() else EX_RED
-
-
-static func _exg() -> Color:
-	return EX_GOLD2 if UPX.on() else EX_GOLD
 
 
 const EX_MZ := [Vector2(-30.0, -30.0), Vector2(30.0, -30.0)]   # 左右两把枪的枪口（脚底为原点）
@@ -67,29 +51,25 @@ static func _ex_start(u, o) -> Dictionary:
 		var s: Dictionary = u.strip("fx_ult_exusiai_lock_orbit", e.pos, {"o": Vector2(48, 48), "f": 0, "sc": sc, "life": dur + 0.5, "col": Color(1.0, 0.72, 0.55)})
 		var fr: Array = []
 		for j in 4:
-			fr.append(_ex_keep(u, {"kind": "line", "a": e.pos, "b": e.pos, "w": 4.0 if not (e.elite or e.boss) else 6.0, "col": _exr(), "life": dur + 0.5}))
-		fr.append(_ex_keep(u, {"kind": "ring", "c": e.pos, "r": 20.0, "w": 3.0, "col": _exg(), "life": dur + 0.5, "solid": true}))
+			fr.append(_ex_keep(u, {"kind": "line", "a": e.pos, "b": e.pos, "w": 4.0 if not (e.elite or e.boss) else 6.0, "col": EX_VERM, "life": dur + 0.5}))
+		fr.append(_ex_keep(u, {"kind": "ring", "c": e.pos, "r": 20.0, "w": 3.0, "col": EX_GOLD2, "life": dur + 0.5, "solid": true}))
 		locks.append({"e": e, "out": -1.0, "s": s, "fr": fr, "h": float(e.get("r", 14.0)) + (26.0 if (e.elite or e.boss) else 16.0), "i": locks.size()})
 	# 出手：双枪举起（两侧往上斜举的白芯金光 + 枪口火光亮起）、脚下一道红金光柱、锁定圈从她身上扩出去
 	o.play_vis_anim("attack")
 	for k in 2:
 		var mz: Vector2 = c + EX_MZ[k]
-		var up: Vector2 = Vector2(-0.55 if k == 0 else 0.55, -1.0).normalized()
-		if not UPX.on():   # 转平面：两道斜举光刃（一对翅膀）换成头顶大光环（UPX.halo，循环到扫射结束）
-			u.shape({"kind": "blade", "a": mz - up * 10.0, "b": mz + up * 120.0, "w": 10.0, "col": _exg().lerp(Color.WHITE, 0.3), "glow": _exr(), "grow": 0.08, "life": 0.4})
-		u.shape({"kind": "circle", "c": mz, "r": 30.0, "col": _exg(), "fill": 0.9, "life": 0.25})
-		u.light(mz, 150.0, _exg(), 0.4)   # docs/429 第 5 项：枪口迸的细颗粒（grain bul_spawn）删了
-	u.shape({"kind": "band", "a": c + Vector2(0, 10), "b": c + Vector2(0, -300), "w": 60.0, "col": _exr(), "fill": 0.35, "life": 0.35})
-	u.shape({"kind": "band", "a": c + Vector2(0, 10), "b": c + Vector2(0, -300), "w": 24.0, "col": _exg(), "fill": 0.7, "life": 0.25})
-	_ring(u, c, R, 40.0, _exr(), 0.5, 8.0)   # docs/429 第 5 项：脚下上飘的细光点（grain mote_up）删了
-	if UPX.on():
-		UPX.halo(u, o, dur)
-	_ring(u, c, R, 60.0, _exg(), 0.6, 4.0, 0.06)
+		u.shape({"kind": "circle", "c": mz, "r": 30.0, "col": EX_GOLD2, "fill": 0.9, "life": 0.25})
+		u.light(mz, 150.0, EX_GOLD2, 0.4)   # docs/429 第 5 项：枪口迸的细颗粒（grain bul_spawn）删了
+	u.shape({"kind": "band", "a": c + Vector2(0, 10), "b": c + Vector2(0, -300), "w": 60.0, "col": EX_VERM, "fill": 0.35, "life": 0.35})
+	u.shape({"kind": "band", "a": c + Vector2(0, 10), "b": c + Vector2(0, -300), "w": 24.0, "col": EX_GOLD2, "fill": 0.7, "life": 0.25})
+	_ring(u, c, R, 40.0, EX_VERM, 0.5, 8.0)   # docs/429 第 5 项：脚下上飘的细光点（grain mote_up）删了
+	UPX.halo(u, o, dur)
+	_ring(u, c, R, 60.0, EX_GOLD2, 0.6, 4.0, 0.06)
 	u.shake(4.0, 0.2)
 	# 枪口火光（持续期间常亮，每发闪一下）
 	var mzf: Array = []
 	for k in 2:
-		mzf.append(_ex_keep(u, {"kind": "circle", "c": c + EX_MZ[k], "r": 16.0, "col": _exg(), "fill": 0.75, "life": dur + 0.2}))
+		mzf.append(_ex_keep(u, {"kind": "circle", "c": c + EX_MZ[k], "r": 16.0, "col": EX_GOLD2, "fill": 0.75, "life": dur + 0.2}))
 	return {"k": "exusiai", "R": R, "mult": 0.9 if rt == "range" else 1.0, "rico": rt == "ricochet", "eq": eq, "ne": ne,
 		"normals": normals, "done": {}, "fired": 0, "ncap": cap, "nhit": 0, "tcap": int(Bal.v("ult/ex_tgt", 100.0)), "dur": dur, "rate": Bal.v("ult/ex_rate", 24.0), "ring_t": 0.5,
 		"locks": locks, "lk_done": {}, "bt": [], "mzf": mzf, "fx": mzf.duplicate(), "no_ring": true, "bul": [], "hitd": {}, "pt": 0.0}
@@ -155,9 +135,9 @@ static func _ex_break(u, lk: Dictionary) -> void:
 		var s: Dictionary = lk.fr[j]
 		_ex_drop(s, 0.16)
 		s["v"] = ((s.a + s.b) * 0.5 - p).normalized() * 260.0
-		s.col = _exg()
+		s.col = EX_GOLD2
 	_ex_drop(lk.fr[4], 0.12)
-	lk.fr[4].col = _exg().lerp(Color.WHITE, 0.3)
+	lk.fr[4].col = EX_GOLD2.lerp(Color.WHITE, 0.3)
 	lk.fr = []   # docs/429 第 5 项：框碎时的碎片颗粒（grain sh_shard）删了
 
 
@@ -170,18 +150,16 @@ static func _ex_burst(u, a: Dictionary, p: Vector2, sc: float) -> void:
 	if bt.size() >= int(Bal.v("ult/ex_burst_fx", 48.0)):
 		return
 	bt.append(t)
+	# docs/429 第 5 项：爆点上叠的闪烁粒子云、红色碎环、迸溅颗粒（grain bul_pop）、火星 / 碎屑（spark / debris）都删了，只留爆点帧条 + 照地灯
 	u.strip("fx_ult_exusiai_burst_front", p, {"o": Vector2(64, 64), "sc": sc * 1.5})
-	# docs/429 第 5 项：爆点上叠的闪烁粒子云（UPX.cloud）、红色碎环、迸溅颗粒（grain bul_pop）、火星 / 碎屑（spark / debris）都删了，只留爆点帧条 + 照地灯
-	if not UPX.on():   # 转平面：平涂实心圆去掉（docs/280）
-		u.shape({"kind": "circle", "c": p, "r": 46.0 * sc, "col": _exg(), "fill": 0.4 if _ex_v3() else 0.7, "life": 0.1})
 	if int(a.fired) % 3 == 0:   # 灯只有 16 盏：每 3 发一盏
-		u.light(p, 150.0 * sc, _exr().lerp(_exg(), 0.5), 0.18)
+		u.light(p, 150.0 * sc, EX_VERM.lerp(EX_GOLD2, 0.5), 0.18)
 
 
 ## 连锁闪线：红色外层 + 金白芯
 static func _ex_chain(u, p0: Vector2, p1: Vector2, life: float) -> void:
-	u.shape({"kind": "line", "a": p0, "b": p1, "w": 6.0, "col": _exr(), "life": life})
-	u.shape({"kind": "line", "a": p0, "b": p1, "w": 2.0, "col": _exg().lerp(Color.WHITE, 0.5), "life": life * 0.8})
+	u.shape({"kind": "line", "a": p0, "b": p1, "w": 6.0, "col": EX_VERM, "life": life})
+	u.shape({"kind": "line", "a": p0, "b": p1, "w": 2.0, "col": EX_GOLD2.lerp(Color.WHITE, 0.5), "life": life * 0.8})
 
 
 ## 子弹（10-30 用户「到后面变成了光束」返工）：原来每发画一整条枪口 → 落点的长曳光（0.09 秒、24 发 / 秒、两层），几发叠在一起就连成光束，
@@ -189,11 +167,11 @@ static func _ex_chain(u, p0: Vector2, p1: Vector2, life: float) -> void:
 ## 以 ult/ex_bspd（2600 / 秒）飞向目标（跟着目标走），飞到才结算伤害、开爆点；相邻两发间隔约 100（同一把枪约 200），飞行中同时在场约 4–6 颗，各自分得开。
 ## 一发分打多个框 / 跳弹同样从爆点飞出一颗子弹（不再画长连线）；只保留爆点到溅射目标（≤ 60）的短连锁闪线
 static func _ex_bullet(u, a: Dictionary, p0: Vector2, dest: Vector2, tg, k: int, info: Dictionary) -> void:
-	var cc: Color = _exr() if k % 2 == 0 else _exg()
+	var cc: Color = EX_VERM if k % 2 == 0 else EX_GOLD2
 	var sh: Array = [
 		_ex_keep(u, {"kind": "line", "a": p0, "b": p0, "w": 6.0, "col": cc, "life": 2.0}),
-		_ex_keep(u, {"kind": "line", "a": p0, "b": p0, "w": 3.0, "col": _exg() if _ex_v3() else Color(1.0, 0.95, 0.75), "life": 2.0}),   # v3 芯改金色：近距离连射白芯叠成一片白（预审 10-31）
-		_ex_keep(u, {"kind": "circle", "c": p0, "r": 4.0 if _ex_v3() else 5.0, "col": Color(1.0, 0.88, 0.55) if _ex_v3() else Color(1.0, 0.97, 0.85), "fill": 1.0, "life": 2.0}),
+		_ex_keep(u, {"kind": "line", "a": p0, "b": p0, "w": 3.0, "col": EX_GOLD2, "life": 2.0}),   # 芯用金色：近距离连射白芯叠成一片白（预审 10-31）
+		_ex_keep(u, {"kind": "circle", "c": p0, "r": 4.0, "col": Color(1.0, 0.88, 0.55), "fill": 1.0, "life": 2.0}),
 	]
 	a.fx.append_array(sh)
 	a.bul.append({"p": p0, "tg": tg, "dest": dest, "sh": sh, "info": info, "age": 0.0, "L0": maxf(1.0, p0.distance_to(dest)),
@@ -202,7 +180,7 @@ static func _ex_bullet(u, a: Dictionary, p0: Vector2, dest: Vector2, tg, k: int,
 
 static func _ex_fly(u, a: Dictionary, o, dt: float) -> void:
 	var spd: float = Bal.v("ult/ex_bspd", 2600.0)
-	var ln: float = Bal.v("ult/ex_tr_len", 26.0 if _ex_v3() else 40.0)   # v3 曳光再短一截：同方向连射时弹与弹之间空隙更大（用户「到后面会连成光束」，10-31 预审仍报）
+	var ln: float = Bal.v("ult/ex_tr_len", 26.0)   # 曳光短一截：同方向连射时弹与弹之间空隙更大（用户「到后面会连成光束」，10-31 预审仍报）
 	var arrived: Array = []
 	for b in a.bul:
 		var tg = b.tg
@@ -220,13 +198,12 @@ static func _ex_fly(u, a: Dictionary, o, dt: float) -> void:
 		p += d * step
 		b.p = p
 		var tl: float = minf(ln, Vector2(p).distance_to(Vector2(b.info.get("from", p))))
-		var vp: Vector2 = p   # 画面位置：v3 每颗子弹往左 / 右各弯一点（中途最弯、落点不变），同方向连射散成交错的弧，不排成一条虚线
+		var vp: Vector2 = p   # 画面位置：每颗子弹往左 / 右各弯一点（中途最弯、落点不变），同方向连射散成交错的弧，不排成一条虚线
 		var vd: Vector2 = d
-		if _ex_v3():
-			var pr: float = clampf(1.0 - (dl - step) / float(b.L0), 0.0, 1.0)
-			var bend: float = float(b.bend)
-			vp = p + d.orthogonal() * bend * sin(pr * PI)
-			vd = (d + d.orthogonal() * bend * cos(pr * PI) * PI / float(b.L0)).normalized()
+		var pr: float = clampf(1.0 - (dl - step) / float(b.L0), 0.0, 1.0)
+		var bend: float = float(b.bend)
+		vp = p + d.orthogonal() * bend * sin(pr * PI)
+		vd = (d + d.orthogonal() * bend * cos(pr * PI) * PI / float(b.L0)).normalized()
 		var s0: Dictionary = b.sh[0]
 		s0.a = vp - vd * tl
 		s0.b = vp
@@ -254,20 +231,20 @@ static func _ex_land(u, a: Dictionary, o, b: Dictionary) -> void:
 	var kind: String = str(info.get("kind", "ground"))
 	# 冲击帧（用户 10-31「放在第一轮爆炸最多的时候」）：0.2 秒内落地的爆点第一次达到 ult/ex_hf_n（5）个时（1 秒还没到就在 1 秒时）
 	# 这一发打冲击帧（这一发的爆点 + 一道红金碎环 + 同屏在场的爆点帧条进剪影）+ 短顿帧
-	var fv: bool = _ex_v3() and not a.get("fv", false) and (a.bt.size() + 1 >= int(Bal.v("ult/ex_hf_n", 5.0)) or float(a.t) >= 1.0)
+	var fv: bool = not a.get("fv", false) and (a.bt.size() + 1 >= int(Bal.v("ult/ex_hf_n", 5.0)) or float(a.t) >= 1.0)
 	var n0: int = u.shapes.size()
 	if fv:
 		a["fv"] = true
 		u.strip("fx_ult_exusiai_burst_front", imp, {"o": Vector2(64, 64), "sc": 2.4})
-		u.shape({"kind": "ring", "c": imp, "r": 170.0, "r1": 30.0, "w": 10.0, "col": _exg(), "life": 0.35})
+		u.shape({"kind": "ring", "c": imp, "r": 170.0, "r1": 30.0, "w": 10.0, "col": EX_GOLD2, "life": 0.35})
 		PF.hf_since(u, n0)
 		for s in u.shapes:   # 同屏还在炸的爆点一起进剪影（第一轮一片爆点）
 			if str(s.get("name", "")) == "fx_ult_exusiai_burst_front":
 				s["hf"] = true
 		PF.hf_on(u, a)
 		u.g.vfx.stop(Bal.v("ult/ex_hitstop", 0.08), "ult", true)
-		if UPX.on():   # 转平面（docs/262 §11）：原画面照旧，最大那一下再叠冲击环 / 照地灯 / 轻震 / 粒子云 / 崩解，共用冲击慢放落在这一下
-			UPX.big_blast(u, a, imp, _exg(), _exr())
+		# 转平面（docs/262 §11）：最大那一下再叠冲击环 / 照地灯 / 轻震 / 崩解，共用冲击慢放落在这一下
+		UPX.big_blast(u, a, imp, EX_GOLD2, EX_VERM)
 	if kind == "ground":
 		_ex_burst(u, a, imp, 0.8)
 		return
@@ -325,13 +302,13 @@ static func _ex_shoot(u, a: Dictionary, o, dest: Vector2, tg, info: Dictionary) 
 	var k: int = int(a.fired) % 2
 	var mz: Vector2 = o.pos + EX_MZ[k]
 	var d: Vector2 = (dest - mz).normalized() if dest.distance_to(mz) > 1.0 else Vector2.RIGHT
-	u.shape({"kind": "blade", "a": mz - d * 4.0, "b": mz + d * 30.0, "w": 8.0, "col": _exg().lerp(Color.WHITE, 0.3), "glow": _exr(), "life": 0.05})
+	u.shape({"kind": "blade", "a": mz - d * 4.0, "b": mz + d * 30.0, "w": 8.0, "col": EX_GOLD2.lerp(Color.WHITE, 0.3), "glow": EX_VERM, "life": 0.05})
 	var mf: Dictionary = a.mzf[k]
 	mf.r = 30.0
-	if _ex_v3():   # 火药烟（每把枪每 3 发一小团逐帧烟尘）；docs/429 第 5 项：弹壳和枪口细颗粒（grain bul_spawn）删了
-		var nf: int = int(a.fired)
-		if nf % 3 == k:
-			PF.dust(u, mz + d * 26.0, 70.0, 0.0, float(nf) * 0.37, d * 40.0 + Vector2(0, -30), Color(0.85, 0.82, 0.78))
+	# 火药烟（每把枪每 3 发一小团逐帧烟尘）；docs/429 第 5 项：弹壳和枪口细颗粒（grain bul_spawn）删了
+	var nf: int = int(a.fired)
+	if nf % 3 == k:
+		PF.dust(u, mz + d * 26.0, 70.0, 0.0, float(nf) * 0.37, d * 40.0 + Vector2(0, -30), Color(0.85, 0.82, 0.78))
 	info["n"] = int(a.fired)
 	info["from"] = mz + d * 16.0
 	_ex_bullet(u, a, mz + d * 16.0, dest, tg, k, info)
@@ -349,7 +326,7 @@ static func _ex_step(u, a: Dictionary, o) -> bool:
 	_ex_fly(u, a, o, dt)
 	if t >= float(a.ring_t) and t < dur:
 		a.ring_t = float(a.ring_t) + 0.5
-		u.shape({"kind": "ring", "c": o.pos, "r": a.R, "w": 3.0, "col": _exr().lerp(_exg(), 0.5), "life": 0.5})
+		u.shape({"kind": "ring", "c": o.pos, "r": a.R, "w": 3.0, "col": EX_VERM.lerp(EX_GOLD2, 0.5), "life": 0.5})
 	for k in a.mzf.size():   # 枪口火光跟着她，闪过之后缩回常亮大小
 		var mf: Dictionary = a.mzf[k]
 		mf.c = o.pos + EX_MZ[k]
@@ -372,11 +349,6 @@ static func _ex_step(u, a: Dictionary, o) -> bool:
 			ext.cnt["mag"] = float(ext.cap["mag"])
 		return true
 	return false
-
-
-## 能天使打击感（10-31，pixfx §6.6）：收尾齐射冲击帧 + 火药烟 + 弹壳；0 = 10-30 版
-static func _ex_v3() -> bool:
-	return Bal.v("ult/ex_fx_v3", 1.0) > 0.0
 
 
 ## 普通目标（含重型）一次终结技至多打 ult/ex_tgt（100）只：锁定数有上限，聚怪时不会整屏清空（docs/198 §3.4 聚怪 ≤ 75%）；打满后剩余发数打空地

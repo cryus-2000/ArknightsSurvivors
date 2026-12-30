@@ -1,10 +1,10 @@
-## 维什戴尔终结技「更华丽」（11-17 用户：想要更华丽，选 A + B；docs/353）。开关 ult/wd_proto（缺省 3 = A + B；0 = V2.2 原样）：
-##   位 1（=1）方向 A「蓄力锁定」：前摇 0.32 秒——炮口聚能（热芯由小到大 + 往里收的火星）、红色测距光逐排扫过落点、落点亮红锁定点（实心方块，不画细环），
-##            然后一记大炮口焰 + 后坐尘 + 轻震，6 条粗弹道一起从天上砸下（取代原来的细拖线）。
-##   位 2（=2）方向 B「轰炸节奏 + 终爆」：排间隔由宽到密（0.12 → 0.08），停半拍后末排落地同时在她正前方 300 处补一记大爆（只画面）：
-##            爆亮冷却（大灯 0.35 秒）+ 不规整分叉裂网（热红 → 焦黑）+ 尘墙 + 隆起 + 余震；冲击帧挪到这一下；弹坑留更久、冒余烬。
-##   =3 两个叠加。判定点 / 伤害比例不动；A 让全部落点晚 0.32 秒，B 改排间隔（总长仍 ≤ 1.2 秒）。
-## 低画质（Cfg.quality == "low"）：不画尘墙、裂网减半、不放余烬和聚能火星，炮口 / 终爆只留帧条和一盏灯。纯画面 + 两声 cue，不碰随机数
+## 维什戴尔终结技「更华丽」那几样画面（11-17 用户：想要更华丽，选 A + B；docs/353），run/ult_op/wisadel.gd 调：
+##   A「蓄力锁定」：前摇 0.32 秒——炮口聚能（热芯由小到大）、红色测距光逐排扫过落点、落点亮红锁定点，
+##     然后一记大炮口焰 + 后坐尘 + 轻震，粗弹道一起从天上砸下；
+##   B「轰炸节奏 + 终爆」：排间隔由宽到密（0.12 → 0.08），停半拍后末排落地同时在她正前方 300 处补一记大爆（只画面）：
+##     爆亮冷却（大灯 0.35 秒）+ 不规整分叉裂网（热红 → 焦黑）+ 尘墙 + 隆起 + 余震；冲击帧在这一下。
+##   判定点 / 伤害比例不动；A 让全部落点晚 0.32 秒，B 改排间隔（总长仍 ≤ 1.2 秒）。
+## 低画质（Cfg.quality == "low"）：不画尘墙、裂网减半，炮口 / 终爆只留帧条和一盏灯。纯画面 + 两声 cue，不碰随机数
 const PF = preload("res://scripts/run/ult_pixfx.gd")
 const Bal = preload("res://scripts/core/balance.gd")
 
@@ -17,25 +17,13 @@ const CHAR := Color(0.16, 0.05, 0.05)
 const FORKS := ["fx_ul_crack_fork", "fx_ul_crack_fork2", "fx_ul_crack_fork3", "fx_ul_crack_fork4"]
 
 
-static func mode() -> int:
-	return int(Bal.v("ult/wd_proto", 3.0))
-
-
-static func a_on() -> bool:
-	return mode() & 1 != 0
-
-
-static func b_on() -> bool:
-	return mode() & 2 != 0
-
-
 static func low() -> bool:
 	return Cfg.quality == "low"
 
 
 ## 第 k 排落地时刻
 static func row_t(k: int, t0: float, gap: float) -> float:
-	if b_on() and k < B_OFFS.size():
+	if k < B_OFFS.size():
 		return t0 + float(B_OFFS[k])
 	return t0 + gap * float(k)
 
@@ -66,8 +54,7 @@ static func charge_lock(u, o, d: Vector2, shells: Array, t_fire: float) -> void:
 			u.shape({"kind": "line", "a": p - ax, "b": p + ax, "w": 6.0, "col": RED, "life": lt, "delay": dl2})
 			u.shape({"kind": "line", "a": p - ax.orthogonal(), "b": p + ax.orthogonal(), "w": 6.0, "col": RED, "life": lt, "delay": dl2})
 	# 开炮：大炮口焰 + 后坐尘 + 轻震（cue fire 由原有 fx_cannon_burst 帧条配声；这里只补画面）
-	var cb: String = "fx_cannon_burst_br" if u.fx_ready("fx_cannon_burst_br") else "fx_cannon_burst"
-	u.strip(cb, mz + d * 30.0, {"sc": 3.2, "ang": d.angle(), "delay": t_fire})
+	u.strip("fx_cannon_burst_br", mz + d * 30.0, {"sc": 3.2, "ang": d.angle(), "delay": t_fire})
 	u.shape({"kind": "blade", "a": mz, "b": mz + d * 220.0, "w": 22.0, "col": Color(1.0, 0.85, 0.7), "glow": SPARK, "grow": 0.03, "life": 0.12, "fo": 0.07, "delay": t_fire})
 	u.light(mz + d * 60.0, 260.0, HOT, 0.25)
 	if not low():
@@ -75,7 +62,6 @@ static func charge_lock(u, o, d: Vector2, shells: Array, t_fire: float) -> void:
 	# 天降弹道：每排一条粗弹道，比落地早 0.12 秒从右上斜砸下（头亮尾红）
 	for k in shells.size():
 		var sh: Dictionary = shells[k]
-		var mid: Vector2 = sh.ps[1]
 		var ts: float = float(sh.t)
 		for p in sh.ps:
 			var top: Vector2 = p + Vector2(-140, -620)
@@ -95,8 +81,7 @@ static func fire_tick(u, a: Dictionary, t: float) -> void:
 static func finale(u, a: Dictionary, shells: Array, rr: float, vs: float) -> void:
 	# 落在她正前方 300 处（炮击带长约 1000、末排常在屏外；手机竖屏视野更短）。终爆只是画面，判定仍是末排三发
 	var c: Vector2 = a.o0 + a.d * Bal.v("ult/wd_fin_d", 300.0)
-	var cn: String = "fx_wd_cannon_br" if u.fx_ready("fx_wd_cannon_br") else ("fx_wd_cannon" if u.fx_ready("fx_wd_cannon") else "fx_wisadel_cannon")
-	u.strip(cn, c, {"sc": 4.4, "ang": (PF.h(vs) - 0.5) * 0.6, "hf": true})
+	u.strip("fx_wd_cannon_br", c, {"sc": 4.4, "ang": (PF.h(vs) - 0.5) * 0.6, "hf": true})
 	u.light(c, rr * 3.6, HOT, 0.35)   # 爆亮冷却：一盏大灯 0.35 秒灭
 	u.shake(5.0, 0.2)
 	u.cue("finale")
@@ -112,14 +97,7 @@ static func finale(u, a: Dictionary, shells: Array, rr: float, vs: float) -> voi
 	PF.dust(u, c + Vector2(rr * 0.6, 10), 230.0, 0.16, vs * 5.0, Vector2(40, 10), Color(0.95, 0.72, 0.68))
 
 
-## B：每发炮弹的余烬（弹坑上冒一小团慢火星；约三分之一炮弹，预审报一格格重复）
-static func ember(u, p: Vector2, rk: float, delay: float, hp: float) -> void:   # docs/429 第 5 项：弹坑余烬（ult_ember）删了，只留空函数给调用处
-	pass
-
-
-## 出招时先把终爆 / 余烬要用的贴图读进缓存（第一次用时现读会卡一帧：11-17 实测终爆那帧最大帧时 76 → 106 ms）
+## 出招时先把终爆要用的贴图读进缓存（第一次用时现读会卡一帧：11-17 实测终爆那帧最大帧时 76 → 106 ms）
 static func warm(u) -> void:
-	if not b_on():
-		return
 	for nm in FORKS + [PF.WALL, "fx_px_burst1", "fx_px_burst2", "fx_px_burst_s", "fx_dust_seq"]:
 		u.fx_ready(nm)

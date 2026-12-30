@@ -3,7 +3,7 @@ extends RefCounted
 ## 网址 auto=1（只在 Cfg.test_god 的网页包生效；调试版另认 --autoplay）：开局后机器人自己玩到结算；loop=1（或 --autoloop）结算后自动再来一局。
 ## 不走 --balance：对局仍是 Mode.PLAY，g.bot 保持 null——同屏上限 / 掉帧档 / 内存护栏 / 性能报告 / 闪退记录 / 画质自动档 / 实时帧率全照真人局。
 ## 机器人（core/bot.gd，expert 档）只私下用来出移动方向和选卡，由 game.gd 移动输入链调 move()；本脚本另处理选卡 / 事件 / 商人 / 精英化演出 / 结算重开。
-## 终结技 / 连携按 ult.gd 的自动档放（_auto_ult / auto_combo 认 g.auto_play）。不抽对局随机数（选卡打分用 bot 自己的 rng）。
+## 终结技按 ult.gd 的自动档放（_auto_ult 认 g.auto_play），连携本来就全自动。不抽对局随机数（选卡打分用 bot 自己的 rng）。
 var g
 var bot = null
 var want_dash := false   # bot.gd 鸭爵追击时置位，game.gd 记下移动方向后冲刺

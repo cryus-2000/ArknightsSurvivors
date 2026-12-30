@@ -26,7 +26,6 @@ const Game = preload("res://scripts/game.gd")
 const Bal = preload("res://scripts/core/balance.gd")
 const Demos = preload("res://scripts/screens/onboard_demos.gd")
 const Character = preload("res://scripts/characters/character.gd")
-const LinkV2 = preload("res://scripts/run/link_v2.gd")
 const PlayKeys = preload("res://scripts/core/play_keys.gd")
 const RunReload = preload("res://scripts/core/run_reload.gd")
 
@@ -415,7 +414,7 @@ func _moot(id: String) -> bool:
 		"ult":
 			return drill and g.ult == null
 		"link":
-			return drill and (g.squad.size() < 2 or not LinkV2.on())
+			return drill and g.squad.size() < 2
 		"command":
 			return (drill and (g.squad.size() < 2 or not g.squad.cmd_on())) or (not drill and _seen("deploy"))   # 演示局教过部署 / 随行：正式局不再出圆盘卡
 		"deploy", "regroup":

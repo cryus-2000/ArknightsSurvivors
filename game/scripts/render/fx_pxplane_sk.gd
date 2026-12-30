@@ -501,19 +501,13 @@ static func _ev_skalter(pv: P, o, kind: String, d: Dictionary, t: int, R, p: Dic
 					R._light(o, zc + Vector2(0, -12), 110.0, 0.5, 0.15, SK_B[4])
 				2:   # S3 潮涌，潮枯：起手就是第一次潮涌，之后每 3 秒一次（draw_floor 里按技能剩余时间续）
 					st.s3_next = g.t
-		"sk_link":   # 连携 v2「歌声」：区域笔触圈 3 秒 + 起手一道大浪 + 音符
+		"sk_link":   # 连携「歌声」：区域笔触圈 3 秒 + 起手一道大浪 + 音符
 			var lc: Vector2 = d.c
 			var lr: float = float(d.r)
 			_sk_push(pv, o, {"skr": "song", "c": lc, "r": lr, "ly": "gd", "life": 3.0})
 			_sk_push(pv, o, {"skr": "wave", "c": lc, "r": lr, "tier": 2, "ly": "gd", "life": 6.0 / 15.0})
 			_sk_push(pv, o, {"skr": "songnotes", "c": lc, "r": lr, "ly": "up", "gy": lc.y, "life": 3.0})
 			R._light(o, lc + Vector2(0, -10), lr, 0.6, 0.15, SK_B[4])
-		"sk_combo":   # 旧连携（link/v2 关）：落点大一号声浪 + 命中音符
-			var cc: Vector2 = d.at
-			var cr: float = float(d.r)
-			_sk_push(pv, o, {"skr": "wave", "c": cc, "r": cr, "tier": 2, "big": true, "ly": "gd", "life": 6.0 / 15.0})
-			_sk_notes(pv, o, d.get("es", []), 2, R, p)
-			R._light(o, cc + Vector2(0, -10), cr, 0.6, 0.15, SK_B[4])
 
 
 ## 命中音符：每下至多 2 / 3 / 4 个（E0 / E1 / E2），同屏至多 12 个
@@ -668,7 +662,7 @@ static func _sk_draw_gd(pv: P, cv, o, it: Dictionary) -> void:
 		c = pv._snap(c)
 	if fast and absf(rk - 1.0) < 0.002:   # 歌域半径在缓动的那几帧每帧大小都不同，照旧逐点画，不存
 		R = roundf(R / g.PX) * g.PX
-		var key: Array = [kind, f, seed, R, int(it.get("tier", 0)), int(it.get("big", false))]
+		var key: Array = [kind, f, seed, R, int(it.get("tier", 0))]
 		var m = pv._sk_ms.get(key)
 		if m == null:
 			var rec := _Rec.new()
@@ -712,8 +706,6 @@ static func _sk_gd_shape(pv: P, cv, c: Vector2, it: Dictionary, kind: String, f:
 			var C: Array = SK_B
 			R *= [0.6, 0.78, 0.9, 0.97, 1.0, 1.02][f]
 			var w: float = [4.0, 5.0, 6.0][t] * [1.0, 1.0, 0.85, 0.7, 0.5, 0.35][f]
-			if it.get("big", false):
-				w += 2.0
 			var col: Color = C[6] if f == 0 else (C[5] if f == 1 else C[4])
 			if f >= 4:
 				col = C[3]

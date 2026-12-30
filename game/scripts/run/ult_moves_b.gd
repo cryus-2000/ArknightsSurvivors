@@ -1,24 +1,21 @@
-## 终结技 第二组（斯卡蒂 / 歌蕾蒂娅 / 安洁莉娜 / 艾雅法拉 / 维什戴尔 / 归溟幽灵鲨 / 水月）（docs/198 §4，用户 10-29「20 个干员的都做好、先用粒子特效」）。接口同 run/ult_moves.gd：
+## 终结技 第二组（斯卡蒂 / 歌蕾蒂娅 / 安洁莉娜 / 艾雅法拉 / 维什戴尔 / 归溟幽灵鲨 / 水月）（docs/198 §4，用户 10-29「20 个干员的都做好」）。接口同 run/ult_moves.gd：
 ## handles(id) 本文件管哪些人；aim_kind / aim_r 瞄准；start(u, o, aim, dir) 返回动作字典（ult_moves 会写入 a.k / a.o / a.t）；step(u, a, dt) true = 结束。
 ## 形态（用户 10-29 定）：斯卡蒂 海浪带 / 歌蕾蒂娅 海渊漩涡 / 安洁莉娜 重力奇点（吸起再砸下）/ 艾雅法拉 火柱 + 熔岩落满 / 维什戴尔 地毯式炮击带 /
-## 归溟幽灵鲨 环绕巨锯 3 秒（跟着队长走）/ 水月 巨型触手横扫半圆。
+## 归溟幽灵鲨 环绕巨锯 3 秒（跟着队长走）/ 水月 九只海月水母横扫半圆、再一起炸开。
 ## 伤害一律走 u.hit（按目标生命定的预算，§3.3）；每段一张已命中表（e.id），同一敌人同一段只打一次；外缘 15% 宽的衰减带传 edge。
 ## 铺垫段（漩涡旋转、奇点吸起、熔岩弹预热）标 pre，冲击帧落在主打击那一下。
-## 画面：程序占位图形（u.shape）+ 现有帧条（u.strip，game/art/fx）；持续跟着动的图形放 a.fx，每帧改位置、把 age 拨回 0 保持不透明，收尾时统一淡出。
+## 画面：各人写在 run/ult_op/<id>.gd（pixfx 大贴图、程序图形、转平面叠加层 ult_px_*.gd）；持续跟着动的图形放 a.fx，每帧改位置、把 age 拨回 0 保持不透明，收尾时统一淡出。
 ## 范围（§3.2 草案）在实测后略放大了几处（对齐表口径：屏内小怪倒下 40–55%，外缘带打不死普通小怪，见各人注释）。不抽随机数，散布按序号算。
 extends RefCounted
 
 const Bal = preload("res://scripts/core/balance.gd")
-const PF = preload("res://scripts/run/ult_pixfx.gd")
-const A = preload("res://scripts/art.gd")   # pixfx 大贴图画法（docs/199 §7.8）
-const FC = preload("res://scripts/run/ult_fx_c.gd")   # pixfx 第三组：归溟幽灵鲨 / 水月钻洞与小触手（docs/199 §7.9）
+const PF = preload("res://scripts/run/ult_pixfx.gd")   # pixfx 大贴图画法（docs/199 §7.8）
+const FC = preload("res://scripts/run/ult_fx_c.gd")   # 斩痕 / 巨锯画法（归溟幽灵鲨用；水月只用里面的 NOCOL）
 const IDS: Array = ["skadi", "gladiia", "angelina", "eyjafjalla", "wisadel", "specter_unchained", "mizuki"]
 const DIR_OPS: Array = ["skadi", "wisadel", "mizuki"]
 const POINT_OPS: Array = ["gladiia", "angelina", "eyjafjalla"]
 
 const GA := 2.39996   # 黄金角：按序号散布
-
-
 
 
 static func handles(id: String) -> bool:
@@ -91,7 +88,7 @@ static func step(u, a: Dictionary, dt: float) -> bool:
 		"wisadel":
 			done = _OP("wisadel")._wd_step(u, a, o)
 		"specter_unchained":
-			done = _OP("specter_unchained")._su_step(u, a, o, dt)
+			done = _OP("specter_unchained")._su_step(u, a, o)
 		"mizuki":
 			done = _OP("mizuki")._mz_step(u, a, o)
 	if done:
@@ -164,14 +161,6 @@ static func _fade(u, a: Dictionary, t: float) -> void:
 
 static func _ring(u, c: Vector2, r: float, r1: float, col: Color, life: float, w := 6.0, delay := 0.0) -> void:
 	u.shape({"kind": "ring", "c": c, "r": r, "r1": r1, "w": w, "col": col, "life": life, "delay": delay})
-
-
-## 向外飞散的碎点（n 簇，每簇一个 dots 图形带速度）
-static func _spray(u, c: Vector2, n: int, r0: float, spd: float, col: Color, life: float, a0 := 0.0, delay := 0.0) -> void:
-	for i in n:
-		var ang: float = a0 + TAU * float(i) / float(n)
-		var dv: Vector2 = Vector2.from_angle(ang)
-		u.shape({"kind": "dots", "c": c + dv * r0, "r": 26.0, "n": 6, "col": col, "life": life, "delay": delay, "v": dv * spd})
 
 
 static var _an_vl: Array = []

@@ -12,22 +12,14 @@ static func _team_sp(u, o, pct: float) -> void:
 				m.sp[i] = minf(m.sp_need(i), float(m.sp[i]) + m.sp_need(i) * pct)
 
 
-## ---------------- 推进之王 v2（ult/sg_fx_v2，缺省 1；0 = 程序画同心环 + 直线裂地 + 碎石刀光版。pixfx，docs/199 §7.8）
+## ---------------- 砸地的画面（pixfx，docs/199 §7.8）
 ## 跃空时落点地面渐暗（压暗）→ 砸落：白闪 + 顿帧 + pixgen 灰黑尘浪环（fx_sg_shock 3 种）扩到 R、乌尔比安同形灰裂网（fx_sg_fork）11–15 条往外长、
-## 三圈地块隆起、外圈尘土墙外推、余震；岩刺 / 碎石帧条照旧。不用凯尔希的红白熔缝（验收员 10-30）
+## 四圈地块隆起一拍一圈往外震、锤坑烟尘往外推、余震。不用凯尔希的红白熔缝（验收员 10-30）；不画黄色岩刺 / fx_rock_burst（用户 10-30 不喜欢那团黄色烟尘）
 ## 变体：尘浪环 3 种；裂网（用户 10-30「推进之王的裂地感太直」「都跟乌尔比安的对齐」）用乌尔比安同形的分叉裂缝 4 种转灰（fx_sg_fork1–4：灰白尘光、冷灰岩唇）
 const SG_RINGS := ["fx_sg_shock", "fx_sg_shock2", "fx_sg_shock3"]
 
 
 const SG_FORKS := ["fx_sg_fork1", "fx_sg_fork2", "fx_sg_fork3", "fx_sg_fork4"]
-
-
-static func _sg_v3() -> bool:   # 推进之王打击感（10-31）：冲击帧 + 逐帧烟尘 + 浮空落地扬尘；0 = 10-30 版
-	return Bal.v("ult/sg_fx_v3", 1.0) > 0.0
-
-
-static func _sg_v2(u) -> bool:
-	return Bal.v("ult/sg_fx_v2", 1.0) > 0.0 and PF.pick(u, SG_RINGS, 0.0) != "" and PF.pick(u, SG_FORKS, 0.0) != ""
 
 
 static func _sg_smash_v2(u, c: Vector2, R: float, a := {}) -> void:
@@ -37,15 +29,13 @@ static func _sg_smash_v2(u, c: Vector2, R: float, a := {}) -> void:
 	_ring(u, c, R, 60.0, COL_ROCK.lerp(Color.WHITE, 0.2), 0.4, 6.0)   # 细的范围环
 	PF.crack_net(u, SG_FORKS, c, R, 11 + int(PF.h(vs + 1.0) * 5.0), PF.h(vs + 2.0) * TAU, vs, 0.54, PF.ground_crack(u, Color(1.1, 1.08, 1.05), true), PF.ground_crack(u, Color(0.3, 0.29, 0.28)), 30.0, true)   # crop：预审报同形瓦片重复
 	u.g.vfx.stop(Bal.v("ult/sg_hitstop", 0.1), "ult", true)
-	if _sg_v3():   # 打击感（10-31，pixfx §6.6）：冲击帧（冲击环 + 裂网剪影）+ 锤坑六团逐帧烟尘往外推，代替灰点粒子
-		PF.hf_since(u, n0)
-		PF.hf_on(u, a)
-		for q in 6:
-			var hq: float = PF.h(vs * 3.0 + q)
-			var dq := Vector2.from_angle(TAU * (q + hq * 0.6) / 6.0)
-			PF.dust(u, c + dq * R * (0.2 + 0.25 * hq), 200.0 + 80.0 * hq, 0.03 * (q % 3), vs + q, dq * (60.0 + 50.0 * hq))
-	else:
-		PF.particles(u, c, 200, "ult_burst_s", [Color(0.95, 0.92, 0.85), Color(0.7, 0.68, 0.62)], 0.0, vs)   # 锤坑迸出的碎石尘
+	# 打击感（10-31，pixfx §6.6）：冲击帧（冲击环 + 裂网剪影）+ 锤坑六团逐帧烟尘往外推，代替灰点粒子
+	PF.hf_since(u, n0)
+	PF.hf_on(u, a)
+	for q in 6:
+		var hq: float = PF.h(vs * 3.0 + q)
+		var dq := Vector2.from_angle(TAU * (q + hq * 0.6) / 6.0)
+		PF.dust(u, c + dq * R * (0.2 + 0.25 * hq), 200.0 + 80.0 * hq, 0.03 * (q % 3), vs + q, dq * (60.0 + 50.0 * hq))
 	PF.aftershock(u, c, R, 7.0 + vs, 0.54 + 0.3, 12)   # 尘土墙（同一张截段排一圈）预审报瓦片重复，去掉
 
 
@@ -73,32 +63,23 @@ static func _sg_smash(u, a: Dictionary, o, c: Vector2, R: float, frac: float, se
 	o.play_vis_anim("attack")
 	o.screen_shake(1.0 if big else 0.6)
 	u.shape({"kind": "circle", "c": c, "r": 100.0, "col": Color.WHITE, "fill": 0.9, "life": 0.1})
-	var v2: bool = big and _sg_v2(u)
-	if v2:
+	if big:
 		_sg_smash_v2(u, c, R, a)
-	else:
+	else:   # 再跃小砸（跃击路线）：程序画的环 + 放射裂地 + 一圈岩刺 / 碎石
 		u.shape({"kind": "circle", "c": c, "r": R, "col": COL_ROCK, "fill": 0.22, "life": 0.3})
-		_ring(u, c, R, 60.0, col.lerp(Color.WHITE, 0.3), 0.4, 16.0 if big else 10.0)
+		_ring(u, c, R, 60.0, col.lerp(Color.WHITE, 0.3), 0.4, 10.0)
 		_ring(u, c, R * 0.7, 40.0, COL_ROCK.lerp(col, 0.5), 0.35, 8.0, 0.04)
-	var nc: int = 0 if v2 else (14 if big else 8)
-	for j in nc:   # 放射裂地
-		var dv := Vector2.from_angle(j * TAU / nc + 0.2)
-		var ln: float = R * (0.55 + 0.4 * float((j * 5) % 4) / 3.0)
-		u.shape({"kind": "line", "a": c + dv * 40.0, "b": c + dv * ln, "w": 5.0, "col": COL_ROCK.lerp(Color(0.2, 0.15, 0.1), 0.4), "life": 0.9})
-	# 碎石飞溅（fx_rock_burst）+ 一圈岩刺（fx_siege_rock_spike）由内往外冒
-	var rings: Array = [[R * 0.3, 6], [R * 0.58, 9], [R * 0.85, 13]] if big else [[R * 0.5, 6]]
-	for ri in rings.size():
-		var rr: float = rings[ri][0]
-		var nn: int = rings[ri][1]
-		for j in nn:
-			var p: Vector2 = c + Vector2.from_angle(TAU * (j + 0.5 * (ri % 2)) / nn + 0.3 * ri) * rr
-			if v2:   # v2 不画黄色岩刺 / fx_rock_burst（用户 10-30 不喜欢那团黄色烟尘），碎石交给隆起
-				continue
+		for j in 8:   # 放射裂地
+			var dv := Vector2.from_angle(j * TAU / 8 + 0.2)
+			var ln: float = R * (0.55 + 0.4 * float((j * 5) % 4) / 3.0)
+			u.shape({"kind": "line", "a": c + dv * 40.0, "b": c + dv * ln, "w": 5.0, "col": COL_ROCK.lerp(Color(0.2, 0.15, 0.1), 0.4), "life": 0.9})
+		for j in 6:
+			var p: Vector2 = c + Vector2.from_angle(TAU * j / 6) * (R * 0.5)
 			if j % 2 == 0:
-				u.strip("fx_siege_rock_spike", p, {"o": Vector2(16, 54), "sc": 1.5, "delay": 0.05 * ri})
+				u.strip("fx_siege_rock_spike", p, {"o": Vector2(16, 54), "sc": 1.5})
 			else:
-				u.strip("fx_rock_burst", p, {"sc": 1.6, "delay": 0.05 * ri})
-	# docs/429 第 5 项：往外飞的 16 颗小碎石块（blade）删了（只在非 v2 / 再跃小砸时画）
+				u.strip("fx_rock_burst", p, {"sc": 1.6})
+		# docs/429 第 5 项：往外飞的 16 颗小碎石块（blade）删了
 	for e in u.in_circle(c, R):
 		if seg.has(int(e.id)):
 			continue
@@ -112,7 +93,6 @@ static func _sg_smash(u, a: Dictionary, o, c: Vector2, R: float, frac: float, se
 
 
 static func _sg_step(u, a: Dictionary, o) -> bool:
-	var g = u.g
 	var t: float = a.t
 	var T: float = a.T
 	var c: Vector2 = a.c
@@ -126,8 +106,8 @@ static func _sg_step(u, a: Dictionary, o) -> bool:
 		u.shape({"kind": "circle", "c": gp, "r": 22.0 - 8.0 * sin(k * PI), "col": Color(0.05, 0.04, 0.03), "fill": 0.5, "life": 0.04})
 		u.shape({"kind": "circle", "c": c, "r": lerpf(30.0, 70.0, k), "col": Color(0.05, 0.04, 0.03), "fill": 0.35 * k, "life": 0.04})
 		u.shape({"kind": "line", "a": a.prev, "b": p, "w": 6.0, "col": col.lerp(Color.WHITE, 0.3), "life": 0.2})
-		if _sg_v2(u):   # 落点一大片地面跟着渐暗（压暗，砸下那一刻撤掉）
-			u.shape({"kind": "circle", "c": c, "r": float(a.R) * 1.05, "col": Color(0.0, 0.0, 0.01), "fill": 0.5 * k * k, "life": 0.04, "layer": "back"})
+		# 落点一大片地面跟着渐暗（压暗，砸下那一刻撤掉）
+		u.shape({"kind": "circle", "c": c, "r": float(a.R) * 1.05, "col": Color(0.0, 0.0, 0.01), "fill": 0.5 * k * k, "life": 0.04, "layer": "back"})
 		a.prev = p
 		return false
 	if not a.landed:
@@ -135,10 +115,10 @@ static func _sg_step(u, a: Dictionary, o) -> bool:
 		_lead_move(u, o, c)
 		_lead_land(u, o)
 		_sg_smash(u, a, o, c, float(a.R), Bal.v("ult/sg_smash", 0.75), a.mseg, true)
-		if _sg_v2(u):   # 节奏：一拍一圈往外震（对齐乌尔比安四圈，间隔 0.18）
-			var Rr: float = float(a.R)
-			a["vs"] = PF.vseed(u, c)
-			a["beats"] = [[t, Rr * 0.3, 0], [t + 0.18, Rr * 0.55, 1], [t + 0.36, Rr * 0.8, 2], [t + 0.54, Rr * 1.0, 3]]
+		# 节奏：一拍一圈往外震（对齐乌尔比安四圈，间隔 0.18）
+		var Rr: float = float(a.R)
+		a["vs"] = PF.vseed(u, c)
+		a["beats"] = [[t, Rr * 0.3, 0], [t + 0.18, Rr * 0.55, 1], [t + 0.36, Rr * 0.8, 2], [t + 0.54, Rr * 1.0, 3]]
 		_team_sp(u, o, float(a.sp))
 		if a.cmd:   # 万兽之王：金色号令波
 			_ring(u, c, 620.0, 100.0, Color(1.0, 0.85, 0.3), 0.6, 6.0, 0.1)
@@ -158,9 +138,9 @@ static func _sg_step(u, a: Dictionary, o) -> bool:
 			_once(u, a, o, a.fseg, e, Bal.v("ult/sg_fall", 0.25), {"src": "落地", "edge": bool(e.get("_sg_edge", false))})
 			if n < 30:
 				n += 1
-				if _sg_v3() and _sg_v2(u):   # 浮空的落地：前 8 只各扬一小团逐帧烟尘（有重量）
-					if n <= 8:
-						PF.dust(u, ar.e.pos, 90.0, 0.0, float(e.id) * 0.37, Vector2.ZERO)
+				# 浮空的落地：前 8 只各扬一小团逐帧烟尘（有重量）
+				if n <= 8:
+					PF.dust(u, ar.e.pos, 90.0, 0.0, float(e.id) * 0.37, Vector2.ZERO)
 				# docs/429 第 5 项：其余落地的碎点（dots）删了
 		for e in a.still:
 			if not e.dead:

@@ -96,7 +96,7 @@ static func _ev_tx(pv: P, o, kind: String, d: Dictionary, t: int, R, p: Dictiona
 			var cc2: Vector2 = d.get("c", at)
 			for q in [ca.lerp(cc2, 0.25), ca.lerp(cc2, 0.75)]:
 				R._grains(o, q + Vector2(0, -P.TX_H), q.y + 2.0, "shard", 2, {"tier": 2}, (cc2 - ca).normalized())
-		"tx_link":   # 连携（技能连携 v2「追击」/ combo「冲刺斩」）：粗直线刀光 + 目标处十字斩
+		"tx_link":   # 连携「追击」：粗直线刀光 + 目标处十字斩
 			var fa: Vector2 = d.get("from", o.pos)
 			var tb: Vector2 = d.get("to", o.pos)
 			var mid: Vector2 = d.get("mid", tb)

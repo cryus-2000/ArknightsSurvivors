@@ -144,7 +144,7 @@ python tools/check.py --auto --jobs 1     > build/chk_auto.txt 2>&1; echo rc=$? 
 | `audio/sfx/boss_path.wav` | ⑦ |
 | `gallery.gd ENEMY_DESC.path`（优先于 json desc） | ⑧ |
 | `tests/boss_variety / boss_pressure / boss_support / mid_boss_* / enemy_pixel_contract / enemy_attack_variety / prot_test`；`tools/boss_bench.py BOSSES`、`tools/balance_run.py` | ⑨ ⑩ |
-| 其余按 type 的特例：`run/combo.gd`、`screens/hud_bossbar.gd`、`run/run_stats.gd`、`run/demo.gd` | 见下表 |
+| 其余按 type 的特例：`screens/hud_bossbar.gd`、`run/run_stats.gd`、`run/demo.gd` | 见下表 |
 | 不用照做：`tools/danmaku_*.py`、`tools/concept_danmaku.py`（docs/306 一次性对照工具） | — |
 
 ## 纯数据化缺口（为将来玩家自制怪物 / 模组）

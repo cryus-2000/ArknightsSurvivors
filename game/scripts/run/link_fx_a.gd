@@ -1,10 +1,9 @@
 ## 技能连携 A 组画面（用户 10-31「先做美术」；docs/199 §7.14；德克萨斯 / 能天使 / 浊心斯卡蒂 / 乌尔比安 / 斯卡蒂）：
-## skill_link.gd 各人那段在结算点调这里一行，替掉原来的程序占位；不碰判定 / 时序 / 伤害。开关 ult/link_fx_a（缺省 1；0 = 原程序占位）。
+## skill_link.gd 各人那段在结算点调这里一行；不碰判定 / 时序 / 伤害。转平面接管的干员由 fx_pxplane 画，不走这里。
 ## 口径：不加冲击帧、不整屏白闪（用户 10-31「一直闪频不太好」），亮度 ≤ 0.85；粒子用 pxburst 预烘焙帧条（PF.particles）；
 ## 色调跟本人终结技同系、但形状和终结技 / 技能分开：德克萨斯橙色直线冲斩、能天使红金曳光、浊心斯卡蒂暗红歌域、乌尔比安青黑锚链、斯卡蒂深蓝水痕。
 extends RefCounted
 
-const Bal = preload("res://scripts/core/balance.gd")
 const PF = preload("res://scripts/run/ult_pixfx.gd")
 const LFX = preload("res://scripts/run/link_fx_common.gd")
 
@@ -17,20 +16,6 @@ const UL_TEAL := Color(0.3, 0.75, 0.8)
 const UL_FORKS := ["fx_ul_crack_fork", "fx_ul_crack_fork2", "fx_ul_crack_fork3", "fx_ul_crack_fork4"]
 const SD_TRAIL := "fx_lk_sd_trail"
 const SD_BLUE := Color(0.35, 0.6, 0.85)
-
-
-static func on(u, need: String) -> bool:
-	return Bal.v("ult/link_fx_a", 1.0) > 0.0 and u.fx_ready(need)
-
-
-## 一段贴图沿 a → b 拉满（原点左端中心）
-static func _span(u, name: String, a: Vector2, b: Vector2, opt: Dictionary) -> Dictionary:
-	var t: Texture2D = u._strip_tex(name)
-	var o := opt.duplicate()
-	o["ang"] = (b - a).angle()
-	o["o"] = Vector2(0.0, t.get_height() * 0.5)
-	o["sx"] = a.distance_to(b) / PF.tex_w(u, name)
-	return u.strip(name, a, o)
 
 
 # ---------------------------------------------------------------- 德克萨斯：瞬身穿过主目标

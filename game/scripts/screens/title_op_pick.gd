@@ -1355,7 +1355,7 @@ func _op_ult_line(nm: String, desc: String, w: float, two: bool) -> Dictionary:
 	return _ult_lay[key]
 
 
-## 终结技 / 连携的 [标签, 名字, 一句]（data/ult_text.json；ult/on 关时没有）。连携 v2 的说明带 {占位} 时只写名字
+## 终结技 / 连携的 [标签, 名字, 一句]（data/ult_text.json；ult/on 关时没有）。连携的说明带 {占位} 时只写名字
 func _op_ult_rows(d: Dictionary) -> Array:
 	if Bal.vi("ult/on", 1) <= 0 or not FileAccess.file_exists(ThemePack.path("ult_text")):
 		return []
@@ -1367,7 +1367,7 @@ func _op_ult_rows(d: Dictionary) -> Array:
 	var ul: Dictionary = ue.get("ult", {})
 	if not ul.is_empty():
 		out.append(["终结技", str(ul.get("name", "")), str(ul.get("desc", ""))])
-	var lk: Dictionary = ue.get("link_v2", {}) if Bal.vi("link/v2", 0) > 0 and ue.has("link_v2") else ue.get("link", {})
+	var lk: Dictionary = ue.get("link_v2", {})
 	if not lk.is_empty():
 		var ld: String = str(lk.get("desc", ""))
 		out.append(["连携", str(lk.get("name", "")), "" if ld.contains("{") else ld])
@@ -1493,7 +1493,7 @@ func _op_squad(ci: CanvasItem, box: Rect2, od: Dictionary, m: Dictionary, ph: bo
 				cx += UI.pill(ci, font, Vector2(cx, y), c, UI.PURPLE, 10)
 		y += 26.0
 	# 羁绊（docs/217）：开局只有队长，全部灰显；招募到搭档后在招募卡上点亮
-	var bt: Array = Bond.tags_for(str(d.get("id", "")), []) if Bond.ui_on() else []
+	var bt: Array = Bond.tags_for(str(d.get("id", "")), []) if Bond.on() else []
 	if not bt.is_empty() and y + 20.0 < box.end.y:
 		var bx := box.position.x + UI.btab(ci, font, Vector2(box.position.x, y + 3), "羁绊", UI.TAB_HP, 9) + 8.0
 		for b in bt:   # 「企鹅物流：全队攻速 +8%」；一行放不下的换到下一行

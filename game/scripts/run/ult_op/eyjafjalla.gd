@@ -16,7 +16,6 @@ static func _spiral(c: Vector2, r: float, i: int, n: int, a0 := 0.0) -> Vector2:
 static func _ey_start(u, o, c: Vector2) -> Dictionary:
 	var rt := _route(o)
 	var R: float = aim_r("eyjafjalla")
-	var col: Color = u._col(o)
 	var t_col: float = Bal.v("ult/ey_crack", 0.4)
 	var blobs: Array = []   # [落点, 落地时刻]
 	var nb: int = int(Bal.v("ult/ey_blobs", 38.0))   # 半径 520 → 590 时 30 → 38，熔岩块密度不变
@@ -31,41 +30,23 @@ static func _ey_start(u, o, c: Vector2) -> Dictionary:
 	if rt == "meteor":   # 熔岩天降：喷发前先落一轮 6 发熔岩弹预热（各 3%）
 		for i in 6:
 			pre.append([_spiral(c, R * 0.8, i, 6, 1.1), 0.05 + 0.05 * float(i)])
-	var v2: bool = _ey_v2(u)
-	if v2:   # 海底火山 ①：地面压暗，暗红裂纹从落点渗开、越来越亮（压力往上顶），裂缝里一串串气泡往上冒
-		var vs: float = PF.vseed(u, c)
-		u.shape({"kind": "circle", "c": c, "r": R * 0.6, "col": _eyc(Color(0.02, 0.0, 0.0)), "fill": 0.35, "life": t_col + 0.1, "layer": "back"})
-		PF.crack_net(u, _eyf(), c, R * 0.75, 9 + int(PF.h(vs + 1.0) * 4.0), PF.h(vs + 2.0) * TAU, vs, t_col, Color(0.62, 0.3, 0.14) if _ey_px() else Color(0.6, 0.22, 0.18), Color(1.15, 0.78, 0.48) if _ey_px() else Color(1.15, 0.7, 0.5), 20.0)   # 裂缝贴图的冷 / 热乘色：只改颜色时换成同亮度、偏橙的一对（原来那对会把换过色的裂缝又乘回红）
-		pass   # docs/429 第 5 项：裂缝气泡（_ey_bubbles）删了；鼓包（fx_ey_dome）用户 10-30 改成「熔岩池 + 熔岩」后不用
-	# 龟裂：8 道裂纹从落点往外爬（0.4 秒）
-	for i in (0 if v2 else 8):
-		var ang: float = TAU * float(i) / 8.0 + 0.3 * float(i % 3)
-		var pa: Vector2 = c
-		for kq in 4:
-			var pb: Vector2 = c + Vector2.from_angle(ang + 0.18 * float((kq * 5 + i) % 3 - 1)) * (40.0 + 45.0 * float(kq + 1))
-			u.shape({"kind": "line", "a": pa, "b": pb, "w": 5.0 - float(kq), "col": col.lerp(_eyc(Color(1, 0.9, 0.5)), 0.3), "life": t_col + 0.3 - 0.08 * float(kq), "delay": 0.08 * float(kq)})
-			pa = pb
-	if not v2:
-		u.shape({"kind": "circle", "c": c, "r": 140.0, "col": _eyc(Color(1.0, 0.35, 0.05)), "fill": 0.3, "life": t_col + 0.05})
-		_ring(u, c, 140.0, 20.0, col.lerp(Color.WHITE, 0.4), t_col, 4.0)
+	# 海底火山 ①：地面压暗，暗红裂纹从落点渗开、越来越亮（压力往上顶），裂缝里一串串气泡往上冒
+	var vs: float = PF.vseed(u, c)
+	u.shape({"kind": "circle", "c": c, "r": R * 0.6, "col": _eyc(Color(0.02, 0.0, 0.0)), "fill": 0.35, "life": t_col + 0.1, "layer": "back"})
+	PF.crack_net(u, _eyf(), c, R * 0.75, 9 + int(PF.h(vs + 1.0) * 4.0), PF.h(vs + 2.0) * TAU, vs, t_col, Color(0.62, 0.3, 0.14), Color(1.15, 0.78, 0.48), 20.0)   # 裂缝贴图的冷 / 热乘色：只改颜色时换成同亮度、偏橙的一对（原来那对会把换过色的裂缝又乘回红）
+	# docs/429 第 5 项：裂缝气泡（_ey_bubbles）删了；鼓包（fx_ey_dome）用户 10-30 改成「熔岩池 + 熔岩」后不用
 	# 熔岩块：从火柱顶上落下（下落小球带速度）+ 落地溅射帧条
-	var top: Vector2 = c + Vector2(0.0, -620.0)
 	for bi in blobs.size():
 		var p: Vector2 = blobs[bi][0]
 		var tl: float = blobs[bi][1]
 		var fl: float = 0.16
-		if v2:   # 海底火山 ③：火山弹（fx_ey_bomb，拖着黑烟）雨点般斜砸下来；docs/429 第 5 项：落地浮石（fx_ey_pumice）删了
-			var hb: float = PF.h(p.x * 0.017 + p.y * 0.031)
-			var dl2: float = 0.06 * PF.h(hb * 37.0)
-			var p0: Vector2 = p + Vector2(-140.0 - 120.0 * hb, -420.0 - 160.0 * PF.h(hb * 5.0))
-			u.strip(_eyt(EY_BOMB), p0, {"o": _ey_bomb_o(u), "sc": 0.45 + 0.3 * hb, "ang": (p - p0).angle() - PI / 4.0, "life": fl, "delay": tl - fl + dl2, "v": (p - p0) / fl})
-			if bi % 3 == 0:
-				PF.particles(u, p, 60, "ult_burst_s", [_eyc(Color(1.0, 0.45, 0.1))], tl + dl2, hb * 40.0, 80.0)
-		else:
-			u.shape({"kind": "circle", "c": top.lerp(p, 0.55), "r": 12.0, "col": _eyc(Color(1.0, 0.55, 0.15)), "fill": 0.95, "life": fl, "delay": tl - fl,
-				"v": (p - top.lerp(p, 0.55)) / fl})
-			u.strip("fx_eyja_lava_splash", p, {"sc": 2.0, "delay": tl, "o": Vector2(40, 50)})
-			_ring(u, p, 120.0, 20.0, _eyc(Color(1.0, 0.5, 0.15)), 0.3, 5.0, tl)
+		# 海底火山 ③：火山弹（fx_ey_bomb，拖着黑烟）雨点般斜砸下来；docs/429 第 5 项：落地浮石（fx_ey_pumice）删了
+		var hb: float = PF.h(p.x * 0.017 + p.y * 0.031)
+		var dl2: float = 0.06 * PF.h(hb * 37.0)
+		var p0: Vector2 = p + Vector2(-140.0 - 120.0 * hb, -420.0 - 160.0 * PF.h(hb * 5.0))
+		u.strip(_eyt(EY_BOMB), p0, {"o": _ey_bomb_o(u), "sc": 0.45 + 0.3 * hb, "ang": (p - p0).angle() - PI / 4.0, "life": fl, "delay": tl - fl + dl2, "v": (p - p0) / fl})
+		if bi % 3 == 0:
+			PF.particles(u, p, 60, "ult_burst_s", [_eyc(Color(1.0, 0.45, 0.1))], tl + dl2, hb * 40.0, 80.0)
 	for pi in pre.size():
 		var pp: Vector2 = pre[pi][0]
 		var tp: float = pre[pi][1]
@@ -77,14 +58,13 @@ static func _ey_start(u, o, c: Vector2) -> Dictionary:
 	return {"c": c, "R": R, "t_col": t_col, "col_done": false, "blobs": blobs, "bi": 0, "fseg": {}, "fall_end": t_fall + span + (0.2 if rt == "ignite" else 0.0),
 		"filled": false, "pre": pre, "pi": 0, "pseg": {}, "lava_r": Bal.v("ult/ey_lava_r", 300.0), "lava_t": u.seg("eyjafjalla", "lava_t", Bal.v("ult/ey_lava_t", 2.2)),
 		"lava_n": maxi(1, int(u.seg("eyjafjalla", "lava_n", Bal.v("ult/ey_lava_n", 5.0)))), "tick": 0, "t_lava": t_fall + span + 0.05, "fall_frac": 0.5 if rt == "ignite" else Bal.v("ult/ey_fall_frac", 0.6),
-		"pool": false, "fx": [], "v2": v2}
+		"pool": false, "fx": []}
 
 
 static func _ey_step(u, a: Dictionary, o) -> bool:
 	var t: float = a.t
 	var c: Vector2 = a.c
 	var R: float = a.R
-	var col: Color = u._col(o)
 	var er: float = R * (1.0 - _edge_w())
 	while int(a.pi) < a.pre.size() and t >= float(a.pre[int(a.pi)][1]) + 0.05:
 		var pp: Vector2 = a.pre[int(a.pi)][0]
@@ -93,41 +73,28 @@ static func _ey_step(u, a: Dictionary, o) -> bool:
 			_hit(u, a, o, e, 0.03, {"src": "熔岩弹", "pre": true, "edge": e.pos.distance_to(c) > er})
 	if not a.col_done and t >= float(a.t_col):
 		a.col_done = true   # 火柱：25%，只打中心半径 140
-		var top: Vector2 = c + Vector2(0.0, -640.0)
-		if a.get("v2", false):   # 喷发 v2：顿帧 + _ey_erupt（火山锥鼓起 + 火山口喷发 + 黑蒸汽）；不画程序带子 / 旧爆炸帧条
-			u.g.vfx.stop(Bal.v("ult/ey_hitstop", 0.1), "ult", true)
-			var n0: int = u.shapes.size()
-			_ey_erupt(u, c, R, a)
-			if Bal.v("ult/ey_fx_v3", 1.0) > 0.0:   # 打击感（10-31）：喷发冲击帧（熔岩柱 + 崩飞碎块进剪影）+ 外圈四团暗灰火山灰逐帧烟尘往外推
-				for i in range(n0, u.shapes.size()):   # 熔岩柱原来晚 0.03 秒出，冲击帧那一拍它还不在：喷发那一刻就冒
-					if str(u.shapes[i].get("name", "")) == _eyt(EY_FOUNT):
-						u.shapes[i].age = 0.0
-				PF.hf_since(u, n0, [_eyt(EY_FOUNT), "fx_ul_rock", "fx_ul_rock2"])
-				PF.hf_on(u, a)
-				var vs4: float = PF.vseed(u, c) + 21.0
-				for q in 4:
-					var hq: float = PF.h(vs4 + q * 1.9)
-					var dq := Vector2.from_angle(TAU * (q + hq * 0.6) / 4.0)
-					PF.dust(u, c + dq * R * (0.3 + 0.2 * hq), 210.0 + 80.0 * hq, 0.08 + 0.05 * q, vs4 + q, dq * (60.0 + 40.0 * hq) + Vector2(0, -20), _eyc(Color(0.62, 0.55, 0.55)))
-			PF.particles(u, c, 300, "ult_burst", [_eyc(Color(0.85, 0.32, 0.06))], 0.04, PF.vseed(u, c), 260.0)
-			PF.heave(u, c, 160.0, PF.vseed(u, c) + 3.0)
-			u.light(c, 380.0, _eyc(Color(1.0, 0.5, 0.15)), 0.5)
-		if not a.get("v2", false):
-			u.shape({"kind": "band", "a": c + Vector2(0, 20), "b": top, "w": 290.0, "col": _eyc(Color(1.0, 0.42, 0.08)), "fill": 0.5, "life": 0.6})
-			u.shape({"kind": "band", "a": c + Vector2(0, 10), "b": top + Vector2(0, 60), "w": 120.0, "col": _eyc(Color(1.0, 0.92, 0.6)), "fill": 0.85, "life": 0.45})
-			u.shape({"kind": "circle", "c": c, "r": 150.0, "col": _eyc(Color(1.0, 0.8, 0.4)), "fill": 0.6, "life": 0.3})
-			u.strip("fx_eyja_ignite_boom", top, {"sc": 3.2})
-			u.strip("fx_missile_explode", c, {"sc": 2.4})
-			_ring(u, c, 160.0, 30.0, _eyc(Color(1.0, 0.85, 0.5)), 0.35, 10.0)
-		for i in (0 if a.get("v2", false) else 8):   # 火柱两侧往上喷的火星
-			u.shape({"kind": "dots", "c": c + Vector2(-110.0 + 220.0 * float(i) / 7.0, -20.0), "r": 22.0, "n": 5, "col": _eyc(Color(1.0, 0.7, 0.3)), "life": 0.5,
-				"v": Vector2((float(i) - 3.5) * 40.0, -900.0 - 80.0 * float(i % 3))})
+		# 喷发：顿帧 + _ey_erupt（地面撑破 + 熔岩柱 + 黑蒸汽）
+		u.g.vfx.stop(Bal.v("ult/ey_hitstop", 0.1), "ult", true)
+		var n0: int = u.shapes.size()
+		_ey_erupt(u, c, R, a)
+		# 打击感（10-31）：喷发冲击帧（熔岩柱 + 崩飞碎块进剪影）+ 外圈四团暗灰火山灰逐帧烟尘往外推
+		for i in range(n0, u.shapes.size()):   # 熔岩柱原来晚 0.03 秒出，冲击帧那一拍它还不在：喷发那一刻就冒
+			if str(u.shapes[i].get("name", "")) == _eyt(EY_FOUNT):
+				u.shapes[i].age = 0.0
+		PF.hf_since(u, n0, [_eyt(EY_FOUNT), "fx_ul_rock", "fx_ul_rock2"])
+		PF.hf_on(u, a)
+		var vs4: float = PF.vseed(u, c) + 21.0
+		for q in 4:
+			var hq: float = PF.h(vs4 + q * 1.9)
+			var dq := Vector2.from_angle(TAU * (q + hq * 0.6) / 4.0)
+			PF.dust(u, c + dq * R * (0.3 + 0.2 * hq), 210.0 + 80.0 * hq, 0.08 + 0.05 * q, vs4 + q, dq * (60.0 + 40.0 * hq) + Vector2(0, -20), _eyc(Color(0.62, 0.55, 0.55)))
+		PF.particles(u, c, 300, "ult_burst", [_eyc(Color(0.85, 0.32, 0.06))], 0.04, PF.vseed(u, c), 260.0)
+		PF.heave(u, c, 160.0, PF.vseed(u, c) + 3.0)
+		u.light(c, 380.0, _eyc(Color(1.0, 0.5, 0.15)), 0.5)
 		for e in u.in_circle(c, R):
 			var de: float = e.pos.distance_to(c)
 			_hit(u, a, o, e, Bal.v("ult/ey_col_frac", 0.25), {"src": "火柱" if de <= 140.0 else "热浪", "edge": de > er})
-		_ring(u, c, R, 140.0, _eyc(Color(1.0, 0.6, 0.25)), 0.4, 12.0 if not a.get("v2", false) else 6.0)
-		if not a.get("v2", false):
-			u.shape({"kind": "circle", "c": c, "r": R, "col": _eyc(Color(1.0, 0.45, 0.1)), "fill": 0.16, "life": 0.3})
+		_ring(u, c, R, 140.0, _eyc(Color(1.0, 0.6, 0.25)), 0.4, 6.0)
 		o.screen_shake(0.8)
 	# 熔岩落下：每块打落点 120 内；全部落完时圈内没被砸到的补一下（落满）
 	var ff: float = a.fall_frac
@@ -149,33 +116,20 @@ static func _ey_step(u, a: Dictionary, o) -> bool:
 	# 熔岩地面：半径 300，2.5 秒，每 0.5 秒一跳（合计 15%）
 	var lr: float = a.lava_r
 	if not a.pool and t >= float(a.t_lava):
-		a.pool = true
-		var lt: float = float(a.lava_t) + 0.2
-		if a.get("v2", false):   # 熔岩地面 v2：池子已在喷发时铺开（_ey_erupt），这里不再另铺
-			pass
-		else:
-			u.shape({"kind": "circle", "c": c, "r": lr, "col": _eyc(Color(0.55, 0.1, 0.02)), "fill": 0.45, "life": lt})
-			u.shape({"kind": "ring", "c": c, "r": lr, "w": 4.0, "col": _eyc(Color(1.0, 0.45, 0.1)), "life": lt})
-		for i in (0 if a.get("v2", false) else 12):
-			u.strip("fx_eyja_lava_pool", _spiral(c, lr * 0.82, i, 12, 0.7), {"sc": 1.7, "layer": "back", "loop": true, "life": lt, "fps": 8.0 + float(i % 3)})
+		a.pool = true   # 从这一刻起按跳结算；池子的画面在喷发时就铺开了（_ey_erupt）
 	var n_t: int = a.lava_n
 	while bool(a.pool) and int(a.tick) < n_t and t >= float(a.t_lava) + float(a.lava_t) * float(int(a.tick) + 1) / float(n_t):
 		a.tick = int(a.tick) + 1
 		for e in u.in_circle(c, lr):
 			_hit(u, a, o, e, Bal.v("ult/ey_lava_frac", 0.15) / float(n_t), {"src": "熔岩地面", "edge": false})
-		if a.get("v2", false):
-			pass   # docs/429 第 5 项：熔岩池每跳冒的零星余烬（PF.particles ult_ember）删了
-		else:
-			u.shape({"kind": "dots", "c": c, "r": lr * 0.9, "n": 20, "col": _eyc(Color(1.0, 0.6, 0.2)), "life": 0.4, "v": Vector2(0, -60)})
+		# docs/429 第 5 项：熔岩池每跳冒的零星余烬（PF.particles ult_ember）删了
 	return bool(a.pool) and int(a.tick) >= n_t
 
 
-## 艾雅法拉 v2「海底火山」（协调人 10-30 转用户认可的新设计）：① 地面压暗、暗红裂纹渗开越来越亮、裂缝里一串串气泡往上冒（压力往上顶）
+## 「海底火山」（协调人 10-30 转用户认可的新设计）：① 地面压暗、暗红裂纹渗开越来越亮（压力往上顶）
 ## → ② 顿帧、地面撑破：碎块崩飞、熔岩从裂口冲起（fx_ey_fount）、黑蒸汽往上翻，熔岩池同时从裂口漫开（0.9 秒铺满、判定结束后再留 1.6 秒结壳）
 ##   （水环、火山锥、地壳鼓包用户先后说去掉；10-30「熔岩池 + 熔岩更合理、熔岩池太快了」）
-## → ③ 火山弹（fx_ey_bomb）拖黑烟雨点般斜砸，落地浮石（fx_ey_pumice）从亮橙冷成黑 → 中间熔岩池结壳。判定 / 时序 / 伤害不动。
-## 旧注：龟裂 = 熔岩色分叉裂网（乌尔比安 4 种裂缝转色）；火柱 = 顿帧 + Codex 火柱关键帧窜起冷却 + 粒子 + 隆起；
-## 熔岩块 = Codex 熔岩块关键帧（拖尾下落 → 落地溅射）；熔岩地面 = Codex 地纹铺成整张圆池、慢慢结壳 + 冒火星。判定 / 时序不动
+## → ③ 火山弹（fx_ey_bomb）拖黑烟雨点般斜砸 → 中间熔岩池结壳。判定 / 时序 / 伤害不动。
 const EY_FORKS := ["fx_ey_fork1", "fx_ey_fork2", "fx_ey_fork3", "fx_ey_fork4"]
 
 
@@ -189,9 +143,6 @@ const EY_FOUNT := "fx_ey_fount"
 
 
 const EY_BOMB := "fx_ey_bomb"
-
-
-const EY_PUMICE := "fx_ey_pumice"
 
 
 ## 喷发：地面鼓起（隆起暗影 + 三圈地块顶起）+ 黑蒸汽裹着熔岩柱往上翻 + 底部翻滚水环往外推 + 一点橙色粒子
@@ -231,30 +182,24 @@ static func _ey_bomb_o(u) -> Vector2:   # 火山弹贴图里岩块在右下 0.72
 	return Vector2(t.get_width() * 0.72, t.get_height() * 0.72) if t != null else Vector2.ZERO
 
 
-## 只改颜色（docs/259 §8，11-06 用户：原版画面 / 节奏 / 体量 / 音效全部不动，只把配色对齐到普攻 / 技能定稿的熔岩色阶）：开关 ult/px_plane_eyjafjalla（缺省关）。
-## 开着时贴图换用 tools/ult_eyja_recolor.py 烤的 fx_ey_*_pxe（暖色按亮度对位换到熔岩 9 阶，纯红 / 深红落到偏橙的暖红；灰黑岩壳 / 蒸汽不动），程序色走同一个映射 _eyc
+## 配色（docs/259 §8，11-06 用户：原版画面 / 节奏 / 体量 / 音效全部不动，只把配色对齐到普攻 / 技能定稿的熔岩色阶）：
+## 贴图用 tools/ult_eyja_recolor.py 烤的 fx_ey_*_pxe（暖色按亮度对位换到熔岩 9 阶，纯红 / 深红落到偏橙的暖红；灰黑岩壳 / 蒸汽不动），程序色走同一个映射 _eyc
 const EY_RAMP := [Color("#1a0705"), Color("#4a110a"), Color("#8f1d0d"), Color("#d2330f"), Color("#f6561a"), Color("#ff8a3d"), Color("#ffaa45"), Color("#ffd59a"), Color("#fff0e0")]
 
 
 const EY_RAMP_L := [0.043, 0.112, 0.204, 0.322, 0.454, 0.617, 0.709, 0.854, 0.949]
 
 
-static func _ey_px() -> bool:
-	return Bal.v("ult/px_plane_eyjafjalla", 0.0) > 0.0
-
-
 static func _eyt(n: String) -> String:
-	return n + "_pxe" if _ey_px() else n
+	return n + "_pxe"
 
 
 static func _eyf() -> Array:
-	return EY_FORKS.map(func(n): return n + "_pxe") if _ey_px() else EY_FORKS
+	return EY_FORKS.map(func(n): return n + "_pxe")
 
 
 ## 程序色同贴图映射：暖色（红≥绿≥蓝、饱和度够）换到熔岩阶上亮度相同的位置；HDR 色先按最大通道归一、映射后乘回；其余原样
 static func _eyc(c: Color) -> Color:
-	if not _ey_px():
-		return c
 	var m: float = maxf(1.0, maxf(c.r, maxf(c.g, c.b)))
 	var r: float = c.r / m
 	var gg: float = c.g / m
@@ -273,10 +218,6 @@ static func _eyc(c: Color) -> Color:
 	var i1: int = mini(i0 + 1, EY_RAMP.size() - 1)
 	var o: Color = (EY_RAMP[i0] as Color).lerp(EY_RAMP[i1], t - float(i0))
 	return Color(o.r * m, o.g * m, o.b * m, c.a)
-
-
-static func _ey_v2(u) -> bool:
-	return Bal.v("ult/ey_fx_v2", 1.0) > 0.0 and u.fx_ready(_eyt(EY_FOUNT)) and u.fx_ready(_eyt(EY_BOMB)) and u.fx_ready(_eyt(EY_PUMICE)) and u.fx_ready(_eyt(EY_POOL))
 
 
 ## 熔岩地面（半径 lava_r）外的人吃不到地面那 15%：落熔岩时直接补上，圈内每人合计都是 1（10-30 对齐表：原来外圈精英 / Boss 只掉 85%）

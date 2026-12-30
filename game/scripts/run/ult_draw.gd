@@ -1,4 +1,4 @@
-## 终结技画面层的绘制细节：舞台暗场、冲击帧（整屏白 + 黑剪影）、像素形（多边形 / 圆盘 / 碎片 / 粗线）、定格白（sf）、连携闪、收尾吸气、起手条。
+## 终结技画面层的绘制细节：冲击帧（整屏白 + 黑剪影）、像素形（多边形 / 圆盘 / 碎片 / 粗线）、定格白（sf）、收尾吸气、起手条。
 ## docs/286 §4 第三批从 run/ult.gd 原样拆出，行为不变：全部 static func，第一个参数 uv = ult 实例（成员经 uv.、常量 / 静态函数经 U.）；draw_world / draw_world_back 的分派与状态仍在 ult.gd。只画，不碰随机数与玩法。
 extends RefCounted
 
@@ -8,37 +8,6 @@ const PxCells = preload("res://scripts/render/px_cells.gd")
 const UltOps = preload("res://scripts/run/ult_ops.gd")   # docs/415 第 5 步：各人的转平面画面按编队读
 const UM = preload("res://scripts/ui_motion.gd")
 const A = preload("res://scripts/art.gd")
-
-
-static func _draw_stage(uv: U, w) -> void:
-	var g = uv.g
-	var k: float = uv.stage_k()
-	if k <= 0.0:
-		return
-	var c: Vector2 = g.ppos
-	var R := Vector2(2400.0, 1600.0)
-	w.tb_quad(c - R, c + Vector2(R.x, -R.y), c + R, c + Vector2(-R.x, R.y), Color(0.0, 0.0, 0.02, Bal.v("ult/stage_dim", 0.25) * k))
-	w.tb_flush()
-	if uv._stage_op == null or uv._stage_op.pos == Vector2.INF:
-		return
-	var pr: Dictionary = uv._stage_op.portrait()
-	var t: Texture2D = g.tex.get(str(pr.get("tex", "")))
-	if t == null:
-		return
-	var n: int = maxi(1, int(pr.get("frames", 1)))
-	var fw: float = t.get_width() / float(n)
-	var fh: float = float(t.get_height())
-	var hi: float = A.hires_of(t)
-	var s: float = g.PX / hi * lerpf(1.0, Bal.v("ult/stage_pop", 1.25), k)
-	var flip: float = -1.0 if float(uv._stage_op.face) < 0.0 else 1.0
-	var col: Color = U._col(uv._stage_op)
-	for j in 2:   # 残影：往出手来的方向拖两层干员色
-		var off: Vector2 = (g.ppos - uv._stage_op.pos).normalized() * (26.0 * (j + 1)) * k
-		g.draw_set_transform(uv._stage_op.pos + off, 0.0, Vector2(s * flip, s))
-		g.draw_texture_rect_region(t, Rect2(-fw * 0.5, -fh * 0.92, fw, fh), Rect2(0, 0, fw, fh), Color(col.r, col.g, col.b, 0.35 * k / (j + 1)))
-	g.draw_set_transform(uv._stage_op.pos, 0.0, Vector2(s * flip, s))
-	g.draw_texture_rect_region(t, Rect2(-fw * 0.5, -fh * 0.92, fw, fh), Rect2(0, 0, fw, fh), Color(1, 1, 1, k))
-	g.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
 static func _draw_hit_frame(uv: U, w) -> void:
@@ -98,11 +67,11 @@ static func _draw_hit_frame(uv: U, w) -> void:
 			s3["glow"] = Color(fg, 1.0)
 			_px_shape(uv, w, s3, 1.0, Color(fg.r, fg.g, fg.b) if (inv or hc.size() == 4) else Color.WHITE, 1.0)
 	w.tb_flush()
-	if g.has_meta("ult_px_ir") and UltOps.px("irene").on():
+	if g.has_meta("ult_px_ir"):
 		g.get_meta("ult_px_ir").draw_hf(uv, w, Color(fg.r, fg.g, fg.b) if (inv or hc.size() == 4) else Color.WHITE)   # 转平面（docs/275）：收尾斩击 + 主裂缝的剪影
-	if g.has_meta("ult_px_sd") and UltOps.px("skadi").on():
+	if g.has_meta("ult_px_sd"):
 		g.get_meta("ult_px_sd").draw_hf(uv, w, Color(fg.r, fg.g, fg.b) if (inv or hc.size() == 4) else Color.WHITE)   # 斯卡蒂：劈浪那一拍的立起层剪影
-	if g.has_meta("ult_px_mz") and UltOps.px("mizuki").on():
+	if g.has_meta("ult_px_mz"):
 		g.get_meta("ult_px_mz").draw_hf(uv, w, Color(fg.r, fg.g, fg.b) if (inv or hc.size() == 4) else Color.WHITE)   # 转平面（docs/261 §8）：9 只海月水母剪影
 	if uv.caster != null and str(uv.caster.id) == "typhon":   # 提丰（docs/404 §8.5）：巨箭 + 地上的影子 + 沿线黑矢的剪影；运行时 load 免循环 preload
 		var pxp = load("res://scripts/render/fx_pxplane.gd")
@@ -465,31 +434,6 @@ static func _sf_white(uv: U, tx: Texture2D) -> Texture2D:
 	return uv._sf_wcache[key]
 
 
-static func _draw_lf(uv: U, w) -> void:
-	var g = uv.g
-	var k: float = uv.lf_dim_k()
-	if k <= 0.0:
-		return
-	var c: Vector2 = g.ppos
-	var R := Vector2(2400.0, 1600.0)
-	w.tb_quad(c - R, c + Vector2(R.x, -R.y), c + R, c + Vector2(-R.x, R.y), Color(0.0, 0.0, 0.02, Bal.v("link/dim", 0.4) * k))
-	w.tb_flush()
-	if uv.lf_op == null or uv.lf_op.pos == Vector2.INF:
-		return
-	var pr: Dictionary = uv.lf_op.portrait()
-	var t: Texture2D = g.tex.get(str(pr.get("tex", "")))
-	if t == null:
-		return
-	var n: int = maxi(1, int(pr.get("frames", 1)))
-	var fw: float = t.get_width() / float(n)
-	var fh: float = float(t.get_height())
-	var s: float = g.PX / A.hires_of(t)
-	var flip: float = -1.0 if float(uv.lf_op.face) < 0.0 else 1.0
-	g.draw_set_transform(uv.lf_op.pos, 0.0, Vector2(s * flip, s))   # 接手队友原大小原亮度压在暗层之上
-	g.draw_texture_rect_region(t, Rect2(-fw * 0.5, -fh * 0.92, fw, fh), Rect2(0, 0, fw, fh), Color(1, 1, 1, k))
-	g.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-
-
 static func _draw_inhale(uv: U, w) -> void:
 	var g = uv.g
 	if not uv._fin_wait() or Cfg.reduce_motion:
@@ -506,10 +450,10 @@ static func _draw_windup(uv: U, w) -> void:
 	if uv.phase != "windup" or uv.caster == null or uv.caster.pos == Vector2.INF:
 		return
 	var wk: float = uv._wu_k()
-	if str(uv.caster.id) == "irene" and UltOps.px("irene").on():   # 转平面（docs/275）：光点螺旋收进举起的提灯 + 脚下细光圈收紧
+	if str(uv.caster.id) == "irene":   # 转平面（docs/275）：光点螺旋收进举起的提灯 + 脚下细光圈收紧
 		UltOps.px("irene").of(g).draw_windup(uv, w, uv.caster, wk)
 		return
-	if str(uv.caster.id) == "skadi" and UltOps.px("skadi").on():   # 转平面（docs/246 §16）：头顶冰蓝细光长到星芒、水珠往里收
+	if str(uv.caster.id) == "skadi":   # 转平面（docs/246 §16）：头顶冰蓝细光长到星芒、水珠往里收
 		UltOps.px("skadi").of(g).draw_windup(uv, w, uv.caster, wk)
 		return
 	var col: Color = U._col(uv.caster)

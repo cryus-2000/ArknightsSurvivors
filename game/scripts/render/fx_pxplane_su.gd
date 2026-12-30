@@ -109,7 +109,7 @@ static func ev(r, o, kind: String, d: Dictionary, t: int, R, p: Dictionary) -> v
 			s.links.append({"fp": d.fp, "tp": d.tp, "t0": g.t, "T": float(d.get("T", 0.2)), "st": o.anim_state(), "oid": id})
 			if s.links.size() > 4:
 				s.links.pop_front()
-		"su_lcut", "su_combo":   # 连携斩线（旧连携技三斩也用这一道，短一些）
+		"su_lcut":   # 连携斩线
 			var s2 := _st(r)
 			var fp: Vector2 = d.get("fp", o.pos)
 			var tp: Vector2 = d.get("tp", o.pos)

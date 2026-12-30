@@ -3,32 +3,24 @@
 ## 约定同 ult_moves：伤害一律走 u.hit（按目标生命定的预算，frac = 这段占预算的比例，各段合计 ≈ 1）；每段各记一张已命中表（e.id），同一敌人同一段只打一次；
 ## 带 cap 的动作（连携终结技通用版包进来时）每名敌人合计不超过 cap。冲击帧落在主打击那一下：之前的铺垫段标 pre。
 ## 外缘衰减带：圆形按面积口径取外圈 15%（核心半径 = R × ult/c_core 0.92 ≈ √0.85），带形 / 矩形按宽度取两侧各 15%（核心半宽 × ult/c_band_core 0.85）。
-## 10-30 对齐 §3.4：以自身为圆心的四人（塞雷娅 / 星熊 / 拉普兰德 / 流明）R = 502（罩住 500 处的精英），核心系数各自 ult/<前缀>_core 0.872（核心 ≈ 438）：
+## 10-30 对齐 §3.4：以自身为圆心的（星熊 / 流明；塞雷娅、拉普兰德后来改成朝前打）R = 502（罩住 500 处的精英），核心系数各自 ult/<前缀>_core 0.872（核心 ≈ 438）：
 ## 均匀场景小怪 47.5%、聚怪 76.7%；核心再大均匀场景到 50.8% 但聚怪 80% 以上，核心 ≤ 436 聚怪 75% 但均匀只剩 44.2%（测试台网格的台阶，两头不能同时满足）。
-## 画面全是程序占位（u.shape）+ 少量现有帧条（u.strip，art/fx 里已有的干员特效）；不用新素材、不画通用圆（动作字典都带 no_ring，冲击环各自画）。不抽随机数，散布按序号算。
+## 画面：各人写在 run/ult_op/<id>.gd（pixfx 大贴图 + 程序图形）；不画通用圆（动作字典都带 no_ring，冲击环各自画）。不抽随机数，散布按序号 / 坐标哈希算。
 extends RefCounted
 
 const Bal = preload("res://scripts/core/balance.gd")
 const PF = preload("res://scripts/run/ult_pixfx.gd")   # pixfx 大贴图画法（docs/199 §7.8）
-const FC = preload("res://scripts/run/ult_fx_c.gd")   # pixfx 第三组：流明 / 铃兰（docs/199 §7.9）
+const FC = preload("res://scripts/run/ult_fx_c.gd")   # 斩痕画法（铃兰用）
 const IDS: Array = ["saria", "suzuran", "logos", "hoshiguma", "siege", "irene", "lappland", "lumen"]
-const DIR_OPS: Array = ["suzuran", "logos", "irene"]   # 塞雷娅 10-30 改成以自身为圆心的拳风环，不瞄
+const DIR_OPS: Array = ["saria", "suzuran", "logos", "lappland"]   # 用户 10-30 / 10-31：塞雷娅改朝前打、拉普兰德改往前乱砍；艾丽妮「宣判」绕身一圈，不瞄
 const POINT_OPS: Array = ["siege"]
 
 const COL_AMBER := Color(1.0, 0.72, 0.3)
-const COL_LIGHT := Color(0.96, 0.98, 1.0)
-const LU_WARM := Color(1.0, 0.72, 0.36)   # 流明 v3 暖光：外层 / 光芒
-const LU_HI := Color(1.0, 0.93, 0.78)     # 流明 v3 暖光：内芯 / 光圈
-## 流明「只改颜色」（11-05 用户「流明能不能只是在原本的改个颜色？」，ult/px_plane_lumen 或总开关 ult/px_plane）：
-## 原版 v3 的形状、画法（含棋盘格半透明）、节奏、体量、音效一律不动，只把暖黄 / 金换成普攻 / 技能定稿的钢蓝白（house.js OP.lumen），
-## 两张暖黄帧条换成 tools/ult_lumen_recolor.py 出的 *_lm 版（灯芯一点灯火橙）
-const LU_S_MAIN := Color("#7fb2d6")   # 换 LU_WARM（外层 / 光芒）
-const LU_S_HI := Color("#c4e0f2")     # 换 LU_HI（内芯 / 光圈）
-const LU_S_DEEP := Color("#4285ad")   # 换余辉铺底的深暖金
-
-
-
-
+## 流明的配色（11-05 用户「流明能不能只是在原本的改个颜色？」）：形状、画法（含棋盘格半透明）、节奏、体量、音效不动，原来的暖黄 / 金换成普攻 / 技能定稿的钢蓝白（house.js OP.lumen），
+## 两张帧条用 tools/ult_lumen_recolor.py 出的 *_lm 版（灯芯一点灯火橙）
+const LU_S_MAIN := Color("#7fb2d6")   # 外层 / 光芒
+const LU_S_HI := Color("#c4e0f2")     # 内芯 / 光圈
+const LU_S_DEEP := Color("#4285ad")   # 余辉铺底
 const COL_ROCK := Color(0.62, 0.48, 0.3)
 
 
@@ -37,12 +29,6 @@ static func handles(id: String) -> bool:
 
 
 static func aim_kind(id: String) -> String:
-	if id == "saria" and _sa_cone():   # 用户 10-30：塞雷娅改朝前打（ult/sa_cone 1；0 = 原以自身为圆心的拳风环）
-		return "dir"
-	if id == "irene" and _irv_on():   # 用户 10-31「宣判」：绕身一圈，不瞄
-		return "none"
-	if id == "lappland" and _la_fwd():   # 用户 10-31：改成往前乱砍
-		return "dir"
 	if id in DIR_OPS:
 		return "dir"
 	if id in POINT_OPS:
@@ -53,13 +39,13 @@ static func aim_kind(id: String) -> String:
 static func aim_r(id: String) -> float:
 	match id:
 		"saria":
-			return Bal.v("ult/sa_r", 502.0) * (Bal.v("ult/sa_len_k", 1.70) if _sa_cone() else 1.0)
+			return Bal.v("ult/sa_r", 502.0) * Bal.v("ult/sa_len_k", 1.70)
 		"siege":
 			return Bal.v("ult/sg_r", 540.0)
 		"irene":
-			return Bal.v("ult/ir_verdict_r", 550.0) if _irv_on() else Bal.v("ult/ir_r", 860.0)
+			return Bal.v("ult/ir_verdict_r", 550.0)
 		"lappland":
-			return Bal.v("ult/la_fr", 860.0) if _la_fwd() else Bal.v("ult/la_r", 502.0)
+			return Bal.v("ult/la_fr", 860.0)
 	return 460.0
 
 
@@ -81,7 +67,7 @@ static func start(u, o, aim: Vector2, dir: Vector2) -> Dictionary:
 		"siege":
 			a = _OP("siege")._sg_start(u, o, aim, d)
 		"irene":
-			a = _OP("irene")._irv_start(u, o) if _irv_on() else _OP("irene")._ir_start(u, o, d)
+			a = _OP("irene")._irv_start(u, o)
 		"lappland":
 			a = _OP("lappland")._la_start(u, o, d)
 		"lumen":
@@ -109,7 +95,7 @@ static func step(u, a: Dictionary, dt: float) -> bool:
 		"siege":
 			return _OP("siege")._sg_step(u, a, o)
 		"irene":
-			return _OP("irene")._irv_step(u, a, o) if a.get("irv", false) else _OP("irene")._ir_step(u, a, o)
+			return _OP("irene")._irv_step(u, a, o)
 		"lappland":
 			return _OP("lappland")._la_step(u, a, o)
 		"lumen":
@@ -246,37 +232,10 @@ static func _launch(u, a: Dictionary, e: Dictionary, dur: float, h: float) -> vo
 	a.air.append({"e": e, "t0": float(a.t), "dur": du, "h": h})
 
 
-# ================================================================ 塞雷娅（§4.13）：举拳蓄力 → 一拳砸地，拳风冲击环向四周打出去 + 脚下放射裂纹、沿裂纹接连爆开
-## 10-30 用户「应该是一圈打出去的拳风和裂地的感觉」返工：不再是直线带、不瞄（aim_kind none）。以她为圆心半径 ult/sa_r（502；核心 × ult/sa_core 0.872 ≈ 438，
-## 参考场景 500 处的精英也罩得住）：
-##   举拳 ult/sa_charge（0.2 秒，琥珀光往拳头收）→ 砸地：轻震 + 拳风冲击环 ult/sa_travel（0.25 秒）扩到 R，波前扫过的敌人吃 1 − 裂地份额、往外击飞 ult/sa_kb（360）；
-##   同时脚下裂开 ult/sa_cracks（10）道放射裂纹（琥珀色折线往外延伸），裂纹上每隔一节接连爆开（半径 80，每人一次 ult/sa_crack 20%）。
-## 路线：碎晶 → 裂纹 14 道、裂地 30%（冲击环降到 70%）；急救针剂 → 结束时队长回复 6% 最大生命。附带护盾一层照旧
-static func _sa_cone() -> bool:
-	return Bal.v("ult/sa_cone", 1.0) > 0.0
-
-
 const A = preload("res://scripts/art.gd")
 
 
-static func _irv_on() -> bool:
-	return Bal.v("ult/ir_verdict", 1.0) > 0.0
-
-
-## ---- 艾丽妮 pixfx（docs/199 §7.10，开关 ult/ir_fx_v2 缺省 1；0 = 程序弧线 / 刀光 / 炮弹圆盘版）
-## 风 = fx_ir_gale（三条稀疏风线首尾接成的无缝圈，截段沿扇形各圈切向飞）；刀 = fx_ir_slash1–3 灰冷白长弧斩光，从 pa 到 pb 快速划开；
-## 手炮 = 白金亮核只留约 2–3 帧 → 金褐烟团 fx_ir_smoke1–4 鼓开、冷成暗褐 + 金色粒子 + 碎片飞落 + 风暴边缘风线被炸散。判定 / 时序 / u.hit 不动
-const IR_SLASH := ["fx_ir_slash1", "fx_ir_slash2", "fx_ir_slash3"]
-
-
-# ================================================================ 拉普兰德（§4.19）：原地狂舞连斩，4 圈双刃十字剑气向四面八方飞出，命中沉默
-
-
-## 用户 10-31「拉普兰德改成往前攻击，高频剑气保留但朝前方乱砍，不要绕身」（开关 ult/la_fwd 缺省 1；0 = 原绕身四圈）：
-## 判定改成前方扇形——顶点在她身后 ult/la_back（100），半角 ult/la_half、半径 ult/la_fr（按 ult_bench --area 定到标准面积 950 千平方像素 ±15%，docs/199 §5.10）；
-## 四圈剑气照旧按时序从顶点往外扫（每圈 1/n、沉默、断喝末圈击退），只是只打扇形里的；乱砍剑气铺满扇形，收尾横斩横在扇形中段、垂直于朝向
-static func _la_fwd() -> bool:
-	return Bal.v("ult/la_fwd", 1.0) > 0.0
+const IR_SLASH := ["fx_ir_slash1", "fx_ir_slash2", "fx_ir_slash3"]   # 灰冷白长弧斩光（拉普兰德的剑气用）
 
 
 # ================================================================ docs/415 第 5 步：各人招式按编队运行时读

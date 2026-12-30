@@ -1,4 +1,4 @@
-## 星熊终结技「般若反震」配色对齐 + 转平面加强（docs/254 §9，开关 ult/px_plane 总开关或 ult/px_plane_hoshiguma 单人，缺省 0 = 原画面）。
+## 星熊终结技「般若反震」配色对齐 + 转平面加强（docs/254 §9）。
 ## 11-05 晚用户「星熊改配色」：以原版为底，盾阵六边形、石尘环、盾下裂地、隆起、烟尘这些造型和节奏一律不动，只做三件事：
 ##   ① 配色：满屏橙黄（她的旧代表色）→ 这次普攻 / 技能定稿的 PRTS 发色青绿 #58C4AB；挡住期间越挡越热改成青绿 → 暖金（原版是白 → 红，红只给危险），反震那一下暖金芯；
 ##      贴图件（裂地 fx_hs_crack、石尘环 fx_hs_ring、烟尘、隆起、碎石、粒子）按青绿灰着色，不另画；
@@ -7,7 +7,6 @@
 ## 冲击帧（v3 石尘环进剪影）和顿帧 + 慢放（ult.impact，反震第一下真伤害自动触发）原版就有，照旧。只画，不碰玩法、不抽随机数。
 extends RefCounted
 
-const Bal = preload("res://scripts/core/balance.gd")
 const D = preload("res://scripts/data.gd")   # 怪物代表色 ecol
 const PxSeq = preload("res://scripts/render/px_seq.gd")   # 逐格的画面照原来的先后整批交（docs/50 §54.31）
 
@@ -21,10 +20,6 @@ const SPRAY_MAX := 120
 
 var g
 var sprays: Array = []
-
-
-static func on() -> bool:
-	return Bal.v("ult/px_plane", 0.0) > 0.0 or Bal.v("ult/px_plane_hoshiguma", 0.0) > 0.0
 
 
 static func of(game):

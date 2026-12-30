@@ -186,7 +186,7 @@ func synergy_partners(cid: String, ops: Array) -> Array:
 	for o in ops:
 		if str(o.id) != cid:
 			ids.append(str(o.id))
-	if Bond.ui_on():
+	if Bond.on():
 		var lid: String = str(g.ch.id) if g.ch != null else ""
 		if lid == cid:
 			return out

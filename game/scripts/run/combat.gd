@@ -60,8 +60,6 @@ func enemy_hit(dmg: float, src: Dictionary, ignore_armor := false, no_dodge := f
 		dmg *= g.spawner.mid_knob("mid_boss_mob_dmg")   # 中期 Boss 在场时普通怪伤害倍率（11-26 萨米 0.5，水月无 _sami 键 = 1.0）
 	if g.demo_op != "" and g.demo_enemy == "":
 		return
-	if g.ult != null and not src.is_empty():
-		g.ult.ev.last_src = src   # 连携（归溟幽灵鲨）：伤害来源
 	if not no_dodge and g.in_type[1] != "真实" and g.rng.randf() < min(g.dodge + g.rfx.dodge_extra() + (g.dodge_arts if g.in_type[1] == "法术" else g.dodge_phys), 0.6):
 		g.invuln = 0.3
 		Sfx.play("dodge", -4.0)
@@ -498,8 +496,6 @@ func hurt(amount: float, ignore_armor := false, boss := false) -> float:
 		amount = max(1.0, amount * (1.0 - minf(g.arts_res, 0.7)))
 	_armor_cf(pre, amount, not ignore_armor and g.in_type[1] == "物理")
 	amount = lose_hp(amount, g.dmg_src, boss)
-	if g.ult != null:
-		g.ult.on_hurt(amount, {})   # 连携 C 类判定：近战命中 / 一次大伤害
 	g.rfx.on_hurt(g.dmg_src == "nerve", amount)
 	g.invuln = Bal.v("protect/hit_invuln", 0.45)   # 受击无敌时间；危机合约「失去掩护」Ⅱ 改 0.35（docs/425 §12.2）
 	g.hurt_flash = 0.2

@@ -1119,8 +1119,6 @@ func _hint_band(vs: Vector2, tw: float, r: Rect2, a: float) -> void:
 ## 开局提示：先移动，再提醒 Tab 属性面板；首次升级后再提醒一次
 func draw_open_hints(vs: Vector2) -> void:
 	# 开局提示：先移动，再提醒 Tab 属性面板；首次升级后再提醒一次
-	if g.quality_note_t > 0.0 and g.state == Game.S.PLAY:   # 画质自动降档提示（game._quality_probe）
-		UI.text(g.hud, g.font, Vector2(0, 104), g.quality_note, 15, Color(UI.CYAN.r, UI.CYAN.g, UI.CYAN.b, clampf(g.quality_note_t / 0.5, 0.0, 1.0)), HORIZONTAL_ALIGNMENT_CENTER, vs.x, 3)
 	# 指挥圆盘 / 终结技瞄准 v2 开着时底部是它们自己的说明板，开局提示让开（10-24 / 11-01 叠字）
 	var quiet: bool = g.wheel.is_open or (g.ult != null and g.ult.phase == "aim" and g.ult.aim_v2)
 	if g.state == Game.S.PLAY and not quiet:

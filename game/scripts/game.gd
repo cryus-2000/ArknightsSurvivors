@@ -459,8 +459,6 @@ var hurt_vignette := 0.0
 var hurt_duck := 0.0         # 重击后配乐低通保持的剩余秒数（combat.hurt 写，music_director 读，world.update_player_feel 衰减；docs/53）
 var tab_hint := 0.0          # 首次升级后再提醒一次 Tab
 var _aq_us := 0             # 上一帧的真实时刻（网页帧率自动 _fps_probe 用）
-var quality_note := ""       # 自动降档后的提示（hud_banners.draw_open_hints 画）
-var quality_note_t := 0.0
 var tab_used := false
 var hp_trail := 100.0        # 血条上的「被扣掉」残影
 var hp_shake := 0.0
@@ -1712,9 +1710,7 @@ func _ready() -> void:
 		spawner.auto_cap = AQ_CAP
 	if Cfg.guard_lowered and demo_op == "":   # 演示局开着时正局的内存最紧，不在这时恢复
 		Cfg.guard_lowered = false
-		# 上局护栏临时降过：这局开局恢复（手选档恢复手选的；推荐档恢复降档前的）
-		Cfg.set_quality(Cfg.quality_mode if Cfg.quality_mode != "auto" else (Cfg.guard_prev if Cfg.guard_prev != "" else Cfg.quality))
-		Cfg.guard_prev = ""
+		Cfg.set_quality(Cfg.quality_mode if Cfg.quality_mode != "auto" else Cfg.quality)   # 上局护栏开过分辨率缩放：这局开局恢复
 		if not (Cfg.mobile_web() and Cfg.mobile_knob("mobile_rscale", 0.0)):
 			Cfg.set_render_scale(false)
 	if mode == Mode.PLAY and demo_op == "" and not trial.active:
@@ -1896,16 +1892,16 @@ func cam_center() -> Vector2:
 ## 画质只在启动时按设备定一个推荐档（Cfg._guess_quality，设置里「推荐」），之后不变；玩家手选永远优先。原来的逐级降（10-25 docs/50 §28）已删。
 ## 帧率上限（手机 30、网页开局测一次定 60 / 30）不是降特效，照旧
 ## 网页内存护栏（10-26 用户「重点是要让所有机型和网页版都不会崩溃」，docs/50 §30）：手机网页每 MG_EVERY 秒估一次内存
-## （引擎显存统计 + 网页音频样本解码估算），超线时按下面 10-27 的三步处理。
+## （引擎显存统计 + 网页音频样本解码估算），超线时按下面 10-27 的办法处理。
 ## 音频样本没法从脚本注销（引擎没开放 unregister），所以手机上战斗乐分轨不预先解码（sfx.warm_begin）。
 ## 局中后期新怪 / 新音效越积越多时兜底，不等 WebKit 杀页。纯画面 / 声音缓存，不碰对局
 ## 10-27 改（docs/50 §36 / §39）：只作防崩的最后手段——阈值 MG_BUDGET_MB 520（真机 iPhone 453–533 没崩、766 才崩）；超线先只做不改画面的事（清字形缓存、
-## 立刻释放不在场的白剪影 / 敌人帧条），下一次（MG_EVERY 秒后）仍超才降画质「低」（提示玩家），超过 MG_RSCALE_MB 600 才分辨率缩放（会糊）。手选档与推荐档同一阈值
+## 立刻释放不在场的白剪影 / 敌人帧条），连着三次（每次隔 MG_EVERY 秒）还超、而且超过 MG_RSCALE_MB 600，才开分辨率缩放（会糊）。画质档不动（11-07 用户：不再自动降画质）
 const MG_EVERY := 5.0
 const MG_BUDGET_MB := 520.0   # 10-27 真机 iPhone：453 / 471–533 MB 都没崩、766 才崩（docs/50 §39）
 const MG_RSCALE_MB := 600.0   # 分辨率缩放（会糊）只在超过这个数时才开
 var _mg_t := 0.0
-var _mg_stage := 0   # 本局连续超线的次数：1 只清缓存、2 降画质、3 分辨率缩放；回到线下清零
+var _mg_stage := 0   # 连续超线的次数（最多数到 3，到 3 才可能开分辨率缩放）；回到线下清零
 const MG_TRIM_COOLDOWN := 60.0
 const MG_RECOVER_MB := 32.0
 var _mg_trim_cd := 0.0
@@ -1952,7 +1948,7 @@ func _mem_guard_apply(used: float, budget: float, elapsed := MG_EVERY) -> void:
 	if step == "":
 		return
 	perf_rep.guard_hit = true   # 性能报告：任一阶段触发都记（core/perf_report.gd）
-	perf_rep.guard_stage = maxi(perf_rep.guard_stage, 3 if step == "分辨率缩放" else (2 if step == "低画质" else 1))
+	perf_rep.guard_stage = maxi(perf_rep.guard_stage, 3 if step == "分辨率缩放" else 1)
 	perf_rep.tag("护栏" + step)
 	if step != "" and not Cfg.dev_args().is_empty():
 		print("PF MEMGUARD total=%.0fMB -> %s t=%.0f" % [used, step, t])
@@ -2022,7 +2018,6 @@ func _hud_skip() -> bool:
 const AQ_CAP := 65   # 手机网页开局就开的同屏上限（mobile_cap；帧率会话 10-26 定的低配档参数）
 
 func _auto_quality(delta: float) -> void:
-	quality_note_t = maxf(0.0, quality_note_t - delta)
 	var now := Time.get_ticks_usec()
 	var rd: float = (now - _aq_us) / 1e6 if _aq_us > 0 else 0.0   # 真实帧间隔（--fixed-fps 测量时 delta 是定值，看不出掉帧）
 	_aq_us = now

@@ -73,8 +73,7 @@ var pad_rumble := true   # 手柄震动
 var quality := ""        # 生效中的画质档 "high" / "mid" / "low"（由 quality_mode 决定）：中 = 关法线光照 / 辉光；低 = 四项后期全关（再关景深 / 水下滤镜）+ 粒子减半、真人局同屏敌人上限 300、演出简化
 var quality_mode := "auto"   # 玩家选的画质档：auto / low / mid / high（10-22 用户：设置精简 + 画质自动档，Codex 界面单 §4）
 var quality_probed := false  # （旧）自动档首局前 2 秒测帧时，保留键兼容存档；10-27 起局中不再降档
-var guard_prev := ""   # 护栏降档前的画质（推荐档时下局恢复它）
-var guard_lowered := false   # 内存护栏本局临时降过画质（手动档也会，提示玩家；下局开局恢复手选的档）
+var guard_lowered := false   # 内存护栏这局开过分辨率缩放（下局开局恢复）
 const QUALITY_NAME := {"low": "低", "mid": "中", "high": "高"}
 const QUALITY_MODES := ["auto", "low", "mid", "high"]
 ## 界面大小（设置 → 画面，用户 10-13「手机横屏太拥挤」）：在设备缺省的界面放大倍数（ui_scale）上再乘 ui_size_pct / 100，80–120，步长 5
@@ -108,9 +107,7 @@ var stick_fixed := false
 ## 存档 [input] keybinds = 和缺省不同的动作（PlayKeys.overrides()）；旧存档没有 = 全部缺省。上云（cloud_body 的 keybinds，docs/89）。
 ## keybinds_set：改过键位（恢复默认后也为 true，云端才会带上「全缺省」覆盖别的设备）
 var keybinds_set := false
-## 自动连携 / 自动终结技（docs/198 §1.4、§11-7；run/ult.gd 每帧读）：缺省桌面两个都关、触屏「自动连携」开（_ready 里按设备定，读档覆盖）。
-## 缺省跟设备走，不上云（同一份云档在电脑和手机上各用各的缺省）
-var auto_combo := false
+## 自动终结技（docs/198 §1.4；run/ult.gd 每帧读）：缺省关，不上云
 var auto_ult := false
 var difficulty := 0      # 上次选的难度档（D.DIFF_PRESETS 下标）
 var character_id := "mizuki"  # 本局角色（data/characters/<id>.json）
@@ -669,7 +666,6 @@ func _ready() -> void:
 		dof = DisplayServer.is_touchscreen_available() == false
 	_toy_init()
 	brightness = Look.p("bright_def")
-	auto_combo = touch_device()   # 手机缺省自动连携（§11-7）；存档里有就用存档的
 	var c := ConfigFile.new()
 	if c.load(PATH) == OK:
 		_read_cfg(c)
@@ -802,7 +798,6 @@ func _read_cfg(c: ConfigFile) -> void:
 	brightness = clampf(float(c.get_value("video", "brightness", brightness)), 0.8, 1.4)
 	brightness = migrate_brightness(brightness, int(c.get_value("video", "look_ver", 0)))
 	pad_rumble = c.get_value("input", "pad_rumble", pad_rumble)
-	auto_combo = bool(c.get_value("input", "auto_combo", auto_combo))
 	auto_ult = bool(c.get_value("input", "auto_ult", auto_ult))
 	touch_layout = TouchLayout.load_from(c)
 	stick_fixed = bool(c.get_value("input", "stick_fixed", false))
@@ -1215,7 +1210,6 @@ func save() -> void:
 	c.set_value("video", "brightness", brightness)
 	c.set_value("video", "look_ver", LOOK_VER)
 	c.set_value("input", "pad_rumble", pad_rumble)
-	c.set_value("input", "auto_combo", auto_combo)
 	c.set_value("input", "auto_ult", auto_ult)
 	TouchLayout.save_to(c, touch_layout)
 	c.set_value("input", "stick_fixed", stick_fixed)

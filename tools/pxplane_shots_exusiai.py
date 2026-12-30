@@ -196,7 +196,7 @@ def fps_cmp(a):
 
 def linkcmp(a, base):
     """连携技三栏（docs/254）：实战局里本干员当队员（--lead 另指队长），fx/px_plane = 1 / 0 / 2 各录一段（同种子、同参数，玩法逐行一致），
-    从 1 那局的 PXPLOG（fx/recipe_log = 1）找连携事件（cover / combo）的游戏时间，换算成录像帧号，拼三栏 + 2 倍局部。"""
+    从 1 那局的 PXPLOG（fx/recipe_log = 1）找连携事件（cover 等）的游戏时间，换算成录像帧号，拼三栏 + 2 倍局部。"""
     t0, secs, st = a.t0, a.secs, 2
     dirs = {}
     for px in (1, 0, 2):
@@ -206,7 +206,7 @@ def linkcmp(a, base):
         dirs[px] = os.path.join(BUILD, tag + "_frames")
         print(run(tag, ex, 30, dirs[px]), flush=True)
     log = open(os.path.join(LOGS, "link1_s%d_%d.log" % (a.seed, t0)), encoding="utf-8").read()
-    evs = [l.split() for l in log.splitlines() if l.startswith("PXPLOG hsg cover") or l.startswith("PXPLOG hsg combo ") or l.startswith("FXRLOG exusiai exu_link")]
+    evs = [l.split() for l in log.splitlines() if l.startswith("PXPLOG hsg cover") or l.startswith("FXRLOG exusiai exu_link")]
     evs = [e for e in evs if t0 <= float(e[-1]) <= t0 + secs - 1]   # 只取录像窗口里的（日志从开局记起）
     print("连携事件", [(e[2], e[-1]) for e in evs], flush=True)
     if not evs:
@@ -294,60 +294,6 @@ def branch(a):
     print("分支招", os.path.join(a.out, "branches.png"), flush=True)
 
 
-def combo(a):
-    """连携技「落潮横扫」三栏：局内（队长德克萨斯 + 斯卡蒂 + 推进之王，master 机器人会冲刺），同种子 fx/px_plane = 0 / 2 / 1 各一局，
-    86 秒起连存 12 秒（30 帧原速），按转平面局的连携事件帧对齐三栏，另出 2 倍局部"""
-    os.makedirs(a.out, exist_ok=True)
-    t0, secs = 79, 6   # 实时步长下种子 3 约 82 秒触发一次落潮横扫（tools 里先不存帧探过）
-    dirs = {}
-    pxlog = []
-    for px in (0, 2, 1):
-        tag = "combo_px%d" % px
-        fdir = os.path.join(BUILD, tag)
-        # 「落潮横扫」是 E 连携（combo.gd，触发：队长冲刺结束），新版连携 link/v2 缺省开时不亮起，这里关掉 v2 拍它；
-        # 队长德克萨斯 + 斯卡蒂 + 推进之王，master 机器人会冲刺；整局实时步长（快进步长不同会让冲刺时机分岔）
-        ex = ["--seed=3", "--op=texas", "--squad=skadi,siege", "--bot=master", "--maxprog", "--bal=ult/test_fill_at=-1", "--bal=link/v2=0", "--bal=fx/px_plane=%d" % px,
-              "--bal=fx/recipe_log=1", "--realtime", "--rtfrom=0", "--recframes=%d,%d" % (t0, secs * 60), "--maxt=%d" % (t0 + secs + 2)] + LATE
-        r = run(tag, ex, 60, fdir)   # 60 帧步长：与非实时快跑同一步长，机器人冲刺时机一致（连携才会在同一时刻触发）
-        print(r, flush=True)
-        dirs[px] = fdir
-        if px == 1:
-            log = open(os.path.join(LOGS, tag + ".log"), encoding="utf-8", errors="ignore").read()
-            pxlog = [l.split() for l in log.splitlines() if l.startswith("PXPLOG combo")]
-    fr = {px: sorted(glob.glob(os.path.join(dirs[px], "rec_*.png"))) for px in dirs}
-    n = min(len(v) for v in fr.values())
-    if n == 0:
-        print("没有帧")
-        return
-    # 连携帧：转平面局与「当前游戏」差异最大的那一帧（连携事件只有引擎帧号，录制起点的引擎帧号不可知）
-    e = energy(fr[1][:n], fr[0][:n])
-    k = int(np.argmax(e))
-    print("连携事件", len(pxlog), "次；取第", k, "帧", flush=True)
-    ims = [Image.open(fr[px][min(n - 1, k + 1)]).convert("RGB") for px, _ in COLS]
-    W, H = ims[0].size
-    fb = font(30)
-    sheet = Image.new("RGB", (W * 3 + 8, H + 56), (12, 12, 16))
-    dd = ImageDraw.Draw(sheet)
-    dd.text((12, 8), "斯卡蒂连携技「落潮横扫」（局内 E 连携，队长冲刺落点；link/v2=0）· 同种子同一帧", fill=(230, 230, 230), font=fb)
-    for i, (im, (px, lab)) in enumerate(zip(ims, COLS)):
-        sheet.paste(label(im.copy(), lab), (i * (W + 4), 56))
-    sheet.save(os.path.join(a.out, "cmp_combo.png"))
-    a1 = np.asarray(ims[2], dtype=np.int16)
-    a0 = np.asarray(ims[0], dtype=np.int16)
-    ys, xs = np.nonzero(np.abs(a1 - a0).sum(axis=2) > 60)
-    cx, cy = (int(np.median(xs)), int(np.median(ys))) if len(xs) else (W // 2, H // 2)
-    cw, ch = 320, 180
-    x0 = min(max(0, cx - cw // 2), W - cw)
-    y0 = min(max(0, cy - ch // 2), H - ch)
-    crop = Image.new("RGB", (cw * 2 * 3 + 8, ch * 2 + 56), (12, 12, 16))
-    dd = ImageDraw.Draw(crop)
-    dd.text((12, 8), "2 倍局部 · 连携技「落潮横扫」", fill=(230, 230, 230), font=fb)
-    for i, (im, (px, lab)) in enumerate(zip(ims, COLS)):
-        crop.paste(label(im.crop((x0, y0, x0 + cw, y0 + ch)).resize((cw * 2, ch * 2), Image.NEAREST), lab, 20), (i * (cw * 2 + 4), 56))
-    crop.save(os.path.join(a.out, "cmp_combo_x2.png"))
-    print("连携三栏", os.path.join(a.out, "cmp_combo.png"), flush=True)
-
-
 def run(tag, extra, fps, fdir=None):
     os.makedirs(LOGS, exist_ok=True)
     args = [GR.find_godot(), "--path", GAME, "--audio-driver", "Dummy", "--resolution", "1280x720", "--fixed-fps", str(fps), "--",
@@ -381,7 +327,7 @@ def diff(a, b):
 def main():
     global OP, MODE_NAME, BUILD, LOGS, REUSE, COLS
     ap = argparse.ArgumentParser()
-    ap.add_argument("cmd", choices=["demo", "rec", "trace", "diff", "fps", "linkcmp", "branch", "combo"])
+    ap.add_argument("cmd", choices=["demo", "rec", "trace", "diff", "fps", "linkcmp", "branch"])
     ap.add_argument("--out", default=os.path.join(BUILD, "out"))
     ap.add_argument("--modes", default="3,0,1,2")
     ap.add_argument("--start", type=float, default=2.0)
@@ -415,9 +361,6 @@ def main():
         return
     if a.cmd == "branch":   # 斯卡蒂分支招（docs/246）
         branch(a)
-        return
-    if a.cmd == "combo":   # 斯卡蒂连携技「落潮横扫」三栏（docs/246）
-        combo(a)
         return
     if a.cmd == "linkcmp":
         sys.exit(0 if linkcmp(a, base) else 1)

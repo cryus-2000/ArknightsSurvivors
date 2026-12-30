@@ -23,7 +23,7 @@ const PUFF_TAB := "res://data/fx_puff.json"
 const BREAK := {
 	"an_echo": 0.5, "an_bandop": 0.5, "an_splash": 0.5, "an_dense_in": 0.5,
 	"ex_ring": 0.5, "gl_pop": -1.0, "gl_splash": -1.0, "gl_s3close": 0.5, "gl_s3open": 0.5,
-	"hsg_slam": 0.6, "hsg_pulse": 0.5, "hsg_shove": 0.6, "hsg_cover": 0.5,
+	"hsg_slam": 0.6, "hsg_pulse": 0.5, "hsg_cover": 0.5,
 	"ir_tide3_gd": 0.5,
 	"ka_guard": 0.5, "ka_echo": 0.5, "ka_rebuild": 0.5, "ka_melt": 0.5,
 	"lp_bark": 0.5,
@@ -31,7 +31,7 @@ const BREAK := {
 	"sa_suit": 0.5, "sa_shat2_r45_gd": 0.5, "sa_shat2_r54_gd": 0.5, "sa_s1": -1.0, "sa_s2": 0.5, "sa_lk_ring": 0.5,
 	"sg_cmd": 0.5,   # 震地 / 狮吼（sg_quake_*）、跃空锤（sg_slam_*、sg_rift_*）12-26 起是一圈自带缺口的薄尘，不用再切（docs/457 §9、§14）
 	"sg_link": 0.5,
-	"pulse_": 0.5, "swell_e": 0.5, "swell2_gd": 0.5, "combo_swell_gd": 0.5,
+	"pulse_": 0.5, "swell_e": 0.5, "swell2_gd": 0.5,
 	"su_curl": 0.5, "su_s3wave": -1.0, "su_echo": -1.0, "su_quake": 0.6,
 	"sz_pray": 0.5, "sz_hb": 0.5, "sz_att": 0.5, "sz_splash": 0.5,
 	"tx_order": 0.5, "ul_echo": 0.5, "ul_small": 0.5, "ul_pin": -1.0,

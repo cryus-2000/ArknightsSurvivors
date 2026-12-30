@@ -3,7 +3,6 @@ extends RefCounted
 ## - 能量满：队长脚下亮一圈代表色光（_draw_ready），屏幕四边淡青光一闪（_draw_edge），满着不放时重复提醒；
 ## - 触屏：能量画在右下 Q 键上（_draw_touch）；最终 Boss 无敌段的封住刻度（lock_overlay，指挥台与 Q 键共用）；
 ## - 高清圆头像（_avatar_hi / _hi_head，按双眼中点对齐）给指挥台、属性面板、合约界面用；
-## - 连携提示：队长与亮起的队友之间一条灯火引线（_fuse）。
 ## 减少动态效果（Cfg.reduce_motion）时不扫光、不转、不呼吸、不闪，只换颜色与描边。
 const UI = preload("res://scripts/ui.gd")
 const Tris = preload("res://scripts/screens/hud_tris.gd")
@@ -72,24 +71,14 @@ func _fx_rt() -> float:
 	return maxf(_full_rt, _remind_rt)
 
 
-func _left_k(q: Dictionary) -> float:
-	return clampf(float(q.left) / u._lit_t(), 0.0, 1.0)
-
-
-func _head_q() -> Array:
-	return u._q().filter(func(q): return q.o != null)
-
-
 # ================================================================ 入口
 
 func draw(vs: Vector2) -> void:
 	_track_full()
-	_track_link()
 	if g.touch.active:
 		_draw_touch(vs)   # 触屏：能量画在 Q 键上（桌面在正下方指挥台的头像环上，hud_v3）
 	_draw_ready()   # 队长脚下的就绪光圈（世界里）
 	_draw_edge(vs)
-	_draw_cue()
 
 
 # ================================================================ 高清圆头像
@@ -311,117 +300,3 @@ func _ellipse(c: Vector2, rx: float, ry: float, col: Color, w: float) -> void:
 		var a: float = TAU * i / 40.0
 		pts.append(c + Vector2(cos(a) * rx, sin(a) * ry))
 	g.hud.draw_polyline(pts, col, w, true)
-
-
-# ================================================================ 连携提示：灯火引线
-
-const FUSE_PX := 3.0     # 引线像素格
-const FUSE_GAP := 30.0   # 光点间距（屏幕像素）
-const FUSE_FLOW := 90.0  # 光点流速（像素 / 秒，队友 → 队长）
-const BURST_T := 0.45    # 按 E 后爆亮 + 火星散掉
-
-var _last := {}          # 上一帧的队首 {"o", "left"}：队首没到点就离开 = 按了 E（或自动连携出手）
-var _burst: Array = []   # {"o", "t0"}（界面时钟）
-
-
-func _track_link() -> void:
-	var qs: Array = _head_q()
-	var head = qs[0].o if not qs.is_empty() else null
-	if not _last.is_empty() and _last.o != head and float(_last.left) > 0.12:
-		_burst.append({"o": _last.o, "t0": UM.now()})
-	_last = {"o": head, "left": float(qs[0].left)} if head != null else {}
-	_burst = _burst.filter(func(b): return UM.now() - float(b.t0) < BURST_T)
-
-
-func _scr(pos: Vector2) -> Vector2:
-	return g.hud_ct() * pos
-
-
-func _snap(p: Vector2) -> Vector2:
-	return Vector2(floorf(p.x / FUSE_PX) * FUSE_PX, floorf(p.y / FUSE_PX) * FUSE_PX)
-
-
-## 两名干员之间的引线端点（屏幕坐标，身体中段）
-func _ends(o):
-	var ld = g.squad.leader()
-	if ld == null or ld.pos == Vector2.INF or o == null or o.pos == Vector2.INF:
-		return null
-	return [_scr(ld.pos + Vector2(0, -10.0)), _scr(o.pos + Vector2(0, -10.0))]
-
-
-func _draw_cue() -> void:
-	var tb := Tris.new()
-	var txt: Array[Callable] = []
-	var qs: Array = _head_q()
-	if not qs.is_empty():
-		var q: Dictionary = qs[0]
-		var k: float = _left_k(q)
-		var e = _ends(q.o)
-		if e != null:
-			_fuse(tb, e[0], e[1], k)
-	for b in _burst:
-		var e2 = _ends(b.o)
-		if e2 == null:
-			continue
-		var t: float = (UM.now() - float(b.t0)) / BURST_T
-		_fuse_burst(tb, e2[0], e2[1], t)
-	tb.flush(g.hud)
-	u.h.text_flush(txt)
-
-
-## 引线：a = 队长端，b = 队友端；全长常驻不缩短。火头在 a + (b − a)·k（k 从 1 = 队友端走到 0 = 队长端）：
-## 火头到队长之间是没烧到的一段（灯火金，光点往队长流），火头到队友之间是烧过的余烬（暗红、微微闪）
-func _fuse(tb: Tris, a: Vector2, b: Vector2, k: float) -> void:
-	var d: Vector2 = b - a
-	var L: float = d.length()
-	if L < 8.0:
-		return
-	var dir: Vector2 = d / L
-	var head: float = L * k
-	var n: int = int(L / FUSE_PX)
-	var col: Color = UI.GOLD
-	var ember := Color(0.78, 0.3, 0.16)
-	var flow: float = 0.0 if _rm() else g.t * FUSE_FLOW
-	for i in n:
-		var x: float = i * FUSE_PX
-		var p: Vector2 = _snap(a + dir * x)
-		if x <= head:
-			var ph: float = fposmod(x + flow, FUSE_GAP) / FUSE_GAP   # 光点往 a（队长）流
-			var hi: float = 0.0 if _rm() else clampf(1.0 - absf(ph - 0.5) * 6.0, 0.0, 1.0)
-			var c: Color = col.lerp(Color(1.0, 0.97, 0.85), hi)
-			tb.rect(Rect2(p, Vector2(FUSE_PX, FUSE_PX)), Color(c.r, c.g, c.b, 0.6 + 0.35 * hi))
-		else:
-			var fl: float = 0.0 if _rm() else 0.5 + 0.5 * sin(g.t * 7.0 + i * 1.7)
-			tb.rect(Rect2(p, Vector2(FUSE_PX, FUSE_PX)), Color(ember.r, ember.g, ember.b, 0.35 + 0.2 * fl))
-	# 火头：亮核 + 几粒火星（按时间换位，不用随机数）
-	var tip: Vector2 = _snap(a + dir * head)
-	tb.rect(Rect2(tip - Vector2(FUSE_PX, FUSE_PX), Vector2(FUSE_PX * 3.0, FUSE_PX * 3.0)), Color(1.0, 0.85, 0.5, 0.35))
-	tb.rect(Rect2(tip, Vector2(FUSE_PX, FUSE_PX)), Color(1, 1, 0.92, 1.0))
-	if not _rm():
-		var nrm := Vector2(-dir.y, dir.x)
-		for j in 3:
-			var ph2: float = fposmod(g.t * 3.0 + j * 0.37, 1.0)
-			var sp: Vector2 = tip + dir * (ph2 * 9.0) + nrm * sin(j * 2.1 + g.t * 11.0) * 7.0 * ph2 + Vector2(0, -6.0 * ph2)
-			tb.rect(Rect2(_snap(sp), Vector2(FUSE_PX, FUSE_PX)), Color(1.0, 0.8, 0.4, 0.9 * (1.0 - ph2)))
-
-
-## 按 E：前 30% 整线爆亮，之后化成火星往四周散、淡出
-func _fuse_burst(tb: Tris, a: Vector2, b: Vector2, t: float) -> void:
-	var d: Vector2 = b - a
-	var L: float = d.length()
-	if L < 8.0:
-		return
-	var dir: Vector2 = d / L
-	var nrm := Vector2(-dir.y, dir.x)
-	var n: int = int(L / FUSE_PX)
-	if t < 0.3 or _rm():
-		var a1: float = 1.0 - t if _rm() else 1.0
-		for i in n:
-			tb.rect(Rect2(_snap(a + dir * i * FUSE_PX) - Vector2(1, 1), Vector2(FUSE_PX + 2.0, FUSE_PX + 2.0)), Color(1, 0.95, 0.75, 0.95 * a1))
-		return
-	var k: float = (t - 0.3) / 0.7
-	for i in range(0, n, 2):
-		var hsh: float = sin(i * 12.9898) * 43758.5453
-		var rnd: float = hsh - floorf(hsh)
-		var off: Vector2 = nrm * (rnd - 0.5) * 2.0 * 26.0 * k + Vector2(0, -14.0 * k * rnd)
-		tb.rect(Rect2(_snap(a + dir * i * FUSE_PX + off), Vector2(FUSE_PX, FUSE_PX)), Color(1.0, 0.75 + 0.2 * rnd, 0.35, 0.9 * (1.0 - k)))

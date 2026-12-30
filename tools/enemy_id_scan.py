@@ -28,7 +28,6 @@ THEMES = os.path.join(ROOT, "game", "themes")
 ## 误报白名单：(相对路径前缀, 这一行里出现的片段)——命中就记 fp，不算写死（docs/368 §1）
 FP = [
     ("characters/", '"path"'),                 # 德克萨斯「沿路径」：积木 center / along 字段的值
-    ("run/combo.gd", '"path"'),               # 连携里德克萨斯冲刺的 path 键
     ("", '"kind": "tracer"'),                  # 特效种类「拖尾线」
     ("run/combat.gd", 'NO_LOG := ["tear"'),   # 伤害来源名「泪」（不记 dmg_log）
     ("run/telemetry.gd", '"tear"'),            # 伤害来源名

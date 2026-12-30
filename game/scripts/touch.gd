@@ -1,6 +1,6 @@
 ## 触屏操作（移动端 / 网页版）：左半屏浮动虚拟摇杆（手指按下处即摇杆中心），右侧两个按钮（暂停 / 属性）。
 ## 终结技开着（g.ult != null，docs/198 §2.4）：技能键的位置换成右下大圆「终结技」键（按下 = 顿帧 + 慢动作瞄准，按住拖动选落点 / 方向，松手放出），
-## 它左上一个小圆「连携」键（队友亮起时换成该队友头像，点按出手）；两键的样子由 screens/hud_ult.gd 画，这里只管位置与点按。
+## 样子由 screens/hud_ult_v.gd 画，这里只管位置与点按。
 ## 技能基本全自动；主控有手动技能时冲刺键上方多一个技能键（干员契约 v2.3 / v2.4：点一下 = 自动瞄准，按住拖动 = 朝拖动方向放）。面板 / 商店 / 结算里的按钮走 Godot 的"触摸模拟鼠标"，不在这里处理。
 ## 开启条件：Cfg.touch_device()（设备有触屏、网页 Android / iOS / iPad、或命令行 --touch）。
 extends RefCounted
@@ -46,7 +46,6 @@ var atk_rect := Rect2()
 const ULT_AIM_REACH := 90.0   # 终结技键拖出这么远（界面像素）= 落点离队长 ULT_AIM_MAX
 const ULT_AIM_MAX := 520.0    # 选落点最远（同 ult.gd _tick_ult 的夹取）
 var ult_rect := Rect2()
-var combo_rect := Rect2()
 ## 触点编号归一（10-12 手机端移动不了）：网页版 InputEventScreenTouch / Drag 的 index 就是浏览器的 Touch.identifier（Godot 按 i32 存）。
 ## Chrome 安卓从 0 起的小整数；iOS Safari 是全局累加的大数，超过 2^31 后变成负数——上面三个 *_id 用「≥ 0 = 正在按」判定，
 ## 负的触点按下后摇杆不画、move_vec 恒为零（主控走不动），技能键拖动 / 攻击键同样失灵。这里把原始 index 映射成 0 起的小槽位：
@@ -333,12 +332,13 @@ func _ult_aim() -> void:
 		u.aim_dir = d
 
 
-## 终结技键（技能键的位置，大一号）与连携键（它左上）的中心与半径：{"c", "r"}。触屏按键布局里改「技能」键就是改这两个键
+## 终结技键（技能键的位置，大一号）的中心与半径：{"c", "r"}。触屏按键布局里改「技能」键就是改它，下面 combo_btn 跟着走
 func ult_btn(vs: Vector2) -> Dictionary:
 	var e: Dictionary = layout(vs).skill
 	return {"c": e.c, "r": BTN * 0.85 * float(e.s)}
 
 
+## 终结技键左上的小键（主题机制按钮放在这里，见 _draw_mech_buttons）
 func combo_btn(vs: Vector2) -> Dictionary:
 	var u: Dictionary = ult_btn(vs)
 	var r: float = u.r
@@ -451,9 +451,7 @@ func _draw_hud_body(hud: CanvasItem, font: Font, vs: Vector2) -> void:
 		if g.ult != null:
 			skill_rect = Rect2()   # 手动技能键让给终结技键（样子在 hud_ult.gd 画）
 			var ub: Dictionary = ult_btn(vs)
-			var cb: Dictionary = combo_btn(vs)
 			ult_rect = Rect2(ub.c - Vector2(ub.r, ub.r), Vector2(ub.r, ub.r) * 2.0)
-			combo_rect = Rect2()   # 连携键 11-05 收回（连携全自动）
 		else:
 			_draw_skill_button(hud, font, L.skill.c, L.skill.s)
 		btn_rects.append([g.hud_view.v2.plates(vs).speed, "speed"])   # 倍速在右上小牌
@@ -461,7 +459,6 @@ func _draw_hud_body(hud: CanvasItem, font: Font, vs: Vector2) -> void:
 		skill_rect = Rect2()
 		atk_rect = Rect2()
 		ult_rect = Rect2()
-		combo_rect = Rect2()
 	# 指挥键（docs/114）：圈里写当前模式，颜色随模式（随行青 / 突击金 / 归队绿），下方标签「指挥」
 	if g.hud_live() and g.squad.cmd_on():
 		var ce: Dictionary = L.cmd
@@ -473,7 +470,7 @@ func _draw_hud_body(hud: CanvasItem, font: Font, vs: Vector2) -> void:
 	_draw_mech_buttons(hud, vs)
 
 
-## 主题机制按钮（萨米密文板「密文」，docs/411）：放在终结技键左上（原连携键位置，11-05 起空着）；没有这类机制的主题不画
+## 主题机制按钮（萨米密文板「密文」，docs/411）：放在终结技键左上；没有这类机制的主题不画
 func _draw_mech_buttons(hud: CanvasItem, vs: Vector2) -> void:
 	for m in g.mechs:
 		var cn: String = m.touch_btn()

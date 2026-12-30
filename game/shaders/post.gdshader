@@ -32,7 +32,7 @@ uniform vec3 zone_hole = vec3(0.5, 0.5, 0.0);
 uniform bool zone_mask_on = false;
 uniform sampler2D zone_mask : filter_nearest, repeat_disable;
 
-// 引力透镜（11-07 安洁莉娜终结技黑洞版，ult/an_fine = 2；ult_an_fine.gd lens_tick 写）：lens.xy 屏幕 uv 中心、z 视界半径（屏高为单位）、w 强度 0..1；
+// 引力透镜（11-07 安洁莉娜终结技的黑洞；ult_an_fine.gd lens_tick 写）：lens.xy 屏幕 uv 中心、z 视界半径（屏高为单位）、w 强度 0..1；
 // lens2.x 透镜外缘（视界半径的倍数）、lens2.y 旋转（弧度，越靠近视界越大）。视界以内不扭（黑影与盘前沿是世界层画的）
 uniform vec4 lens = vec4(0.5, 0.5, 0.0, 0.0);
 uniform vec2 lens2 = vec2(6.0, 0.9);

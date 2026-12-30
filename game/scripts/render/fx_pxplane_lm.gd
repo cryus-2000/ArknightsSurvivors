@@ -112,10 +112,7 @@ static func _ev_lumen(pv: P, o, kind: String, d: Dictionary, t: int, R, p: Dicti
 				return
 			pv._push({"rt": "line", "a": d.a, "b": d.b, "t0": g.t, "life": 3.0 / 15.0, "ly": "up", "gy": float(d.get("gy", 0.0)), "oid": str(o.id), "k": ""})
 			_lm_up(pv, o, "hits_e%d_up" % t, d.b, float(d.get("gy", 0.0)))
-		"lm_cshot":   # 连携技「清创光弹」出手：一颗大光弹飞向队长
-			pv._push({"rt": "cbolt", "a": d.a, "b": d.b, "t0": g.t, "life": float(d.travel), "ly": "up", "gy": (d.b as Vector2).y + 31.0, "oid": str(o.id), "k": ""})
-			R._light(o, d.a, 70.0, 0.4, 0.1, p.light)
-		"lm_lfire":   # 连携 v2「清创光弹」（skill_link l_lumen）：提灯一颗大光弹 0.13 秒飞到队长胸口 → 炸开（同 lm_cleanse）；连携区域 1.2 秒内光尘往上飘
+		"lm_lfire":   # 连携「清创光弹」（skill_link l_lumen）：提灯一颗大光弹 0.13 秒飞到队长胸口 → 炸开；连携区域 1.2 秒内光尘往上飘
 			var la: Vector2 = d.a
 			var lt: Vector2 = d.at
 			var lc: Vector2 = d.c
@@ -125,10 +122,6 @@ static func _ev_lumen(pv: P, o, kind: String, d: Dictionary, t: int, R, p: Dicti
 			# docs/429 第 5 项：地面边弧闪（cleanse_gd）删掉（凡人之灯 = 光弹 + 水花 + 光尘）
 			pv._push({"k": "lm_lmotes_up", "t0": t1, "gp": pv._snap(lc), "gy": lc.y + 1.0, "flip": false, "ly": "up", "oid": str(o.id)})
 			R._light(o, lt + Vector2(0, -20), 170.0, 0.8, 0.15, p.light)   # docs/429 第 5 项：水珠颗粒删掉
-		"lm_cleanse":   # 连携技落点：队长胸口一团大水花 + 灯火橙光尘上飘；地上照亮范围边弧原地闪一下
-			var ct: Vector2 = d.at
-			_lm_up(pv, o, "cleanse_up", ct + Vector2(0, -30), ct.y + 1.0, true)
-			R._light(o, ct + Vector2(0, -20), 170.0, 0.8, 0.15, p.light)   # docs/429 第 5 项：边弧闪（cleanse_gd）、水珠颗粒删掉（同连携 v2）
 		"lm_burst":   # 灯火不灭结束光爆：短粗双层星芒 + 竖光柱；地上判定半径边弧原地闪一下
 			var at3: Vector2 = d.at
 			_lm_up(pv, o, "burst_up", at3, at3.y + 1.0)   # docs/429 第 5 项：边弧闪（burst_gd）、水珠颗粒删掉（灯火不灭 = 光圈 + 守望光扇 + 结束光爆）

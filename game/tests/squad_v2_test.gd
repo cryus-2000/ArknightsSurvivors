@@ -165,7 +165,7 @@ func _ready() -> void:
 	g.enemies_sys.build_grid()
 	var u = g.ult
 	Bal.sec("link")["bond"] = 0   # 这一节测按姿态挑人；德克萨斯 + 能天使的羁绊优先在 bond_link 里测（docs/217）
-	if u != null and LinkV2.on():
+	if u != null:
 		u.queue.clear()
 		ok(LinkV2.lit(u, "guard", Vector2.INF), "随行：队长放技能有队友接")
 		var kind_g: String = str(preload("res://scripts/run/skill_link.gd").KIND4.get(str(u.queue[0].o.id), "")) if not u.queue.is_empty() else ""
@@ -176,11 +176,9 @@ func _ready() -> void:
 		var kind_r: String = str(preload("res://scripts/run/skill_link.gd").KIND4.get(str(u.queue[0].o.id), "")) if not u.queue.is_empty() else ""
 		ok(kind_r in ["追击", "冲阵", "附加"], "突击优先进攻类（%s）" % kind_r)
 		u.queue.clear()
-		ok(not u.press_e(), "v2 没有 E 键")
-		# 11-05 E 键收回：终结技按键表里 E / Ⓨ 不再映射任何动作，触屏没有连携键点击区
+		# 11-05 E 键收回：终结技按键表里 E / Ⓨ 不再映射任何动作
 		var PK = preload("res://scripts/core/play_keys.gd")
 		ok(PK.action_of(KEY_E, true) == "" and PK.pad_key(JOY_BUTTON_Y, true).is_empty() and not PK.ULT.has("combo"), "E / Ⓨ 没有绑定")
-		ok(not g.touch.combo_rect.has_area(), "触屏没有连携键")
 		# 没有敌人：队长放技能不亮、不占间隔；亮起后区域被清空：不出手、退还间隔（11-01 用户「终结技后不用连携」一并确认）
 		var ld0 = sq.leader()
 		u.set_meta("link_next", -INF)
@@ -196,7 +194,7 @@ func _ready() -> void:
 		var n0: int = int(u.stats.get("v2_links", 0))
 		_clear()
 		g.enemies_sys.build_grid()
-		u._fire_head(true)
+		u._fire_head()
 		ok(int(u.stats.get("v2_links", 0)) == n0 and float(u.get_meta("link_next", -INF)) == -INF, "出手前区域清空：不出手、退还间隔")
 		ok(not (load("res://scripts/run/link_v2.gd") as Script).get_script_method_list().any(func(m): return str(m.name) == "on_ult") and not LinkV2.PREF.has("ult"), "终结技不再触发连携")
 		u.queue.clear()

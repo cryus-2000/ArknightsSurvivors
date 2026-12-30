@@ -301,7 +301,7 @@ def check(oid, quiet=False):
     R.chk(oid in bal.get("vis_nodes", {}).get("team", {}), "balance.json vis_nodes/team（精二全队效果）", "没有（docs/249）")
     ut = (rj(os.path.join(G, "data", "ult_text.json")) or {}).get("ops", {}).get(oid, {})
     R.chk(bool(ut.get("ult")), "ult_text.json 终结技", "没有")
-    R.chk(bool(ut.get("link")), "ult_text.json 连携", "没有")
+    R.chk(bool(ut.get("link_v2")), "ult_text.json 连携", "没有")
     R.chk(oid in (rj(os.path.join(G, "data", "ult_audio.json")) or {}).get("ops", {}), "ult_audio.json", "没有")
     br = rd(os.path.join(ROOT, "tools", "balance_run.py"))
     mo = re.search(r"\nOPS\s*=\s*\[(.*?)\]", br, re.S)
@@ -358,7 +358,6 @@ def check(oid, quiet=False):
         "sfx.gd（音色 / 响度表）": "scripts/sfx.gd",
         "art.gd（帧条别名 / 帧数表）": "scripts/art.gd",
         "run/skill_link.gd（连携）": "scripts/run/skill_link.gd",
-        "run/combo.gd（精英读招）": "scripts/run/combo.gd",
         "run/ult_aim.gd（终结技瞄准预览）": "scripts/run/ult_aim.gd",
         "render/melee_impact.gd（命中色）": "scripts/render/melee_impact.gd",
     }

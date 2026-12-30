@@ -1184,7 +1184,7 @@ SCENE_REGRESSIONS = {
     "command_ai": ("指挥接敌、站定、护主", "command_ai_test", r"COMMAND_AI checks=\d+ failures=0", []),
     "invuln_skill_hold": ("无敌暂缓技能（Boss 无敌时普攻照打、自动技能就绪不放，解除后 1 秒内放出；开关 combat/hold_skill_on_invuln）", "invuln_skill_hold_test", r"INVULN SKILL HOLD checks=\d+ failures=0", ["--balance", "--seed=1"]),
     "ult_playback": ("终结技播放形式（按 Q 到演出结束队长不走不冲、突进由招式写位置、播放期间无敌；期间的升级排队、播完逐个弹；开关 ult/playback）", "ult_playback_test", r"ULT PLAYBACK checks=\d+ failures=0", ["--regression", "--balance", "--seed=1", "--op=irene"]),
-    "ult_aim": ("终结技慢动作瞄准 v2（docs/209 §3：0.3 倍慢动作、计划挪落点、轻点保持再按释放、按住到上限自动放、自身周围类不停留、开关 ult/aim）", "ult_aim_test", r"ULT AIM checks=\d+ failures=0", ["--regression", "--balance", "--seed=1", "--op=texas", "--ultaim"]),
+    "ult_aim": ("终结技慢动作瞄准 v2（docs/209 §3：0.3 倍慢动作、计划挪落点、轻点保持再按释放、按住到上限自动放、自身周围类不停留）", "ult_aim_test", r"ULT AIM checks=\d+ failures=0", ["--regression", "--balance", "--seed=1", "--op=texas", "--ultaim"]),
     "link_text": ("图鉴连携一行 v2（docs/209 §2：20 人 link_v2 文案、类别对 KIND4、占位填满、自动出手无 E 键、开关 0 退回旧行；终结技行按住瞄准）", "link_text_test", r"LINK TEXT checks=\d+ failures=0", ["--regression"]),
     "bond_link": ("羁绊连携（docs/217，link/bond：羁绊优先接、群体优先、两对轮换、synergy 占用让路、开关 0 照 v2 挑人；8 条合击都演完、双方都记伤害、队长原地不位移；选人 / 招募卡标签点亮灰显、图鉴行）", "bond_link_test", r"BOND LINK checks=\d+ failures=0", ["--regression", "--balance", "--seed=1", "--op=texas", "--squad=exusiai,hoshiguma"]),
     "squad_v2": ("小队指挥 v2（docs/209：护卫阵型站位、突击职业分工、部署阻挡、突击中吃敌弹 / 预警、残血撤回、医疗回血、圆盘随行合并归队、以施放者为中心、连携 v2 按姿态挑人、开关 command/v2）", "squad_v2_test", r"SQUAD V2 checks=\d+ failures=0", ["--regression", "--balance", "--seed=1", "--op=texas", "--squad=hoshiguma,exusiai"]),
