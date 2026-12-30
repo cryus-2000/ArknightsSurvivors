@@ -119,7 +119,7 @@ class Rings extends RefCounted:
 	var c2 := PackedVector2Array()
 	var c3 := PackedVector2Array()
 	var cols := PackedColorArray()   # 每块一个
-	static var _keep := {}   # (seed, 总块数, gap) → 不空着的各块的角度（同 _ang 的算式，fposmod 那段 = _h）
+	static var _keep := {}   # (seed, 总块数, gap) → 不空着的各块的单位方向（角度同 _ang 的算式，fposmod 那段 = _h）
 	static var _ix := {}     # 块数 → 索引
 
 	func ring(p: Vector2, r: float, s: float, col: Color, sy: float, rot: float, gap: int, seed: int) -> void:
@@ -132,20 +132,19 @@ class Rings extends RefCounted:
 		if base == null:
 			if _keep.size() > 512:
 				_keep.erase(_keep.keys()[0])
-			base = PackedFloat64Array()
+			base = PackedVector2Array()
 			for i in n:
 				if gap > 0 and i % gap == gap - 1:
 					continue
-				base.append(TAU * (float(i) + 0.25 * fposmod(sin(float(seed + i) * 12.9898) * 43758.5453, 1.0)) / float(n))
+				base.append(Vector2.from_angle(TAU * (float(i) + 0.25 * fposmod(sin(float(seed + i) * 12.9898) * 43758.5453, 1.0)) / float(n)))
 			_keep[key] = base
-		var at := PackedVector2Array()
-		at.resize(base.size())
-		var hs := Vector2(ss, ss) * 0.5
-		var k := 0
-		for b in base:
-			var a: float = rot + b
-			at[k] = ((p + Vector2(cos(a) * r, sin(a) * r * sy) - hs) / G).floor() * G
-			k += 1
+		# 转 rot、放大到半径、压扁、平移、换算成格，整组一次算完；逐块只剩取整（docs/50 §54.34：一圈 22 → 4 微秒）
+		var cr: float = cos(rot) * r / G
+		var sr: float = sin(rot) * r / G
+		var at: PackedVector2Array = Transform2D(Vector2(cr, sr * sy), Vector2(-sr, cr * sy), (p - Vector2(ss, ss) * 0.5) / G) * (base as PackedVector2Array)
+		var k: int = at.size()
+		for i in k:
+			at[i] = at[i].floor() * G
 		c0.append_array(at)
 		c1.append_array(Transform2D(0.0, Vector2(ss, 0.0)) * at)
 		c2.append_array(Transform2D(0.0, Vector2(ss, ss)) * at)

@@ -881,10 +881,22 @@ func any_in(max_dist: float, origin: Vector2 = Vector2.INF) -> bool:
 	if origin == Vector2.INF:
 		origin = g.ppos
 	var d2: float = max_dist * max_dist
-	for j in query(origin, max_dist):
-		var e: Dictionary = g.enemies[j]
-		if not e.dead and e.pos.distance_squared_to(origin) < d2:
-			return true
+	var x0 := floori((origin.x - max_dist) / CELL)
+	var x1 := floori((origin.x + max_dist) / CELL)
+	var y0 := floori((origin.y - max_dist) / CELL)
+	var y1 := floori((origin.y + max_dist) / CELL)
+	var n: int = g.enemies.size()
+	for cx in range(x0, x1 + 1):   # 格子同 query；找到一只就停
+		for cy in range(y0, y1 + 1):
+			var cell = g.grid.get(Vector2i(cx, cy))
+			if cell == null:
+				continue
+			for j in cell:
+				if j < 0 or j >= n:
+					continue
+				var e: Dictionary = g.enemies[j]
+				if not e.dead and e.pos.distance_squared_to(origin) < d2 and not e.get("friendly", false):
+					return true
 	return false
 
 
