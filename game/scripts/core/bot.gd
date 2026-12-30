@@ -319,13 +319,15 @@ func _expert_goal(p: Vector2, near: Array) -> Vector2:
 		return ax
 	if not g.merchant.is_empty() and g.merchant.pos.distance_to(p) < 600.0 and not g.merchant.near and not (g.auto_play != null and g.merchant.get("auto_done", false)):   # 无敌包自动模式：这个商人逛过就不再回去（11-11 用户：没钱也反复进商店）；平衡 / 批跑 auto_play 为 null 不变
 		return (g.merchant.pos - p).normalized()
-	if g.hp > g.max_hp * 0.55:
+	# 不死的自动试玩（--god）：血少也照样贴上去，而且贴到近战够得着的地方。不然不死又回不满血，一直在远处打不到、拖到超时（12-30 萨米的意志那局）
+	var god: bool = Cfg.test_god()
+	if god or g.hp > g.max_hp * 0.55:
 		for bb in g.bosses:
 			if not bb.dead and not bb.get("invuln", false):
 				var bd: float = bb.pos.distance_to(p)
-				if bd > 320.0:
-					return (bb.pos - p).normalized() * 0.6
-				elif bd < 200.0:
+				if bd > (150.0 if god else 320.0):
+					return (bb.pos - p).normalized() * (1.0 if god else 0.6)
+				elif bd < (90.0 if god else 200.0):
 					return (p - bb.pos).normalized() * 0.8
 				break
 	if best_v == Vector2.ZERO and not near.is_empty() and g.hp > g.max_hp * 0.5:

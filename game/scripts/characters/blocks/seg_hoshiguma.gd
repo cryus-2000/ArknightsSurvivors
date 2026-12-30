@@ -77,7 +77,7 @@ static func ext_cond_true(o, k: String) -> bool:
 		"roaming":   # 指挥「突击」中的队友（character.is_roaming；10-26 突击模式低频自冲刺：德克萨斯 json 的 dash_line）
 			return o.is_roaming()
 		"enemy_near":   # 普攻范围（形状半径 + 30，同起手的找目标半径）内有敌人（德克萨斯疾刃三连：没有敌人就照常两连斩，10-23）
-			return not o.nearest_enemies(1, shape_radius(o, o.cur_attack()) + 30.0, o.pos).is_empty()
+			return o.any_enemy(shape_radius(o, o.cur_attack()) + 30.0, o.pos)
 		"lg_qp", "lg_xy", "lg_xj":   # 令的当前调（docs/367 §9；o.gn.tune，缺省清平调）
 			return str(o.gn.get("tune", "xy")) == k.substr(3)   # 缺省 = seg_ling.LG_TUNE0（开局逍遥调）
 	return false

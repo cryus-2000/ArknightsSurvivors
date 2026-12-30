@@ -887,7 +887,7 @@ func out_op(o) -> bool:
 
 ## 积木「以队长为中心」的范围改以她自己为中心（op_api.lead_pos，docs/209 §1.3）：突击 / 部署中的队友
 func self_center(o) -> bool:
-	return Tactics.sub("self_center") and roaming_op(o)
+	return roaming_op(o) and Tactics.sub("self_center")
 
 
 ## 残血撤回中（连携 v2 不挑她接招）

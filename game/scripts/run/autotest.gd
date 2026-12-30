@@ -82,6 +82,7 @@ var perf := {}
 var perf_prev := {}            # 上一帧的 g.prof 累计（配合 --prof：逐帧分段）
 var perf_slow: Array = []      # 慢帧（≥ 33 毫秒）明细，结束时取最慢 25 帧
 var perf_kills := 0
+var perf_test := 0         # 上一帧采样时的 g.test_us
 const A_ = preload("res://scripts/art.gd")
 const PlayClockT = preload("res://scripts/run/play_clock.gd")
 const Dc = preload("res://scripts/render/declutter.gd")   # 后期降噪预设（--clutterab / --clutterlog 量测，tools/late_clutter.py）
@@ -2423,10 +2424,11 @@ func _perf_sample() -> void:
 		if g.world._lr_ab > 0:
 			w += "/ft0" if g.world._ft_force_off else "/ft1"   # --lrab：上一帧敌方顶层 + 队长剪影关 / 开（docs/226 §4）   # --perfab：上一帧是在哪个实现下跑的（轮换在采样之后）
 		if not perf.has(w):
-			perf[w] = {"ft": PackedFloat32Array(), "rcpu": PackedFloat32Array(), "gpu": PackedFloat32Array(), "en": PackedInt32Array(), "dc": PackedInt32Array(), "stage": {}, "slow_stage": {}, "slow_n": 0,
+			perf[w] = {"ft": PackedFloat32Array(), "net": PackedFloat32Array(), "rcpu": PackedFloat32Array(), "gpu": PackedFloat32Array(), "en": PackedInt32Array(), "dc": PackedInt32Array(), "stage": {}, "slow_stage": {}, "slow_n": 0,
 				"sfx0": _sfx_snap(), "fps40": 0}
 		var d: Dictionary = perf[w]
 		d.ft.append((now - perf_last) / 1000.0)
+		d.net.append((now - perf_last - (g.test_us - perf_test)) / 1000.0)   # 扣掉机器人和自测，约等于真人玩的帧时
 		d.rcpu.append(RenderingServer.viewport_get_measured_render_time_cpu(rid))
 		d.gpu.append(RenderingServer.viewport_get_measured_render_time_gpu(rid))
 		d.en.append(g.enemies.size())
@@ -2469,6 +2471,7 @@ func _perf_sample() -> void:
 	if g.prof_on:
 		perf_prev = g.prof.duplicate()
 	perf_kills = g.kills
+	perf_test = g.test_us
 	perf_upd = g.upd_n
 	perf_last = now
 	if perf_ab > 0 and g.at_frames % perf_ab == 0:
@@ -2487,8 +2490,15 @@ func _perf_summary() -> Dictionary:
 			fsum += x
 			if x > 16.7:
 				over += 1
+		var nsum := 0.0
+		var nover := 0
+		for x in d.net:
+			nsum += x
+			if x > 16.7:
+				nover += 1
 		out[w] = {"n": d.ft.size(), "ft_mean": snappedf(fsum / maxf(1.0, d.ft.size()), 0.01), "ft_med": _pct(d.ft, 0.5), "ft_p95": _pct(d.ft, 0.95), "ft_p99": _pct(d.ft, 0.99), "ft_max": _pct(d.ft, 1.0),
 			"over16_pct": snappedf(100.0 * over / maxf(1.0, d.ft.size()), 0.1),
+			"net_mean": snappedf(nsum / maxf(1.0, d.net.size()), 0.01), "net_med": _pct(d.net, 0.5), "net_p95": _pct(d.net, 0.95), "net_p99": _pct(d.net, 0.99), "net_over16_pct": snappedf(100.0 * nover / maxf(1.0, d.net.size()), 0.1),
 			"rcpu_med": _pct(d.rcpu, 0.5), "rcpu_p99": _pct(d.rcpu, 0.99), "gpu_med": _pct(d.gpu, 0.5), "gpu_p99": _pct(d.gpu, 0.99),
 			"en_med": _pct(d.en, 0.5), "en_peak": _pct(d.en, 1.0), "dc_med": _pct(d.dc, 0.5), "slow_n": d.slow_n,
 			"stage_ms": _per_frame(d.stage, d.ft.size()), "slow_stage_ms": _per_frame(d.slow_stage, d.slow_n),

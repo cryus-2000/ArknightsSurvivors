@@ -10,6 +10,16 @@ import web_audio
 from web import engine_patch
 
 
+def engine_source():
+    """最小的假 index.js：engine_patch 要找的每个锚点各一处（12-30 起；原来只有音频两处，11-11 加编号补丁后这两条测试一直是坏的）"""
+    e = engine_patch
+    one = [e.ANCHOR, e.COPY, e.FS_COPY, e.FETCH_A, e.GROW_A, e.REG_A, e.CH_A, e.FSS_A, e.DPR_A, e.GLID_A, e.DEPTH_A, e.GLN_A,
+           "async connectPositionWorklet(start){" + e.POS_A + "}getPositionWorklet(){}", e.POSR_A, e.LOOP_A, e.STDIN_A]
+    one += [e._glfree(t)[0] for t in e.GL_FREE_TABLES]
+    one += [a + "body" + z for a, z in e.TEXT_IN[:1]] + [e.TEXT_IN[1][0] + "body" + e.TEXT_IN[1][1] + "body" + e.TEXT_IN[2][1]]
+    return ";".join(one)
+
+
 class WebAudioTests(unittest.TestCase):
     def test_export_preserves_stereo_duration_and_layer_alignment(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -31,13 +41,17 @@ class WebAudioTests(unittest.TestCase):
             self.assertLess(stat['music'][1], before)
 
     def test_engine_patch_is_idempotent_and_shares_samples(self):
-        source = engine_patch.ANCHOR + 'getAudioBuffer(){return this._duplicateAudioBuffer()}'
+        source = engine_source()
         with tempfile.TemporaryDirectory() as tmp:
             p = Path(tmp) / 'index.js'
             p.write_text(source)
             engine_patch.patch_index_js(str(p))
             once = p.read_text()
             self.assertIn('getAudioBuffer(){return this._audioBuffer}', once)
+            # 位置汇报处理器不接了、短循环交给浏览器（docs/50 §54.34）
+            self.assertNotIn(engine_patch.POS_A, once)
+            self.assertIn(engine_patch.POSR_B, once)
+            self.assertIn(engine_patch.LOOP_B, once)
             engine_patch.patch_index_js(str(p))
             self.assertEqual(p.read_text(), once)
 
@@ -52,7 +66,7 @@ class WebAudioTests(unittest.TestCase):
     def test_existing_export_upgrades_without_duplicate_hooks(self):
         with tempfile.TemporaryDirectory() as tmp:
             p = Path(tmp) / 'index.js'
-            p.write_text(engine_patch.ANCHOR + engine_patch.LEGACY_INJECT + engine_patch.COPY)
+            p.write_text(engine_source().replace(engine_patch.ANCHOR, engine_patch.ANCHOR + engine_patch.LEGACY_INJECT, 1))
             engine_patch.patch_index_js(str(p))
             self.assertEqual(p.read_text().count('window.__syAudioFree=function'), 1)
             self.assertIn(engine_patch.SHARE, p.read_text())

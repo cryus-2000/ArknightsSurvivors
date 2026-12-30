@@ -28,7 +28,11 @@ EXTRA = [x for x in os.environ.get("PERFWEB_EXTRA", "").split() if x]
 ARGS_RE = re.compile(r"OS\.get_cmdline_user_args\(\) if OS\.is_debug_build\(\) else PackedStringArray\(\)")
 RAF_JS = """<script>
 if(new URLSearchParams(location.search).get("gldepth")==="1")window.__syGLDepth=1;
-(function(){var ch=new MessageChannel(),q=[];ch.port1.onmessage=function(){var t=performance.now(),a=q;q=[];for(var i=0;i<a.length;i++)a[i](t);};
+// 假时钟（12-30，--vclock，docs/50 §54.34）：每帧正好走 1/60 秒，同种子的两个版本打出一模一样的局面；一帧里每读一次钟多走一点点，按时间预算的循环才停得下来
+(function(){if(new URLSearchParams(location.search).get("vclock")!=="1")return;var v=performance.now(),k=0,d0=Date.now()-v;window.__realNow=performance.now.bind(performance);window.__vN=0;
+performance.now=function(){k+=0.0002;return v+k;};Date.now=function(){return Math.floor(d0+v+k);};window.__vTick=function(){v+=1000/60;k=0;window.__vN++;};
+var L=console.log;console.log=function(m){if(String(m).indexOf("PF RTFROM")===0)window.__vR=window.__vN;return L.apply(console,arguments);};})();
+(function(){var ch=new MessageChannel(),q=[];ch.port1.onmessage=function(){if(window.__vTick)window.__vTick();var t=performance.now(),a=q;q=[];for(var i=0;i<a.length;i++)a[i](t);};
 window.requestAnimationFrame=function(cb){q.push(cb);if(q.length===1)ch.port2.postMessage(0);return q.length;};window.cancelAnimationFrame=function(){};
 var buf=[],send=function(){if(!buf.length)return;var b=buf.join("\\n");buf=[];fetch("/log",{method:"POST",body:b}).catch(function(){});};
 setInterval(send,1000);var wrap=function(k){var o=console[k];console[k]=function(){var s=Array.prototype.join.call(arguments," ");
@@ -49,6 +53,8 @@ if(n-t0>=1000){var f=cnt*1000/(n-t0);cnt=0;t0=n;var m=window.__syWasm,c=m&&m.buf
 
 
 def commit_of(ref):
+    if os.path.isfile(os.path.join(BASE, ref, "index.pck")):
+        return ref   # 直接给副本目录名（手工改过的对照副本，如 <提交>_snd）
     r = subprocess.run(["git", "-C", ROOT, "rev-parse", "--short=9", ref], capture_output=True, text=True)
     if r.returncode != 0 and re.fullmatch(r"[0-9a-f]{9,40}", ref):
         return ref[:9]   # 云机浅拉没有这个提交：测量副本已从桶里下载到 build/_perfweb/<提交>（docs/443）
@@ -248,12 +254,26 @@ def _cdp_setup(port, url, throttle, mobile, throttle_late=False, dpr=3, vw=844, 
                     fh.write(m["params"]["chunk"])
                 elif m.get("id") == my:
                     return
+    def trace_end(path):
+        """收完浏览器时间线（--trace）：Tracing.dataCollected 事件拼成一个 json，Chrome 的 about:tracing 也能打开"""
+        ev = []
+        mid[0] += 1
+        send({"id": mid[0], "method": "Tracing.end", "params": {}})
+        while True:
+            m = json.loads(recv())
+            if m.get("method") == "Tracing.dataCollected":
+                ev += m["params"]["value"]
+            elif m.get("method") == "Tracing.tracingComplete":
+                break
+        json.dump({"traceEvents": ev}, open(path, "w", encoding="utf-8"))
+        return ev
     s.cmd = cmd
     s.snap = snap
+    s.trace_end = trace_end
     return s   # 连接留着：断开后节流会失效
 
 
-def run(ref, tag, game_args, timeout, throttle=0, mobile=False, lowgpu=False, dpr=3, win="1280x720", scale=0.0, jsgc=0, jssnap=None, desk=None, cpuprof=None):
+def run(ref, tag, game_args, timeout, throttle=0, mobile=False, lowgpu=False, dpr=3, win="1280x720", scale=0.0, jsgc=0, jssnap=None, desk=None, cpuprof=None, trace=None, allocprof=None, vclock=False):
     jssnap = sorted(jssnap or [])
     d = export(ref)
     # 旧内核兼容模板对照（docs/22「旧内核兼容模板评估」，12-04）：PERFWEB_VARIANT=compat 读 <提交>_compat（同一副本换了 index.wasm / index.js，
@@ -263,6 +283,7 @@ def run(ref, tag, game_args, timeout, throttle=0, mobile=False, lowgpu=False, dp
         if not os.path.exists(os.path.join(d, "index.wasm")):
             sys.exit("没有变体副本 %s" % d)
     lastgc = time.time()
+    vclock_on = False
     log_p = os.path.join(d, "out_%s.txt" % tag)
     open(log_p, "w").close()
     done = threading.Event()
@@ -290,7 +311,7 @@ def run(ref, tag, game_args, timeout, throttle=0, mobile=False, lowgpu=False, dp
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     if "--" not in game_args:
         game_args = ["--"] + list(game_args)   # 网页上 get_cmdline_user_args 只认 -- 之后的参数（11-07 实测：不带 -- 时游戏收不到 --balance，停在启动页，docs/305）
-    url = "http://127.0.0.1:%d/index.html?%s" % (port, urllib.parse.urlencode([("a", x) for x in game_args] + [(k, v) for k, v in (q.split("=", 1) for q in os.environ.get("PERFWEB_QS", "").split("&") if "=" in q)]))
+    url = "http://127.0.0.1:%d/index.html?%s" % (port, urllib.parse.urlencode([("a", x) for x in game_args] + ([("glmem", "1")] if "--memlog" in game_args else []) + ([("vclock", "1")] if vclock else []) + [(k, v) for k, v in (q.split("=", 1) for q in os.environ.get("PERFWEB_QS", "").split("&") if "=" in q)]))
     ud = os.path.join(BASE, "_edge_" + tag)
     shutil.rmtree(ud, ignore_errors=True)
     px, py = gr._TEST_POS if gr._SEC else (-3000, 0)
@@ -324,6 +345,7 @@ def run(ref, tag, game_args, timeout, throttle=0, mobile=False, lowgpu=False, dp
         psutil = None
     shots_done = set()
     lastgc = time.time()
+    vclock_on = False
     while not done.is_set() and time.time() - t0 < timeout:
         done.wait(0.5)
         # 游戏打 PF CDPSHOT <名>（--cdpshot=<秒,…>，游戏随即停 3 秒）：用 DevTools 截整页（浏览器放大后的样子，docs/319 §20 A 对照）
@@ -406,6 +428,39 @@ def run(ref, tag, game_args, timeout, throttle=0, mobile=False, lowgpu=False, dp
                 json.dump(prof, open(pp, "w"))
                 print("[网页] CPU 采样 → %s" % pp)
                 cpuprof_report(prof)
+        # --vclock：每轮记一次 [快进结束后第几帧, 主线程真正用掉的处理器毫秒]（不含等显卡、被别的程序挤走的时间），tools/probes/web_pair.py 按同一段帧比两个版本
+        if vclock and cdp is not None:
+            try:
+                if not vclock_on:
+                    cdp.cmd("Performance.enable", {"timeDomain": "threadTicks"})
+                    vclock_on = True
+                n0 = cdp.cmd("Runtime.evaluate", {"expression": "window.__vR?window.__vN-window.__vR:-1", "returnByValue": True})["result"]["result"].get("value", 0)
+                mt = {x["name"]: x["value"] for x in cdp.cmd("Performance.getMetrics")["result"]["metrics"]}
+                open(log_p, "a", encoding="utf-8").write("PF VC n=%d task=%.3f script=%.3f\n" % (n0, mt.get("TaskDuration", 0) * 1000, mt.get("ScriptDuration", 0) * 1000))
+            except Exception as e:
+                print("[网页] VC 失败 %s" % e)
+        # --trace A:D / --allocprof A:D（12-30，docs/50 §54.34）：快进结束后 A 秒开 D 秒。前者录浏览器时间线（垃圾回收、合成、提交），
+        # 后者按函数记 JS 堆分配（含已经回收掉的），找谁在产生垃圾
+        for pr, kind in ((trace, "trace"), (allocprof, "alloc")):
+            if not pr or cdp is None:
+                continue
+            if pr[2] == 0 and "PF RTFROM" in open(log_p, encoding="utf-8").read():
+                pr[2] = time.time()
+            if pr[2] > 0 and pr[3] == 0 and time.time() - pr[2] >= pr[0]:
+                if kind == "trace":
+                    cdp.cmd("Tracing.start", {"transferMode": "ReportEvents", "traceConfig": {"recordMode": "recordAsMuchAsPossible", "includedCategories": [
+                        "v8", "blink_gc", "disabled-by-default-v8.gc", "devtools.timeline", "blink.user_timing", "disabled-by-default-devtools.timeline"]}})
+                else:
+                    cdp.cmd("HeapProfiler.enable")
+                    cdp.cmd("HeapProfiler.startSampling", {"samplingInterval": 4096, "includeObjectsCollectedByMajorGC": True, "includeObjectsCollectedByMinorGC": True})
+                pr[3] = time.time()
+            if pr[3] > 0 and pr[4] == 0 and time.time() - pr[3] >= pr[1]:
+                pr[4] = 1
+                if kind == "trace":
+                    pp = os.path.join(d, "trace_%s.json" % tag)
+                    print("[网页] 时间线 %d 条 → %s" % (len(cdp.trace_end(pp)), pp))
+                else:
+                    alloc_report(cdp.cmd("HeapProfiler.stopSampling").get("result", {}).get("profile", {}), time.time() - pr[3])
         if jssnap and cdp is not None and time.time() - t0 >= jssnap[0]:
             ws = jssnap.pop(0)
             sp = os.path.join(d, "heap_%s_%d.heapsnapshot" % (tag, int(ws)))
@@ -458,6 +513,24 @@ def run(ref, tag, game_args, timeout, throttle=0, mobile=False, lowgpu=False, dp
     return log_p
 
 
+def alloc_report(prof, sec, top=25):
+    """--allocprof：按函数合计 JS 堆分配，每秒 KB"""
+    tot = {}
+
+    def walk(n, up):
+        c = n["callFrame"]
+        k = "%s [%s] ← %s" % (c.get("functionName") or "(anon)", os.path.basename(c.get("url", ""))[:14], up)
+        tot[k] = tot.get(k, 0) + n.get("selfSize", 0)
+        for q in n.get("children", []):
+            walk(q, c.get("functionName") or "(anon)")
+    if prof.get("head"):
+        walk(prof["head"], "")
+    print("[网页] JS 分配 %.0f KB/秒（%.1f 秒）" % (sum(tot.values()) / 1024 / sec, sec))
+    for k, v in sorted(tot.items(), key=lambda x: -x[1])[:top]:
+        if v > 0:
+            print("  %8.1f KB/秒  %s" % (v / 1024 / sec, k))
+
+
 def cpuprof_report(prof, top=40):
     """DevTools CPU 采样：按函数名合计自耗时（采样数 × 间隔），打印前列与 wasm / JS 胶水 / GC / 空闲大类"""
     nodes = {n["id"]: n for n in prof.get("nodes", [])}
@@ -495,6 +568,8 @@ def summarize(pf):
         if isinstance(v, dict) and "ft_mean" in v:
             print("  %-12s n=%5d 平均 %6.2f P50 %6.2f P95 %6.2f P99 %6.2f >16.7 %5.1f%% 敌人中位 %s 绘制调用 %s" % (
                 k, v["n"], v["ft_mean"], v["ft_med"], v["ft_p95"], v["ft_p99"], v["over16_pct"], v["en_med"], v["dc_med"]))
+            if "net_mean" in v:   # 测试机器人挑走位也占时间（水月后期约 3 毫秒），真人玩没有这笔
+                print("  %-12s 扣掉机器人 平均 %6.2f P50 %6.2f P95 %6.2f P99 %6.2f >16.7 %5.1f%%" % ("", v["net_mean"], v["net_med"], v["net_p95"], v["net_p99"], v["net_over16_pct"]))
 
 
 def memsum(log_p):
@@ -570,6 +645,9 @@ def main():
     ap.add_argument("--scale", type=float, default=0, help="电脑缩放（Windows 显示缩放，如 1.25）：--force-device-scale-factor")
     ap.add_argument("--lowgpu", action="store_true", help="低配模拟：Edge 用核显（--force_low_power_gpu）")
     ap.add_argument("--cpuprof", default="", help="快进结束后 A 秒开 CPU 采样 D 秒（A:D，如 30:8；要 --desk / --mobile 才有 DevTools 连接，11-17）")
+    ap.add_argument("--trace", default="", help="快进结束后 A 秒录浏览器时间线 D 秒（A:D），存 trace_<tag>.json；tools/probes/web_trace.py 看")
+    ap.add_argument("--vclock", action="store_true", help="假时钟：每帧正好 1/60 秒，记主线程处理器时间（配 tools/probes/web_pair.py）")
+    ap.add_argument("--allocprof", default="", help="快进结束后 A 秒按函数记 JS 分配 D 秒（A:D）")
     ap.add_argument("--jssnap", default="", help="在这些墙钟秒数取 JS 堆快照（逗号分隔），存 heap_<tag>_<秒>.heapsnapshot（docs/332 §4）")
     ap.add_argument("--desk", default="", help="电脑网页视口 WxH（DevTools 设，配 --dpr 设像素比，如 --desk 1920x1080 --dpr 1.5；11-17）")
     ap.add_argument("--jsgc", type=float, default=0, help="每 N 秒强制 GC 后读 JS 堆真驻留（PF JSGC；要 --mobile 或 --throttle 才有 DevTools 连接）")
@@ -581,7 +659,7 @@ def main():
     else:
         run(a.ref, a.tag, game_args, a.timeout, a.throttle, a.mobile, a.lowgpu, a.dpr, a.win, a.scale, a.jsgc, [float(x) for x in a.jssnap.split(",") if x],
             [int(x) for x in a.desk.split("x")] if a.desk else None,
-            ([float(x) for x in a.cpuprof.split(":")] + [0, 0, 0]) if a.cpuprof else None)
+            *[([float(x) for x in v.split(":")] + [0, 0, 0]) if v else None for v in (a.cpuprof, a.trace, a.allocprof)], vclock=a.vclock)
 
 
 if __name__ == "__main__":

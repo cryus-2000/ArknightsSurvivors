@@ -1,7 +1,7 @@
 extends RefCounted
 ## 战斗里点一下就要用的脚本和干员资料提前备好（用户 12-28「点击一个按钮之后就会卡顿」，docs/50 §53.3）。
 ## 这些界面脚本改成用到才读是为了手机网页省内存（docs/50 §51）；电脑上改在开局后由后台线程一个个读好，点到时直接有。
-## 只在真人局、有线程的桌面版跑；网页 / 手机 / 批跑 / 图鉴演示照旧。不碰随机数和对局状态
+## 只在真人局（和按真实步长量帧时的测试局）、有线程的桌面版跑；网页 / 手机 / 批跑 / 图鉴演示照旧。不碰随机数和对局状态
 ## 后来又加了（docs/50 §54.19）：本主题各只 Boss 的行为脚本（原来登场那一帧现读现编，60–90 毫秒）、敌人帧条的发光点表（第一次画到那条帧条时现算，5–20 毫秒）
 const Character = preload("res://scripts/characters/character.gd")
 const D = preload("res://scripts/data.gd")
@@ -35,8 +35,9 @@ func _init(game) -> void:
 			_list.append_array(m.WARM_SCRIPTS)
 
 
+## 按真实步长量帧时的测试局（--realtime）也照真人局备：原来不备，普通怪离场 60 秒就放掉帧条、再刷出来当场重读，量出 20–70 毫秒的卡顿，真人局里没有（docs/50 §54.33）
 static func wanted(game) -> bool:
-	return game.mode == game.Mode.PLAY and game.demo_op == "" and game.demo_enemy == "" and threads()
+	return (game.mode == game.Mode.PLAY or game.realtime) and game.demo_op == "" and game.demo_enemy == "" and threads()
 
 
 static func threads() -> bool:

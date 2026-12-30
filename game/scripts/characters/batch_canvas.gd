@@ -31,6 +31,7 @@ static var _fans := {}     # 段数 -> 单位扇形三角形表（圆心 + 第 q
 static var _adirs := {}    # 点数 -> 整圈弧（0 → TAU）的单位方向（算式同 _arc）
 static var _rings := {}    # Vector3(点数, 内半径, 外半径) -> 整圈弧以原点为心的三角形表（c + 表 = 旧写法的 c + d × r）
 static var _cbuf := {}     # 顶点数 -> 填色临时数组
+static var _c6 := PackedColorArray([Color(), Color(), Color(), Color(), Color(), Color()])   # 四边形的填色
 ## 实心矩形直交（docs/449，OPT_PXNAT）：转平面特效大多是逐个美术像素的 2×2 小矩形，每格展开成六个顶点要过四层函数（约 1.5 微秒），
 ## 引擎自己的矩形命令一次原生调用（约 0.15 微秒）且连着的矩形本来就合成一次绘制。批里没有攒着的三角形就直接交；有的话先接着攒，
 ## 连着来满 RUN 个再提交、后面改走原生（小图形夹杂时不多断批）。先后次序不变
@@ -373,8 +374,15 @@ func draw_rect(rect: Rect2, col: Color, filled := true, width := -1.0, aa := fal
 			return
 		var n: int = _rn + 1
 		var e := rect.end
-		_pts.append_array(PackedVector2Array([rect.position, Vector2(e.x, rect.position.y), e, rect.position, e, Vector2(rect.position.x, e.y)]))
-		_fill(6, col)
+		var s := rect.position
+		_pts.append(s)
+		_pts.append(Vector2(e.x, s.y))
+		_pts.append(e)
+		_pts.append(s)
+		_pts.append(e)
+		_pts.append(Vector2(s.x, e.y))
+		_c6.fill(col)
+		_cols.append_array(_c6)
 		_rn = n
 		return
 	var p0 := rect.position
@@ -487,9 +495,20 @@ func _fill(n: int, col: Color) -> void:
 
 ## 四边形 p0 p1 p2 p3 → 两个三角形 (0, 1, 2) (0, 2, 3)（同旧写法的索引）
 func _quad(p0: Vector2, p1: Vector2, p2: Vector2, p3: Vector2, col: Color) -> void:
-	var q := PackedVector2Array([p0, p1, p2, p0, p2, p3])
-	_pts.append_array(q if xf == Transform2D.IDENTITY else xf * q)
-	_fill(6, col)
+	if xf != Transform2D.IDENTITY:
+		p0 = xf * p0
+		p1 = xf * p1
+		p2 = xf * p2
+		p3 = xf * p3
+	_pts.append(p0)   # 逐点写比先建六点数组快（docs/50 §54.23）
+	_pts.append(p1)
+	_pts.append(p2)
+	_pts.append(p0)
+	_pts.append(p2)
+	_pts.append(p3)
+	_rn = 0
+	_c6.fill(col)
+	_cols.append_array(_c6)
 
 
 static func _fan_table(seg: int) -> PackedVector2Array:

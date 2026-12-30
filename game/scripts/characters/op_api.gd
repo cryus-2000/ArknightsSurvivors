@@ -93,6 +93,17 @@ func nearest_enemies(n: int, max_dist: float, origin: Vector2 = Vector2.INF) -> 
 	return out
 
 
+## 有没有能选的目标：结果同「nearest_enemies(1, …) 不空」，不挑、不排序（docs/50 §54.34；技能条件每帧要问好几次）
+func any_enemy(max_dist: float, origin: Vector2 = Vector2.INF) -> bool:
+	if g.enemies_sys.any_in(max_dist, origin):
+		return true
+	var o: Vector2 = g.ppos if origin == Vector2.INF else origin
+	for p in g.enemies_sys.parts_live():
+		if p.pos.distance_squared_to(o) < max_dist * max_dist and hittable(p):
+			return true
+	return mid_boss_lock(o, max_dist) != null
+
+
 ## 中期 Boss 战锁定（docs/177 §9 方案 A，10-30 协调人定；boss/mid_focus 0 = 关）：中期 Boss（非结局最终 Boss）可受击、离 origin 在
 ## 射程 × boss/mid_focus_k（1.5）内，就排到第一个——清杂 / Boss 优先两档都一样，技能（非范围）同样先选它；
 ## 护主只留给队长自己，且只认 boss/mid_focus_guard（30）像素内贴脸的杂兵。返回 Boss 或 null
