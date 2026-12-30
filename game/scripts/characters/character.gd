@@ -528,8 +528,8 @@ func spend_sp(i: int) -> void:
 	g.rfx.on_skill_start(self, i)
 	if g.get("telemetry") != null:
 		g.telemetry.on_cast(id)   # 作战记录：技能发动次数（docs/77）
-	if g.get("squad") != null and g.squad != null:
-		g.squad.syn_skill(self, i)   # 连携技（docs/160）：synergy/on = 0 时直接返回
+	if g.get("squad") != null and g.get("ult") != null:
+		g.ult.on_skill(self, i)   # 队长放技能 → 全自动连携（run/link_v2.gd）
 
 
 ## 藏品 / 先锋等给的技力：已解锁技能各按需求百分比充能
@@ -1305,7 +1305,7 @@ func follow(dt: float, target: Vector2) -> void:
 		pos = target   # 主控：位置就是玩家位置（g.ppos），不走编队跟随 / 近战前压
 	elif not syn_mv.is_empty():
 		mv_src = "synergy"
-		pos = syn_step(dt)   # 连携技的合击位移（synergy.gd）：脚本推着走，不跟编队
+		pos = syn_step(dt)   # 连携 / 羁绊合击 / 终结技的位移：脚本推着走，不跟编队
 		fp_moving = true
 	else:
 		if ic != null:
@@ -1888,7 +1888,7 @@ func _cmd_progress(previous: Vector2, target: Vector2, dt: float) -> void:
 ## ---- 爆发窗口的第一下冲锋（10-24 用户定，docs/114 §14）：切到突击那一刻，每名出击的队友朝自己的目标冲一段（限距离 / 速度，
 ## 镜头不动），撞上怪（或冲到位）时把身边的怪推开一下：精英减半、Boss / 部件 / 宝箱不受（沿用 apply_kb 口径）。冲锋期间短暂无敌。
 ## 身后拖金色轨迹：2 px 网格方块、短寿命、三阶硬边淡出，不走随机数（序号哈希摆位），同时往光学发光层排发光点
-## ---- 连携技的搭档位移（docs/160，synergy.gd）：{"from", "to", "t", "dur"}，跟随时由 syn_step 推着走（冲到目标面前），空 = 没有
+## ---- 连携 / 终结技的脚本位移（run/skill_link.gd、link_bond.gd、ult.gd、ult_moves*.gd 写）：{"from", "to", "t", "dur"}，跟随时由 syn_step 推着走（冲到目标面前），空 = 没有
 var syn_mv: Dictionary = {}
 
 

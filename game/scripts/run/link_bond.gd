@@ -156,13 +156,7 @@ static func tags_for(oid: String, ids: Array) -> Array:
 ## cands = link_v2.lit 的 [[p, rank, last], …]；不改任何状态
 static func pick(u, ld, cands: Array) -> Dictionary:
 	var lid: String = str(ld.id)
-	var free: Array = []
-	var syn = u.g.squad.get("syn")
-	for c in cands:
-		var p = c[0]
-		if syn is Dictionary and syn.has("acts") and syn.acts.any(func(x): return x.get("p") == p):
-			continue   # docs/160 的小合击正占用他：羁绊让路
-		free.append(p)
+	var free: Array = cands.map(func(c): return c[0])
 	var best := {}
 	var best_t := INF
 	for b in Link.BONDS:

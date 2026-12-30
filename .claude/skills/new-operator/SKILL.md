@@ -28,7 +28,7 @@ description: 加一名新干员（原作查证 → 设计稿 → characters/<id>
 
 ## ② 设计稿（存 docs 新号，用 `templates/design_template.md`）
 
-结构照 docs/122 / 123：§1 原作身份与技能（查证表）→ §2 本作改编（定位一句话 + 与同职业现有干员的区分；普攻、天赋（精一）、三技能、精一 / 精二、成长线 6 节点 + 节点 4 二选一 + 节点 5 沿路线、响应动作）→ §3 积木落地（用了哪些积木、需要的新积木清单、已知妥协）→ §4 数值预算表（docs/27 §9.1）→ §5 木桩表与对照 → §6 美术需求单 → §7 验收记录与待办。
+结构照 docs/122 / 123：§1 原作身份与技能（查证表）→ §2 本作改编（定位一句话 + 与同职业现有干员的区分；普攻、天赋（精一）、三技能、精一 / 精二、成长线 6 节点 + 节点 4 二选一 + 节点 5 沿路线）→ §3 积木落地（用了哪些积木、需要的新积木清单、已知妥协）→ §4 数值预算表（docs/27 §9.1）→ §5 木桩表与对照 → §6 美术需求单 → §7 验收记录与待办。
 
 硬规则：
 - **普攻**：写形状、射程 / 半径、间隔、击退、前压；远近两态（如领主）写清切换条件与谁数次数。
@@ -55,7 +55,7 @@ description: 加一名新干员（原作查证 → 设计稿 → characters/<id>
 | `attack / skills[3] / talent` | 玩家可见的名字与 `desc`（`{$key}` 占位，docs/61 §1.4）；`skills[i]`：`name en sp dur|permanent icon desc` |
 | `hit_sources` | 每个伤害 `src` 都登记 `emitter origin range kind tags`（否则校验报错、藏品 Tag 对不上） |
 | `progression` | 6 项：custom、custom、elite1、custom（带 `branch{a,b}` + `branch_desc` + `bot`）、custom（带 `routes{a,b}`）、elite2；精英节点带 `attack{name,desc}` 写普攻变化 |
-| `blocks` | `attack / skills[3] / trait / talent / progression{<节点id>, elite1, elite2}`，可加 `zone / follow / hit_fx / summons / response` |
+| `blocks` | `attack / skills[3] / trait / talent / progression{<节点id>, elite1, elite2}`，可加 `zone / follow / hit_fx / summons` |
 | `gallery` | `tags`、`desc`（图鉴机制说明）、**`intro`（招募卡简介）** |
 | `recruitable` | 缺省 true；不想进招募 / 名册时写 false |
 
@@ -67,7 +67,7 @@ description: 加一名新干员（原作查证 → 设计稿 → characters/<id>
 | `game/data/balance.json` | `operators.<id>` = `{"tier": "A", "atk": 0, "aspd": 0, "range": 0, "skill_power": 0}`（先全 0，§⑨ 后再定档）；`vis_nodes/team/<id>`（精二给全队的一条效果，docs/249）；按需 `fx/hf_op/<id>`、`fx/melee_evo_op/<id>` |
 | `game/data/ult_text.json` `ops.<id>` | 终结技 `ult{name,en,desc}` + 连携 `link_v2{name,en,kind,desc}` |
 | `game/data/ult_audio.json` `ops.<id>` | 终结技语音 `voice / voice_alt`、`hf_slot`（docs/205） |
-| `game/data/synergy.json` / `skill_link.gd` 表 | 有原作关系（PRTS 可查证）才加连携对（docs/160_op_synergy） |
+| `game/scripts/run/skill_link.gd` 的 `BONDS` 表 | 有原作关系（PRTS 可查证）才加羁绊连携对（docs/217） |
 | `game/art/operators/avatar_eyes.json` `ops.<id>` | HUD 头像眼睛对齐 `{tex, fh, eye, d}`（memory hud-ult-badge） |
 | `tools/balance_run.py OPS` | 加 id（solo / pairs 预设自动覆盖） |
 
@@ -174,13 +174,13 @@ python tools/check.py --auto --jobs 1  > build/chk_auto.txt 2>&1; echo rc=$?   #
 | 文件 | 步骤 |
 |---|---|
 | `docs/122`（设计）、`docs/273`（转平面）、`docs/297`（姿势审查）、docs/76 附录 A.6 | ① ② ④ ⑤ |
-| `data/characters/lappland.json`、`lore.json`、`balance.json`（operators / vis_nodes/team / fx/hf_op / fx/melee_evo_op）、`ult_text.json`、`ult_audio.json`、`synergy.json`、`avatar_eyes.json` | ③ |
+| `data/characters/lappland.json`、`lore.json`、`balance.json`（operators / vis_nodes/team / fx/hf_op / fx/melee_evo_op）、`ult_text.json`、`ult_audio.json`、`avatar_eyes.json` | ③ |
 | `scripts/characters/blocks/seg_lappland.gd` + `.uid`（四个 `verb.ll_*`，`EXEC_SEG` / `EXT_BLOCKS` 登记） | ③ |
 | `render/fx_pxplane_lp.gd`、`fx_pxplane.gd`（IDS / META_PREFIXED）、`data/pxp_lappland.json`、`data/fx_pxplane/lappland.json`、`art/fx/pxp/pxp_lp_*`、`art/fx/fx_lappland_slash`、`fx/proj/proj_lappland_sword` 与 `_optical/` 同名件；`tools/pxplane_{bake,art,gif,shots}_lappland.py` | ④ |
 | `art/operators/lappland/op_lappland_*@2x / @1x`（idle run attack combat skill die entry move_attack；`throw / s1cast` 槽复用条）、`art/ui/skills/skill_lappland_s1..3`、`art/index.json` | ⑤ |
 | `audio/sfx/op_lappland_flesh_*`、`ult_lappland_*`（7 个）；`audio/voice/lappland_*.ogg` + `art/source/voice/*.wav`、`voice_manifest.json`、`voice_pools.json`、`sfx.gd VOICE_TRIM` | ⑥ |
 | `tests/lappland_presentation_test.gd/.tscn` + `check.py SCENE_REGRESSIONS`；`tools/balance_run.py OPS` | ⑧ ⑨ |
-| 代码表里的 id（roster / combo / skill_link / link_bond / ult / ult_aim / ult_moves_c / melee_impact / fx_grains / vis_growth / ob_summon / art.gd / art_lint） | 各步专属接入，见下表「纯数据化缺口」 |
+| 代码表里的 id（roster / skill_link / link_bond / ult / ult_aim / ult_moves_c / melee_impact / fx_grains / vis_growth / ob_summon / art.gd / art_lint） | 各步专属接入，见下表「纯数据化缺口」 |
 | 不用照做：`data/practice_squads.json`（Boss 演练快照，`tools/practice_squads.py` 生成）、`screens/ak_mock.gd`（界面样机）、各 `tests/*` 里把她当夹具的用例、`tools/probes/*`（一次性探针） | — |
 
 ## 纯数据化缺口（为将来玩家自制干员 / 模组）
@@ -192,7 +192,7 @@ python tools/check.py --auto --jobs 1  > build/chk_auto.txt 2>&1; echo rc=$?   #
 | `characters/blocks/seg_<id>.gd` | docs/415 起各段 extends 公用链尾 ob_hw、按编队运行时读（op_blocks.gd 已删）；新瞬时积木仍要登记 `EXT_BLOCKS` / `EXEC_SEG`，公用调新段要 `_S` + 判断 | 常见专属时序（格挡后强化下一击、死亡扩散、追踪剑气）收成通用积木 |
 | `render/fx_pxplane.gd` `IDS / META_PREFIXED / KEEP_PFX` + `fx_pxplane_<短名>.gd` + 各处 `if id == "<id>"` | 转平面接管名单、帧条前缀、每人一节画法都是代码 | `data/fx_pxplane/<id>.json` 扩成「事件 → 件表」描述（帧条、层、跟随、颗粒、灯），通用解释器画；节点提示统一 `node_cue` 事件（docs/310 §2） |
 | `ob_summon.gd` 封印 / 观察画法 `if id == "lappland"` | 状态标记外观按 id 分支 | `st.*` 的 `look` 参数扩成数据（形状 / 色 / 位置） |
-| `run/skill_link.gd`（连携对、`KIND4`、颜色）、`run/link_bond.gd`、`run/ult.gd` 连携名、`run/ult_moves_c.gd`（终结技招式实现）、`run/ult_aim.gd`（瞄准预览形状） | 终结技 / 连携全部按 id 写在代码表里 | 终结技做成积木（形状 + 时序 + 预览由同一份数据推出），连携对与类型并进 `synergy.json` / `ult_text.json` |
+| `run/skill_link.gd`（连携对、`KIND4`、颜色）、`run/link_bond.gd`、`run/ult.gd` 连携名、`run/ult_moves_c.gd`（终结技招式实现）、`run/ult_aim.gd`（瞄准预览形状） | 终结技 / 连携全部按 id 写在代码表里 | 终结技做成积木（形状 + 时序 + 预览由同一份数据推出），连携对与类型并进 `ult_text.json` |
 | `render/melee_impact.gd IDS`、`render/fx_grains.gd _<id>_step`、`characters/blocks/vis_growth.gd OWN_QI / QI_PROJ` | 命中色、材质颗粒、可见成长剑气帧条按 id | 并进 JSON（`col`、`hit_fx`、`vis_growth{proj}`） |
 | `core/roster.gd RARITY_5 / PRIORITY` | 星级、寻访权重 | JSON `rarity`、`roster_weight` |
 | `sfx.gd OP_SFX / OP_ALT / OP_DB / OP_GAP / VOICE_TRIM` | 音色映射与响度 | JSON `sfx` 段已部分支持，响度 / 借用一并挪进 |

@@ -125,7 +125,7 @@ func _saria(demo: bool) -> void:
 	var brk: int = px.items.filter(func(it): return str(it.k).begins_with("sa_cal") and str(it.k).ends_with("_brk")).size()
 	ok(up == 10 and brk == (0 if demo else up), "塞雷娅离队：%d 根晶柱立着，%s（实得 %d 件）" % [up, "演示不播碎裂" if demo else "每根都碎一次", brk])
 	o = _join("saria")
-	load("res://scripts/characters/blocks/seg_saria.gd").h4_amber_ring(o, {"n": 6, "life": 3.0})
+	load("res://scripts/characters/blocks/seg_saria.gd")._h4_pillars_raise(o, {"n": 6, "life": 3.0}, g.ppos)
 	var posts: int = o.hw.sa.crystals.posts.size()
 	_leave("saria", demo)
 	brk = px.items.filter(func(it): return str(it.k).begins_with("sa_pil") and str(it.k).ends_with("_brk")).size()

@@ -23,7 +23,7 @@ static func stance_key(g) -> String:
 	return "deploy" if str(sq.order_kind) in ["point", "clear"] else "roam"
 
 
-## 队长放技能（squad.syn_skill → ult.on_skill）：只认队长；全队共用间隔
+## 队长放技能（character.spend_sp → ult.on_skill）：只认队长；全队共用间隔
 static func on_skill(u, o, _i: int) -> void:
 	if not o.is_leader or u.g.t < float(u.get_meta("link_next", -INF)):
 		return

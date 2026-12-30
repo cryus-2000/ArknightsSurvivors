@@ -54,7 +54,6 @@ var sortie_downs_n := 0
 var _sortie_down := false
 var aggro_n := 0
 var hold_until := {}           # 萨米意志「自然涌动」（12-18 用户）：干员 id → g.t 到这之前被冻的这名队友原地不动、不被队形拖着走；水月恒空
-var gathered_n := 0            # 归队集合完毕（全员到位、开始站定）的次数：响应动作 on_stance to: gathered 的触发源（docs/118）
 
 
 func _init(game) -> void:
@@ -425,18 +424,6 @@ func validate_squad() -> bool:
 
 # ---------------------------------------------------------------- 每帧
 
-## ---- 连携技（docs/160）：状态在 syn（冷却 / 进行中的合击），逻辑在 synergy.gd；synergy/on = 0 时两个入口都直接返回
-const Synergy = preload("res://scripts/characters/synergy.gd")
-var syn := {"cd": {}, "acts": [], "n": 0}
-
-
-func syn_skill(o, i: int) -> void:
-	if g.ult != null:
-		g.ult.on_skill(o, i)   # 技能连携（combo/skill_link，关时直接返回）
-	if g.ult == null:   # ult/on：隐藏连携由连携技取代（docs/198 §10.3）
-		Synergy.on_skill(self, o, i)
-
-
 func update(dt: float) -> void:
 	var pf: bool = g.prof_on   # --prof：编队段细分（sq_follow / sq_ticks / sq_op_<编号> / sq_pfx，docs/50 §35）
 	var t0 := Time.get_ticks_usec() if pf else 0
@@ -444,8 +431,6 @@ func update(dt: float) -> void:
 	side = move_toward(side, g.facing, dt * 2.5)
 	if g.ult != null:
 		g.ult.tick(dt)   # 终结技 / 连携技（docs/198）：在 follow 之前，连携位移当帧生效
-	else:
-		Synergy.tick(self, dt)
 	if pf:
 		t0 = g.prof_add("sf_ult", t0)
 	var bl: bool = _blink_on()
@@ -1305,7 +1290,6 @@ func _tick_recall(dt: float) -> void:
 				break
 	if done:
 		gather_t = Bal.v("command/gather", 0.4)
-		gathered_n += 1
 
 
 ## 战斗台词：每人 30–55 秒一次，身边 300 内有敌人才说；维什戴尔四成概率换成 W 的笑声

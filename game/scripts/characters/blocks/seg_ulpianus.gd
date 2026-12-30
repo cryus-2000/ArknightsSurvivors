@@ -1138,33 +1138,28 @@ static func hw_hook_start(o, b: Dictionary) -> void:
 	var rr: float = float(b.get("range", 160.0)) * o.stat(&"op_range")
 	var md: float = float(b.get("min_d", 160.0)) * o.stat(&"op_range")
 	var tgt_e: Dictionary = {}   # 钩索瞄准的那名敌人（拖拽时无论落在不在一线都算在内，歌蕾蒂娅「钩中的人一定被拉动」）
-	var to: Vector2
-	if str(b.get("at", "")) == "leader":   # 响应动作（docs/118 §4.1）：掷向队长（冲刺落点），超出 range 就掷到 range 处；不找敌人
-		var dv: Vector2 = o.g.ppos - o.pos
-		to = o.pos + dv.limit_length(rr)
-	else:
-		var manual: bool = o.held_aim() and o.get("in_release") == true   # 按住瞄准（10-23）：只在玩家指向的锥内找目标，没有就掷到指向 rr 处
-		var pool: Array = o.aim_targets(24, rr, o.pos) if manual else o.nearest_enemies(24, rr, o.pos)
-		var best: Dictionary = {}
-		var bd := -1.0
-		# 自动选敌排第一的是可受击 Boss / 部件：钩它（11-17 选敌排查：原来只挑 min_d 外最远的那个，歌蕾蒂娅普攻 / S1、乌尔比安精二掷锚
-		# 在 Boss 身边有小怪时几乎钩不到 Boss；同安洁莉娜 abc544d32 口径，Boss 拉不动但照样吃伤害）
-		if not manual:
-			best = o.focus_boss(rr, o.pos)
-		for e in pool if best.is_empty() else []:
-			if int(e.get("id", 0)) < 0:
-				continue
-			var dd: float = e.pos.distance_to(o.pos)
-			if dd >= md and dd > bd:
-				bd = dd
-				best = e
-		if best.is_empty():
-			var ts: Array = pool.slice(0, 1) if manual else o.nearest_enemies(1, rr, o.pos)
-			if ts.is_empty():
-				return
-			best = ts[0]
-		to = best.pos
-		tgt_e = best
+	var manual: bool = o.held_aim() and o.get("in_release") == true   # 按住瞄准（10-23）：只在玩家指向的锥内找目标，没有就掷到指向 rr 处
+	var pool: Array = o.aim_targets(24, rr, o.pos) if manual else o.nearest_enemies(24, rr, o.pos)
+	var best: Dictionary = {}
+	var bd := -1.0
+	# 自动选敌排第一的是可受击 Boss / 部件：钩它（11-17 选敌排查：原来只挑 min_d 外最远的那个，歌蕾蒂娅普攻 / S1、乌尔比安精二掷锚
+	# 在 Boss 身边有小怪时几乎钩不到 Boss；同安洁莉娜 abc544d32 口径，Boss 拉不动但照样吃伤害）
+	if not manual:
+		best = o.focus_boss(rr, o.pos)
+	for e in pool if best.is_empty() else []:
+		if int(e.get("id", 0)) < 0:
+			continue
+		var dd: float = e.pos.distance_to(o.pos)
+		if dd >= md and dd > bd:
+			bd = dd
+			best = e
+	if best.is_empty():
+		var ts: Array = pool.slice(0, 1) if manual else o.nearest_enemies(1, rr, o.pos)
+		if ts.is_empty():
+			return
+		best = ts[0]
+	var to: Vector2 = best.pos
+	tgt_e = best
 	var hv = b.get("hand", [33, -33])
 	var hand: Vector2 = o.pos + Vector2(float(hv[0]) * float(o.face), float(hv[1]))
 	if absf(to.x - o.pos.x) > 2.0:
@@ -1335,8 +1330,6 @@ static func _hw5_hook_arrive(o, hk: Dictionary) -> void:
 		_MI.hit(o, src, b.get("tags", []), hits)   # 近战打击感包（docs/246 §11）：只画
 	if hk.gl and not hits.is_empty():
 		_S(&"seg_gladiia").gl_arrive(o, hk)   # docs/202 歌蕾蒂娅成长节点：倒钩结算 / 回收斩 / 锁链沉底（seg_gladiia）
-	if not hits.is_empty() and o.has_method("notify_mate_hook"):   # 联动段（docs/123 §2.7「钩与锚」）：告诉队友「我把人拖到 front 了」
-		o.notify_mate_hook(hk.front, hits)
 
 
 static func hw_attack_locked(o) -> bool:

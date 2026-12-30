@@ -346,15 +346,6 @@
     "ricochet"
    ]
   },
-  "掩护射击": {
-   "emitter": "operator",
-   "origin": "talent",
-   "range": "远程",
-   "kind": "物理",
-   "tags": [
-    "projectile"
-   ]
-  },
   "弹片": {
    "emitter": "operator",
    "origin": "core",
@@ -730,30 +721,6 @@
      }
     ]
    }
-  },
-  "response": [
-   {
-    "trig": "on_leader_dash",
-    "hint": "掩护",
-    "_doc": "响应动作（docs/118 §4.1）：队长冲刺起步时，她朝队长冲刺方向身后（她射程内）离队长最近的敌人补射一轮，发数同普攻（op_shots），每发 ×0.8；身后没有敌人就打离队长最近的。不占普攻冷却；补射击杀照常攒弹匣",
-    "do": [
-     {
-      "shape": "projectile",
-      "aim": "behind_leader",
-      "shots": "$shots",
-      "op_shots": true,
-      "spread_deg": "$spread_deg",
-      "pierce": "$pierce",
-      "mult": 0.8,
-      "src": "掩护射击"
-     }
-    ]
-   }
-  ]
- },
- "response": {
-  "name": "掩护射击",
-  "trigger": "队长冲刺",
-  "desc": "队长每次冲刺起步，她朝队长身后最近的敌人补射一轮（发数同普攻，每发 80% 伤害），掩护队长撤出；补射击倒的敌人照常填充弹匣"
+  }
  }
 }

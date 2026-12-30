@@ -93,10 +93,6 @@
 "战场渲染"
 ],
 [
-"res://scripts/characters/blocks/responses.gd",
-"干员积木"
-],
-[
 "res://scripts/characters/blocks/ob_core.gd",
 "干员积木"
 ],

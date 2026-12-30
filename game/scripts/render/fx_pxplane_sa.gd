@@ -113,10 +113,9 @@ func ev(o, kind: String, d: Dictionary, t: int, R, p: Dictionary) -> void:
 			R._light(o, o.pos + Vector2(0, -20), float(d.r) * 1.1, 0.8, 0.15, p.light)
 			R._grains(o, o.pos + Vector2(0, -24), o.pos.y + 2.0, "shard", 8, {"tier": 2, "grain_sz": CHIP_SZ})
 		"sa_pbreak":   # 晶柱环到时碎掉：每根一张碎裂帧条（立起，留原地）
-			var big: bool = not d.get("small", false)
 			var ps: Array = d.get("posts", [])
 			for k in ps.size():
-				_up(o, ("pilB%d_brk" if big else "pilS%d_brk") % (k % 3), ps[k], float(ps[k].y) + 1.0)
+				_up(o, "pilB%d_brk" % (k % 3), ps[k], float(ps[k].y) + 1.0)
 		"sa_chip":   # 环绕钙晶撞到敌人 / 碎晶片命中：一小团琥珀碎晶（每拍至多 3）
 			if _beat_n(o, "chip") >= 3:
 				return
@@ -378,7 +377,7 @@ func draw_extra(o, it: Dictionary) -> void:
 	if cr.is_empty():
 		return
 	var p: Vector2 = Pxp._snap(cr.posts[int(it.k)])
-	var nm: String = ("sa_pilS%d" if float(cr.b.get("pr", 14.0)) <= 12.0 else "sa_pilB%d") % (int(it.k) % 3)   # 相邻晶柱换一种晶簇（高矮 / 倾斜不同）
+	var nm: String = "sa_pilB%d" % (int(it.k) % 3)   # 相邻晶柱换一种晶簇（高矮 / 倾斜不同）
 	var t: float = float(cr.t)
 	if t < 4.0 / 15.0:
 		r._draw_strip(cv, nm + "_rise", int(t * 15.0), p, int(it.k) % 2 == 1, false)

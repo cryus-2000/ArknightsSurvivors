@@ -399,7 +399,7 @@ var stats: RefCounted          # 属性块（core/stat_block.gd）：藏品 / �
 var _stats_ver := -1
 var squad: RefCounted          # 编队（scripts/characters/squad.gd）：主控与跟随的干员们
 var ult_bench = null           # --ultbench（run/ult_bench.gd，docs/198 §3.4）
-var ult = null                 # 终结技框架（run/ult.gd）：balance ult/on 关时为 null，旧的响应 / 连携 / 手动技能照旧
+var ult = null                 # 终结技框架（run/ult.gd）：balance ult/on 关时为 null（没有终结技和连携，只剩旧的手动技能路由）
 var doctor: RefCounted         # 博士层专属逻辑（scripts/characters/doctor.gd）
 var ch: RefCounted             # 开局干员（squad.ops[0]）：成长 / 精英化 / HUD 在 P2 之前仍绑定在它身上
 var eai: RefCounted            # 小怪行为（scripts/enemies/enemy_ai.gd），按 data/enemies.json 的 pattern 字段分派
@@ -2638,9 +2638,7 @@ func _nav_key(k: int) -> bool:
 ## dash_cd = 还欠的冷却秒数：每冲一次 + 一次冷却，随时间减少；dash_cd ≤ 冷却 × (次数 − 1) 时可以再冲。只有 1 次时等同旧的「冷却归零才能冲」
 const DASH_TIME := 0.18
 var dash_t := 0.0
-var leader_still_t := 0.0   # 响应动作（docs/118）：队长连续站定的秒数（移动 / 冲刺 / 被定身清零）；条件 still >= 秒 读它
-var leader_skill_n := 0     # 响应动作：队长自己的技能出手次数（trig.on_leader_skill 看它增长）
-var leader_skill_i := -1    # 最近一次出手的技能序号
+var leader_still_t := 0.0   # 队长连续站定的秒数（移动 / 冲刺 / 被定身清零）：脚下判定点站定时淡一点（render/world.gd）
 var dash_cd := 0.0
 var dash_dir := Vector2.RIGHT
 var last_mv := Vector2.ZERO

@@ -4,7 +4,7 @@
 写在这些调用里的节点提示实机看不到。本检查扫 game/scripts/characters/ 下全部脚本和 run/elite_moment.gd
 （12-22 起；原来只扫 blocks/seg_*.gd，扩散环、长节点反馈、精英化光点、Mon3tr 治疗四处因此漏了）：
 某个函数里调了 fx( / fx_sparks( / sparks( / slash_fx( / spawn_fx_sprite( 却没有同时发 _FXR.ev( / ncue(（或各段自己的转平面钩子常量），
-就算一个「只走旧画面」的函数。synergy.gd 不扫（ult/on = 1 时整个不跑，docs/449 §5）。
+就算一个「只走旧画面」的函数。
 这个判断以函数为单位：函数里只要有一处发了事件就放行，所以「一条分支发了、另一条没发」看不出来（12-22 复核：扩散环、Mon3tr 治疗
 就是这种）。这类地方列进 REQUIRED，逐个点名必须在。
 
@@ -20,7 +20,6 @@ import glob, json, os, re, sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CHARS = os.path.join(ROOT, "game", "scripts", "characters")
 EXTRA = [os.path.join(ROOT, "game", "scripts", "run", "elite_moment.gd")]
-SKIP = {"synergy.gd"}
 BASE = os.path.join(ROOT, "tools", "node_cue_lint_baseline.json")
 OLD = re.compile(r"(?<![\w.])(?:\w+\.)?(?:fx|fx_sparks|sparks|slash_fx|spawn_fx_sprite)\(")
 NEW = re.compile(r"(_FXR|_MZFX|Fxr)\.ev\(|\bncue\(|\b_lg_fx\(")   # _lg_fx = 令一段的转平面钩子（seg_ling.gd，内部就是 _FXR.ev）
@@ -52,8 +51,6 @@ def required():
 def scan():
     out = {}
     for p in sorted(glob.glob(os.path.join(CHARS, "**", "*.gd"), recursive=True)) + EXTRA:
-        if os.path.basename(p) in SKIP:
-            continue
         name, body, bare = None, [], []
         lines = open(p, encoding="utf-8").read().splitlines() + ["func __end__():"]
         for ln in lines:

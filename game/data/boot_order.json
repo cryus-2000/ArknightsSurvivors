@@ -131,10 +131,6 @@
 "干员积木"
 ],
 [
-"res://scripts/characters/blocks/responses.gd",
-"干员积木"
-],
-[
 "res://scripts/characters/blocks/ob_core.gd",
 "干员积木"
 ],
@@ -508,10 +504,6 @@
 [
 "res://scripts/render/late_read2.gd",
 "战场渲染"
-],
-[
-"res://scripts/characters/synergy.gd",
-"干员"
 ],
 [
 "res://scripts/characters/squad.gd",

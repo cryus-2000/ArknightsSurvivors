@@ -250,7 +250,7 @@ MODULES = {
                     "screens/contract_data.gd", "screens/contract_screen.gd", "screens/contract_ui.gd", "core/contract.gd"]},   # 危机合约单列一个模块；contract_ui 的图标名、core/contract 的排行昵称（只在锁中文的 B站版出现）不翻
     "relics": {"json": ["relics.json", "relic_effects.json"], "gd": [], "skip": []},
     "events": {"json": ["waves.json", "events_v2.json"], "gd": [], "skip": []},
-    "meta": {"json": ["meta_tree.json", "meta_roots.json", "cards.json", "medals.json", "synergy.json", "practice_squads.json"],
+    "meta": {"json": ["meta_tree.json", "meta_roots.json", "cards.json", "medals.json", "practice_squads.json"],
              "gd": [], "skip": []},
     "run": {"json": [], "gd": ["scripts/run/*.gd", "scripts/characters/**/*.gd", "scripts/allies/*.gd", "themes/deep_sea/mech/*.gd", "themes/deep_sea/mod/*.gd"], "skip": []},   # 主题包的机制 / 模块（docs/364、368）；萨米单列一块，见 extract_sami
     # 危机合约（docs/276 §15）：fresh = 别的模块已经按原文键译过的（返回 / 技能 / 击杀……）不再收，沿用那份，免得同一原文两种译法

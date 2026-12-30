@@ -650,14 +650,14 @@ func test_blocks_texas() -> void:
 	var tx: Dictionary = Ch.load_def("texas")
 	ok(tx.has("blocks") and Ch.validate_operator("texas", tx), "德克萨斯 texas.json 通过积木校验")
 	var bads := {
-		"冲刺 aim 写错": func(d): d.blocks.response[1].do[0]["aim"] = "random",   # 10-25 合并后 trait: 0 出手回技力 / 1-4 骤雨 / 5 精一回技力 / 6 突进多命中 / 7 次元斩 / 8 冲刺斩回技力（队友短突进与分身 tick 已删）；冲刺积木校验用响应块 response[1]
-		"突进 need_target 写成字符串": func(d): d.blocks.response[1].do[0]["need_target"] = "yes",
+		"冲刺 aim 写错": func(d): d.blocks.trait[9].do[0]["aim"] = "random",   # 10-25 合并后 trait: 0 出手回技力 / 1-4 骤雨 / 5 精一回技力 / 6 突进多命中 / 7 次元斩 / 8 冲刺斩回技力（队友短突进与分身 tick 已删）；冲刺积木校验用 trait[9]（突击模式低频冲刺「突进」）
+		"突进 need_target 写成字符串": func(d): d.blocks.trait[9].do[0]["need_target"] = "yes",
 		"骤雨 no_combo 写成字符串": func(d): d.blocks.trait[1]["no_combo"] = "yes",
 		"no_combo 配了非 replace 的 every_n": func(d): d.blocks.trait[2]["no_combo"] = true,
-		"冲刺缺宽度": func(d): d.blocks.response[1].do[0].erase("w"),
+		"冲刺缺宽度": func(d): d.blocks.trait[9].do[0].erase("w"),
 		"自动技能 need_enemy 超范围": func(d): d.blocks.skills[0]["need_enemy"] = 0.5,
 		"主控冲刺冷却不再是可写的主控属性（10-12 自动冲刺改版）": func(d): d.blocks.skills[1].do.append({"verb": "buff_leader", "stat": "dash_cd", "op": "mult", "value": 0.8}),
-		"突进不是瞬时冲刺放进常驻列表": func(d): d.blocks.talent.append({"trig": "passive", "do": [d.blocks.response[1].do[0].duplicate(true)]}),
+		"突进不是瞬时冲刺放进常驻列表": func(d): d.blocks.talent.append({"trig": "passive", "do": [d.blocks.trait[9].do[0].duplicate(true)]}),
 		"瞬时冲刺放进常驻节点": func(d): d.blocks.progression["wide"] = {"shape": "dash_line", "r": 100, "w": 40, "src": "疾行斩"},
 		"常驻 dash_mod 放进触发器": func(d): d.blocks.trait[0].do.append({"verb": "dash_mod", "len_add": 0.1}),
 		"触发积木放进技能 do": func(d): d.blocks.skills[0].do.append({"trig": "on_dash_end", "do": []}),
@@ -692,9 +692,6 @@ func test_blocks_texas() -> void:
 	ok(str(B.trait[1].get("_tag", "")) == "trig.every_n" and int(B.trait[1].n) == 4 and bool(B.trait[1].replace) and bool(B.trait[1].no_combo) and str(B.trait[1].do[0].get("_tag", "")) == "shape.circle" and float(B.trait[1].do[0].r) == 100.0 and absf(float(B.trait[1].do[0].mult) - 0.55) < 0.0001, "骤雨第一下：每第 4 次出手 replace + no_combo，360° 圆半径 100、每下 55%")
 	ok(absf(float(B.trait[2].delay) - 0.2) < 0.0001 and absf(float(B.trait[3].delay) - 0.4) < 0.0001 and absf(float(B.trait[4].delay) - 0.6) < 0.0001 and str(B.trait[2].cond) != "" and not B.trait[2].get("replace", false), "骤雨第二 / 三 / 四下：非 replace 的 every_n、delay 0.2 / 0.4 / 0.6")
 	ok(float(B.skills[0].need_enemy) == 130.0 and float(B.skills[2].need_enemy) == 230.0 and not B.skills[1].has("need_enemy"), "剑雨 / 剑雨滂沱自动释放需要敌人（130 / 230），冲锋号令·γ型（永久增益）不要")
-	# 响应动作（docs/118 §4.1）：队长冲刺 → 同向冲刺（aim leader_dir，来源同战术快递，精英一起）
-	ok(B.has("response") and str(B.response[1].get("_tag", "")) == "trig.on_leader_dash" and str(B.response[1].do[0].aim) == "leader_dir" and str(B.response[1].do[0].src) == "战术快递", "响应：队长冲刺 → dash_line leader_dir（来源战术快递）")
-	ok(str(B.response[0].do[0].aim) == "leader_dir" and str(B.response[0].do[0].src) == "冲刺斩" and str(B.response[0].get("hint", "")) == "专属冲刺", "响应：她当队长精零自己冲刺 → 专属冲刺（leader_dir，来源冲刺斩）")
 	ok(str(B.attack.get("_tag", "")) == "shape.cone" and float(B.attack.r) == 112.0 and absf(float(B.attack.half) - 1.2) < 0.0001 and B.attack.combo.size() == 1 and B.attack.on_hit.size() == 2 and int(B.attack.on_hit[0].nearest_n) == 2, "普攻编译成 shape.cone（拔刀：原地宽扇形 112、半角 1.2）+ 1 段 combo（回马剑）+ 阻挡 on_hit（nearest_n 2）")
 	# 常驻累计：S2 冲刺长度 +40%；不写主控属性（docs/202：节点「阔剑」已换成「居合」，宽度不再变）
 	var fake := {"tx": {}}
@@ -1024,11 +1021,6 @@ func test_blocks_elite1() -> void:
 		defs[id] = Ch.load_def(id)
 		ok(Ch.validate_operator(id, defs[id]), "精英化第 1 批：%s 通过积木校验" % id)
 	var bads := [
-		# 联动触发器 trig.on_mate_hook（docs/123 §2.7「钩与锚」，乌尔比安 trait 首块）
-		["ulpianus", "on_mate_hook 没写 do", func(d): d.blocks.trait[0].erase("do")],
-		["ulpianus", "on_mate_hook 的 knob 不是段/键", func(d): d.blocks.trait[0]["knob"] = "hook_anchor"],
-		["ulpianus", "on_mate_hook 的 cd 超范围", func(d): d.blocks.trait[0]["cd"] = 99],
-		["ulpianus", "on_mate_hook 放进技能 do", func(d): d.blocks.skills[0].do.append({"trig": "on_mate_hook", "do": [{"verb": "sp_team", "pct": 0.1}]})],
 		["exusiai", "st.stack 放进技能 do", func(d): d.blocks.skills[1].do.append({"st": "stack", "key": "x", "per": 0.02, "max": 10, "decay": 1.5, "src": ["速射"]})],
 		["exusiai", "st.stack 每层超过 100%", func(d): d.blocks.progression.elite1.do[0]["per"] = 2.0],
 		["exusiai", "st.stack 来源没登记", func(d): d.blocks.progression.elite1.do[0]["src"] = ["没登记"]],

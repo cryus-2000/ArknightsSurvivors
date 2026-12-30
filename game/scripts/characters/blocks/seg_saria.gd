@@ -15,8 +15,6 @@ extends "res://scripts/characters/blocks/ob_hw.gd"
 #  verb.suit        莱茵充能护服（放 passive）：每 seg_t 秒充满一格（共 segs 格），满格后下一次出拳变为全方位冲击（半径 r，拳击 × mult、kb、stun）
 #  成长节点（docs/202，10-29 去数值化）：calc_orbs.mark {cond, dur, r, mult, max, src} = 「晶簇」：环绕钙晶撞到敌人留下钙晶碎片 dur 秒，被留碎片的敌人再被拳击（含护服冲击）命中时碎片爆开（半径 r、拳击 × mult）；
 #                   saria_heal.syringe.flow {cond, dur, pct, cap, src} = 「针剂·回流」：被注射器命中的敌人 dur 秒内受到的伤害 × pct 转为队长回复，每次「急救」至多最大生命 × cap
-#  verb.amber_ring  瞬时（响应动作 docs/118 §4.2）：以队长为心升起一圈晶柱，参数同 verb.suit.pillars（n / r / sy / life / pr / wall / mult / cd / elite_push / arm / src），
-#                   与精二晶柱环共用一个位置（新的升起时旧的碎掉）
 
 static func _h4sa(o) -> Dictionary:
 	var h := hw_st(o)
@@ -142,13 +140,6 @@ static func _h4_suit_after(o, su: Dictionary) -> void:
 	_h4_pillars_raise(o, pc, o.pos)
 
 
-## 响应动作（verb.amber_ring）：以队长为心升起晶柱环
-static func h4_amber_ring(o, b: Dictionary) -> void:
-	if o.pos == Vector2.INF:
-		return
-	_h4_pillars_raise(o, b, o.g.ppos)
-
-
 static func _h4_pillars_raise(o, pc: Dictionary, c: Vector2) -> void:
 	var sa := _h4sa(o)
 	if not sa.crystals.is_empty():
@@ -172,7 +163,7 @@ static func h4_leave(o) -> void:
 
 static func _h4_pillars_break(o, cr: Dictionary) -> void:
 	var g = o.g
-	_FXR.ev(o, "sa_pbreak", {"posts": cr.posts, "small": float(cr.b.get("pr", 14.0)) <= 12.0})   # 转平面（docs/269）：只画
+	_FXR.ev(o, "sa_pbreak", {"posts": cr.posts})   # 转平面（docs/269）：只画
 	for p in cr.posts:
 		if not o.spawn_fx_sprite("fx_saria_pillar_break", p + Vector2(0, -30), g.PX):
 			o.spawn_fx_sprite("fx_rock_burst", p, g.PX * 0.7, 0.0, false, false, Color(1.3, 1.0, 0.6))

@@ -300,19 +300,6 @@ def check_characters():
     for sk_id, sq in ps["squads"].items():
         if sq["op"] not in char_ids:
             hit("R5", p, ("squads", sk_id, "op"), "practice_squads：干员 %s 不存在" % sq["op"])
-    p, sy = load("synergy.json")
-    for i, pr in enumerate(sy.get("pairs", [])):
-        for j, dr in enumerate(pr.get("dirs", [])):
-            for k in ("from", "to"):
-                if dr.get(k) not in char_ids:
-                    hit("R5", p, ("pairs", i, "dirs", j, k), "synergy：干员 %s 不存在" % dr.get(k))
-            v = dr.get("voice")
-            if v and "%s_%s" % (dr.get("from"), v) not in VOICE and "%s_%s" % (dr.get("to"), v) not in VOICE:
-                hit("R9", p, ("pairs", i, "dirs", j, "voice"), "synergy：语音键 %s 两个干员都没有 ogg（运行时静默）" % v)
-    for i, gr in enumerate(sy.get("groups", [])):
-        for j, m in enumerate(gr.get("members", [])):
-            if m not in char_ids:
-                hit("R5", p, ("groups", i, "members", j), "synergy：干员 %s 不存在" % m)
 
 
 # ================================================================ 元成长树

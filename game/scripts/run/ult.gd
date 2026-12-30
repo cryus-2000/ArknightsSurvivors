@@ -1,5 +1,5 @@
 ## 终结技 · 连携 · 连携终结技 框架（docs/198 §2 / §3.3 / §7 / §10.2；原型 claude/ult-proto，10-29）
-## 总开关 balance.json ult/on（缺省 1）：0 = 本模块完全不求值，旧的响应动作 / 隐藏连携 / 钩与锚 / 手动技能照旧（同 seed TRACE 与基线逐行相同）。
+## 总开关 balance.json ult/on（缺省 1）：0 = 本模块完全不求值，没有终结技和连携，只剩旧的手动技能路由（character.is_manual；旧的响应动作 / 隐藏连携 / 钩与锚 2026-12-30 删了）。
 ## 分工：本文件管能量、协同格、Q 输入、顿帧与慢动作、立绘切入、连携排队、自动档与机器人、按目标生命定的伤害预算、程序图形；
 ##   每人的终结技形态与连携终结技在 run/ult_moves.gd，连携什么时候触发、谁来接在 run/link_v2.gd，接法动作在 run/skill_link.gd 与 run/link_bond.gd，HUD / 手机键在 screens/hud_ult.gd。
 ## 时间：所有阶段按游戏时间走（批跑可复现）；慢动作只在玩家局 / --realtime / --playclock 缩放真实步长（time_scale），顿帧走 vfx.stop，
@@ -291,7 +291,7 @@ func can_cult() -> bool:
 
 # ================================================================ 每帧
 
-## squad.update 开头调（在干员 follow 之前，连携位移 syn_mv 当帧生效；取代 Synergy.tick）
+## squad.update 开头调（在干员 follow 之前，连携位移 syn_mv 当帧生效）
 func tick(dt: float) -> void:
 	if g.state == g.S.PAUSE:
 		return   # 暂停菜单：终结技原样冻住，回来接着播（原来走 _clear 会把正在放的终结技直接掐掉）

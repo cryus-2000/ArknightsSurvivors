@@ -103,7 +103,7 @@
   "hook_stun_elite": 0.6,
   "hook_silence": 1.0,
   "hook_silence_elite": 1.5,
-  "_combo": "二重奏（原名钩与锚；docs/123 §2.7）：歌蕾蒂娅钩索拖回到位时，他在 combo_range 内就朝落点补一次锚击（× combo_mult，combo_cd 秒一次，不占普攻冷却）",
+  "_combo": "二重奏（原名钩与锚；docs/123 §2.7）：三个 combo_* 数值只剩招募卡「联动」那行文字在读；局里的效果 10-29 起就停了，触发代码 2026-12-30 删",
   "combo_mult": 1.0,
   "combo_cd": 2.0,
   "combo_range": 260,
@@ -465,17 +465,6 @@
   "desc": "击杀精英 +1 层、Boss +{$stack_boss} 层，每层攻击 +{$stack_atk*100}%（上限 {$stack_cap} 层）；编队里其他深海猎人获得一半"
  },
  "hit_sources": {
-  "二重奏": {
-   "emitter": "operator",
-   "origin": "core",
-   "range": "近战",
-   "kind": "物理",
-   "tags": [
-    "area",
-    "basic",
-    "follow_up"
-   ]
-  },
   "锚击": {
    "emitter": "operator",
    "origin": "core",
@@ -1000,45 +989,6 @@
   ],
   "trait": [
    {
-    "trig": "on_mate_hook",
-    "op": "gladiia",
-    "cd": "$combo_cd",
-    "range": "$combo_range",
-    "knob": "combo/hook_anchor",
-    "_doc": "二重奏（原名钩与锚；docs/123 §2.7）：歌蕾蒂娅把敌人拖回到位 → 以落点为中心补一次锚击（半径同锚击，× combo_mult，击退同锚击）；击杀照常算他的（血脉的哺养叠层）",
-    "do": [
-     {
-      "shape": "circle",
-      "center": "target",
-      "r": "$reach",
-      "mult": "$combo_mult",
-      "kb": "$slam_kb",
-      "src": "二重奏",
-      "ring": false,
-      "fx": [
-       {
-        "sprite": {
-         "name": "fx_slash_heavy_steel",
-         "scale_r": 0.04643,
-         "rot_ang": true,
-         "flip_side": false
-        },
-        "along": -0.1,
-        "off": [
-         0,
-         -16
-        ]
-       },
-       {
-        "slam": {
-         "k": 1.0
-        }
-       }
-      ]
-     }
-    ]
-   },
-   {
     "trig": "passive",
     "cond": "timer:haste",
     "_doc": "必须开辟的通路之后 8 秒锚击间隔 ×0.7",
@@ -1447,84 +1397,7 @@
     "do": [],
     "_doc": "通路洞开·余震（路线 rift 节点 5）：写在 S1 / S3 verb.tether.rift.after（cond node:rift2）"
    }
-  },
-  "response": [
-   {
-    "trig": "on_leader_dash",
-    "at": "end",
-    "hint": "锚链",
-    "_doc": "响应动作（docs/118 §4.1）：队长冲刺结束时，他把锚掷向队长落点（至多 throw_range），落地半径 throw_r 内 ×0.6，锁链绷直后把他与落点之间一线的非 Boss 敌人拖回自己身前（同精二「掷锚」的拖拽，回拉 × throw_back）。他本人不位移（10-21 已删顺链弹射）；他是队长时锚落在脚下原地砸；不锁普攻",
-    "do": [
-     {
-      "shape": "hookshot",
-      "pull_cc": true,
-      "range": "$throw_range",
-      "r": "$throw_r",
-      "basis": "atk",
-      "mult": 0.6,
-      "back_mult": "$throw_back",
-      "w": "$throw_w",
-      "taut": "$throw_taut",
-      "drag": "$throw_drag",
-      "front": "$throw_front",
-      "speed": 900,
-      "apex": 24,
-      "src": "抛锚",
-      "back_src": "回拉",
-      "chain": "fx_ulpianus_chain_tile",
-      "impact_fx": [
-       {
-        "slam": {
-         "k": 1.1,
-         "r_mult": 1.0
-        }
-       }
-      ],
-      "dust_fx": [
-       {
-        "strip": "fx_ulpianus_drag_dust",
-        "layer": "floor",
-        "off": [
-         0,
-         4
-        ]
-       }
-      ],
-      "arrive_fx": [
-       {
-        "pfx": {
-         "kind": "ulp_wave",
-         "r": 46.0,
-         "life": 0.25,
-         "floor": true
-        }
-       },
-       {
-        "sfx": {
-         "kind": "atk",
-         "db": 2.0,
-         "pitch": 0.85
-        }
-       }
-      ],
-      "at": "leader"
-     }
-    ]
-   },
-   {
-    "trig": "passive",
-    "cond": "resp_idle < 1.5",
-    "_doc": "响应动作：锚链掷出后 1.5 秒内（约下一次锚击）普攻锚击 ×1.3（局部倍率 atk，只乘普攻；不改 attack 积木）",
-    "do": [
-     {
-      "verb": "buff_self",
-      "stat": "atk",
-      "op": "mult",
-      "value": 1.3
-     }
-    ]
-   }
-  ]
+  }
  },
  "extra_sprites": ["idle_s2", 
   "entry",
@@ -1655,11 +1528,6 @@
     "tail": 0.16
    }
   ]
- },
- "response": {
-  "name": "锚链",
-  "trigger": "队长冲刺",
-  "desc": "队长每次冲刺结束，他把锚掷向队长的落点，砸中周围的敌人，再把锁链沿线的敌人拖回自己身前，打断并眩晕 {$hook_stun} 秒、再沉默 {$hook_silence} 秒（精英 {$hook_silence_elite} 秒）；锚链掷出后 1.5 秒内的锚击伤害 +30%"
  },
  "hit_feel": "heavy"
 }

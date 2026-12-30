@@ -13,7 +13,6 @@ const Character = preload("res://scripts/characters/character.gd")
 const Bal = preload("res://scripts/core/balance.gd")
 
 const RelicDb = preload("res://scripts/core/relic_db.gd")
-const Synergy = preload("res://scripts/characters/synergy.gd")
 const Bond = preload("res://scripts/run/link_bond.gd")
 const Loc = preload("res://scripts/core/loc.gd")
 ## 卡面上的触发条件补充（技术手册口吻，docs/76 §1.1）：藏品说明本身已写明触发时机（命中 / 开启 / 每 8 秒……），这里只补说明里
@@ -153,7 +152,8 @@ func recruit_link_count(cid: String) -> int:
 	return n + combo_partners(cid, g.squad.ops).size()
 
 
-## 干员专属联动（docs/123 §2.7「钩与锚」）：干员 JSON 顶层 combo {with, name, knob, desc}，只在两人同队时出现。
+## 干员专属联动（docs/123 §2.7，现名「二重奏」）：干员 JSON 顶层 combo {with, name, knob, desc}，只在两人同队时出现。
+## 只管卡面写不写这一行；局里的效果 10-29 终结技上线起就停了，代码 12-30 删。
 ## 候选 cid 入队后会和在队的哪些干员形成联动（任一方的 combo.with 指向对方即算）；knob 关掉的不写
 func combo_partners(cid: String, ops: Array) -> Array:
 	var out: Array = []
@@ -175,52 +175,26 @@ func combo_partners(cid: String, ops: Array) -> Array:
 
 ## 招募卡写的连携对象（12-04 docs/434 §对比 2，用户批）：候选 cid 入队后能和在队的谁打出合击。
 ## 局里真正触发的是羁绊连携（docs/217，skill_link.BONDS）：队长放技能触发，队长和羁绊搭档一起出手，所以只列队长是当事人的那几条
-##（队长不在其中时两人只有全队加成，由「羁绊 · X」标签写）。12-22 前这里读的是旧连携技表 synergy.json，终结技开着时它根本不运行，
-## 卡上写的名字局里看不到（docs/449 §6）；羁绊关掉时才退回旧表。
-## 旧表（docs/160，data/synergy.json）：
-## 不计入「联动 N」（那是藏品 + 专属联动）；招募卡单独一个标签「与 X 连携」，悬停列连携名。
-## pairs：另一方在队即成立；groups（集群狩猎）：在队成员 + 候选 ≥ min 才成立，列在队的成员。synergy/on 关掉时为空
+##（队长不在其中时两人只有全队加成，由「羁绊 · X」标签写）。羁绊关掉时为空。
+## 不计入「联动 N」（那是藏品 + 专属联动）；招募卡单独一个标签「与 X 连携」，悬停列连携名
 func synergy_partners(cid: String, ops: Array) -> Array:
 	var out: Array = []
 	var ids: Array = []
 	for o in ops:
 		if str(o.id) != cid:
 			ids.append(str(o.id))
-	if Bond.on():
-		var lid: String = str(g.ch.id) if g.ch != null else ""
-		if lid == cid:
-			return out
-		for r in Bond.of(cid):
-			var b: Dictionary = r.bond
-			var here: Array = r.mates.filter(func(m): return ids.has(str(m)))
-			if here.has(lid) and here.size() + 1 >= int(b.get("min", 2)):
-				if b.has("group"):   # 凑够人数后队长放技能只出群体这招（link_bond.pick「群体优先」），两人的合击不再写
-					return [{"name": str(b.name), "with": here}]
-				out.append({"name": str(b.name), "with": here})
+	if not Bond.on():
 		return out
-	if not Synergy.on() or g.ult != null:   # 终结技开着时旧连携技不运行（squad.syn_skill）
+	var lid: String = str(g.ch.id) if g.ch != null else ""
+	if lid == cid:
 		return out
-	var d: Dictionary = Synergy.data()
-	for pr in d.get("pairs", []):
-		var mem := {}
-		for dr in pr.get("dirs", []):
-			mem[str(dr.from)] = true
-			mem[str(dr.to)] = true
-		if not mem.has(cid):
-			continue
-		var with: Array = []
-		for k in mem:
-			if k != cid and ids.has(k):
-				with.append(k)
-		if not with.is_empty():
-			out.append({"name": str(pr.get("name", "")), "with": with})
-	for gr in d.get("groups", []):
-		var ms: Array = gr.get("members", []).map(func(x): return str(x))
-		if not ms.has(cid):
-			continue
-		var with: Array = ms.filter(func(x): return x != cid and ids.has(x))
-		if with.size() + 1 >= int(gr.get("min", 2)):
-			out.append({"name": str(gr.get("name", "")), "with": with})
+	for r in Bond.of(cid):
+		var b: Dictionary = r.bond
+		var here: Array = r.mates.filter(func(m): return ids.has(str(m)))
+		if here.has(lid) and here.size() + 1 >= int(b.get("min", 2)):
+			if b.has("group"):   # 凑够人数后队长放技能只出群体这招（link_bond.pick「群体优先」），两人的合击不再写
+				return [{"name": str(b.name), "with": here}]
+			out.append({"name": str(b.name), "with": here})
 	return out
 
 

@@ -1,5 +1,5 @@
 extends Node
-## 羁绊连携（docs/217，link/bond）：挑人（羁绊优先、群体优先、轮换、synergy 占用让路、开关 0 照 v2 挑人）、
+## 羁绊连携（docs/217，link/bond）：挑人（羁绊优先、群体优先、轮换、开关 0 照 v2 挑人）、
 ## 8 条合击都能跑完且双方都记到伤害、队长不位移、界面标签（选人 / 招募卡点亮灰显、图鉴行）。用真游戏场景，直接调连携函数（不跑整局）。
 ## godot --headless --path game res://tests/bond_link_test.tscn -- --regression --balance --seed=1 --op=texas --squad=exusiai,hoshiguma
 ## 全部通过时打印 "BOND LINK checks=N failures=0"
@@ -114,16 +114,6 @@ func _ready() -> void:
 		seen.append(str(u.queue[0].info.get("bond", "")) if not u.queue.is_empty() else "")
 	ok(seen.has("b_penguin") and seen.has("b_rival"), "两对羁绊轮换（%s）" % str(seen))
 	u.queue.clear()
-	# 4. synergy（docs/160）的小合击正占用搭档：羁绊让路
-	if sq.get("syn") is Dictionary and sq.syn.has("acts"):
-		var ex = sq.get_op("exusiai")
-		var lp = sq.get_op("lappland")
-		sq.syn.acts.append({"p": ex})
-		sq.syn.acts.append({"p": lp})
-		var bd: Dictionary = Bond.pick(u, ld, [[ex, 0, -INF], [lp, 0, -INF]])
-		ok(bd.is_empty(), "搭档被 synergy 占用：不走羁绊")
-		sq.syn.acts.pop_back()
-		sq.syn.acts.pop_back()
 	# 5. 群体优先（用假的干员字典测 pick，不改编队）
 	var fk := func(id: String) -> Dictionary: return {"id": id, "pos": Vector2.ZERO}
 	var bh: Dictionary = Bond.pick(u, fk.call("skadi"), [[fk.call("ulpianus"), 0, -INF], [fk.call("gladiia"), 0, -INF], [fk.call("saria"), 0, -INF]])

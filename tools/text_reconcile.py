@@ -147,9 +147,8 @@ def adapters(bal):
         d = json.load(open(f, encoding="utf-8"))
         pool = leaves({k: v for k, v in d.items() if k != "gallery"}, bal)
         oid = os.path.basename(f)[:-5]
-        for sect in ("response", "leader"):
-            if isinstance(d.get(sect), dict) and isinstance(d[sect].get("desc"), str):
-                yield "干员响应/队长说明", "op#%s.%s" % (oid, sect), "characters/%s.json:%s.desc" % (oid, sect), d[sect]["desc"], pool, 1.0
+        if isinstance(d.get("leader"), dict) and isinstance(d["leader"].get("desc"), str):
+            yield "干员队长说明", "op#%s.leader" % oid, "characters/%s.json:leader.desc" % oid, d["leader"]["desc"], pool, 1.0
 
 
 def run():

@@ -1095,10 +1095,6 @@
   "comp_from": 180, "comp_to": 480, "comp_dmg": 2.0, "comp_boss_hp": 1.0, "comp_boss_dmg": 1.2, "boss_k": 0.8,
   "x_lane": {"logos": "multi", "lumen": "multi", "saria": "melee", "skalter": "control"}
  },
- "response": {
-  "_doc": "干员响应动作（docs/118）：队长冲刺 / 站定 / 开技能 / 指挥切换触发的附加效果（干员 json 的 blocks.response）。on：1 = 开、0 = 关（关时响应段整段不求值，德克萨斯恢复按天赋定时自动冲刺，TRACE 与没有响应时逐行相同）",
-  "on": 1
- },
  "dash": {
   "_doc": "主控冲刺（game.gd _try_dash，docs/83）：dist 冲刺距离（像素，冲刺时间固定 0.18 秒，速度 = dist / 0.18）；cd 冷却秒数。10-13 用户：默认距离稍微缩短，126 → 107（−15%）。机动卡（doctor.gd PASSIVES cat mobility）在此之上乘：迅捷 冷却 ×0.88 / 级（4 级），远跃 距离 +12% / 级（3 级），连冲 可储存次数 +1（1 级）。buffer 输入缓冲秒数（12-29）：冷却或终结技能量只差这么久时提前按下也算数，只管真人按键；0 = 关",
   "dist": 107,
@@ -1327,13 +1323,6 @@
   "anim_k_cap": 3.0,
   "hook_follow": 1
  },
- "synergy": {
-  "_doc": "干员连携技（docs/160、docs/161）：on 总开关（0 = 完全不求值）；max_active 同时进行的连携条数；cd_mult 冷却倍率；dmg_mult 连携伤害倍率（云端校准用）",
-  "on": 1,
-  "max_active": 2,
-  "cd_mult": 1.0,
-  "dmg_mult": 1.0
- },
  "feel": {
   "_doc": "移动粘滞（用户 10-24 试，缺省关 = 同 seed 不变）：move_sticky 1 = 开；队长普攻出手瞬间 fire_slow_t 秒移速 −fire_slow；起步 / 停步 accel_t 秒线性加减速",
   "move_sticky": 0.0,
@@ -1517,7 +1506,7 @@
   "boot_v": 4
  },
  "combo": {
-  "_doc": "干员专属联动开关（docs/123 §2.7；trig.on_mate_hook 的 knob 读这里）：hook_anchor = 歌蕾蒂娅 × 乌尔比安「钩与锚」。0 = 关（两人同队时同 seed 与无联动相同）",
+  "_doc": "干员专属联动（docs/123 §2.7）：hook_anchor = 歌蕾蒂娅 × 乌尔比安「二重奏」，现在只管招募 / 换人卡写不写「联动」这一行（0 = 不写、不计入「联动 N」）；局里的效果 10-29 终结技上线起就停了，代码 2026-12-30 删",
   "hook_anchor": 1
  },
  "link": {
@@ -1530,7 +1519,7 @@
   "_gl_px_doc": "歌蕾蒂娅终结技转平面叠加层（docs/263 §9，ult_px_gl.gd）：爆开后 gl_px_slow_delay 秒起 gl_px_slow_t 秒 gl_px_slow 倍速、gl_px_slow_ease 秒加速回原速（演出类，批跑 / TRACE 不缩）；起爆轻震 gl_px_shake 像素 / gl_px_shake_t 秒", "gl_px_slow_delay": 0.1, "gl_px_slow": 0.3, "gl_px_slow_t": 0.5, "gl_px_slow_ease": 0.15, "gl_px_shake": 3.0, "gl_px_shake_t": 0.12,
   "_doc_px_mz": "水月终结技「水母群」转平面画面（docs/261 §8）：px_mz_ease = 水月冲击慢放缓回秒数（任务单 0.15，原 ult/imp_ease 0.35）",
   "px_mz_ease": 0.15,
-  "_doc": "终结技 / 连携终结技（docs/198，原型 ult-proto 10-29；连携的旋钮在 link 段）。on：1 = 新系统（Q 终结技；响应动作、隐藏连携、钩与锚、手动技能路由停用），0 = 旧路径（同 seed TRACE 与没有本系统时逐行相同）。能量（§2.1）：e_out 每造成「当前普通怪基准生命 ref_hp × 时间与难度倍率」的伤害加多少，e_kill / e_elite / e_boss 击杀，e_hurt 每损失 1% 最大生命（每 10 秒至多 e_hurt_cap），e_combo 每次连携（每 e_combo_gap 秒至多 1 次），e_sec_cap 每秒总上限，e_mult 总倍率，start_energy 开局自带能量；cells 协同格数，cell_gap 协同每格最短间隔。10-29 第一轮配对后调节奏（目标一局终结技 3–4 次含连携终结技约 1 次、首次约 2:30）：e_mult 1 → 1.2、start_energy 15、cells 7 → 5、cell_gap 40 → 25、combo_cd_mult 1 → 0.75（docs/199 §5.4）。10-30 20 人配对后（用户定一局 3–4 次；实测 m0 约 2.0 / m18 约 2.8、两次间隔中位 130 秒）：e_mult 1.2 → 1.42、e_sec_cap 1.0 → 1.2（间隔约 110 秒）、start_energy 15 → 40（首次约 1:30），威力不动（docs/199 §5.8）。演出（§2.4 / §7）：freeze 顿帧、slow 慢动作速度、slow_t 慢动作真实秒数、hold_max 按住再延长（真实秒）、aim_spd 落点光标速度（游戏时间 px/s）。预算（§3.3）：minion / edge 小怪核心 / 外缘（× ref_hp），elite / boss / final 占最大生命，elite_floor 精英保底，build_cap 构筑上限；cult_* 连携终结技（§7.3）。combo_cd_mult 旧连携技（E 键）的冷却倍率：旧连携删掉后没人读，合约「阻抑」还在乘它（docs/465 第二步记了，等定怎么改）。机器人（§10.2）：bot_n 屏内敌人数、bot_hold_from 留给最终 Boss 的起点、bot_cult_wait 等连携终结技的秒数",
+  "_doc": "终结技 / 连携终结技（docs/198，原型 ult-proto 10-29；连携的旋钮在 link 段）。on：1 = 现行（Q 终结技、全自动连携，三个技能都自动放），0 = 没有终结技和连携、队长的手动技能要按键放。能量（§2.1）：e_out 每造成「当前普通怪基准生命 ref_hp × 时间与难度倍率」的伤害加多少，e_kill / e_elite / e_boss 击杀，e_hurt 每损失 1% 最大生命（每 10 秒至多 e_hurt_cap），e_combo 每次连携（每 e_combo_gap 秒至多 1 次），e_sec_cap 每秒总上限，e_mult 总倍率，start_energy 开局自带能量；cells 协同格数，cell_gap 协同每格最短间隔。10-29 第一轮配对后调节奏（目标一局终结技 3–4 次含连携终结技约 1 次、首次约 2:30）：e_mult 1 → 1.2、start_energy 15、cells 7 → 5、cell_gap 40 → 25、combo_cd_mult 1 → 0.75（docs/199 §5.4）。10-30 20 人配对后（用户定一局 3–4 次；实测 m0 约 2.0 / m18 约 2.8、两次间隔中位 130 秒）：e_mult 1.2 → 1.42、e_sec_cap 1.0 → 1.2（间隔约 110 秒）、start_energy 15 → 40（首次约 1:30），威力不动（docs/199 §5.8）。演出（§2.4 / §7）：freeze 顿帧、slow 慢动作速度、slow_t 慢动作真实秒数、hold_max 按住再延长（真实秒）、aim_spd 落点光标速度（游戏时间 px/s）。预算（§3.3）：minion / edge 小怪核心 / 外缘（× ref_hp），elite / boss / final 占最大生命，elite_floor 精英保底，build_cap 构筑上限；cult_* 连携终结技（§7.3）。combo_cd_mult 旧连携技（E 键）的冷却倍率：旧连携删掉后没人读，合约「阻抑」还在乘它（docs/465 第二步记了，等定怎么改）。机器人（§10.2）：bot_n 屏内敌人数、bot_hold_from 留给最终 Boss 的起点、bot_cult_wait 等连携终结技的秒数",
   "on": 1,
   "_doc_rework": "终结技重新定位（docs/250，用户 11-05「终结技触发频率有点高，精英怪一来开个终结技全杀了没有压力」）。rework 总开关缺省 0 = 下面全不求值（同 seed TRACE 与改前逐行相同）；1 时 rw_freq / rw_cap / rw_ring 三项各自 1 开 0 关，分别 A/B。rw_freq 降频：全部充能 × rw_e_mult，伤害 / 击杀两项再按最近 rw_tau 秒的原始充能递减（÷ (1 + 累计 / rw_soft)），每秒上限改 rw_sec_cap。rw_cap：精英单次最多掉最大生命 × rw_elite（仍留 elite_floor），中期 Boss 单次 × rw_boss（11-05 用户「中期boss的最大限制取消」→ 1.0 = 不设上限，只剩原来的 Boss 份额），最终 Boss 不变。rw_ring 小怪「清一圈 + 留余烬」：作用中心 rw_ring_r 以内照旧清光，圈外这次最多掉最大生命 × rw_ember",
   "rework": 1,

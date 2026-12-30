@@ -545,14 +545,12 @@ func _src_rows(src: String) -> Array:
 
 
 ## 还原永久技能：快照里 perm_on 为真、这一局还没放的，走一遍真实的释放（_release_skill：执行技能的 do、绑永久生效；不经过 spend_sp，
-## 藏品触发 / 语音 / 遥测 / 连携那些副作用不重放）；队长开技能的计数复原，响应动作不会当成刚开了技能。之后写回技力与起手序号，
+## 藏品触发 / 语音 / 遥测 / 连携那些副作用不重放）。之后写回技力与起手序号，
 ## 全队按常驻积木重算一遍属性（_restat：只写属性修正，不跑治疗 / 计时）——指纹比的是还原后这一刻。
 ## 返回 [[干员, 技能序号]…] = 快照正好拍在永久技能起手到出手之间的（perm 真、perm_on 假，起手 0.19–0.57 秒；第三轮 bench:F1）：当成正在起手，
 ## 核对完指纹再补放（_restore 末尾）。单独写回 perm 会让测试台整场放不出这个技能（自动出手一律跳过 perm）
 func _restore_ops() -> Array:
 	var wind: Array = []
-	var lsn: int = int(g.leader_skill_n)
-	var lsi: int = int(g.leader_skill_i)
 	for d in snap.get("ops", []):
 		var o = g.squad.get_op(str(d.get("id", ""))) if d is Dictionary else null
 		if o == null or not ("perm_on" in o):
@@ -572,8 +570,6 @@ func _restore_ops() -> Array:
 		for i in mini(sp.size(), (o.sp as Array).size()):
 			o.sp[i] = float(sp[i])
 		o.cur_skill = int(d.get("cur_skill", o.cur_skill))
-	g.leader_skill_n = lsn
-	g.leader_skill_i = lsi
 	_restat_all()
 	return wind
 
@@ -771,7 +767,7 @@ func _fp_norm(fp: Dictionary) -> Dictionary:
 
 
 ## 干员临时积木这一刻写的属性行（行格式同指纹 op|值|来源|作用域；同 data_operator._sustain 第二遍的写法，见 _block_rows）：
-## 非永久技能生效期间的 do（如安洁莉娜 S3：队长移速 ×(1 + s3_speed 0.15)、全队攻速光环）、响应动作的站定类被动（trig.passive；响应关着时没有）、
+## 非永久技能生效期间的 do（如安洁莉娜 S3：队长移速 ×(1 + s3_speed 0.15)、全队攻速光环）、
 ## 精英化限时增益（el.timed），加上铃兰迷雾期间的场地加成。还原后技能不在，这些行要等下次放技能才回来
 func _op_tmp_rows() -> Dictionary:
 	var out := {}
@@ -783,10 +779,6 @@ func _op_tmp_rows() -> Dictionary:
 		for i in mini(3, sk.size()):
 			if o.skill_on(i) and not bool(o.perm_on[i]):
 				o._collect_trig({"_tag": "trig.passive", "do": sk[i].get("do", [])}, act)   # 借 _collect_trig 逐块求 cond（同 _sustain）
-		if o.Responses.on():
-			for t in o.B.get("response", []):
-				if str(t.get("_tag", "")) == "trig.passive":
-					o._collect_trig(t, act)
 		_timed_act(o, act)
 		for b in act:
 			for r in _block_rows(o, b):

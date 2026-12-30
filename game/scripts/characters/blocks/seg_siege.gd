@@ -280,16 +280,12 @@ static func _h4_sp_motes(o, n: int) -> void:
 
 static func h4_leap(o, b: Dictionary) -> void:
 	var sg := _h4sg(o)
-	var lead: bool = str(b.get("from", "self")) == "leader"
-	if lead and float(sg.leap_t) >= 0.0:
-		return   # 响应动作：已在空中（S2 跃空锤）就不另跳
 	var ag: Dictionary = _h4_sub(o, b.get("again", null))
 	sg.leap_n = 1 if not ag.is_empty() else 0
 	sg.leap_second = false
 	sg.leap_b = b
-	# from: leader（响应动作 docs/118 §4.1）：找队长 aim_r 内离队长最近的敌人；她本人是队长时原地砸（不另位移，冲刺已由队长本体完成）
 	# 11-08 用户：她当队长时 S2 也取消强制位移（原地跃起砸下，不朝敌人跳），当队友时照旧跃过去
-	var ts: Array = [] if o.is_leader else o.nearest_enemies(1, float(b.get("aim_r", 160.0)), o.g.ppos if lead else o.pos)
+	var ts: Array = [] if o.is_leader else o.nearest_enemies(1, float(b.get("aim_r", 160.0)), o.pos)
 	_h4_start_leap(o, ts[0] if not ts.is_empty() else null, float(b.get("dist", 90.0)))
 
 
@@ -314,7 +310,7 @@ static func _h4_slam(o, b: Dictionary, second: bool) -> void:
 	var r: float = float(b.get("r", 110.0)) * o.stat(&"op_range")
 	var ag = b.get("again", {})
 	var sm: float = float(ag.get("mult", 0.6)) if second else 1.0
-	var pw: float = o.skill_power() if b.get("power", true) else 1.0   # power: false = 不吃技能强度（响应动作的补锤）
+	var pw: float = o.skill_power()
 	var hits: Array = o.area_hit(str(b.get("src", "")), pos, r, o.base("atk", 0.0) * float(b.get("mult", 2.2)) * o._dmg_bonus() * pw * sm, float(b.get("kb", 220.0)), float(b.get("stun", 0.6)))
 	o.fx({"kind": "glow", "pos": pos + Vector2(0, -6), "r": 34.0, "life": 0.16, "col": Color(2.0, 1.7, 0.9), "alpha": 0.8})
 	o.fx({"kind": "ring", "pos": pos, "r": r, "r0": 14.0, "life": 0.35, "col": H4_FLAME, "floor": true, "w": 4.0})
@@ -327,13 +323,7 @@ static func _h4_slam(o, b: Dictionary, second: bool) -> void:
 	o.ground_dust(pos, r * 0.6, 10)
 	_h3_vsparks(o, pos + Vector2(0, -4), Color(1.0, 0.8, 0.35), 12, 260.0, 0.4, 2.5, 320.0)
 	o.impact_pause(0.07)
-	if second:
-		pass
-	elif b.has("sp_secs"):   # 响应动作的补锤：砸中敌人时全队（不含自己）技力 + 秒数，同锤击的 hit_sp
-		if not hits.is_empty():
-			_h4_squad_sp_seconds(o, float(b.sp_secs))
-			_h4_sp_motes(o, 2)
-	else:
+	if not second:
 		g.squad.gain_sp(float(b.get("sp", 0.2)) * pw, o)
 		_h4_sp_motes(o, 3)
 	_h3_sfx(o, "big")
@@ -344,7 +334,7 @@ static func _h4_leap_crack(o, b: Dictionary, tg: Dictionary) -> void:
 	var ag = b.get("again", {})
 	var dv: Vector2 = tg.pos - o.pos
 	var L: float = clampf(dv.length() + 40.0, 120.0, float(ag.get("range", 220.0)))
-	var pw: float = o.skill_power() if b.get("power", true) else 1.0
+	var pw: float = o.skill_power()
 	_h4_breach(o, {"len": L, "w": 40.0, "mult": float(ag.get("mult", 0.6)), "life": 0.6, "max": 6, "src": str(b.get("src", ""))}, o.pos, dv.angle(), float(b.get("mult", 2.2)) * pw)
 	o.face = signf(dv.x) if absf(dv.x) > 1.0 else o.face
 	o.impact_pause(0.05)

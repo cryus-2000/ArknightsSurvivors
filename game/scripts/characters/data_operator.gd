@@ -14,8 +14,6 @@ var lifecycle: Dictionary = {}
 var effect_skill := -1  # Only skill do execution may bind skill-owned effects.
 const NativeMotion = preload("res://scripts/characters/native_motion.gd")
 const M3Hp = preload("res://scripts/characters/blocks/m3_hp.gd")   # Mon3tr 血条与治疗分配（10-29）
-const Responses = preload("res://scripts/characters/blocks/responses.gd")
-var rsp: Dictionary = {}   # 响应动作（docs/118）：触发沿 / 冷却记录
 var native_motion: Dictionary = {}
 
 const VisGrowth = preload("res://scripts/characters/blocks/vis_growth.gd")   # 可见成长藏品（docs/163）
@@ -62,7 +60,6 @@ var ext := {}                          # 积木扩展段的运行时状态（能
 var kill_w := 1.0                      # trig.on_kill 执行期间这次击杀的权重：怪物密度缩放过的普通怪 = e.dk（1/k），其余 1（docs/50 §16.8）
 var sm := {}                           # 召唤 / 封印段（op_blocks.gd 末尾，docs/61 §15）：召唤物、封印标记、护盾、治疗光环计时；空 = 用不到
 var mf := {}                           # 召唤物扩展段（docs/61 §15.9）：限时减伤、召唤物倍率表、已执行的 on_deploy；空 = 用不到
-var mhook_cd := {}                     # 联动段（docs/123 §2.7）：trig.on_mate_hook 每块的上次触发时刻（不放 el：el 非空会被精英化段当成「用得到」）
 var gn := {}                           # 成长节点（docs/202）的扩展状态：浊心斯卡蒂的潮声层数 / 共振列表 / 击杀节流；其余干员恒空
 var el := {}                           # 精英化段（docs/91 第 1 批，op_blocks.gd 末尾）：限时增益、叠层、往返弹体、状态冷却；空 = 用不到
 
@@ -92,20 +89,16 @@ func _init(game, def_: Dictionary) -> void:
 	ObHw.hw_init(self)
 	var dep := false
 	var mate := false
-	var mhook := false
 	for sec in ["trait", "talent"]:
 		for t in B.get(sec, []):
 			dep = dep or str(t.get("_tag", "")) == "trig.on_deploy"
 			mate = mate or str(t.get("_tag", "")) == "trig.on_mate_attack"
-			mhook = mhook or str(t.get("_tag", "")) == "trig.on_mate_hook"
 	for k in B.get("progression", {}):
 		for t in _node_list(B.progression[k]):
 			dep = dep or str(t.get("_tag", "")) == "trig.on_deploy"
 			mate = mate or str(t.get("_tag", "")) == "trig.on_mate_attack"
-			mhook = mhook or str(t.get("_tag", "")) == "trig.on_mate_hook"
 	B["_mf_deploy"] = dep
 	B["_el_mate"] = mate   # 精英化段：有没有 trig.on_mate_attack（队友出手时才查）
-	B["_el_mate_hook"] = mhook   # 联动段（docs/123 §2.7）：有没有 trig.on_mate_hook（队友钩索拖回到位时才查）
 	B["_e5_among"] = ObCore.e5_scan(B)   # 精英化第 5 批段：有 among 的积木才记普攻命中表
 
 
@@ -276,7 +269,6 @@ func update(dt: float) -> void:
 	var hw_busy: bool = ObHw.hw_tick(self, dt) if not hw.is_empty() else false   # 手写迁移段：浪墙 / 弹体 / 地面 / 锚（按手写干员 update 的先后）；true = 本帧不起手
 	NativeMotion.tick(self, dt)
 	SkillLifecycle.tick(self)
-	Responses.tick(self)   # 响应动作：队长冲刺 / 开技能 / 指挥切换（docs/118）
 	ObSummon.mf_tick(self, dt, prev_s)   # 召唤物扩展段（§15.9）：限时减伤计时、trig.on_deploy、带 at 的 trig.on_skill_end
 	_tick_pending(dt)
 	_sustain(dt)
@@ -425,10 +417,6 @@ func _sustain(dt: float, stats_only := false) -> void:
 	for k in _ELITE_KEYS:
 		if elite >= k[1] and pg.has(k[0]):
 			for t in _node_list(pg[k[0]]):
-				_collect_trig(t, act)
-	if B.has("response") and Responses.on():   # 响应动作的站定类（trig.passive + still 条件，docs/118）
-		for t in B.response:
-			if str(t.get("_tag", "")) == "trig.passive":
 				_collect_trig(t, act)
 	ObElite.el_sustain_collect(self, act)   # 精英化段：生效中的限时增益（verb.buff_timed）排在最后；记下 st.stack
 	# 一：局部倍率
@@ -587,7 +575,7 @@ func _collect_trig(t: Dictionary, act: Array) -> void:
 					act.append(b)
 		"trig.tick":
 			act.append(t)
-		"trig.every_n", "trig.on_kill", "trig.on_mate_attack", "trig.on_mate_hook":
+		"trig.every_n", "trig.on_kill", "trig.on_mate_attack":
 			pass
 		_:
 			act.append(t)
@@ -720,7 +708,6 @@ const EXEC_SEG := {
 	"verb.fox_cast": 8,   # h4_exec
 	"verb.leap_slam": 8,   # h4_exec
 	"verb.saria_heal": 8,   # h4_exec
-	"verb.amber_ring": 8,   # h4_exec（响应动作，塞雷娅）
 }
 
 
@@ -936,39 +923,6 @@ func _run_fx(dt: float) -> void:
 		ObFx.fx_play(self, rf.fx, pos, 0.0, [], PI if face < 0.0 else 0.0)
 
 
-## 联动段（docs/123 §2.7「钩与锚」）：本干员的钩索（shape.hookshot）把敌人拖回到位 → 告诉编队里的其他干员
-func notify_mate_hook(at: Vector2, hits: Array) -> void:
-	var sq = g.get("squad") if g != null else null
-	if sq == null:
-		return
-	for m in sq.ops:
-		if m != self and m.has_method("on_mate_hook"):
-			m.on_mate_hook(self, at, hits)
-
-
-## 队友 m 的钩索把敌人拖回到 at（hits = 被拖回的敌人）：本干员生效中的 trig.on_mate_hook —— op 只认这名队友（缺省任何）、
-## knob = balance.json 开关路径（缺省开）、range = 本干员到落点的距离上限（× op_range）、cd = 两次之间至少隔几秒（按触发块计）；
-## 命中后以落点为 target 执行 do。确定性：只读队长 / 队友状态与 g.t，不取随机数
-func on_mate_hook(m, at: Vector2, hits: Array) -> void:
-	if not B.get("_el_mate_hook", false) or pos == Vector2.INF or hits.is_empty() or BranchBal.vi("ult/on", 1) > 0:   # ult/on：钩与锚并进深海猎人组合（docs/198 §10.3）
-		return
-	for t in _trigs():
-		if str(t.get("_tag", "")) != "trig.on_mate_hook" or not ObCore.cond_true(self, t.get("cond", _ED)):
-			continue
-		if str(t.get("op", "")) != "" and str(t.get("op", "")) != str(m.id):
-			continue
-		if str(t.get("knob", "")) != "" and BranchBal.vi(str(t.knob), 1) == 0:
-			continue
-		if t.has("range") and pos.distance_to(at) > float(t.range) * stat(&"op_range"):
-			continue
-		var key := "mhook:%d" % int(t.get("_uid", 0))
-		var cd: float = float(t.get("cd", 0.0))
-		if cd > 0.0 and mhook_cd.has(key) and g.t - float(mhook_cd[key]) < cd:
-			continue
-		mhook_cd[key] = g.t
-		_exec_list(t.get("do", []), at)
-
-
 ## 图鉴演示（run/demo.gd 每 3 秒把队长生命压到 70% 时调）：演示里怪不伤人，模拟一次「队长受到攻击」的询问，
 ## 让 trig.on_hurt / 格挡类效果（凯尔希回防、星熊反击架势）也能演出来；只在 g.demo_op 时有效
 func demo_hurt() -> void:
@@ -986,9 +940,6 @@ func _release_skill() -> void:
 	var sk: Array = B.get("skills", [])
 	if i < 0 or i >= sk.size():
 		return
-	if is_leader:   # 响应动作：队长开技能（trig.on_leader_skill，docs/118）
-		g.leader_skill_n += 1
-		g.leader_skill_i = i
 	var sb: Dictionary = sk[i]
 	var dv = sb.get("dur", 0.0)
 	if dv is String and dv == "permanent":
