@@ -14,7 +14,7 @@ git mv tools/archive/tests/<名字>.gd tools/archive/tests/<名字>.gd.uid tools
 
 旧文档里提到 `tools/<名字>.py` 或 `res://tests/<名字>.gd` 却找不到，多半就在这里。
 
-## 工具（158 个）
+## 工具（161 个）
 
 | 文件 | 干什么的 | 最后改动 |
 |---|---|---|
@@ -25,6 +25,7 @@ git mv tools/archive/tests/<名字>.gd tools/archive/tests/<名字>.gd.uid tools
 | `bal_audit.py` | balance 旋钮对账（docs/199）：扫描所有 Bal.v / Bal.vi 的「字面键 + 字面缺省值」读点，和 data/bal… | 2026-10-30 |
 | `balance_audit_1110.py` | 全局数值体检（docs/331，11-10，只读不改数）。 | 2026-11-18 |
 | `balance_compare_1111.py` | docs/331 §8 改后对照（11-11）：改前 / 改后 balance_run 结果按实现（placebo）分组，比胜率、死亡分布、… | 2026-11-11 |
+| `beacon_sweep_ab.sh` | 灯标驱散环新旧两种画法同帧对照，云机上跑（原在 `tools/gcp/render_jobs/`）。旧画法 12-30 删了，要比得拿两个提交 | 2026-11-08 |
 | `boss_portraits_hand.py` | 手摆像素 Boss 头像（10-11，登场名片 boss_intro.gd CARDS[*].portrait 用；替代待机帧条第 0 帧的… | 2026-10-28 |
 | `boss_target_probe.py` | 选敌排查（11-17「干员不打 Boss」）：同种子平衡局，按干员统计 Boss 在场期间打 Boss（含部件）的伤害占比。 | 2026-11-17 |
 | `break_hit_rec.py` | 破绽命中音对照录像（10-28）：Boss 战实拍（骑士 Boss 刷在主控旁，--breakloop 每 4 秒给 Boss 开 3 秒破… | 2026-10-28 |
@@ -40,7 +41,7 @@ git mv tools/archive/tests/<名字>.gd tools/archive/tests/<名字>.gd.uid tools
 | `dmg_curve_plot.py` | 普通怪一下伤害曲线 改前 / 改后同口径折线图（docs/194）：python tools/dmg_curve_plot.py [输出 p… | 2026-11-18 |
 | `duck_stats_1111.py` | 鸭爵统计（docs/331 §9，11-11）：读 balance_run 结果里的 duck 遥测，比出场次数、打倒率、用时、受击次数、出… | 2026-11-11 |
 | `fix_nova_cannon.py` | 两处修图（docs/41 记的 Codex v14/v15 可选项，10-11 自己做）： | 2026-10-28 |
-| `gem_v2_review.py` | Run the gem regression and real-render review through the shared runne… | 2026-11-04 |
+| `gem_v2_review.py` | Run the gem regression and real-render review through the shared runne…（配套场景 `gem_v2_capture` 12-30 删了，要从历史里取） | 2026-11-04 |
 | `gen_logos_glyphs.py` | 逻各斯「言」符文（art/requests/v17_codex_logos_glyphs.md，程序生成版，固定种子、可重复）。 | 2026-10-28 |
 | `gen_sfx_ult_exusiai_px.py` | 能天使终结技转平面（docs/262 §11）的音效：口径 ult_brief §9「原版保留，原作音源可以用；只在明显刺耳或没有余音时调整… | 2026-11-07 |
 | `gen_sfx_wd_proto.py` | 维什戴尔终结技原型两声（docs/360，11-17）：原作音源（build/ak_src，memory canon-audio-ok）拼接… | 2026-11-17 |
@@ -171,11 +172,13 @@ git mv tools/archive/tests/<名字>.gd tools/archive/tests/<名字>.gd.uid tools
 | `ult_px_texas_gif.py` | 德克萨斯终结技 Q 转平面画面（docs/257 §8，ult/px_plane）送审 GIF：只用 Python、不开 Godot。 | 2026-11-05 |
 | `ult_rework_ab.py` | 终结技重新定位 A/B 汇总（docs/250）：开关 ult/rework 与各旋钮、加上 growth/late_shape 的多组对比… | 2026-11-04 |
 | `ult_wd_recolor_gif.py` | 维什戴尔终结技「只改颜色」送审 GIF（docs/274 §8）：左原版 / 右 ult/px_plane_wisadel = 1，只用 P… | 2026-11-06 |
-| `warn_v2_capture.py` | Capture real late-game warnings through the shared silent/off-screen r… | 2026-11-04 |
+| `warn_v2_capture.py` | Capture real late-game warnings through the shared silent/off-screen r…（配套场景 `warn_v2_probe` 12-30 删了，要从历史里取） | 2026-11-04 |
 | `warn_v2_metrics.py` | docs/221 mask method, on frozen real frames; not a gameplay TRACE chec… | 2026-11-04 |
+| `wd_echo_ab.sh` | 维什戴尔余响收缩环新旧同帧对照，云机上跑（原在 `tools/gcp/render_jobs/`）。旧画法 12-30 删了，要比得拿两个提交 | 2026-11-08 |
 | `wd_fog_rec.py` | 维什戴尔红色体积雾送审录像（11-06，fx/wd_fog_v / fx/wd_smoke）：图鉴演示（tests/elite_demo_s… | 2026-11-06 |
 | `wd_proto_perf.py` | 维什戴尔终结技原型帧时对照（docs/353）：同种子同局，ult/wd_proto 各档 × 画质档各跑一局（桌面窗口放屏幕外、静音）， | 2026-11-17 |
 | `windup_rec.py` | 普通怪蓄力改前 / 改后录像（docs/182）：开窗口局（走 godot_runner：屏外、静音、全机并发上限），同 seed 同时段各… | 2026-10-28 |
+| `wisadel_calm_rec.py` | 维什戴尔收特效新旧对照录像 + 每秒新生成数统计（docs/220）。旧写法 12-30 删了，要比得拿两个提交 | 2026-11-02 |
 
 ## 测试和截图场景（48 个）
 
