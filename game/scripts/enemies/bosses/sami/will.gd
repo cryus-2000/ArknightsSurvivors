@@ -1056,7 +1056,7 @@ func bot_hazard(e: Dictionary, q: Vector2, pad: float) -> bool:
 		var dv: Vector2 = q - (sw.o as Vector2)
 		if absf(angle_difference(dv.angle(), float(sw.a))) < PI / 6.0 + 0.1 and front_hit(dv.length(), _swave_front(sw), 150.0, pad):
 			return true
-	if act_i(e) >= 2 and q.y < _curtain_y(e) + pad and not _in_shadow(e, q):
+	if act_i(e) >= 2 and q.y < _curtain_y(e) + pad and not _in_shadow(e, q) and not Cfg.test_god():   # 不死的自动试玩照样走进常驻雪幕，不然近战队长一直够不着
 		return true
 	var bz = e.get("blizz")
 	if bz is Dictionary:   # 暴风雪：整块会铺到的范围都算（伸到头之前就先躲开）

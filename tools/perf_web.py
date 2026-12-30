@@ -495,6 +495,8 @@ def summarize(pf):
         if isinstance(v, dict) and "ft_mean" in v:
             print("  %-12s n=%5d 平均 %6.2f P50 %6.2f P95 %6.2f P99 %6.2f >16.7 %5.1f%% 敌人中位 %s 绘制调用 %s" % (
                 k, v["n"], v["ft_mean"], v["ft_med"], v["ft_p95"], v["ft_p99"], v["over16_pct"], v["en_med"], v["dc_med"]))
+            if "net_mean" in v:   # 测试机器人挑走位也占时间（水月后期约 3 毫秒），真人玩没有这笔
+                print("  %-12s 扣掉机器人 平均 %6.2f P50 %6.2f P95 %6.2f P99 %6.2f >16.7 %5.1f%%" % ("", v["net_mean"], v["net_med"], v["net_p95"], v["net_p99"], v["net_over16_pct"]))
 
 
 def memsum(log_p):

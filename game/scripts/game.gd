@@ -503,6 +503,7 @@ var balance: bool:
 	set(v):
 		mode = Mode.BALANCE if v else (Mode.AUTOTEST if mode == Mode.BALANCE else mode)
 var bot = null                   # --balance 机器人（docs/29）；--bot=afk|bad|normal|expert
+var test_us := 0                 # 测试局累计：机器人挑走位 + 自测那一步的用时（微秒）。真人局没有这笔，帧时报告另列一份扣掉它的（docs/464 §5）
 var elites_killed := 0
 var dmg_log := {}
 var dmg_out: Dictionary = {}     # 造成的伤害按来源统计（balance 输出）
@@ -2199,7 +2200,9 @@ func _process(delta: float) -> void:
 		Pad.menu_of = "stats" if state == S.STATS else ("pause" if state == S.PAUSE and not settings.visible else "")   # 手柄改绑的属性 / 暂停键在面板里也能关（docs/356 §3-4）
 	if mode != Mode.PLAY:
 		_pm("")
+		var ts0 := Time.get_ticks_usec()
 		autotest_sys.step()
+		test_us += Time.get_ticks_usec() - ts0
 		_pm("autotest")
 		dt = (minf(delta, 0.05) if realtime else bal_dt) if mode == Mode.BALANCE else 0.05
 	if ult != null:
@@ -2835,7 +2838,9 @@ func _update(dt: float) -> void:
 	if demo_op != "":
 		mv = demo_sys.wander()
 	elif mode == Mode.BALANCE:
+		var tb0 := Time.get_ticks_usec()
 		mv = bot.move(dt) if bot != null else autotest_sys.bot_move()
+		test_us += Time.get_ticks_usec() - tb0
 	elif auto_play != null and state == S.PLAY:
 		mv = auto_play.move(dt)
 	elif touch.active and touch.move_vec() != Vector2.ZERO:
