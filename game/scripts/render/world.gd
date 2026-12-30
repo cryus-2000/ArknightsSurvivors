@@ -4279,8 +4279,7 @@ func _affix_fx(e: Dictionary, bpos: Vector2, top: Vector2) -> void:
 	# 底圆（tb_circle 24 段）：单位扇形按半径缩放 + 平移
 	_afx.pts.append_array(Transform2D(0.0, Vector2(r, r), 0.0, c2) * _afx_fan24)
 	var fc := Color(0.5, 1.2, 1.4, 0.13)
-	for q in 72:
-		_afx.cols.append(fc)
+	_afx_fill(72, fc)
 	_afx_arc(c2, r, 1.5, Color(0.7, 1.5, 1.6, 0.7), _afx_d32)
 	_afx_arc(c2, r * 0.8, 2.0, Color(1.6, 2.0, 2.0, 0.8), _afx_d8)
 	var mx: float = e.maxhp * Game.Bal.v("enemy/affix_shield", 0.30)
@@ -4306,15 +4305,32 @@ func _afx_arc(c: Vector2, r: float, w: float, col: Color, dirs: PackedVector2Arr
 	var d0: Vector2 = dirs[0]
 	var pi := c + Vector2(d0.x * ri, d0.y * ri * 1.0)
 	var po := c + Vector2(d0.x * ro, d0.y * ro * 1.0)
+	var pts: PackedVector2Array = _afx.pts
+	_afx.pts = PackedVector2Array()   # 先放手再写，免得整批抄一份
 	for q in seg:
 		var d: Vector2 = dirs[q + 1]
 		var ni := c + Vector2(d.x * ri, d.y * ri * 1.0)
 		var no := c + Vector2(d.x * ro, d.y * ro * 1.0)
-		_afx.pts.append_array([pi, po, no, pi, no, ni])
+		pts.append(pi)   # 逐点写比先建六点数组快（docs/50 §54.23）
+		pts.append(po)
+		pts.append(no)
+		pts.append(pi)
+		pts.append(no)
+		pts.append(ni)
 		pi = ni
 		po = no
-	for q in seg * 6:
-		_afx.cols.append(col)
+	_afx.pts = pts
+	_afx_fill(seg * 6, col)
+
+
+func _afx_fill(n: int, col: Color) -> void:
+	if _afx_cb.size() != n:
+		_afx_cb.resize(n)
+	_afx_cb.fill(col)
+	_afx.cols.append_array(_afx_cb)
+
+
+var _afx_cb := PackedColorArray()
 
 
 ## 词条批提交（排序段画完、弱点菱形之前；无索引：每 3 个顶点一个三角形）

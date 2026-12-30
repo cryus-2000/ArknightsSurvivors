@@ -97,7 +97,25 @@ static func _draw_fx(wv: W) -> void:
 			if f.kind == "spark" and not f.get("enemy", false):
 				ns += 1
 		skip_sparks = maxi(0, ns - wv.spark_left)
+	# 火花占了九成（后期一帧六七十颗）：下面十几道判断都和它无关，直接画（docs/50 §54.34）
+	var spk: bool = not (wv._dbg_foe or wv._dbg_foefx or wv._dbg_friend or wv._dbg_amb or wv._dbg_spark or wv._dbg_opmask)
+	var spk_dim: float = wv.deco_dim if wv.lr_v3 else wv.fx_dim
 	for f in g.fx:
+		if spk and f.kind == "spark":
+			var sl: float = f.life
+			if sl <= 0.0 or f.get("ground", false):
+				continue
+			var sa: float = clampf(sl / f.max, 0.0, 1.0)
+			if not f.get("enemy", false):
+				if spk_dim < 1.0:
+					sa *= spk_dim
+				if skip_sparks > 0:
+					skip_sparks -= 1
+					continue
+			var sc: Color = f.col
+			var ss: float = f.sz
+			g.wcv.draw_rect(Rect2((f.pos as Vector2).round(), Vector2(ss, ss)), Color(sc.r, sc.g, sc.b, sa))
+			continue
 		if f.life <= 0.0 or f.get("ground", false):
 			continue   # ground：地面层敌方特效（奠基者地裂）已在 _draw_ground_foe_fx 画过；到期还没被 _cleanup 回收的特效不画：最终 Boss 击破的慢动作（victory_flow）走 g.vfx.update 但不跑 game._update/_cleanup，
 			# 到期特效会一直留在 g.fx 里；"sprite" 类按已播时间取帧，life ≤ 0 后会被夹在末帧一直画（骑士死亡原地留下冰晶/冰砖残留）

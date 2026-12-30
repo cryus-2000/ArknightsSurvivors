@@ -980,6 +980,15 @@ static func _pf_draw(o) -> void:
 		n += 1
 		if n >= 8:
 			break
+	var gold: Array = PF_GOLD
+	var white := Color(1, 1, 1)
+	var fxs: Array = o.ext.get("pf_fx", [])
+	if (lk != null and not lk.dead) or not fxs.is_empty():   # 下面全是单格：直接画到原生画布，颜色先调好（docs/50 §54.34）
+		var nc: CanvasItem = cv.native()
+		if nc != null:
+			gold = cv.pal(PF_GOLD)
+			white = cv.pal([white])[0]
+			cv = nc
 	if lk != null and not lk.dead:
 		var u: float = clampf((g.t - float(o.ext.get("pf_lock_t", 0.0))) / 0.12, 0.0, 1.0)
 		var c: Vector2 = lk.pos + Vector2(0, EXU_AIM_Y - float(lk.r) * 0.3)
@@ -992,10 +1001,10 @@ static func _pf_draw(o) -> void:
 				for i in arm + 1:
 					for q in [Vector2(-sx * i, 0), Vector2(0, -sy * i)]:
 						var p: Vector2 = k0 + q * px
-						_pf_px(cv, p + Vector2(sx, sy) * px, px, PF_GOLD[0])
-						_pf_px(cv, p, px, PF_GOLD[2] if hi else PF_GOLD[1])
-		_pf_px(cv, c, px, PF_GOLD[3] if hi else PF_GOLD[2])
-	for f in o.ext.get("pf_fx", []):
+						_pf_px(cv, p + Vector2(sx, sy) * px, px, gold[0])
+						_pf_px(cv, p, px, gold[2] if hi else gold[1])
+		_pf_px(cv, c, px, gold[3] if hi else gold[2])
+	for f in fxs:
 		var a: float = (g.t - float(f.t0)) / 0.35
 		if a < 0.0 or a >= 1.0:
 			continue
@@ -1008,21 +1017,21 @@ static func _pf_draw(o) -> void:
 				for t in L + 1:
 					var wd: int = 1 if t < L / 2 else 0
 					for o2 in range(-wd - 1, wd + 2):
-						_pf_px(cv, cp + (dv * t + sv * o2) * px, px, PF_GOLD[0])
+						_pf_px(cv, cp + (dv * t + sv * o2) * px, px, gold[0])
 					for o3 in range(-wd, wd + 1):
-						_pf_px(cv, cp + (dv * t + sv * o3) * px, px, PF_GOLD[2] if t > 1 else PF_GOLD[3])
+						_pf_px(cv, cp + (dv * t + sv * o3) * px, px, gold[2] if t > 1 else gold[3])
 			for dg in [Vector2(1, 1), Vector2(-1, 1), Vector2(1, -1), Vector2(-1, -1)]:
-				_pf_px(cv, cp + dg * px, px, PF_GOLD[2])
-			_pf_px(cv, cp, px, Color(1, 1, 1))
+				_pf_px(cv, cp + dg * px, px, gold[2])
+			_pf_px(cv, cp, px, white)
 		var m: int = 8 if big else 6
 		var rr: float = (14.0 if big else 10.0) + (26.0 if big else 18.0) * a
 		for i in m:
 			var p2: Vector2 = f.p + Vector2(0, EXU_AIM_Y) + Vector2.from_angle(float(i) * TAU / float(m) + 0.3) * rr
-			var col: Color = PF_GOLD[3] if a < 0.35 else (PF_GOLD[2] if a < 0.7 else PF_GOLD[1])
+			var col: Color = gold[3] if a < 0.35 else (gold[2] if a < 0.7 else gold[1])
 			_pf_px(cv, p2, px, col)
 			if a < 0.7:
 				for q2 in [Vector2(1, 0), Vector2(-1, 0), Vector2(0, 1), Vector2(0, -1)]:
-					_pf_px(cv, p2 + q2 * px, px, PF_GOLD[2] if a < 0.35 else PF_GOLD[1])
+					_pf_px(cv, p2 + q2 * px, px, gold[2] if a < 0.35 else gold[1])
 				if big and a < 0.4:
 					for q3 in [Vector2(2, 0), Vector2(-2, 0), Vector2(0, 2), Vector2(0, -2)]:
-						_pf_px(cv, p2 + q3 * px, px, PF_GOLD[1])
+						_pf_px(cv, p2 + q3 * px, px, gold[1])

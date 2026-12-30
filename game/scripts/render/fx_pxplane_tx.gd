@@ -219,8 +219,16 @@ static func _tx_line(pv: P, o, a: Vector2, b: Vector2, w: int, hold: int, style:
 
 
 static func _tx_cell(pv: P, ci, p: Vector2, c: Color) -> void:
-	var g = pv.g
-	ci.draw_rect(Rect2(pv._snap(p), Vector2(g.PX, g.PX)), c)
+	ci.draw_rect(Rect2((p / 2.0).round() * 2.0, Vector2(pv.g.PX, pv.g.PX)), c)   # 取整同 _snap
+
+
+## 逐格画之前问一次：[画到哪, 八阶色, 白, 冷青]。能直画就给原生画布、颜色先调好；不能就照旧经合批画布（docs/50 §54.34）
+static func _tx_pen(pv: P, ci) -> Array:
+	var nc: CanvasItem = pv._nc(ci)
+	if nc == null:
+		return [ci, TX_C, Color(1, 1, 1), TX_AC]
+	var x: Array = pv._pal(ci, [Color(1, 1, 1), TX_AC])
+	return [nc, pv._pal(ci, TX_C), x[0], x[1]]
 
 
 ## 直线刀光一帧：第 0 拍白芯 + 两侧亮琥珀；之后芯转淡琥珀、两侧暗一阶；hold 拍后两拍里逐格断开；两头收尖。ground = 地上的焦痕（只画暗琥珀，晚两拍断完）
@@ -237,6 +245,7 @@ static func _tx_draw_line(pv: P, ci, it: Dictionary, ground: bool) -> void:
 	var dv: Vector2 = (b - a) / maxf(1.0, L)
 	var nv := Vector2(-dv.y, dv.x)
 	var n: int = maxi(2, int(L / px))
+	var pc := _tx_pen(pv, ci) if ground or int(it.st) != 3 else []
 	if ground:
 		if f > hold + 3:
 			return
@@ -247,7 +256,7 @@ static func _tx_draw_line(pv: P, ci, it: Dictionary, ground: bool) -> void:
 			var u0: float = float(i) / float(n)
 			if u0 < 0.06 or u0 > 0.96:
 				continue
-			_tx_cell(pv, ci, a + dv * float(i) * px + Vector2(0, 2), TX_C[3] if f <= 1 else (TX_C[2] if f <= hold + 1 else TX_C[1]))
+			_tx_cell(pv, pc[0], a + dv * float(i) * px + Vector2(0, 2), pc[1][3] if f <= 1 else (pc[1][2] if f <= hold + 1 else pc[1][1]))
 		return
 	if f > hold + 1:
 		return
@@ -257,6 +266,8 @@ static func _tx_draw_line(pv: P, ci, it: Dictionary, ground: bool) -> void:
 	if st == 3:
 		_tx_draw_line1(pv, ci, it, f, hold, a, b, dv, nv, n, w, lift)
 		return
+	ci = pc[0]
+	var tc: Array = pc[1]
 	var broke: bool = f >= hold
 	var cold: bool = st == 1 and w >= 2 and it.get("cold", false)
 	for i in n + 1:
@@ -266,15 +277,15 @@ static func _tx_draw_line(pv: P, ci, it: Dictionary, ground: bool) -> void:
 			continue
 		var q: Vector2 = a + dv * float(i) * px + lift
 		var cw: int = w if prof > 0.55 else 1
-		var core: Color = Color(1, 1, 1) if f == 0 else (TX_C[6] if not broke else TX_C[5])
-		var side: Color = TX_C[5] if f == 0 else (TX_C[4] if not broke else TX_C[3])
+		var core: Color = pc[2] if f == 0 else (tc[6] if not broke else tc[5])
+		var side: Color = tc[5] if f == 0 else (tc[4] if not broke else tc[3])
 		for k in cw:
 			_tx_cell(pv, ci, q + nv * float(k) * px, core)
 		if prof > 0.3:
-			_tx_cell(pv, ci, q - nv * px, TX_AC if (cold and (i % 7) == 3 and not broke) else side)   # 精二号令 / 连携：冷青刃光点
+			_tx_cell(pv, ci, q - nv * px, pc[3] if (cold and (i % 7) == 3 and not broke) else side)   # 精二号令 / 连携：冷青刃光点
 			_tx_cell(pv, ci, q + nv * float(cw) * px, side)
 			if st >= 1 and prof > 0.7 and f <= 1:
-				_tx_cell(pv, ci, q + nv * float(cw + 1) * px, TX_C[3])
+				_tx_cell(pv, ci, q + nv * float(cw + 1) * px, tc[3])
 		if f == 0 and (i & 1) == 0 and prof > 0.4:
 			pv._glow(q, Color(1.0, 0.85, 0.6))
 
@@ -290,6 +301,29 @@ static func _tx_draw_line1(pv: P, ci, it: Dictionary, f: int, hold: int, a: Vect
 	var broke: bool = f == hold and f > 1
 	var core: Color = Color(1.35, 1.3, 1.2) if hot else Color(1.0, 0.95, 0.86)   # 芯近白（命中两拍过曝），琥珀只在两侧
 	var side: Color = TX_C[6] if hot else TX_C[5]
+	var nc: CanvasItem = pv._nc(ci)
+	if nc != null:   # 同下面逐格的写法；斩线上芯和两侧的格子会吸到同一格，先后次序要照旧，所以按列画
+		var cs: Array = pv._pal(ci, [core, side])
+		var c0: Color = cs[0]
+		var c1: Color = cs[1]
+		var sz := Vector2(px, px)
+		var gl := PackedVector2Array()
+		var step: Vector2 = nv * px
+		for i in n + 1:
+			var prof1: float = pow(sin(PI * clampf(float(i) / float(n) * 0.94 + 0.03, 0.0, 1.0)), 0.6)
+			if broke and fposmod(float(i) * 0.618034 + 0.2, 1.0) < 0.5:
+				continue
+			var w1: int = maxi(1, int(round(float(w) * prof1)))
+			var q1: Vector2 = a + dv * float(i) * px + lift - nv * float(w1 / 2) * px
+			for k in w1:
+				nc.draw_rect(Rect2(((q1 + nv * float(k) * px) / 2.0).round() * 2.0, sz), c0)
+			if prof1 > 0.25:
+				nc.draw_rect(Rect2(((q1 - step) / 2.0).round() * 2.0, sz), c1)
+				nc.draw_rect(Rect2(((q1 + nv * float(w1) * px) / 2.0).round() * 2.0, sz), c1)
+			if (hot and prof1 > 0.2) or (not hot and (i & 1) == 0 and prof1 > 0.4 and not broke):
+				gl.append(q1 + nv * float(w1 / 2) * px)
+		pv._glow_all(gl, Color(1.0, 0.88, 0.66) if hot else Color(0.8, 0.6, 0.4))
+		return
 	for i in n + 1:
 		var u: float = float(i) / float(n)
 		var prof: float = pow(sin(PI * clampf(u * 0.94 + 0.03, 0.0, 1.0)), 0.6)
@@ -325,13 +359,16 @@ static func _tx_draw_trail(pv: P, ci, it: Dictionary) -> void:
 	var hw: float = float(it.w) * 0.5
 	var n: int = maxi(2, int(L / px))
 	var tick: int = int(floor(g.t * 15.0))
+	var pc := _tx_pen(pv, ci)
+	ci = pc[0]
+	var tc: Array = pc[1]
 	for side in [-1.0, 1.0]:
 		for i in n + 1:
 			if fposmod(float(i) * 0.618034 + side * 0.3 + float(tick) * 0.11, 1.0) < 0.25 + 0.6 * k:   # 越来越稀
 				continue
 			var q: Vector2 = a + dv * float(i) * px + nv * hw * side
-			_tx_cell(pv, ci, q, TX_C[5] if k < 0.3 else (TX_C[4] if k < 0.65 else TX_C[3]))
-			_tx_cell(pv, ci, q - nv * px * side, TX_C[1])
+			_tx_cell(pv, ci, q, tc[5] if k < 0.3 else (tc[4] if k < 0.65 else tc[3]))
+			_tx_cell(pv, ci, q - nv * px * side, tc[1])
 
 
 static func _tx_due(pv: P) -> void:
