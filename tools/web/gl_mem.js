@@ -1,9 +1,11 @@
 // 显存估算（12-01，docs/50 §46）：只进测量副本（tools/perf_web.py），不进发布包。
 // 钩 WebGL2 的贴图 / 渲染缓冲分配，按纹理对象记字节（每级 mip 宽 × 高 × 每像素字节；压缩格式按数据长度），删掉时减回。
 // 引擎的 RENDER_TEXTURE_MEM_USED 只算它自己登记的贴图；这里是浏览器真正向 GPU 要的量，含渲染目标、后台缓冲、字体页、引擎内部贴图。
+// 默认不装：每次切换贴图都要记一笔，每秒多出约 7 MB 垃圾，帧时和回收卡顿都会被它带高（docs/50 §54.34）。
+// 要看显存时网址带 glmem=1（perf_web 见到 --memlog 会自己带上）
 // window.__syGLMem() → {mb, n, rb, top: [[尺寸 格式, 张数, MB], …]}；perf_web 每 15 秒读一次写 PF GLMEM
 (function () {
-  if (!window.WebGL2RenderingContext) return;
+  if (!window.WebGL2RenderingContext || !/[?&]glmem=1(&|$)/.test(location.search)) return;
   var P = WebGL2RenderingContext.prototype, G = WebGL2RenderingContext;
   var BPP = {};
   BPP[G.RGBA8] = 4; BPP[G.RGBA] = 4; BPP[G.SRGB8_ALPHA8] = 4; BPP[G.RGB8] = 4; BPP[G.RGB] = 4; BPP[G.RGB10_A2] = 4;

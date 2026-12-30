@@ -19,6 +19,10 @@
 10. 游戏画布不要深度缓冲（12-01 docs/50 §46）：Godot 建 WebGL 上下文时用 emscripten 的缺省属性，depth = true，浏览器给画布多分配
    一份与画布同大的深度缓冲（iPhone 2532×1170 约 11 MB，颜色 + 深度共 23 MB）。Godot 兼容渲染器先画进自己的渲染目标（自带深度模板），
    最后才拷到画布，画布的深度从来不用。改成 depth:false；window.__syGLDepth === 1 时照旧要深度（测量页 ?gldepth=1 对照用）。
+12. 声音播到哪了改成要用时现算（12-30 docs/50 §54.34）：引擎给每个正在响的样本接一个「位置汇报」音频处理器，每 128 个采样就往主线程发一条消息
+   （后期 8 个声音同时响 = 每秒约 3000 条），全是主线程的零活和垃圾，本作只有测试读这个位置。改成不接处理器，读的时候用音频时钟减开播时刻。
+13. 不到 1 秒的循环样本用浏览器自带的循环（12-30 同上）：引擎原来等「播完」事件再重建整串音频节点重播；出包配乐的 0.1 秒静音占位
+   十几条同时循环 = 每秒重建约 140 次。1 秒以上的循环照旧。
 3. WASM 堆增长记录：每次 emscripten_resize_heap 记 [秒, 原容量 MB, 请求 MB, 阶段, 调用栈（只在 window.__syGrowStack 时，--memlive 打开；docs/50 §51）] 到 window.__syWasmGrows（崩溃前快照 / --memlog 读；阶段 = window.__syPhase，游戏在开机 / 标题 / 建局各段写）。
 """
 import re
@@ -74,6 +78,14 @@ GLID_B = "getNewId:table=>{var f=table.__syFree;if(f&&f.length)return f.pop();va
 GLN_A = "counter:1,"
 GLN_B = ("counter:1,_syN:(window.__syGLN=function(){var n=0;for(var k of ['buffers','textures','framebuffers','vaos','syncs']){n+=(GL[k]||[]).length}"
          "return [GL.counter,n]}),")
+POS_A = "this._source.connect(this.getPositionWorklet());if(start){this.start()}"
+POS_B = "if(start){this.start()}"
+POSR_A = "getPlaybackPosition(){return this._playbackPosition}"
+POSR_B = ("getPlaybackPosition(){if(!this.isStarted||this._source==null)return this._playbackPosition;"
+          "return (this.offset||0)+(this.isPaused?this.pauseTime:GodotAudio.ctx.currentTime-this._sourceStartTime)}")
+LOOP_A = "_addEndedListener(){if(this._onended!=null){"
+LOOP_B = ("_addEndedListener(){if(this.getSample().loopMode===\"forward\"&&this._source.buffer&&this._source.buffer.duration<1){this._source.loop=true;return}"
+          "if(this._onended!=null){")
 # 11. 拆掉引擎自带的文字输入（12-23，docs/99）：输入法的隐藏可编辑块、手机虚拟键盘的 input / textarea（连密码、邮箱类型都有）、
 #     标准输入的浏览器弹窗。本作没有打字的地方，html/experimental_virtual_keyboard 也是关的；Toy 审核见到输入框就要求接玩家输入内容检测。
 #     这两个对象的其余函数开头都判了空（ime == null / !textinput），不建元素就什么也不做。每项 = (开头, 结尾)，中间清空。
@@ -108,8 +120,13 @@ def patch_index_js(path: str) -> None:
         raise SystemExit("index.js GL 编号补丁锚点不匹配：counter:1（docs/332 §4）")
     pairs.append((GLN_A, GLN_B))
     pairs += [_glfree(t) for t in GL_FREE_TABLES]
+    pairs += [(POSR_A, POSR_B), (LOOP_A, LOOP_B)]
+    if POS_A in s:   # 改后的文字是改前的一部分，不能靠「b 已在」判断打没打过
+        pairs.append((POS_A, POS_B))
+    elif "connectPositionWorklet" not in s or "getPositionWorklet()" not in s:
+        raise SystemExit("index.js 声音位置补丁锚点不匹配（docs/50 §54.34）")
     for a, b in pairs:
-        if b in s:
+        if b in s and a != POS_A:
             continue
         if s.count(a) != 1:
             raise SystemExit("index.js 主包 / 堆增长补丁锚点不匹配：%s（docs/319 §10）" % a[:40])
