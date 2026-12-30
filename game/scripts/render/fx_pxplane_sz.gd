@@ -347,11 +347,7 @@ func sort_items(o, out: Array) -> void:
 	var sz: Dictionary = o.hw.sz
 	var a: Dictionary = o.B.get("attack", {})
 	var bt: int = int(floor(g.t * 15.0))
-	var flare := false
-	for it in r.items_for(str(o.id)):
-		if str(it.k) == "sz_tails_flare":
-			flare = true
-	if not flare and not S._h4_sub(o, a.get("tails", null)).is_empty():   # 精二九尾：排在她身后
+	if not S._h4_sub(o, a.get("tails", null)).is_empty():   # 精二九尾：排在她身后
 		out.append({"sz": "strip", "k": "sz_tails", "gp": Pxp._snap(o.pos), "flip": o.face < 0.0, "skey": o.pos.y - 2.0, "loop": true})
 	# 绕身狐火（数量 = 每次普攻的狐火数）；三火归一那一次三团往杖头汇
 	var n: int = S._h4_fox_shots(o, a)

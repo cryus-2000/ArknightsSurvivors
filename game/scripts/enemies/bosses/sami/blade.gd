@@ -723,7 +723,7 @@ func _mine(e: Dictionary, km) -> Array:
 	return km.list.filter(func(k): return int(k.owner_id) == int(e.id) and k.kind == "boss")
 
 
-## ---- 场上实体：刀光（slash / upslash / spin / redslash，纯画面）、红漩（vortex，纯画面）；判定一次、画面占位
+## ---- 场上实体：刀光（slash / slam / spin / brake / redslash，纯画面）、红漩（vortex，纯画面）；判定一次、画面占位
 ## {k, pos, vel, r, pct, t, hold, life, hit, ...}
 func _ent(e: Dictionary, d: Dictionary) -> void:
 	if not e.has("ents"):
@@ -1079,16 +1079,12 @@ func draw(e: Dictionary, cv) -> void:
 		match str(x.k):
 			"slash":
 				cv.draw_arc(x.pos, float(x.r) * 0.85, float(x.ang) - PI / 3.0, float(x.ang) + PI / 3.0, 24, Color(red.r, red.g, red.b, 0.8 * fade), 10.0)
-			"upslash", "spin", "slam", "brake":
+			"spin", "slam", "brake":
 				cv.draw_arc(x.pos, float(x.r) * 0.7, 0.0, TAU, 32, Color(red.r, red.g, red.b, 0.75 * fade), 8.0)
 			"vortex":
 				for j in 3:
 					var a0: float = float(x.t) * 9.0 + TAU * j / 3.0
 					cv.draw_arc(x.pos + Vector2(0, -24), 6.0 + 5.0 * j, a0, a0 + 2.2, 10, Color(0.75, 0.1, 0.15, 0.9), 2.5)
-			"burst":   # 从黑雾里冲出来：一团向冲出方向喷开的黑雾（占位）
-				for j in 5:
-					var q: Vector2 = x.pos + Vector2.from_angle(float(x.ang) + (j - 2) * 0.35) * (20.0 + 50.0 * (1.0 - fade))
-					cv.draw_circle(q, 14.0 * fade + 4.0, Color(0.04, 0.04, 0.06, 0.7 * fade))
 			"redslash":
 				cv.draw_line(x.pos, x.pos + Vector2.from_angle(float(x.ang)) * float(x.r), Color(0.9, 0.12, 0.15, 0.85 * fade), 6.0)
 

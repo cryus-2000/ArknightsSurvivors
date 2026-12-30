@@ -1088,7 +1088,7 @@ func blade_draw(e: Dictionary) -> void:
 ## 判定、位置、移速一律不动。走路帧条是原地披风飘动、腿不迈步，所以步伐靠代码：按走过的距离（不按时间）每 STRIDE 落一步，
 ## 落脚 0.22 秒压一下（先快后缓回）+ 脚下雪尘 / 墨尘；起步第一步提前落，停步多补一步重的（溅得多）；
 ## 出招预警期间重心逐渐压低（越接近出手越低），出手瞬间拔起，之后 0.35 秒收势慢慢回正（硬直感）；
-## 钻出 = 重落地（_land）；击退把本体往上抬的那段（data.enemy_offset 按 kb 抬起，最多 14 px）抵消掉，免得被打飘起来
+## 击退把本体往上抬的那段（data.enemy_offset 按 kb 抬起，最多 14 px）抵消掉，免得被打飘起来
 const STRIDE := 36.0   # 12-03 重盔甲：步频更慢（Boss 侧 mech_foes.GAIT_L 同步 36）
 
 const SNOW_DUST := Color(0.82, 0.87, 0.93)
@@ -1249,10 +1249,6 @@ func _blade_gait(e: Dictionary, now: float) -> void:
 		e.erase("sfx_trail")
 	else:
 		e["sfx_trail"] = trs
-	var la: float = now - float(e.get("fx_land", -9.0))
-	if la < 0.24:   # 落地：头 2 帧（0.067 秒）压到底不动（顿），再缓回
-		var env3: float = 1.0 if la < 0.067 else pow(1.0 - (la - 0.067) / 0.173, 2.0)
-		sq *= Vector2(1.0 + 0.1 * env3, 1.0 - 0.13 * env3)
 	e["sfx_sq"] = sq * bcanon.feel(e, now)   # 压低发抖、后坐（canon_kit.body_feel，同时写 sfx_off）
 	var kb = e.get("kb")
 	e["sfx_dy"] = (minf((kb as Vector2).length() * 0.03, 14.0) if kb is Vector2 else 0.0) + dip   # 抵消击退上抬 + 落脚往下坐
@@ -1351,34 +1347,7 @@ func _footfall(e: Dictionary, now: float, k: float) -> void:
 	_fog(foot, 1, 0.45 if k <= 1.0 else 0.6, 0.0, true, 0.45 * k, -d * 10.0 + Vector2(0, -6))
 
 
-## 重落地（雾下钻出）：本体压扁顿 2 帧（fx_land，_blade_gait 画）+ 脚下一圈不规整的雪尘 / 墨尘环往外推 + 2 px 轻震
-func _land(e: Dictionary, now: float) -> void:
-	e["fx_land"] = now
-	e["fx_rest"] = now
-	_tl("land", "")
-	craters.append([e.pos + Vector2(0, float(e.r) * 0.8), now, absi(hash(Vector2i(int(e.pos.x), int(e.pos.y)))) % 9973, float(e.r)])
-	var gy0: float = g.combat.GROUND_Y
-	for i in 14:   # 翻起的雪块 / 墨块（大颗、受重力落回）
-		var a3: float = rng.randf() * TAU
-		var o3 := Vector2(cos(a3), sin(a3) * gy0)
-		_add(e.pos + Vector2(0, float(e.r) * 0.8) + o3 * rng.randf_range(10.0, 26.0), o3 * rng.randf_range(90.0, 190.0) + Vector2(0, -rng.randf_range(120.0, 220.0)), rng.randf_range(0.45, 0.7), [SNOW_DUST, BK, SNOW_DUST, FOG[1]][i % 4], rng.randf_range(4.0, 6.0), 3, 600.0)
-	var gy: float = g.combat.GROUND_Y
-	var foot: Vector2 = e.pos + Vector2(0, float(e.r) * 0.8)
-	var sd: int = absi(hash(Vector2i(int(foot.x), int(foot.y))))
-	for i in 9:
-		var hs: int = absi(hash(Vector2i(sd, i)))
-		if hs % 5 == 0:
-			continue   # 环上留缺口，不成规整圈
-		var aa: float = TAU * (float(i) + float(hs % 60) / 100.0) / 9.0
-		var out := Vector2(cos(aa), sin(aa) * gy)
-		_fog(foot + out * (10.0 + float((hs >> 5) % 12)), 1, 0.5 + float((hs >> 9) % 20) / 100.0, 0.0, true, 0.5 + float((hs >> 3) % 30) / 100.0, out * (70.0 + float((hs >> 11) % 60)))
-	for i in 10:
-		var aa2: float = rng.randf() * TAU
-		_add(foot + Vector2(cos(aa2), sin(aa2) * gy) * 8.0, Vector2(cos(aa2), sin(aa2) * gy) * rng.randf_range(60.0, 130.0) + Vector2(0, -rng.randf_range(30.0, 80.0)), rng.randf_range(0.3, 0.5), SNOW_DUST if i % 3 != 0 else FOG[1], 2.0 if i % 2 == 0 else 3.0, 3, 380.0)
-	g.world.kick(Vector2(0, 1), 3, 0.12)
-
-
-## 重砸落地冲击：判定半径 r 上一圈不规整尘环往外推（有缺口、远近起伏）+ 雪块墨块翻起；凹坑 / 震屏由 _land 出（落地时步态先触发）
+## 重砸落地冲击：判定半径 r 上一圈不规整尘环往外推（有缺口、远近起伏）+ 雪块墨块翻起
 func _slam_ring(c: Vector2, r: float) -> void:
 	var gy: float = g.combat.GROUND_Y
 	var sd: int = absi(hash(Vector2i(int(c.x), int(c.y)))) % 9973
@@ -1404,41 +1373,6 @@ func _brake_wall(e: Dictionary) -> void:
 	for i in 5:
 		var off: float = (float(i) - 2.0) * 9.0 + rng.randf_range(-4, 4)
 		_fog(foot + d.orthogonal() * off, 1, 0.55 + rng.randf() * 0.2, 0.02 * float(i), true, 0.7, d * rng.randf_range(80.0, 130.0) + Vector2(0, -20))
-
-## 凹坑：[中心, 时刻, 种子, 本体半径]；砸下处一圈不规整的深色压痕 + 外沿翻起的雪唇，1 秒淡掉
-var craters: Array = []
-
-
-func _draw_craters(cv, now: float) -> void:
-	_ensure_blobs()
-	if craters.is_empty():
-		return
-	var keep: Array = []
-	var gy: float = g.combat.GROUND_Y
-	for cr in craters:
-		var u: float = (now - float(cr[1])) / 1.0
-		if u >= 1.0:
-			continue
-		keep.append(cr)
-		var al: float = 1.0 if u < 0.6 else 1.0 - (u - 0.6) / 0.4
-		var c: Vector2 = cr[0]
-		var R: float = 22.0 + float(cr[3]) * 0.6
-		var sd: int = int(cr[2])
-		for i in 7:   # 坑底：几团墨压出不规整的凹
-			var hs: int = absi(hash(Vector2i(sd, i)))
-			var aa: float = TAU * float(i) / 7.0 + float(hs % 50) / 100.0
-			var q: Vector2 = c + Vector2(cos(aa), sin(aa) * gy) * R * (0.2 + float((hs >> 6) % 40) / 100.0)
-			var sz: float = R * (0.8 + float((hs >> 3) % 30) / 100.0)
-			cv.draw_texture_rect(ink_blob[hs % ink_blob.size()], Rect2(_snap(q - Vector2(sz, sz * gy) * 0.5), Vector2(sz, sz * gy)), false, Color(1, 1, 1, 0.9 * al))
-		for i in 11:   # 外沿雪唇：不连续的浅色小块
-			var hs2: int = absi(hash(Vector2i(sd + 5, i)))
-			if hs2 % 4 == 0:
-				continue
-			var a2: float = TAU * (float(i) + float(hs2 % 40) / 100.0) / 11.0
-			var q2: Vector2 = c + Vector2(cos(a2), sin(a2) * gy) * R * (1.0 + float((hs2 >> 5) % 20) / 100.0)
-			cv.draw_rect(Rect2(_snap(q2 - Vector2(4, 2)), Vector2(6 + (hs2 >> 9) % 5, 3)), Color(SNOW_DUST, 0.75 * al))
-	craters = keep
-
 
 func blade_event(kind: String, p: Vector2, a := 0.0, b := 0.0, lead := -1.0) -> void:
 	match kind:
@@ -1641,7 +1575,7 @@ func _blade_ground(w, now: float) -> void:
 	if pf: t0 = g.prof_add(_pk("fxg_puffs"), t0)
 	_draw_bscars(w, cv, now)
 	_draw_furrows(cv, now)
-	_draw_craters(cv, now)
+	_ensure_blobs()   # 后面的预警填色（_wblob）要用墨团贴图
 	_draw_fimps(w, now)
 	_draw_barcs(w, now)
 	if pf: t0 = g.prof_add(_pk("fxg_scars"), t0)
@@ -1849,27 +1783,9 @@ func _blade_front(w, now: float) -> void:
 			x["fx_seen"] = true
 			var u: float = clampf((t - hold) / maxf(0.05, life), 0.0, 1.0)
 			match str(x.k):
-				"rise":
-					if first:
-						_fog(x.pos, 5, 0.6)
-					var tot: float = hold + life
-					var hk: float = clampf((t - 0.06) / 0.12, 0.0, 1.0)
-					hk = 1.0 - (1.0 - hk) * (1.0 - hk)
-					var sink: float = clampf((tot - t) / 0.12, 0.0, 1.0)
-					var lean: float = clampf((t - hold) / 0.12, 0.0, 1.0) * 0.85 if hold > 0.0 else 0.0
-					var ld: Vector2 = Vector2.from_angle(float(x.get("ang", 0.0))) if x.has("ang") else Vector2.RIGHT
-					_rise_blade(w, x.pos, 38.0 * hk * sink, ld, lean)
 				"slash":
 					if first:
 						blade_event("fslash" if x.get("small", false) else "slash", x.pos, float(x.ang), float(x.r))   # 大横斩刀带（11-28 新判定 r300 / 收尾斩 r180）：刀带本身就是读法，不再另画暗红斩痕
-				"burst":
-					if first:
-						# 从国度黑雾里冲出（大横斩第 1.8 秒）：脚下黑雾整团往冲出方向翻涌 + 暗红火星，地上压一圈黑雾
-						var bd := Vector2.from_angle(float(x.get("ang", 0.0)))
-						for j in 14:
-							_fog(x.pos + Vector2(rng.randf_range(-30, 30), rng.randf_range(-16, 16)), 1, 0.9, 0.02 * float(j % 4), false, 2.0, bd * rng.randf_range(80.0, 200.0) + Vector2(0, -rng.randf_range(10, 50)))
-						_fog(x.pos, 8, 1.2, 0.0, true, 1.8)
-						sparks(x.pos + Vector2(0, -20), float(x.get("ang", 0.0)), 0.8, 12, 320.0, BLOOD, true, 0.35)
 				"slam":
 					if first:
 						_slam_ring(x.pos, float(x.get("r", 130.0)))
@@ -1878,8 +1794,6 @@ func _blade_front(w, now: float) -> void:
 						var bd2 := Vector2.from_angle(float(x.get("ang", 0.0)))
 						for j in 6:
 							_fog(x.pos + bd2 * 24.0 + bd2.orthogonal() * (float(j) - 2.5) * 10.0, 1, 0.6, 0.02 * float(j), true, 0.8, bd2 * rng.randf_range(90.0, 150.0) + Vector2(0, -16))
-				"upslash":
-					_upslash(w, x, u, first)
 				"orb":
 					_orb(w, x, t, life, e)
 				"blast":
@@ -2036,62 +1950,6 @@ func _draw_bscars(w, cv, now: float) -> void:
 			embers(a + d * L * rng.randf(), 1, BLOOD[3], 60.0, 120.0, 0.5, 3.0)
 	bscars = keep
 	w.tb_flush()
-
-
-## 刀光带：以 c 为心、从 tl 到 hd 角的一段月牙（白头 + 深红身 + 黑尾，暗描边），sy = 纵向压扁，th = 头部最大厚度
-func _arc_band(w, c: Vector2, R: float, tl: float, hd: float, sy: float, th: float) -> void:
-	if absf(hd - tl) < 0.03:
-		return
-	var ns := 18
-	for pass_i in 2:
-		for j in ns:
-			var f0: float = float(j) / float(ns)
-			var f1: float = float(j + 1) / float(ns)
-			var b0: float = lerpf(tl, hd, f0)
-			var b1: float = lerpf(tl, hd, f1)
-			var o: float = 3.0 if pass_i == 0 else 0.0
-			var cc: Color = OLC
-			if pass_i == 1:
-				cc = Color(1.0, 0.95, 0.92) if f0 > 0.86 else (BLOOD[2] if f0 > 0.5 else (BLOOD[1] if f0 > 0.2 else BK))
-			var t0: float = 5.0 + th * f0 + o
-			var t1: float = 5.0 + th * f1 + o
-			w.tb_quad(c + Vector2(cos(b0), sin(b0) * sy) * (R + o), c + Vector2(cos(b1), sin(b1) * sy) * (R + o),
-				c + Vector2(cos(b1), sin(b1) * sy) * (R - t1), c + Vector2(cos(b0), sin(b0) * sy) * (R - t0), cc)
-
-
-## 上撩（雾中突袭钻出）：本体从地下钻出、刃往上撩——一道竖起的大月牙刀光从地面往上划，
-## 脚下星形裂缝 + 黑雾往四周翻 + 碎石
-func _upslash(w, x: Dictionary, u: float, first: bool) -> void:
-	var p: Vector2 = x.pos
-	var R: float = float(x.r)
-	if first:   # 12-02 v6 退回（钻出那帧盖满队长）：雾不排整圈、火星减半、刀光弧压到一半
-		for i in 4:
-			var aa: float = rng.randf() * TAU
-			_fog(p + Vector2(cos(aa), sin(aa) * 0.6) * R * rng.randf_range(0.2, 0.5), 2, 0.55, 0.0, true, rng.randf_range(0.6, 1.0), Vector2(cos(aa), sin(aa) * 0.6) * 90.0 + Vector2(0, -30))
-		sparks(p + Vector2(0, -30), -PI * 0.5, 0.5, 7, 380.0, BLOOD, true, 0.3)
-		embers(p, 4, FOG[2], 170.0, 320.0, 0.5, 4.0)
-	for i in 5:
-		_icrack(w, p, TAU * float(i) / 5.0 + 0.4 + float(i % 2) * 0.3, R * (0.5 + 0.1 * float(i % 3)) * minf(1.0, u * 4.0), 77 + i * 5, 1.0 - u, 1.0 - u, 0)
-	# 刀光：以腰为心、从右下往左上划过约 140°，前 35% 划完，之后尾巴追上收掉
-	var hd: float = lerpf(0.5, -2.0, 1.0 - pow(1.0 - clampf(u / 0.35, 0.0, 1.0), 2.0))
-	var tl: float = lerpf(0.5, hd, clampf((u - 0.3) / 0.7, 0.0, 1.0))
-	tl = maxf(tl, hd)
-	_arc_band(w, p + Vector2(0, -30), R * 0.45, tl, hd, 1.15, 12.0)
-
-
-## 旋斩（黑毯·回旋 / 雾行钻出 / 皇帝的猎杀途经）：刃贴地旋一整圈——斩环带头扫过 360°，扬起一圈黑雾
-func _spin(w, x: Dictionary, u: float, first: bool) -> void:
-	var p: Vector2 = x.pos
-	var R: float = maxf(60.0, float(x.r))
-	var gy: float = g.combat.GROUND_Y
-	if first:
-		for i in 12:
-			var aa: float = TAU * float(i) / 12.0
-			_fog(p + Vector2(cos(aa), sin(aa) * gy) * R * 0.8, 1, 0.55, 0.0, true, 0.9, Vector2(cos(aa), sin(aa) * gy) * 90.0)
-		sparks(p + Vector2(0, -10), 0.0, PI, 14, 320.0, BLOOD, true, 0.3)
-	var hd: float = TAU * clampf(u / 0.55, 0.0, 1.0)
-	var tl: float = minf(hd, maxf(0.0, hd - 2.4) + TAU * clampf((u - 0.55) / 0.45, 0.0, 1.0))
-	_arc_band(w, p, R, tl, hd, gy, 18.0)
 
 
 ## 红漩（漆黑长枪起手，原作 BV1ru41157cJ 166.6–166.9 秒：本体身边聚起一团暗红漩涡，变成黑红的洞）：

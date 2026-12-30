@@ -100,20 +100,6 @@ static func draw(g, f: Dictionary) -> bool:
 	return true
 
 
-## 平铺一段光束中段（a → b，k 倍、透明度 al）：卡门的火线等「留在地上的光束」
-static func _tile(g, tex: Texture2D, a: Vector2, b: Vector2, k: float, fr: int, al: float) -> void:
-	var lp: float = a.distance_to(b) / k
-	if lp <= 0.5:
-		return
-	g.wcv.draw_set_transform(a, (b - a).angle(), Vector2(k, k))
-	var x: float = 0.0
-	while x < lp:
-		var w: float = minf(SEG, lp - x)
-		g.wcv.draw_texture_rect_region(tex, Rect2(x, -HALF_H, w, HALF_H * 2.0), Rect2(fr * SEG, 0, w, HALF_H * 2.0), Color(1, 1, 1, al))
-		x += SEG
-	g.wcv.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-
-
 ## 卡门的封锁线（saint.gd _fire_step 写 e.fire_lines）：贴地余烬带，缺口空出来、画白圈；
 ## 生成 0.25 秒由细变粗（2 → 4），最后 0.4 秒变细并断成碎段逐段熄灭（docs/171 §7 消散），余烬颗粒往上飘
 static func _fire_lines(g, e: Dictionary) -> void:

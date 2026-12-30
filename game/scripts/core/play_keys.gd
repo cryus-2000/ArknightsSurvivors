@@ -243,17 +243,6 @@ static func apply(over) -> void:
 					seen[c] = true
 
 
-## 清洗后的副本（云存档写出前用）
-static func sanitize(over) -> Dictionary:
-	var keep_kb := _kb.duplicate(true)
-	var keep_pad := _pad.duplicate(true)
-	apply(over)
-	var out := overrides()
-	_kb = keep_kb
-	_pad = keep_pad
-	return out
-
-
 ## ── 路由 ──
 ## 事件对应的动作（键盘 / 鼠标键 / 手柄注入的虚拟键；不在表里返回 ""）。按下 / 松开都认
 static func act(event: InputEvent) -> String:
