@@ -14,10 +14,11 @@ git mv tools/archive/tests/<名字>.gd tools/archive/tests/<名字>.gd.uid tools
 
 旧文档里提到 `tools/<名字>.py` 或 `res://tests/<名字>.gd` 却找不到，多半就在这里。
 
-## 工具（161 个）
+## 工具（163 个）
 
 | 文件 | 干什么的 | 最后改动 |
 |---|---|---|
+| `an_fine_rec.sh` | 安洁莉娜终结技三个版本的对照录像，云机上跑（原在 `tools/gcp/render_jobs/`）。旧的两版 12-30 删了，要比得拿两个提交 | 2026-11-07 |
 | `atk_rate_table.py` | 攻速—实际出手频率对照表（docs/335）：20 名干员 × 攻速倍率 1 / 2 / 4，各打木桩 30 秒（技能关）， | 2026-11-12 |
 | `b6_direct_ob.py` | B6 ②：生产代码里经门面的 OB.<名> / OpBlocks.<名> 改成直连定义所在的 blocks 文件。用法：python dir… | 2026-10-15 |
 | `b6_fix_infer.py` | B6 ① 后处理：`var x := … _F().fn(…) …` 推断不了类型 → 按 fn 的返回类型写成 `var x: T = …… | 2026-10-15 |
@@ -110,6 +111,7 @@ git mv tools/archive/tests/<名字>.gd tools/archive/tests/<名字>.gd.uid tools
 | `probes/settle_bgm_rec.py` | 结算配乐录像（10-28 用户「结算的 BGM 还是老的主题曲，换成新的主题曲」）：胜利结算 + 失败（倒下过渡 → 结算）各一段，带声音的… | 2026-10-28 |
 | `probes/share_photo_rec.py` | 分享卡拍照式出场的录像（10-28 用户「分享卡出来的动效能不能跟拍照一样」）：tests/settlement_btn_rec --sha… | 2026-10-28 |
 | `probes/shop_layout_1108.py` | 商人页版式截图（11-08 用户「商人界面要不要也让商人露个脸」）：桌面 1280×720 / 手机横屏 844×390@2 / 956×4… | 2026-11-08 |
+| `probes/synergy_capture.py` | 旧的隐藏连携（docs/160）的演示录像。那套系统和配套场景 `synergy_capture` 12-30 删了，要从历史里取 | 2026-10-26 |
 | `probes/ta_fx_review.py` | 特效 TA 审阅取证（docs/127 §6）：art/incoming/fx_*.png 全量量化（只读资源）。 | 2026-10-23 |
 | `probes/ta_review_sheets.py` | TA 审阅取证（docs/127）：从 art/incoming 帧条直接拼对照图 + 量化指标（只读资源）。 | 2026-11-18 |
 | `probes/title_ref_mock.py` | 主界面视觉方案样图（docs/125 §7，10-22 用户参照图 build/ui_ref/title_ref_1022.png：像素夜海… | 2026-10-22 |
