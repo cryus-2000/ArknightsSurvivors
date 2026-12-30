@@ -62,6 +62,9 @@ def commit_of(ref):
     return r.stdout.strip()
 
 
+_LOCKS = []
+
+
 def export(ref):
     c = commit_of(ref)
     # PERFWEB_DEBUG=1：用调试版网页模板导出（引擎 Memory 记账 OS.get_static_memory_usage 只有调试版有数，wasm 堆分项用，docs/50 §50），
@@ -72,6 +75,21 @@ def export(ref):
     if os.path.exists(os.path.join(out, "index.pck")):
         return out
     work = os.path.join(BASE, "_src_" + c)
+    # 同一版正在导出时不许再来一遍：下面会先清空源码副本，正在导入的那份被删空，引擎卡死，共用导入缓存也跟着没了（12-30 踩过）
+    lock = os.path.join(BASE, "_src_%s.lock" % c)
+    os.makedirs(BASE, exist_ok=True)
+    try:
+        lf = open(lock, "a+")
+        if os.name == "nt":
+            import msvcrt
+            lf.seek(0)
+            msvcrt.locking(lf.fileno(), msvcrt.LK_NBLCK, 1)
+        else:
+            import fcntl
+            fcntl.flock(lf, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError:
+        sys.exit("%s 正在导出，等它完再量" % c)
+    _LOCKS.append(lf)   # 进程结束时系统自动放开
     shutil.rmtree(work, ignore_errors=True)
     os.makedirs(work)
     data = subprocess.run(["git", "archive", "--format=tar", commit_of(ref), "game", "art/incoming"], cwd=ROOT, stdout=subprocess.PIPE, check=True).stdout
@@ -123,8 +141,9 @@ def export(ref):
         shutil.copytree(icache, os.path.join(gpath, ".godot"))
     subprocess.run([exe, "--headless", "--path", gpath, "--import"], capture_output=True)
     try:
-        shutil.rmtree(icache, ignore_errors=True)
-        shutil.copytree(os.path.join(gpath, ".godot"), icache)
+        if os.path.isdir(os.path.join(gpath, ".godot", "imported")):   # 没有新的导入结果就留着旧缓存
+            shutil.rmtree(icache, ignore_errors=True)
+            shutil.copytree(os.path.join(gpath, ".godot"), icache)
     except OSError as e:
         print("[副本] 导入缓存没存上：%s" % e)
     p = subprocess.run([exe, "--headless", "--path", gpath, "--export-debug" if os.environ.get("PERFWEB_DEBUG") == "1" else "--export-release", "Web", os.path.join(tmp, "index.html")], capture_output=True, text=True, encoding="utf-8", errors="replace")
