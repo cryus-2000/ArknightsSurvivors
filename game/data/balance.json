@@ -1598,16 +1598,9 @@
   "_doc": "成长节点去数值化（docs/202）：控制递减口径。同一敌人 cc_dr_window 秒内第二次受成长节点控制，时长 × cc_dr_mult；cc_dr_mult = 1 即关",
   "cc_dr_window": 3.0,
   "cc_dr_mult": 0.5,
-  "_exu_prefer_doc": "能天使「对空优先」改版原型（docs/298）：exu_prefer 0 = 原样（11-07 前）；缺省 2 + exu_pf_fb 0 + exu_stun_stop 0（B′，配对见 docs/298 §6）；1 = A（锁定框 + 定身星 + 射程内没有受控目标时精英 / Boss 优先）；2 = B（A 的画面与精英兜底 + 每第 exu_stun_every 发主弹是眩晕弹，眩晕 exu_stun 秒，精英减半、Boss 不受）；3 = C 见下",
-  "exu_prefer": 2,
-  "exu_pf_fb": 0,
-  "exu_stun_stop": 0,
+  "_exu_stun_doc": "能天使成长节点「对空优先」（docs/298 试过四版，11-07 定稿留下的是这一版）：每第 exu_stun_every 发主弹是眩晕弹，眩晕 exu_stun 秒，精英减半、Boss 不受。这两个是缺省，干员参数 prefer_stun_every / prefer_stun 写了就用干员的",
   "exu_stun_every": 6,
-  "exu_stun": 0.6,
-  "_exu_hv_doc": "exu_prefer 3 = C（A 的画面 + 每 exu_hv_cd 秒一发重弹打射程内最近的精英 / Boss，没有就打最近的敌人：伤害 × exu_hv_mult，眩晕 exu_hv_stun 秒，精英减半、Boss 只吃伤害）",
-  "exu_hv_cd": 4.0,
-  "exu_hv_stun": 1.0,
-  "exu_hv_mult": 2.0
+  "exu_stun": 0.6
  },
  "feedback": {
   "_doc": "玩家反馈入口（docs/311，11-07 用户批）：form_url = itch / 桌面 / itch 网页的问卷链接（https://…），留空 = 不显示「意见反馈」。B站 Toy 不用配置（11-07 用户：不跳视频，浮层直接写「请在评论区留言」+ 反馈码），总是显示",
