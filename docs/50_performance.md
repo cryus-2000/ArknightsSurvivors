@@ -2,6 +2,8 @@
 
 用户问「后期卡不卡」。本文记录测法、结果和待办；测量工具都在 `game/scripts/run/autotest.gd`，只在 `--balance` 下生效，不改玩法。
 
+> 12-30：下文各节提到的 `OPT_*` 对照位、`--wdab` / `--wdold` 大多删了（旧写法从代码里拿掉，docs/465 第二步），只剩 `OPT_CPP`、`OPT_PARA`。当时量的数照旧有效；要重新和旧写法比，拿两份代码用 `tools/probes/px_ab.py --oldgame=…`。
+
 ## 1. 工具
 
 | 开关 | 作用 |

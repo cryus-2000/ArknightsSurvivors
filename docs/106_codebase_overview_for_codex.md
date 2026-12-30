@@ -10,7 +10,7 @@ Godot 4.7 单场景幸存者 roguelite：`game/scripts/game.gd` 是局内总控�
 
 | 目录 / 文件 | 职责 | 入口 |
 |---|---|---|
-| `game/scripts/game.gd` | 局内总控：状态、`g.rng`（玩法随机）与 `g.vrng`（画面随机）、主循环、`OPT_*` 对照位 | `_process` |
+| `game/scripts/game.gd` | 局内总控：状态、`g.rng`（玩法随机）与 `g.vrng`（画面随机）、主循环 | `_process` |
 | `game/scripts/core/` | 数值表 `balance.gd`（读 `balance.json`，`--bal=段/键=值` 运行时覆盖）、机器人 `bot.gd`、藏品库 `relic_db.gd`、属性块 `stat_block.gd` | |
 | `game/scripts/run/` | 局内系统：刷怪 `spawner.gd`、敌人容器 `enemies.gd`（`g.enemies_sys`：admit / slot / by_id，更新拆 A 决策 / B 运动 / C 结算三段，docs/101 §7.4）、结算 `combat.gd`（`combat.damage(e, dmg, hit)`）、我方武器 `weapons.gd`、拾取 `pickups.gd`、进度 `progression.gd`、商店 / 灯标 / 围猎 / 结局 | |
 | `game/scripts/enemies/` | 敌人 AI `enemy_ai.gd`、Boss 招式 `boss_patterns.gd`、敌弹池 `shot_pool.gd`（直线 / 追踪 / 抛物 / 环；每颗弹一个字典，放在 `g.ebullets`、`g.lobs`、`g.shocks` 三个数组里）、预警 `telegraph.gd`、敌人表 `enemy_db.gd` | |

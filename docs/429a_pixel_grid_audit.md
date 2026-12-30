@@ -28,7 +28,7 @@
 | 发光层取整 | `optical.gd` `_draw_trails` | `floor(/2)*2` + 2×2 方块 | 合规 |
 | TriBatch（`world.tb_*`） | `render/tri_batch.gd` | 无 AA 三角形合批；**不取整、不夹最小线宽** | `tb_line` 缺省 w = 1.0（半个美术像素） |
 
-`fx_pxplane._draw_raw`（1300）与 `_tx_draw_raw_lines`（1555）只在 `fx/px_plane = 2`（旧做法对照）时走，`data/balance.json:1114` 缺省 1，**不计入现网问题**。萨米 Boss 各脚本 `draw()` 里 `if fxm != null: …; return` 之后的画法都是「没有 fx 机制时的占位」，正常对局不画（例外：`vine.gd:582` 食草花占位圆，正常对局也画）。
+`fx_pxplane._draw_raw`（1300）与 `_tx_draw_raw_lines`（1555）只在 `fx/px_plane = 2`（旧做法对照，12-30 连代码一起删了）时走，`data/balance.json:1114` 缺省 1，**不计入现网问题**。萨米 Boss 各脚本 `draw()` 里 `if fxm != null: …; return` 之后的画法都是「没有 fx 机制时的占位」，正常对局不画（例外：`vine.gd:582` 食草花占位圆，正常对局也画）。
 
 ## §3 最严重的 15 处（按后期画面出现量 × 面积排）
 

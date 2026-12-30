@@ -25,6 +25,8 @@
 
 `tools/probes/px_ab.py`：同一颗种子、固定 60 帧、同一段时间各录一遍旧写法和新写法，逐帧逐像素比。
 
+> 12-30 起旧写法不留在代码里（docs/465 第二步），`OPT_PXNAT` 这些对照位都没了。用的时候要给旧的那一边：`--oldgame=<改之前存的 game 目录>`（用 `tools/probes/game_snap.py` 存），下面两行命令都要加上它。
+
 ```
 py -3.12 tools/probes/px_ab.py all [--only=mz1,sm2] [--jobs=2] [--snap]     八组队伍，8:40–8:50 后期
 py -3.12 tools/probes/px_ab.py ult --only=irene,mizuki [--jobs=2] [--snap]   终结技测试台，从按下前一秒录到收招后 2.5 秒

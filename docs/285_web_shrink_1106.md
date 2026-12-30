@@ -57,6 +57,8 @@
 
 ### 2.1 「旧做法对照」帧条不进包：**−1.28 MiB**
 
+> 12-30：`fx/px_plane=2` 这一档从代码里删了（docs/465 第二步），这 115 张图没人读了。图还在仓库里，出包照旧排除。
+
 - `fx_pxplane.gd` 的 `mode() == 2` 是「旧做法对照」，只由 `--bal=fx/px_plane=2`（开发参数）触发；正式包缺省 `fx/px_plane` = 1，开发参数被 `Cfg.dev_args()` 守卫挡掉。`raw` 标志为真时才用 `pxp_*_raw*` 帧条（`_add(..., raw, "raw_xxx_e%d", ...)`）。
 - 115 张 `pxp_<干员>_raw_*.png`（含 `pxp_sk_raw_s3_e2` 194 KB、`pxp_ey_raw_ignite` 85 KB 等）。
 - 做法：`release_slim.REVIEW_ART_GLOBS` 或网页 / 公开包的导出 exclude 加 `*_raw_*`（限 `art/fx/pxp/`）。桌面对内包可保留，便于对照。

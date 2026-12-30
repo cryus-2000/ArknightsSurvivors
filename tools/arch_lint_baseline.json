@@ -68,7 +68,7 @@
    "没人写 card_hold": "只有 tests/saint_card_preview 会写，录像时不让它换组",
    "没人写 demo_hold": "只有演示和测试会写：逐招强制出招时不让 Boss 自己挑招",
    "没人写 link_v2": "这里的 e 是终结技文案，不是敌人",
-   "没人写 skad_call": "没人写，所以嘴里那串光只在扫潮时画"
+   "没人写 skad_call": "没人写，所以嘴里那串光只在扫射时画；设计稿写蓄力时也有（docs/465 §4 第二步）"
   },
   "只减不增": {},
   "互相抓着": {
@@ -262,7 +262,7 @@
     "scripts/run/telemetry.gd": 1,
     "scripts/run/ult.gd": 6,
     "scripts/screens/hud_banners.gd": 1,
-    "scripts/screens/hud_bars.gd": 8,
+    "scripts/screens/hud_bars.gd": 7,
     "scripts/screens/hud_bossbar.gd": 8,
     "scripts/screens/onboard.gd": 3,
     "scripts/settings.gd": 5

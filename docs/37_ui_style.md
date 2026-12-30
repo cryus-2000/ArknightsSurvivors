@@ -45,11 +45,11 @@
 | 按钮 | `button` | `primary` 青底深字 / `normal` 钢蓝 / `outline` 暗底细边 / `off` |
 | 标题 | `heading` | 居中白字，两侧渐隐细线 + 靠近文字的短粗白线（原作「选择支援」） |
 | 光环 | `halo`（旧名 `pedestal`） | 细圆环 + 放射细线，卡片图标用 |
-| 条 / 环 | `gbar` / `ring` | 暗槽 + 实色填充 + 顶部高光；圆环进度在外圈 |
+| 环 | `ring` | 圆环进度在外圈 |
 | 拉丁粗体 | `latin(semibold)` | Montserrat Bold / SemiBold 子集（OFL，`fonts/montserrat_*.ttf`，11-02 用户定加）：局内 HUD 大数字与字距拉开的英文小标签；中文自动回退 ui.ttf |
 | 压缩英文 | `cond` / `ctext` / `en` | 没有额外字体文件：`FontVariation` 把 UI 字体横向压到 0.82 并略加粗；`en` 带字距 |
 | 线性图标 | `icon` | enemy / clock / box / ingot / pause / refresh / exit |
-| 其他 | `fade_band` / `hairline` / `quatrefoil` | 两端渐隐的暗带、渐隐细线、四叶环（楼层名背后） |
+| 其他 | `fade_band` / `hairline` | 两端渐隐的暗带、渐隐细线 |
 | B+（选人，docs/58 §11） | `bpanel` / `rbox` / `pill` / `btab` / `btabs` / `class_glyph` / `class_band` / `ghost_name` / `roster_card` / `sp_ring` / `gauge` / `deploy_button` / `wave_wipe` / `text_at` / `code` | 圆角紫边面板 + 青菱形饰角（`UI.B_ACC`，10-15 起；原为金）、圆角标签片、职业线性图标、职业色斜带、描边英文名、名册卡、SP 环、出击呼吸按钮、深海浪幕；图鉴 C4' 复用斜带 / 描边英文名 / 名册卡结构 |
 | 墨痕（C 版式） | `jag_rect` / `brush_poly` / `enso` / `blob` / `curly_lines` / `curly_emblem` | 事件画面的撕纸边、笔刷、墨圈、卷须徽记 |
 

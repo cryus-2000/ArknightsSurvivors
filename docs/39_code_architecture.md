@@ -1,12 +1,12 @@
 # 39 · 代码结构与界面分层
 
-> 12-29 按当时的代码整篇重写（docs/465 第一步；底子 `claude/sami-endings` 的 `b48c61602`）。旧版停在 10 月，在 git 历史里。
+> 12-29 按当时的代码整篇重写（docs/465 第一步；底子 `claude/sami-endings` 的 `b48c61602`）。旧版停在 10 月，在 git 历史里。12-30 第二步删完旧代码后，行数和几个名字改过一次。
 > 只想知道「现在必须守什么」，读规格卡 [spec/code.md](spec/code.md)。哪里乱、按什么顺序整理，读 [docs/465](465_code_structure_review.md)。
 > 别处按节号引用本文（§3 界面、§4 干员接口、§7 敌人字段、§8 画法缓存），改的时候节号别动。
 
 ## 1. 目录一览
 
-游戏代码 25.7 万行，都在 `game/` 下面：公共的在 `game/scripts/`，只属于一个主题的在 `game/themes/<id>/`。每个脚本开头几行写着它管什么，下面只列到目录和主要文件。
+游戏代码 24.3 万行，都在 `game/` 下面：公共的在 `game/scripts/`，只属于一个主题的在 `game/themes/<id>/`。每个脚本开头几行写着它管什么，下面只列到目录和主要文件。
 
 ### 1.1 分层
 
@@ -32,20 +32,20 @@ game.gd                 对局状态、每帧次序、把各模块建起来
 
 | 目录 | 行数 | 装什么 | 主要文件 |
 |---|---|---|---|
-| `scripts/`（根） | 2.5 万 | 对局总管、标题、图鉴、设置、音效、触屏手柄 | `game.gd` 对局状态和每帧次序；`title.gd` 标题；`gallery.gd` 图鉴；`settings.gd`（全局 `Cfg`）设置和存档；`sfx.gd`（全局 `Sfx`）音乐音效；`art.gd` 贴图加载；`ui.gd` 控件和配色；`relic_fx.gd` 藏品效果；`endings.gd` 结局和节点卡；`boss_ai.gd` Boss 分派 |
+| `scripts/`（根） | 2.4 万 | 对局总管、标题、图鉴、设置、音效、触屏手柄 | `game.gd` 对局状态和每帧次序；`title.gd` 标题；`gallery.gd` 图鉴；`settings.gd`（全局 `Cfg`）设置和存档；`sfx.gd`（全局 `Sfx`）音乐音效；`art.gd` 贴图加载；`ui.gd` 控件和配色；`relic_fx.gd` 藏品效果；`endings.gd` 结局和节点卡；`boss_ai.gd` Boss 分派 |
 | `scripts/core/` | 0.9 万 | 不依赖对局的底层 | `balance.gd` 数值旋钮；`stat_block.gd` 属性计算；`theme_pack.gd` 主题清单；`theme_mechanic.gd` 机制接口；`theme_save.gd` 存档分主题；`contract.gd` 危机合约；`meta.gd` 认知塑造；`roster.gd` 寻访；`crash_box.gd` 崩溃前快照；`bot.gd` 平衡机器人 |
-| `scripts/run/` | 2.9 万 | 对局规则 | `spawner.gd` 刷怪；`enemies.gd` 敌人每帧；`combat.gd` 伤害结算；`weapons.gd`、`pickups.gd`、`progression.gd`、`shop.gd`；`afflict.gd` 负面状态；`time_dilation.gd` 时间缩放；`telemetry.gd` 数据记录；`autotest.gd` 自动测试（不进正式包） |
-| `scripts/run/ult*.gd`、`ult_op/` | 含上面，`ult_op/` 另 0.7 万 | 终结技：框架在 `ult.gd`，瞄准 `ult_aim.gd`，每人一份在 `ult_op/<id>.gd` | 连携在 `skill_link.gd`、`link_v2.gd`、`link_bond.gd` |
+| `scripts/run/` | 2.6 万 | 对局规则 | `spawner.gd` 刷怪；`enemies.gd` 敌人每帧；`combat.gd` 伤害结算；`weapons.gd`、`pickups.gd`、`progression.gd`、`shop.gd`；`afflict.gd` 负面状态；`time_dilation.gd` 时间缩放；`telemetry.gd` 数据记录；`autotest.gd` 自动测试（不进正式包） |
+| `scripts/run/ult*.gd`、`ult_op/` | 含上面，`ult_op/` 另 0.4 万 | 终结技：框架在 `ult.gd`，瞄准 `ult_aim.gd`，每人一份在 `ult_op/<id>.gd` | 连携在 `skill_link.gd`、`link_v2.gd`、`link_bond.gd` |
 | `scripts/enemies/` | 0.3 万 | 敌人通用行为 | `enemy_ai.gd` 小怪行为；`shot_pool.gd` 敌弹、抛物、冲击环的推进；`telegraph.gd` 预警的登记、判定、结算；`boss_patterns.gd` 数据招式轮换 |
 | `scripts/enemies/bosses/` | 水月 0.8 万，`sami/` 1 万 | 每只 Boss 的招式和判定，一只一个文件，共用 `boss_base.gd`；萨米的再共用 `sami/sami_boss.gd` | 最终 Boss 的连段另放（`ishar_combos.gd`、`paranoia_combos.gd`） |
-| `scripts/characters/` | 1.1 万 | 编队和干员 | `squad.gd` 编队；`character.gd` 干员基类；`data_operator.gd` 按数据跑的干员；`op_api.gd` 干员碰外面的唯一接口；`doctor.gd` 博士 |
-| `scripts/characters/blocks/` | 2.7 万 | 干员技能积木 | `ob_*.gd` 是大家共用的，`seg_<id>.gd` 是某个干员专属的 |
+| `scripts/characters/` | 1.0 万 | 编队和干员 | `squad.gd` 编队；`character.gd` 干员基类；`data_operator.gd` 按数据跑的干员；`op_api.gd` 干员碰外面的唯一接口；`doctor.gd` 博士 |
+| `scripts/characters/blocks/` | 2.6 万 | 干员技能积木 | `ob_*.gd` 是大家共用的，`seg_<id>.gd` 是某个干员专属的 |
 | `scripts/render/` | 4.6 万 | 世界画面 | `world.gd` 图层调度和敌人本体；`world_*_draw.gd` 从它拆出去的各层；`vfx.gd` 特效；`fx_pxplane.gd` 加 `fx_pxplane_<缩写>.gd` 是各干员的专属特效；`boss_bullet_draw.gd` 敌弹；`boss_pose.gd` Boss 姿势；`px_cells.gd`、`px_seq.gd`、`tri_batch.gd` 成批画 |
-| `scripts/screens/` | 4.2 万 | 全部界面 | `hud.gd` 局内 HUD 分派；`hud_v3.gd` 指挥台；`choice_panel.gd` 选卡和弹窗框架；`settlement_screen.gd` 结算；`headhunt.gd` 寻访；`contract_screen.gd` 危机合约；`title_*.gd` 标题各页 |
+| `scripts/screens/` | 3.9 万 | 全部界面 | `hud.gd` 局内 HUD 分派；`hud_v3.gd` 指挥台；`choice_panel.gd` 选卡和弹窗框架；`settlement_screen.gd` 结算；`headhunt.gd` 寻访；`contract_screen.gd` 危机合约；`title_*.gd` 标题各页 |
 | `scripts/world/map.gd` | 0.2 万 | 地图：铺地、景物、碰撞、氛围 | 地图数据在 `themes/<id>/data/maps/` |
 | `themes/deep_sea/` | 1.1 万 | 水月主题 | `mech/mech_*.gd` 机制；`mech/*_canon.gd` 每只 Boss 照原作的画面；`mod/` 骑士、鸭爵、伊莎玛拉遭遇 |
-| `themes/sami/` | 2.7 万 | 萨米主题 | `mech/mech_fx.gd` 敌人特效总文件；`mech/*_canon.gd`、`twin_*.gd` 各 Boss 画面；`ui/` 主题界面 |
-| `game/data/` | — | 两个主题共用的数据 | `balance.json` 数值；`characters/<id>.json` 干员；`cards.json`、`synergy.json`、`meta_tree.json` |
+| `themes/sami/` | 2.6 万 | 萨米主题 | `mech/mech_fx.gd` 敌人特效总文件；`mech/*_canon.gd`、`twin_*.gd` 各 Boss 画面；`ui/` 主题界面 |
+| `game/data/` | — | 两个主题共用的数据 | `balance.json` 数值；`characters/<id>.json` 干员；`cards.json`、`meta_tree.json` |
 | `themes/<id>/data/` | — | 主题自己的数据 | `enemies.json` 敌人；`waves.json` 刷怪；`relics.json`、`relic_effects.json` 藏品；`events_v2.json` 事件；`strings.json` 换掉的文案 |
 | `game/tests/`、`tools/` | — | 测试和工具，都不进游戏包 | 不用的归在 `tools/archive/` |
 
@@ -109,7 +109,7 @@ game.gd                 对局状态、每帧次序、把各模块建起来
 ### 1.6 画面开关
 
 - 数值和开关都在 `game/data/balance.json`，代码里写 `Bal.v("段/名字", 缺省值)`。临时改用 `--bal=段/名字=值`，多个用空格隔开。
-- 新旧画法对照用 `game.gd` 的 `OPT_*` 和 `render/` 段的旋钮。新版定了就把旧的一侧删掉，规矩见 spec/code.md §3。
+- 新做法等用户看的时候可以放一个开关，定了就把旧的一侧和开关一起删，规矩见 spec/code.md §3。要和旧代码比画面，改之前用 `tools/probes/game_snap.py` 存一份 `game/`，再用 `tools/probes/px_ab.py --oldgame=<那一份>` 比，不在代码里留旧写法。
 
 ## 2. 模块写法
 
@@ -135,7 +135,7 @@ game.gd                 对局状态、每帧次序、把各模块建起来
 5. **弹窗框架共用**：面板、标题、按钮、提示都在 `screens/choice_panel.gd`（`g.panel_ui.button(...)` 等），商店也用它。
 6. **局内 HUD 是一串排好先后的块**：`hud.gd` 的 `LAYER_ORDER` 定上下层次，每块是一张子画布，用 `_layer(键, 签名, 绘制函数)` 登记。签名写 `null` 就每帧画，最安全；写了签名，就只在签名变化时重画。
    - 加一个 HUD 元素：放进合适的块，或者在 `LAYER_ORDER` 里插一个新键。先不写签名。
-   - 想缓存：签名要写全这块读到的状态。连续变化的量用 `hud.qpx` 取整到 1/8 像素，动画进行中放 `g.t`。绘制时顺手写的状态（点击区域等）挪到登记的时候算。改了缓存块画的内容，要一起改它的签名（`top_left_sig`、`top_sig`、`status_sig`、`_squad_sig`、`_frame_sig`），不然画面会停在旧内容上。
+   - 想缓存：签名要写全这块读到的状态。连续变化的量用 `hud.qpx` 取整到 1/8 像素，动画进行中放 `g.t`。绘制时顺手写的状态（点击区域等）挪到登记的时候算。改了缓存块画的内容，要一起改它的签名（`hud_bars.gd` 的 `top_sig`、`minimap_bg_sig`，还有指挥台 `hud_v3.gd` 里各块自己的 `_…_sig`），不然画面会停在旧内容上。
    - 验收：同一局开、关 `--hudnocache`，截图应该逐像素相同。
 
 ## 4. 干员接口层（characters/op_api.gd）
@@ -150,7 +150,7 @@ game.gd                 对局状态、每帧次序、把各模块建起来
 - 写代码：重写 `skill_anim(i)` 按状态决定，或者 `start_skill(aim, idx, dur, fire_at, "attack")` 临时指定。普攻同理：`start_attack(aim, dur, fire_at, "attack_spin")`。
 - 判断「是不是在放技能」看 `act_kind == "skill"`，不看 `act_anim`。`act_anim` 只是正在播的帧条。
 
-**手动技能的钩子**：10-29 起三个技能都自动放，手动的只剩队长的终结技（`run/ult.gd`）。`character.gd` 里 `is_manual`、`manual_ready`、`manual_block_reason`、`press_manual`、`bot_wants_manual` 这一组还在，JSON 里写了 `mode == "manual"`、又是队长时才走得到。
+**手动技能的钩子**：10-29 起三个技能都自动放，手动的只剩队长的终结技（`run/ult.gd`）。`character.gd` 里 `is_manual`、`manual_ready`、`manual_block_reason`、`press_manual`、`bot_wants_manual` 这一组还在，要把 `ult/on` 设成 0、JSON 里写了 `mode == "manual"`、又是队长，三样都满足才走得到。现在只有测试 `ulpianus_click` 这样跑，等乌尔比安的三技能定了再删（docs/465 §4 第二步）。
 
 **对精英和 Boss 的伤害倍率**（干员 JSON 的 `base.vs_elite`，缺省 1）：
 

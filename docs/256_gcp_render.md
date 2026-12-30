@@ -25,7 +25,7 @@ python tools/gcp_render.py --branch HEAD --job custom --cmd 'python3 tools/pxpla
 
 | 任务 | 做什么 | 参数（`--args`） | 产物 |
 |---|---|---|---|
-| `pxplane` | 被测提交里的 `tools/pxplane_shots.py`（docs/246）：`demo` 三栏对比 + 2 倍局部 + 三档并排；`rec` 同种子 8:00 起 20 秒左关右开 mp4，并逐行比同局 TRACE；`trace` 比较 `fx/px_plane` 0 / 1 / 2 | 分号隔开的子命令，缺省 `demo;rec --seed 11 --from 480 --secs 20;trace --seed 23 --maxt 300 --extra "--elite2 --sptest"` | `cmp_*.png`、`cmp_*_x2.png`、`tiers_*.png`、`late_8m00_onoff.mp4`；TRACE 结果在 `pxplane_rec.log` / `pxplane_trace.log` |
+| `pxplane` | 被测提交里的 `tools/pxplane_shots.py`（docs/246）：`demo` 三栏对比 + 2 倍局部 + 三档并排；`rec` 同种子 8:00 起 20 秒左关右开 mp4，并逐行比同局 TRACE；`trace` 比较 `fx/px_plane` 0 / 1（第三档「旧做法原样贴」12-30 已删，三栏里那一栏现在和「转平面」一样） | 分号隔开的子命令，缺省 `demo;rec --seed 11 --from 480 --secs 20;trace --seed 23 --maxt 300 --extra "--elite2 --sptest"` | `cmp_*.png`、`cmp_*_x2.png`、`tiers_*.png`、`late_8m00_onoff.mp4`；TRACE 结果在 `pxplane_rec.log` / `pxplane_trace.log` |
 | `trace_ab` | 同种子 TRACE 开 / 关对比，同一提交 A / B 两组，多局并行 | `cases=队长:种子:秒数,…`、`a="--bal=…"`、`b="--bal=…"`、`extra="…"`、`windowed=1`（画画面跑；缺省 `--headless` 更快） | `trace_ab.md`（行数、是否逐行一致、第一处差异）+ `trace/*.txt`；有差异时退出码 1 |
 | `custom` | `--cmd` 里写的命令 | — | PNG / MP4 写到 `$MEDIA` |
 

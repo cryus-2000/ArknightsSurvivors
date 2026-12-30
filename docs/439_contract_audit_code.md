@@ -65,7 +65,7 @@
 | 医疗短缺 1 | 四个回复乘数 ×0.4 | `squad.gd:315 / 379`、`combat.gd:1384 / 1399 / 1266`、`endings.gd:468 / 487` | 一致 |
 | 物资匮乏 2 | `relic/elite_drop_chance` 0 | `combat.gd:1438` | 一致 |
 | 编制禁令 2 / 3 | 禁辅助 + `medic_max` 1；Ⅱ 另四个回复乘数 ×0.7 | `progression.gd:55–70`，招募 / 更换 / 事件招募 / 邀请都经 `banned_cls`（`progression.gd:42 / 84 / 549`、`endings.gd:1246`） | 一致；`medic_max` 计数含队长 |
-| 阻抑 2 / 4 | `ult/max_casts` 2 / 1；`ult/combo_cd_mult` ×2 / ×4（原值 0.75） | `ult.gd:171–177 / 454 / 490 / 863`；HUD `hud_ult_v.gd:566` | 一致。次数在 `_begin` 计（连携终结技也算） |
+| 阻抑 2 / 4 | `ult/max_casts` 2 / 1；`ult/combo_cd_mult` ×2 / ×4（原值 0.75） | `ult.gd:171–177 / 454 / 490 / 863`；HUD `hud_ult_v.gd:566` | 次数一致，在 `_begin` 计（连携终结技也算）。**连携冷却那一半没有效果**（12-30 更正）：`ult/combo_cd_mult` 只有按 E 接的旧连携读，那套 11-01 就停用了，合约上线时已经没人读它；条目文字还写着「连携冷却 ×1.5 / ×2.5」。要不要修等用户定，见 docs/465 §6 第 6 条 |
 | 活性 3 / 6 | `enemy_hp` ×1.2 / ×1.45 | 修正表 | 一致 |
 | 刺激 3 / 5 | `enemy_dmg` ×1.15 / ×1.3 | 修正表 | 一致 |
 | 反机动 1 | `enemy/spd_gain` 1.35（原 1.05） | `spawner.gd:1047` | 一致（§12.2 的 1.35） |
