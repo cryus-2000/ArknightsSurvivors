@@ -1560,7 +1560,7 @@ const ULP_LOOP_DB := -18.0
 const ULP_RELEASE_DB := -2.1
 const ATK_GATE_DB := -10.6
 
-## 循环音效（乌尔比安 S3 手动蓄距离等）：loop_start 开始（已在播只改音量 / 音高），loop_pitch 每帧改音高，loop_stop 停。
+## 循环音效（乌尔比安 S3 手动蓄距离等）：loop_start 开始（已在播只改音量 / 音高），loop_stop 停。
 ## 各名字一个独立播放器，不占一次性音效的 32 个；新一局（voice_reset）时全部停掉
 var loops := {}
 

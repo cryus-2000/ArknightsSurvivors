@@ -1174,7 +1174,7 @@ func draw_ground_fx() -> void:
 
 
 ## 画面帧条粒子（docs/61 §5.6）：地面 / 上层在这里画，加色层（add）留给 draw_fx_add
-## 德克萨斯段的冲刺剑光 / 旧剑雨（kind = tx_strip：横向拉伸、延迟起播）交给 SegTexas.tx_draw_pfx；剑雨编排（kind = tx_rain，verb.fx_rain）交给 SegTexas.tx_rain_draw
+## 德克萨斯段的冲刺剑光 / 旧剑雨（kind = tx_strip：横向拉伸、延迟起播）交给 seg_texas.gd 的 tx_draw_pfx；剑雨编排（kind = tx_rain，verb.fx_rain）交给 tx_rain_draw
 func _draw_pfx(f: Dictionary, a: float) -> bool:
 	if str(f.kind) == "tx_strip":
 		return ObCore._S(&"seg_texas").tx_draw_pfx(self, f, a)

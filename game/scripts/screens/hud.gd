@@ -303,7 +303,7 @@ func _draw_body() -> void:
 		g.elite_moment.draw_hud(vs)   # 精英化时刻横幅（docs/249 §2）
 	g.pick.draw(vs)   # 指点（示意原型）：已下达指令的标记 + 选点阶段的准星
 	if g.ult != null:
-		g.ult.draw_aim(vs)   # 终结技慢动作瞄准 v2（ult/aim，docs/209 §3）：PRTS 范围格 + 信息板，同指点一套画法
+		g.ult.draw_aim(vs)   # 终结技慢动作瞄准（docs/209 §3）：PRTS 范围格 + 信息板，同指点一套画法
 	g.wheel.draw(vs)   # 指挥圆盘（docs/114 §12）：打开时盖在 HUD 上，直接画在 hud 画布（缓存层之上）
 	g.stats_screen.draw_close_fade(vs)   # 属性栏关闭后 0.15 秒淡出（docs/222 §19）
 	match g.state:

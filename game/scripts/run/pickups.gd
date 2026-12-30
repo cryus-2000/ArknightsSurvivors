@@ -59,7 +59,7 @@ func drop(pos: Vector2, kind: String, val: float, src := "") -> void:
 		"special": special, "landed": false, "age": 0.0, "seed": r.randf() * TAU, "out_t": 0.0})
 	_cap_count_size = -1 # Appends also invalidate same-size demo/reset replacements.
 	if kind == "magnet":
-		magnets.append(g.gems[-1])   # 只给屏外指针用（hud_banners.draw_magnet_pointers），不参与判定
+		magnets.append(g.gems[-1])   # 只给屏外指针用（hud_banners._magnets_tidy），不参与判定
 	if src != "":
 		g.gems[-1]["src"] = src   # 宝箱来源（遥测，docs/191）
 

@@ -351,7 +351,7 @@ func _draw() -> void:
 	for i in pos.size():
 		if delay[i] > 0.0:
 			continue
-		# 颜色同 grain_color(i)，就地展开（每帧上千颗，省函数调用）
+		# 这一颗现在的颜色：就地算，不走函数（每帧上千颗，省函数调用）
 		var ti: int = tpl[i]
 		var lf: float = life[i] / lmax[i]
 		var age: float = 1.0 - lf

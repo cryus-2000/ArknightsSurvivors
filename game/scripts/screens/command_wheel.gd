@@ -416,7 +416,7 @@ const GAP := 2.2       # 扇区之间的缝（每边，度）
 const OUT_T := 0.16    # 收起时长（秒）
 
 
-## 新手引导演示（docs/219）：同 draw_preview 缩小画真圆盘，悬停项由调用方给（-1 = 无），st = 悬停后秒数，out = 收起进度 0–1
+## 新手引导演示（docs/219）：把真圆盘缩小画出来，悬停项由调用方给（-1 = 无），st = 悬停后秒数，out = 收起进度 0–1
 func draw_demo(c: Vector2, k: float, t: float, hov: int, st: float, out := 0.0) -> void:
 	var fk0: float = UI.fk
 	UI.fk = 1.0   # 缩小画：字号跟 k 走，不吃手机局内的正文放大（否则小圆盘上的字挤成一团）

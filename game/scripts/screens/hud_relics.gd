@@ -18,7 +18,7 @@ func _init(hud) -> void:
 	g = hud.g
 
 
-## 暂停 / 倍速键的点击区域（g.pause_btn / g.speed_btn）：hud 登记时每帧算，与 draw_right_top / draw_speed_button 画的位置相同
+## 暂停 / 倍速键的点击区域（g.pause_btn / g.speed_btn）：hud 登记时每帧算，与 hud_v2.right_top 画的位置相同
 ## （顶部块缓存时不重画，点击区域不能靠绘制时写）
 func update_buttons(vs: Vector2) -> void:
 	var P: Dictionary = h.v2.plates(vs)

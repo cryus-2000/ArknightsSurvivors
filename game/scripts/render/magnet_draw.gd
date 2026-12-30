@@ -6,7 +6,7 @@ extends RefCounted
 ## - 铁屑：4 簇灰蓝小点朝磁铁聚拢、到了被弹开，循环；
 ## - 脉冲：每 1.2 秒一圈红 / 蓝相间的像素点向外扩到约 90 像素后消失（不是实线圆，Noita 口径）；
 ## - 落地 0.9 秒的光柱改成左红右蓝的双色细柱。
-## 屏外指针在 screens/hud_banners.gd draw_magnet_pointers。
+## 屏外指针在 screens/hud_banners.gd 的 _magnets_tidy。
 const Bal = preload("res://scripts/core/balance.gd")
 
 const W := 20

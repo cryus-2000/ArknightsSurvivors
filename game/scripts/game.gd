@@ -1825,7 +1825,7 @@ func view_center() -> Vector2:
 
 ## 镜头一瞥（用户 10-14 批准：骑士入潮、10:00 寒冰重生时镜头扫向黑潮中心约 1 秒再拉回，圈心通常在屏幕外 400–600）：
 ## 从队长平滑移到目标（ease 秒）→ 停 hold 秒 → 平滑回到队长（ease 秒），全程只动镜头：模拟、输入、拾取回收（pickups 读 view_center）
-## 都不看它，回程回到队长当前位置。HUD 在界面层不动；暂停 / 面板时镜头冻结（_glance_step 只在 PLAY / DEAD / WIN 走）。
+## 都不看它，回程回到队长当前位置。HUD 在界面层不动；暂停 / 面板时镜头冻结（glance_step 只在 PLAY / DEAD / WIN 走）。
 ## 目标本来就在屏幕中央区（render/camera_glance_near × 半视野以内，缺省 0.6）时跳过：对已经看得见的点再摆一下镜头只会像误抖，入潮 / 重生环本身就把视线带过去了。
 ## 图鉴演示、无头批跑不做；开关 balance.json render/camera_glance（0 关，对照用）。
 ## 指定队长（squad.swap_leader）：镜头偏移，从「原来看的位置 − 新队长位置」缓动归零；只动镜头，模拟读 ppos

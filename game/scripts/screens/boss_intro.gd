@@ -20,7 +20,7 @@ const OUT_DUR := 0.6      # 击破一拍
 const BAR_T := 0.25       # 黑边滑入 / 滑出用时
 
 ## 名片数据（每只 Boss 一条；缺的字段按缺省）：
-##   cn 名字行（缺省 enemies.json 的 name）、en 英文副标、sub 一句标题（小标签右段）、col 强调色（缺省 vfx.BOSS_STYLE 的招式色）、
+##   cn 名字行（缺省 enemies.json 的 name）、en 英文副标、sub 一句标题（小标签右段）、col 强调色（缺省 vfx.boss_color 的招式色）、
 ##   sfx 登场音（缺省 boss_<id>，Sfx.CUE_VOL 里有电平；没有文件就静默）、line 一句台词（lore.json 口径）、
 ##   头像：10-21 用户选候选 A，card_for() 对 PORTRAIT_CROP 里有裁切框的 Boss 用战斗帧条（e.tex）裁一块头部 / 标志特征再放大
 ##   （见下方 PORTRAIT_CROP）；没有裁切框的 Boss 用 e.tex 待机条第 0 帧整体缩小。10-11 那版专画头像（portraits/boss_<id>，

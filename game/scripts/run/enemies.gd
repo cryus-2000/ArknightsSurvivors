@@ -458,7 +458,7 @@ func update(dt: float) -> void:
 		if g.foe != null:
 			spd = g.foe.enemy_spd(e, spd, dist, dt)   # 主题敌人行为（萨米：受击暴冲 / 停火突进 / 馈赠 / 宝箱藤蔓逃跑，docs/392 §13）
 		var move_dir := dir
-		# 指挥模式仇恨（docs/114 §7）：突击中圈内一部分怪改追最近的突击队友（squad.aggro_target；不突击时不调用、不抽随机数）
+		# 指挥模式仇恨（docs/114 §7）：突击中圈内一部分怪改追最近的突击队友（squad.aggro_read / aggro_pick；不突击时不调用、不抽随机数）
 		var ag = null
 		if _sq != null and _sq.stance == 1:
 			if not ag_rd:

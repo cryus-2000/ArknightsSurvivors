@@ -101,7 +101,7 @@ func _aurelia(Rb: float, ph: float, al: float, bright: float, sil: bool) -> Arra
 	return out
 
 
-## 同 PxCells.tab_of(_aurelia_cells(…))，逐项相同（docs/50 §54.14）。伞盖、腺环、缘须只跟大小有关，算一次留着；换一拍只有口腕在摆，
+## 一只水母这一拍的格子表（docs/50 §54.14）。伞盖、腺环、缘须只跟大小有关，算一次留着；换一拍只有口腕在摆，
 ## 只重算那 4 条；颜色只跟透明度和发白程度有关，按类别查表。原来九只每拍（15 帧每秒）各重建一千多格、一格一个小数组，一帧 4–9 毫秒
 static var _au_geo := {}   # 半径 → [固定部分的位置, 每格的颜色类别（含口腕）, 发光点位置, 发光点类别, 剪影的固定部分]
 static var _au_col := {}   # Vector3(半径, 透明度, 发白) → [逐格颜色, 发光色]
@@ -149,7 +149,7 @@ static func _paint(cls: PackedByteArray, pal: Array) -> PackedColorArray:
 	return c
 
 
-## 类别：0 边 1 高光 2 伞盖 3 腺环 4 缘须 5 口腕 6 口腕内侧 7 口腕旁的紫点；先后同 _aurelia_cells（透明的格子会叠）
+## 类别：0 边 1 高光 2 伞盖 3 腺环 4 缘须 5 口腕 6 口腕内侧 7 口腕旁的紫点；先后就是叠的次序（透明的格子会叠）
 static func _aurelia_geo(Rb: float, px: float) -> Array:
 	var p := PackedVector2Array()
 	var cl := PackedByteArray()

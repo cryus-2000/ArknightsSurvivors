@@ -293,7 +293,7 @@ static var _hires_rid := {}
 ## 待机 / 跑步 / 普攻 / 移动攻击从原作 Spine 逐部件 1 倍像素化，其余帧条由 @2x 2×2 合并 + 本人调色板
 static var _op1x := -1
 ## 界面立绘读 @2x 精细版（10-23 用户「选人和图鉴放之前的精细版，演示用粗糙版」）：选人 / 图鉴立绘 / 招募卡等界面位
-## 用 tex_hi / hi_of 取同名 @2x（op_1x 关或没有 @2x 时同 tex）；局内战斗与图鉴动作演示照旧走 tex（1 倍）
+## 用 tex_hi 取同名 @2x（op_1x 关或没有 @2x 时同 tex）；局内战斗与图鉴动作演示照旧走 tex（1 倍）
 static var _name_rid := {}
 static func tex_hi(name: String, keep_cached := true) -> Texture2D:
 	var key := "#hi:" + name

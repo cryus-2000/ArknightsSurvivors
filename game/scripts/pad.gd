@@ -286,7 +286,7 @@ func rumble(weak: float, strong: float, dur: float) -> void:
 
 ## 按键事件的键（10-14，「ESC 不起作用、键盘输入有问题」）：中文输入法开着时，网页（浏览器把 key 报成 "Process"）
 ## 和部分系统发来的按键 keycode = 0、只有物理键码——原来各界面 match event.keycode 一律对不上，Esc / 方向键全无反应。
-## keycode 为 0 时按物理键码换算成当前键盘布局的键；同时记下「见过这种事件」，之后轮询（key_down）也认物理键。
+## keycode 为 0 时按物理键码换算成当前键盘布局的键；同时记下「见过这种事件」，之后轮询（core/play_keys.gd 的 held）也认物理键。
 var phys_keys := false
 
 
