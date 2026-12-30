@@ -12,7 +12,7 @@ extends SubViewport
 const HOLD := 3
 const OP = preload("res://scripts/render/optical_particles.gd")
 const FR = preload("res://scripts/core/frame_rec.gd")
-const SHADERS := ["res://shaders/optical.gdshader", "res://shaders/dof.gdshader", "res://shaders/post.gdshader",
+const SHADERS := ["res://shaders/optical.gdshader", "res://shaders/optical_lite.gdshader", "res://shaders/dof.gdshader", "res://shaders/post.gdshader",
 	"res://shaders/actor_light.gdshader", "res://shaders/ui_glass.gdshader", "res://shaders/ui_band.gdshader"]
 
 const PARTS_UI := 0
@@ -70,8 +70,16 @@ func _process(_delta: float) -> void:
 
 
 func _add_shader(path: String) -> void:
-	var r := TextureRect.new()
-	r.texture = _tex
+	var r: Control
+	if path.contains("/optical"):   # 光学全屏层是按格画的三角形（optical._draw_tiles）：兼容渲染器按画法各编译一份，预热要用同一种画法
+		r = Control.new()
+		r.draw.connect(func():
+			RenderingServer.canvas_item_add_triangle_array(r.get_canvas_item(), PackedInt32Array([0, 1, 2, 0, 2, 3]),
+				PackedVector2Array([Vector2(0, 0), Vector2(8, 0), Vector2(8, 8), Vector2(0, 8)]), PackedColorArray([Color.WHITE]),
+				PackedVector2Array([Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO])))
+	else:
+		r = TextureRect.new()
+		r.texture = _tex
 	r.position = Vector2(_x, 0)
 	r.size = Vector2(8, 8)
 	var m := ShaderMaterial.new()
