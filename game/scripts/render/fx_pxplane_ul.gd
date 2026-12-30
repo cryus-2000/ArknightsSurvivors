@@ -7,7 +7,6 @@
 ##   S3 = 冲锋破浪（V 字尾迹 + 脚下水滴）+ 落地大水冠 + 漩涡；锁链回旋 = 地上一圈甩出的水弧；定点爆破 = 回涌；连携掷锚 = 海水往锚回卷。
 ## 帧条：game/art/fx/pxp/pxp_ul_*.png + data/pxp_ulpianus.json（tools/pxplane_bake_ulpianus.py，纯 Python 逐格生成）；
 ## 锚本体沿用干员自己的锚贴图（seg_ulpianus._hw_draw_anchor，是武器不是特效）；锁链 / 水沟 / 通路 / 后期冲击波逐美术像素画。
-## 旧做法对照（fx/px_plane = 2）：乌尔比安没有旧 pixelfx 帧条，2 时只画锁链和锚（不画特效），三栏图那一栏留空。
 extends RefCounted
 
 const PxU = preload("res://scripts/render/px_util.gd")   # 共用小工具（docs/286 §2）
@@ -94,9 +93,6 @@ static func _trim_slams(r, o) -> void:
 
 
 static func _burst(r, o, R, p: Dictionary, at: Vector2, es: Array, n: int, lr: float, li: float) -> void:
-	if r.mode() != 1:
-		return
-	var m := {"tier": r.tier(o), "grain_spd": 1.0}
 	var hp: Vector2 = at + Vector2(0, -10)
 	if not es.is_empty():
 		var e: Dictionary = es[0]
@@ -107,12 +103,10 @@ static func _burst(r, o, R, p: Dictionary, at: Vector2, es: Array, n: int, lr: f
 
 # ================================================================ 事件
 
-static func ev(r, o, kind: String, d: Dictionary, raw: bool, t: int, R, p: Dictionary) -> void:
+static func ev(r, o, kind: String, d: Dictionary, t: int, R, p: Dictionary) -> void:
 	var g = r.g
 	if Bal.v("fx/recipe_log", 0.0) > 0.0:
 		print("PXPLOG ul %s %s %d %.3f" % [kind, str(d.get("src", "")), Engine.get_process_frames(), float(g.t)])
-	if raw:
-		return
 	match kind:
 		"shape":
 			if not d.get("circle", false):
@@ -164,8 +158,6 @@ static func ev(r, o, kind: String, d: Dictionary, raw: bool, t: int, R, p: Dicti
 			if d.get("s3", false):
 				if g.ult != null and not MI.on(g):   # 虎鲸砸下那一拍轻震（打击感包开着时它已经震了）
 					g.ult.shake(3.0, 0.12)
-				var an6: Dictionary = o.hw.get("anchor", {})
-				var dv6: Vector2 = ((an6.land as Vector2) - (an6.S as Vector2)).normalized() if an6.has("S") and (an6.land as Vector2).distance_to(an6.S) > 1.0 else Vector2(o.face, 0)
 				# docs/429 第 5 项：鲸身碎开水花（shatter）并进落地水冠，不另画
 				var bt0: float = _beat_t0(g)   # 爆点第 1 帧（最亮）要占满一拍
 				var s3k: String = "s3_r%d" % _bucket(float(d.r) * 0.5, [70, 85])
@@ -252,17 +244,14 @@ static func floor_layer(r, o) -> void:
 
 ## 上层：锁链 + 锚（掷锚 / 钩索 / 拴住 / 连携）、沉默图标；S3 冲锋中每拍脚下甩几颗水滴
 static func over(r, o) -> void:
-	var g = r.g
 	if o.pos == Vector2.INF:
 		return
 	var h: Dictionary = o.hw
 	var t: int = r.tier(o)
 	var SU = _segu()
 	var hand: Vector2 = SU._hw_hand(o)
-	if h.has("anchor") and not h.anchor.is_empty() and h.anchor.get("orca", false):   # S3 虎鲸：不画锚和锁链；虎鲸贴水游时每拍身边甩两颗水滴
-		var an3: Dictionary = h.anchor
-		if str(an3.phase) == "orca" and r.mode() == 1 and float(an3.t) < float(an3.dur) - SU.ORCA_LEAP:
-			pass   # docs/429 第 5 项：贴水游时每拍甩的水滴颗粒删掉（尾流水珠 _draw_trail 已经有了）
+	if h.has("anchor") and not h.anchor.is_empty() and h.anchor.get("orca", false):
+		pass   # S3 虎鲸：不画锚和锁链（贴水游的水珠在 _draw_trail）
 	elif h.has("anchor") and not h.anchor.is_empty():
 		var an: Dictionary = h.anchor
 		var k: float = clampf(float(an.t) / maxf(0.001, float(an.dur)), 0.0, 1.0)

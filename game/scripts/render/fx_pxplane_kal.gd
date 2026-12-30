@@ -6,7 +6,6 @@
 ##       S3 期间 Mon3tr 本体保持原色，叠熔毁红粒子轮廓 + 外沿局部染红（ob_summon.mf_draw 调 rim）+ 火星从轮廓上往上飘；与甲缝 / 爪痕 / 爆炸同一套红色阶；
 ##       S2 = 荧光指令符上升（精二 + 热流）；S3（红，用户 11-05 指定，和 Mon3tr 本体染红统一）= 本体甲缝裂开泛红光 + 脚下红色冲击 → 熔毁爪（实心重月牙 + 熔滴）+ 身边热流 → 结束红色实心大爆团；
 ##       不毁重构 = 小红爆 + 回响环 → 碎片飞回本体、本体甲棱（取自 Mon3tr 贴图）从躯干往外一段段亮起、外轮廓合拢一闪（+ 一盏照地光）；余焰 = 淡边；连携「Mon3tr 掩护」= 朝敌一侧半圈骨刺墙 + 推波。
-## 旧做法对照（fx/px_plane = 2）凯尔希不接管（fx_pxplane.owns_id 返回 false），画面 = 当前游戏。
 extends RefCounted
 
 const CUE = preload("res://scripts/render/fx_pxplane_cue.gd")   # 成长节点通用提示（docs/310）
@@ -30,7 +29,7 @@ const DUST_DK := Color8(58, 64, 56)
 
 ## 有色 Noita 颗粒（fx_recipe 颗粒池，自带颜色；数量封顶，只在转平面版）：粒子算在该招主元素里，不另算一种（协调人 11-05）
 static func _pp(r, o, at: Vector2, gy: float, mat: String, n: int, c0: Color, c1: Color, dir := Vector2.ZERO) -> void:
-	if r.mode() != 1 or n <= 0:
+	if n <= 0:
 		return
 	var R = load("res://scripts/render/fx_recipe.gd").of(r.g)
 	R._grains(o, at, gy, mat, mini(n, 10), {"tier": r.tier(o), "c0": c0, "c1": c1}, dir)
@@ -226,7 +225,7 @@ static func ev(r, o, kind: String, d: Dictionary, t: int, R, p: Dictionary) -> v
 
 ## 命中：少量 Noita 颗粒（fx_recipe 颗粒池）+ 一盏照地短光；只在转平面版
 static func _hit(r, o, R, p: Dictionary, es: Array, mat: String, n: int, lr: float, li: float, lc = null) -> void:
-	if r.mode() != 1 or es.is_empty():
+	if es.is_empty():
 		return
 	var e: Dictionary = es[0]
 	var hp: Vector2 = e.pos + Vector2(0, -float(e.r) * 0.5)

@@ -10,7 +10,7 @@ const P = preload("res://scripts/render/fx_pxplane.gd")
 const Bal = preload("res://scripts/core/balance.gd")
 
 
-static func _ev_hsg(pv: P, o, kind: String, d: Dictionary, raw: bool, t: int, R, p: Dictionary) -> void:
+static func _ev_hsg(pv: P, o, kind: String, d: Dictionary, t: int, R, p: Dictionary) -> void:
 	var g = pv.g
 	if Bal.v("fx/recipe_log", 0.0) > 0.0:   # 看图对齐用（tools/pxplane_shots.py）：事件的游戏时间
 		print("PXPLOG hsg %s %s %.3f" % [kind, str(d.get("src", d.get("i", ""))), g.t])
@@ -22,10 +22,7 @@ static func _ev_hsg(pv: P, o, kind: String, d: Dictionary, raw: bool, t: int, R,
 				var ang: float = float(d.get("ang", 0.0))
 				var L: float = float(d.get("len", 220.0))
 				var dv := Vector2.from_angle(ang)
-				if raw:
-					pv._push({"k": "hsg_raw_rip", "t0": g.t, "gp": o.pos + Vector2(0, -10), "ly": "raw", "rot": ang, "sc": g.PX * (L * 0.5) / 110.0, "oid": str(o.id)})
-				else:
-					pv._add_dir(o, "hsg_rip_l%d" % pv._bucket(L * 0.5, [110, 140]), o.pos, ang)
+				pv._add_dir(o, "hsg_rip_l%d" % pv._bucket(L * 0.5, [110, 140]), o.pos, ang)
 				pv._cuts(o, es, 2, 3)
 				_light_only(pv, o, R, p, o.pos + dv * L * 0.9 + Vector2(0, -12), es, 130.0, 0.5)   # 远端暖金火星删去（docs/429 第 5 项：力之锯 = 撕裂沟 + 锯线 + 齿印），照地光照旧
 				return
@@ -35,32 +32,28 @@ static func _ev_hsg(pv: P, o, kind: String, d: Dictionary, raw: bool, t: int, R,
 				match src:
 					"举盾反击":   # S1 战意：下劈 + 裂网冲击环（判定圈以星熊为心）
 						var fl: bool = float(o.face) < 0.0
-						if raw:
-							pv._push({"k": "hsg_raw_slam_e%d" % t, "t0": g.t, "gp": c, "ly": "raw", "rot": 0.0, "sc": g.PX * (r * 0.5) / 75.0, "oid": str(o.id)})
-						else:
-							var sk: String = "hsg_slam_r%d_e%d" % [pv._bucket(r * 0.5, [75, 95]), t]
-							pv._push({"k": sk + "_up", "t0": g.t, "gp": pv._snap(c), "flip": fl, "ly": "up", "oid": str(o.id), "fop": true})   # 下劈弧跟人；裂网冲击环（_gd）是落在地上的，留在原地
-							pv._push({"k": sk + "_gd", "t0": g.t, "gp": pv._snap(c), "flip": fl, "ly": "gd", "oid": str(o.id)})
+						var sk: String = "hsg_slam_r%d_e%d" % [pv._bucket(r * 0.5, [75, 95]), t]
+						pv._push({"k": sk + "_up", "t0": g.t, "gp": pv._snap(c), "flip": fl, "ly": "up", "oid": str(o.id), "fop": true})   # 下劈弧跟人；裂网冲击环（_gd）是落在地上的，留在原地
+						pv._push({"k": sk + "_gd", "t0": g.t, "gp": pv._snap(c), "flip": fl, "ly": "gd", "oid": str(o.id)})
 						pv._cuts(o, es, t, 4)
 						if t < 2:   # 碎石颗粒与帧条碎石同一种；精二熔金裂缝替掉碎石（docs/429 第 5 项）
 							pv._burst_m(o, R, p, c + Vector2(-30.0 if fl else 30.0, -6), c.y + 2.0, es, 8 + 3 * t, "rock", 0.0, 0.0, false)
-						if pv.mode() == 1:   # 落地那一下：一盏照地灯 200 / 0.80（docs/270 §3「爆发」140–240 / 0.6–0.9；协调人 11-05 定：有没有打中都挂），打中时挂在第一只敌人身上，没打中挂在落点
-							R._light(o, (es[0].pos + Vector2(0, -float(es[0].r) * 0.5)) if not es.is_empty() else c + Vector2(-30.0 if fl else 30.0, -6), 200.0, 0.8, 0.12, p.light)
+						# 落地那一下：一盏照地灯 200 / 0.80（docs/270 §3「爆发」140–240 / 0.6–0.9；协调人 11-05 定：有没有打中都挂），打中时挂在第一只敌人身上
+						R._light(o, (es[0].pos + Vector2(0, -float(es[0].r) * 0.5)) if not es.is_empty() else c + Vector2(-30.0 if fl else 30.0, -6), 200.0, 0.8, 0.12, p.light)
 					"热砂", "热砂沸腾":
 						pass   # 热砂每 0.5 秒结算一次：画面由区域本身（_floor_hsg 读 o.fields）表现，不逐跳画
 					_:   # 般若之重 / 盾墙反震：贴地冲击环
-						if not raw:
-							pv._push({"k": "hsg_pulse_gd", "t0": g.t, "gp": pv._snap(c), "flip": false, "ly": "gd", "oid": str(o.id)})
+						pv._push({"k": "hsg_pulse_gd", "t0": g.t, "gp": pv._snap(c), "flip": false, "ly": "gd", "oid": str(o.id)})
 						pv._burst_m(o, R, p, c + Vector2(0, -8), c.y + 2.0, es, 3, "rock", 110.0, 0.4)
 				return
 			# 锥形：盾斧斩（普攻）
 			var ang2: float = float(d.get("ang", 0.0))
 			var r2: float = float(d.get("r", 94.0))
 			var dv2 := Vector2.from_angle(ang2)
-			pv._add(o, "hsg_sweep_r%d_e%d" % [pv._bucket(r2 * 0.5, [47, 56, 66]), t], o.pos, ang2, r2, raw, "hsg_raw_sweep_e%d" % t, 47.0)
+			pv._add(o, "hsg_sweep_r%d_e%d" % [pv._bucket(r2 * 0.5, [47, 56, 66]), t], o.pos, ang2)
 			var el_st = o.get("el")
 			var stance_on: bool = el_st is Dictionary and el_st.get("timed", {}).has("stance") and float(el_st.timed.stance.get("until", 0.0)) > float(g.t)   # 只读状态（同 ob_elite.el_buff_on）
-			if not raw and t >= 1 and stance_on and Bal.v("fx/node_cue", 1.0) > 0.0:   # 反击架势（docs/310 §4.2，卡面「刀光转为暗红」）：立起层换暗红色阶的帧条（tools/hsg_stance_recolor.py）
+			if t >= 1 and stance_on and Bal.v("fx/node_cue", 1.0) > 0.0:   # 反击架势（docs/310 §4.2，卡面「刀光转为暗红」）：立起层换暗红色阶的帧条（tools/hsg_stance_recolor.py）
 				for k in range(pv.items.size() - 1, maxi(-1, pv.items.size() - 3), -1):
 					var it2: Dictionary = pv.items[k]
 					if str(it2.ly) == "up" and str(it2.oid) == str(o.id) and it2.get("slash", false):
@@ -68,8 +61,7 @@ static func _ev_hsg(pv: P, o, kind: String, d: Dictionary, raw: bool, t: int, R,
 						if not pv._meta(sk2).is_empty():
 							it2.k = sk2
 						break
-			if not raw:
-				_follow_last(pv, o, 2)   # 刀痕（立起 + 投影）跟着星熊走
+			_follow_last(pv, o, 2)   # 刀痕（立起 + 投影）跟着星熊走
 			pv._cuts(o, es, t, 2)
 			if t >= 2:   # docs/429 第 5 项：精二 = 刀痕（含暖金副刃 / 火星）+ 般若锯盾，锯盾替掉钢屑颗粒，照地光照旧
 				_light_only(pv, o, R, p, o.pos + dv2 * r2 * 0.6 + Vector2(0, -12), es, 90.0, 0.35)
@@ -78,48 +70,34 @@ static func _ev_hsg(pv: P, o, kind: String, d: Dictionary, raw: bool, t: int, R,
 		"cover":   # 技能连携 v2「举盾」：队长身侧立起鬼面大盾 1.5 秒（盾跟着队长走：fol = 相对队长的偏移）
 			var sd2: Vector2 = d.get("side", Vector2.RIGHT)
 			var off: Vector2 = sd2 * 46.0
-			if raw:
-				pv._push({"k": "hsg_raw_slam_e0", "t0": g.t, "gp": g.ppos + off, "ly": "raw", "rot": 0.0, "sc": g.PX * 30.0 / 75.0, "oid": str(o.id)})
-			else:
-				pv._push({"k": "hsg_cover_up", "t0": g.t, "gp": pv._snap(g.ppos + off), "fol": off, "flip": sd2.x < 0.0, "ly": "up", "oid": str(o.id)})
-				pv._push({"k": "hsg_cover_gd", "t0": g.t, "gp": pv._snap(g.ppos + off), "fol": off, "flip": sd2.x < 0.0, "ly": "gd", "oid": str(o.id)})
+			pv._push({"k": "hsg_cover_up", "t0": g.t, "gp": pv._snap(g.ppos + off), "fol": off, "flip": sd2.x < 0.0, "ly": "up", "oid": str(o.id)})
+			pv._push({"k": "hsg_cover_gd", "t0": g.t, "gp": pv._snap(g.ppos + off), "fol": off, "flip": sd2.x < 0.0, "ly": "gd", "oid": str(o.id)})
 			pv._burst_m(o, R, p, g.ppos + off + Vector2(0, -20), g.ppos.y + off.y + 2.0, [], 6, "shard", 140.0, 0.6)
 		"combo_dash":   # 连携技冲刺：沿途几颗碎石（代替通用干员色拖影）
-			if pv.mode() == 1:
-				var a0: Vector2 = d.get("from", o.pos)
-				var b0: Vector2 = d.get("to", o.pos)
-				for k in 3:
-					var q: Vector2 = a0.lerp(b0, 0.25 + 0.3 * k)
-					R._grains(o, q + Vector2(0, -4), q.y + 2.0, "rock", 2, {"tier": 1})
+			var a0: Vector2 = d.get("from", o.pos)
+			var b0: Vector2 = d.get("to", o.pos)
+			for k in 3:
+				var q: Vector2 = a0.lerp(b0, 0.25 + 0.3 * k)
+				R._grains(o, q + Vector2(0, -4), q.y + 2.0, "rock", 2, {"tier": 1})
 		"combo":   # 连携技「举盾推挡」：盾落点立起大盾往外推 + 队长脚下冲击环与放射推痕
 			var cc: Vector2 = d.get("c", o.pos)
 			var at: Vector2 = d.get("at", o.pos)
 			var sd: Vector2 = d.get("side", Vector2.RIGHT)
-			if raw:
-				pv._push({"k": "hsg_raw_slam_e1", "t0": g.t, "gp": cc, "ly": "raw", "rot": 0.0, "sc": g.PX * 70.0 / 75.0, "oid": str(o.id)})
-			else:
-				var dk: Array = pv.pick_dir(sd.angle() if sd.length() > 0.5 else 0.0)
-				pv._push({"k": "hsg_shove_up_d%d" % dk[0], "t0": g.t, "gp": pv._snap(at), "flip": dk[1], "ly": "up", "oid": str(o.id)})
-				pv._push({"k": "hsg_shove_gd", "t0": g.t, "gp": pv._snap(cc), "flip": false, "ly": "gd", "oid": str(o.id)})
+			var dk: Array = pv.pick_dir(sd.angle() if sd.length() > 0.5 else 0.0)
+			pv._push({"k": "hsg_shove_up_d%d" % dk[0], "t0": g.t, "gp": pv._snap(at), "flip": dk[1], "ly": "up", "oid": str(o.id)})
+			pv._push({"k": "hsg_shove_gd", "t0": g.t, "gp": pv._snap(cc), "flip": false, "ly": "gd", "oid": str(o.id)})
 			pv._burst_m(o, R, p, cc + Vector2(0, -10), cc.y + 2.0, d.get("es", []), 8, "rock", 200.0, 0.8)
 		"skill":
 			var i: int = int(d.get("i", -1))
 			if i == 1:   # 荆棘起手：一圈地刺破土（身后半圈排在她身后、身前半圈排在她身前）
 				var tt: int = maxi(t, 1)
-				if raw:
-					pv._push({"k": "hsg_raw_thorns_e%d" % tt, "t0": g.t, "gp": o.pos + Vector2(0, -8), "ly": "raw", "rot": 0.0, "sc": g.PX, "oid": str(o.id)})
-				else:
-					pv._push({"k": "hsg_thorns_e%d_back_up" % tt, "t0": g.t, "gp": pv._snap(o.pos), "flip": false, "ly": "up", "oid": str(o.id), "sk": -8.0})
-					pv._push({"k": "hsg_thorns_e%d_front_up" % tt, "t0": g.t, "gp": pv._snap(o.pos), "flip": false, "ly": "up", "oid": str(o.id), "sk": 4.0})
-					pv._push({"k": "hsg_thorns_e%d_gd" % tt, "t0": g.t, "gp": pv._snap(o.pos), "flip": false, "ly": "gd", "oid": str(o.id)})
-				if pv.mode() == 1:
-					R._grains(o, o.pos + Vector2(0, -20), o.pos.y, "shard", 6 + 3 * tt, {"tier": tt})
-					R._light(o, o.pos + Vector2(0, -10), 120.0, 0.5, 0.15, p.accent)
+				pv._push({"k": "hsg_thorns_e%d_back_up" % tt, "t0": g.t, "gp": pv._snap(o.pos), "flip": false, "ly": "up", "oid": str(o.id), "sk": -8.0})
+				pv._push({"k": "hsg_thorns_e%d_front_up" % tt, "t0": g.t, "gp": pv._snap(o.pos), "flip": false, "ly": "up", "oid": str(o.id), "sk": 4.0})
+				pv._push({"k": "hsg_thorns_e%d_gd" % tt, "t0": g.t, "gp": pv._snap(o.pos), "flip": false, "ly": "gd", "oid": str(o.id)})
+				R._grains(o, o.pos + Vector2(0, -20), o.pos.y, "shard", 6 + 3 * tt, {"tier": tt})
+				R._light(o, o.pos + Vector2(0, -10), 120.0, 0.5, 0.15, p.accent)
 			elif i == 2:   # 力之锯起手：起手弧旋与脚下冲击环删去（docs/429 第 5 项：由持续齿印表示开技），只照地一亮
-				if raw:
-					pv._push({"k": "hsg_raw_slam_e2", "t0": g.t, "gp": o.pos, "ly": "raw", "rot": 0.0, "sc": g.PX * 50.0 / 75.0, "oid": str(o.id)})
-				if pv.mode() == 1:
-					R._light(o, o.pos + Vector2(0, -20), 140.0, 0.6, 0.15, p.light)
+				R._light(o, o.pos + Vector2(0, -20), 140.0, 0.6, 0.15, p.light)
 
 
 ## 地面层（星熊）：贴地件、热砂（读 o.fields，循环 + 淡入淡出）、力之锯持续时脚下齿印、锯盾影子
@@ -216,8 +194,6 @@ static func _qi_volleys(pv: P, o) -> Array:
 
 ## 只挂照地光（同 fx_pxplane._burst_m 的灯位，不出颗粒；docs/429 第 5 项删颗粒后照地光照旧）
 static func _light_only(pv: P, o, R, p: Dictionary, at: Vector2, es: Array, lr: float, li: float) -> void:
-	if pv.mode() != 1:
-		return
 	if not es.is_empty():
 		var e: Dictionary = es[0]
 		R._light(o, e.pos + Vector2(0, -float(e.r) * 0.5), lr, li, 0.12, p.light)

@@ -5,7 +5,7 @@
   demo  图鉴演示模式（tests/elite_demo_shot.tscn）逐招连拍：三种画法（0 当前游戏 / 2 旧做法原样贴 / 1 转平面）× 精英档，
         同一招同一时刻对齐（同一演示、同一帧号），拼「三栏对比」：每招一张 + 2 倍局部；另拼三档并排（只转平面版）。
   rec   同种子同一局 8:00 起 20 秒，fx/px_plane = 0 / 1 各跑一遍（--realtime，30 帧原速）拼左关右开 mp4；同局收 TRACE 逐行比。
-  trace 只比 TRACE（--fixed-fps 60 非实时）：fx/px_plane = 0 / 1 / 2 三局两两比。
+  trace 只比 TRACE（--fixed-fps 60 非实时）：fx/px_plane = 0 / 1 / 2 三局两两比（2 = 旧做法原样贴，2026-12-30 从游戏里删掉，现在传 2 等于 1；三栏图的「旧做法」那栏也一样）。
 
 用法（仓库根目录）：
     python tools/pxplane_shots.py demo --out "E:/ArknightsSurvivors/Claude outputs/px_plane_skadi_1105"

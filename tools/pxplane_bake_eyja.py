@@ -3,7 +3,7 @@
 """艾雅法拉「转平面」帧条烘焙（docs/259，开关 fx/px_plane；做法同流明 tools/pxplane_bake_lumen.py）。
 
 效果源：tools/pixelfx_fx/fire/ak-eyjafjalla-pp.js（part 选件、layer 选层 up / gd / raw）；拷进本机 pixelfx 库 build/pixelfx 的 src/fx/fire/ 再跑 tools/ak_layers.mjs。
-旧做法对照（fx/px_plane = 2）：同一形状不压扁（layer raw），色层 + 光层烤成一张，游戏里旋转 + 小数缩放直接贴。
+旧做法对照（fx/px_plane = 2，2026-12-30 起游戏里没有这一档、raw 帧条没人读）：同一形状不压扁（layer raw），色层 + 光层烤成一张，游戏里旋转 + 小数缩放直接贴。
 出：game/art/fx/pxp/pxp_ey_<键>.png + game/data/pxp_eyjafjalla.json（帧数 / fps / 尺寸 / 原点 / loop / emit 点表）+ 缺的 .png.import。
 
 用法（仓库根目录）：python tools/pxplane_bake_eyja.py [--only 键前缀]

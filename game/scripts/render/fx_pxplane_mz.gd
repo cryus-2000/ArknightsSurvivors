@@ -61,27 +61,21 @@ static func _mz_slash(pv: P, o, key: String, ang: float, spin: bool) -> void:
 
 
 ## 命中水母绽开：原点 = 命中点，排在被打那只前面；同屏至多 MZ_BLOOM_MAX 团
-static func _mz_bloom(pv: P, o, e: Dictionary, key: String, raw: bool, t: int) -> void:
+static func _mz_bloom(pv: P, o, e: Dictionary, key: String, t: int) -> void:
 	var g = pv.g
 	var hp: Vector2 = e.pos + Vector2(0, -float(e.r) * 0.55)
-	if raw:
-		pv._push({"k": "mz_raw_bloom_e%d" % t, "t0": g.t, "gp": hp, "ly": "raw", "rot": 0.0, "sc": g.PX * 1.2, "oid": str(o.id)})
-		return
 	if _mz_count(pv, o, "mz_bloom") + _mz_count(pv, o, "mz_sting") >= MZ_BLOOM_MAX:
 		return
 	pv._push({"k": key, "t0": g.t, "gp": pv._snap(hp), "gy": float(e.pos.y) + 2.0, "flip": false, "ly": "up", "oid": str(o.id)})
 
 
 ## 触手：目标脚边（离水月远的一侧）钻出，朝水月倾（拖拽感）；束缚（stun ≥ 0.45，非 Boss）时再缠住 min(stun, 1.2) 秒
-static func _mz_tent(pv: P, o, e: Dictionary, at: Vector2, key: String, raw: bool, t: int, bind: float) -> void:
+static func _mz_tent(pv: P, o, e: Dictionary, at: Vector2, key: String, t: int, bind: float) -> void:
 	var g = pv.g
 	var side: float = 1.0 if at.x >= o.pos.x else -1.0
 	var er: float = float(e.get("r", 14.0))
 	var arc: bool = key.contains("_slam_") or key.contains("_big_")   # 拍击要越过头顶拍下来：底座放远一点，落点正好在目标上（不拍到旁边空地）
 	var base: Vector2 = at + Vector2(side * (er * 0.55 + (16.0 if arc else 0.0)), 3.0)
-	if raw:
-		pv._push({"k": "mz_raw_tent_e%d" % t, "t0": g.t, "gp": base, "ly": "raw", "rot": 0.0, "sc": g.PX * 1.15, "oid": str(o.id)})
-		return
 	var busy := false   # 同一只身上已经有一根还没缩回的触手：不再叠（囚徒困境 / 镜花水月连挥时不堆成一丛）
 	for it in pv.items:
 		if it.has("tg") and is_same(it.tg, e) and g.t - float(it.t0) < 0.35:
@@ -109,7 +103,7 @@ static func _mz_coil(pv: P, o, e: Dictionary, t: int, life: float) -> void:
 			"flip": false, "ly": "up", "oid": str(o.id), "loop": true, "life": life})
 
 
-static func _ev_mz(pv: P, o, kind: String, d: Dictionary, raw: bool, t: int, R, p: Dictionary) -> void:
+static func _ev_mz(pv: P, o, kind: String, d: Dictionary, t: int, R, p: Dictionary) -> void:
 	var g = pv.g
 	match kind:
 		"mz_umb":
@@ -120,27 +114,19 @@ static func _ev_mz(pv: P, o, kind: String, d: Dictionary, raw: bool, t: int, R, 
 			var nb := 2
 			var bk: String = "mz_bloom_e%d_up" % t
 			if d.get("s3", false):   # 镜花水月：全范围深蓝紫旋斩
-				if raw:
-					pv._push({"k": "mz_raw_spin3", "t0": g.t, "gp": o.pos + Vector2(0, -10), "ly": "raw", "rot": 0.0, "sc": g.PX * (r * 0.5) / 81.0, "oid": str(o.id)})
-				else:
-					_mz_slash(pv, o, "mz_spin3_r%d" % _mz_pick(r * 0.5, [81, 104]), 0.0, true)
+				_mz_slash(pv, o, "mz_spin3_r%d" % _mz_pick(r * 0.5, [81, 104]), 0.0, true)
 				nb = 0   # docs/429 第 5 项：镜花水月命中不再每挥绽开三朵水母（起手大水母浮起已给了水母）；留旋斩 + 水镜 + 粗触手
 				bk = "mz_bloom_e2_up"
 			elif d.get("emp", false):   # 唤醒强化的那一击（命中处另有三团大水母：mz_burst）
-				if raw:
-					pv._push({"k": "mz_raw_s1_e%d" % t, "t0": g.t, "gp": o.pos + Vector2(0, -10), "ly": "raw", "rot": ang, "sc": g.PX * (r * 0.5) / 73.0, "oid": str(o.id)})
-				else:
-					_mz_slash(pv, o, "mz_s1_r%d_e%d" % [_mz_pick(r * 0.5, [73, 92]), t], ang, false)
+				_mz_slash(pv, o, "mz_s1_r%d_e%d" % [_mz_pick(r * 0.5, [73, 92]), t], ang, false)
 				nb = 1
 			else:
 				var r0: int = _mz_pick(r * 0.5, [56, 70])
-				if raw:
-					pv._push({"k": "mz_raw_atk_e%d" % t, "t0": g.t, "gp": o.pos + Vector2(0, -10), "ly": "raw", "rot": ang, "sc": g.PX * (r * 0.5) / 56.0, "oid": str(o.id)})
-				else:   # docs/429 第 5 项：囚徒困境期间不再换 mz_s2_*（帧条里烤了幻影残弧，多一种），用普通伞面；S2 靠卷须触手读出来
-					_mz_slash(pv, o, "mz_atk_r%d_e%d" % [r0, t], ang, false)
+				# docs/429 第 5 项：囚徒困境期间不再换 mz_s2_*（帧条里烤了幻影残弧，多一种），用普通伞面；S2 靠卷须触手读出来
+				_mz_slash(pv, o, "mz_atk_r%d_e%d" % [r0, t], ang, false)
 			for i in mini(nb, lst.size()):
-				_mz_bloom(pv, o, lst[i], bk, raw, t)
-			if pv.mode() == 1 and not lst.is_empty():
+				_mz_bloom(pv, o, lst[i], bk, t)
+			if not lst.is_empty():
 				var hp: Vector2 = lst[0].pos + Vector2(0, -float(lst[0].r) * 0.5)
 				# docs/429 第 5 项：命中白芯（mzhot，发光层）+ 水滴颗粒删掉——水母绽开本身就是水，亮由绽开那一帧自己画；只留照地光
 				R._light(o, hp, 100.0, 0.5 * MI.lit_k(g), 0.12, p.light)   # docs/270 复测：照地亮度峰值 +42 → 0.45 时 +48（下限 +50）→ 0.5（实测约 0.68）
@@ -150,47 +136,40 @@ static func _ev_mz(pv: P, o, kind: String, d: Dictionary, raw: bool, t: int, R, 
 				return
 			var s3: bool = d.get("s3", false)
 			if t == 0 and not s3:   # 11-05 用户：精零普攻不出触手（触手是精一的招牌），追击那一下只在目标身上绽开一朵水母
-				_mz_bloom(pv, o, e, "mz_bloom_e0_up", raw, t)
+				_mz_bloom(pv, o, e, "mz_bloom_e0_up", t)
 				return
 			var stn: float = float(d.get("stun", 0.0))
-			_mz_tent(pv, o, e, d.get("at", e.pos), _mz_tk(pv, "big", 2) if s3 else (_mz_tk(pv, "curl", t) if stn >= 0.45 else _mz_tk(pv, "slam", t)), raw, t, 0.0)   # 触手不再另撒颗粒；docs/429 第 5 项：束缚改由卷须触手自己表现，不另画缠绕圈（bind 传 0；连携仍缠）
+			_mz_tent(pv, o, e, d.get("at", e.pos), _mz_tk(pv, "big", 2) if s3 else (_mz_tk(pv, "curl", t) if stn >= 0.45 else _mz_tk(pv, "slam", t)), t, 0.0)   # 触手不再另撒颗粒；docs/429 第 5 项：束缚改由卷须触手自己表现，不另画缠绕圈（bind 传 0；连携仍缠）
 		"mz_burst":   # 唤醒创伤扩散：大水母绽开 + 地上冲击环
 			var at: Vector2 = d.get("at", o.pos)
-			if raw:
-				pv._push({"k": "mz_raw_bloom_e%d" % t, "t0": g.t, "gp": at + Vector2(0, -16), "ly": "raw", "rot": 0.0, "sc": g.PX * 2.2, "oid": str(o.id)})
-				return
 			pv._push({"k": "mz_burst_e%d_up" % t, "t0": g.t, "gp": pv._snap(at + Vector2(0, -16)), "gy": at.y + 3.0, "flip": false, "ly": "up", "oid": str(o.id)})
 			# docs/429 第 5 项：地上冲击环（mz_burst_e*_gd）不画——留伞面 + 大水母 + 触手（E1）
 			if t >= 1:   # 精一起：每团大水母下面钻出一根触手（分档加新元素，不靠换色）
-				_mz_tent(pv, o, {"pos": at, "r": 10.0, "boss": true}, at, _mz_tk(pv, "pierce", t), raw, t, 0.0)
-			if pv.mode() == 1:   # docs/429 第 5 项：水滴颗粒 + 白芯删掉，只留照地光
-				R._light(o, at + Vector2(0, -14), 140.0, 0.55 * MI.lit_k(g), 0.14, p.light)
+				_mz_tent(pv, o, {"pos": at, "r": 10.0, "boss": true}, at, _mz_tk(pv, "pierce", t), t, 0.0)
+			R._light(o, at + Vector2(0, -14), 140.0, 0.55 * MI.lit_k(g), 0.14, p.light)   # docs/429 第 5 项：水滴颗粒 + 白芯删掉，只留照地光
 		"mz_sting":   # 深蓝之籽蛰中：一朵紫色小水母
 			var e2: Dictionary = d.get("e", {})
-			if not e2.is_empty() and not raw:
-				_mz_bloom(pv, o, e2, "mz_sting_up", raw, t)
+			if not e2.is_empty():
+				_mz_bloom(pv, o, e2, "mz_sting_up", t)
 		"mz_stake":
 			var at2: Vector2 = d.get("at", o.pos)
-			_mz_tent(pv, o, {"pos": at2, "r": 8.0, "boss": true}, at2, _mz_tk(pv, "pierce", t), raw, t, 0.0)
+			_mz_tent(pv, o, {"pos": at2, "r": 8.0, "boss": true}, at2, _mz_tk(pv, "pierce", t), t, 0.0)
 		"mz_splash":   # 扩散：一圈细水纹（每拍至多 3 圈）
-			if raw or _mz_count_gd(pv, o, "mz_ripple") >= 3:
+			if _mz_count_gd(pv, o, "mz_ripple") >= 3:
 				return
 			pv._push({"k": "mz_ripple_gd", "t0": g.t, "gp": pv._snap(d.get("at", o.pos)), "flip": false, "ly": "gd", "oid": str(o.id)})
 		"mz_link":   # 连携「小触手」：高触手钻出 + 缠住 1 秒（不分档）
 			for e3 in d.get("es", []):
 				if e3.get("dead", false):
 					continue
-				_mz_tent(pv, o, e3, e3.pos, _mz_tk(pv, "cluster", 2), raw, 2, 0.0 if e3.get("boss", false) else 1.0)
-			if pv.mode() == 1:
-				R._light(o, d.get("c", o.pos), 150.0, 0.5, 0.15, p.light)
+				_mz_tent(pv, o, e3, e3.pos, _mz_tk(pv, "cluster", 2), 2, 0.0 if e3.get("boss", false) else 1.0)
+			R._light(o, d.get("c", o.pos), 150.0, 0.5, 0.15, p.light)
 		"shape":   # 惊跳反射·余悸（circle，src 触手）：身边一圈触手抽打
-			if d.get("circle", false) and not raw:
+			if d.get("circle", false):
 				var c: Vector2 = d.get("c", o.pos)
 				pv._push({"k": "mz_awk2_up", "t0": g.t, "gp": pv._snap(c), "flip": false, "ly": "up", "oid": str(o.id)})
 				pv._push({"k": "mz_awk2_gd", "t0": g.t, "gp": pv._snap(c), "flip": false, "ly": "gd", "oid": str(o.id)})
 		"skill":
-			if raw:
-				return
 			var i: int = int(d.get("i", -1))
 			if i == 1:   # 囚徒困境起手：一圈触手钻出 + 中心冰蓝尖晶（跟人）
 				var tt: int = clampi(t, 1, 2)

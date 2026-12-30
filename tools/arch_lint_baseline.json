@@ -170,7 +170,6 @@
     "scripts/render/boss_attack_draw.gd -> world.gd._stake_cap": 1,
     "scripts/render/bullet_fx.gd -> optical_particles.gd._bullet_col": 1,
     "scripts/render/final_boss_materials.gd -> world.gd._lazy_tex": 9,
-    "scripts/render/fx_pxplane_lg.gd -> fx_recipe.gd._bolt_pose": 1,
     "scripts/render/optical.gd -> game.gd._apply_zoom": 1,
     "scripts/render/optical.gd -> game.gd._world_frozen": 1,
     "scripts/render/shader_warm.gd -> optical_particles.gd._ambient": 2,

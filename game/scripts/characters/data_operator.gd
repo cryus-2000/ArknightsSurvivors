@@ -1126,13 +1126,13 @@ func draw_auras() -> void:
 	for u in _fxb:
 		rm = minf(rm, ObVortex.vortex_ring_mul(self, _fxb[u]))
 	if str(B.zone.get("look", "")) == "particles":   # 10-29 浊心斯卡蒂：领域改粒子勾边、内部稀疏，不画实心圆；画面半径缓动 + 波纹（seg_skalter）
-		var pxs: int = _px_sk()   # 转平面（docs/260）：1 = 歌域 / 小歌域 / 漩涡全由 fx_pxplane 画；2 = 旧做法对照只去掉漩涡与常驻帧条
-		if pxs != 1:
+		var pxs: bool = _px_sk()   # 转平面（docs/260）接管时，歌域 / 小歌域 / 漩涡全由 fx_pxplane 画
+		if not pxs:
 			ObCore._S(&"seg_skalter").sk_draw_domain(self, c, ObCore._S(&"seg_skalter").sk_vis_r(self, "self", c, zr, ObCore._S(&"seg_skalter").SK_DOM), ObCore._S(&"seg_skalter").SK_DOM, on, 0.0)
 		ObCore._S(&"seg_skalter").sk_gn_draw(self)   # 成长节点（docs/202）：潮声音符 / 共振层
-		if not sm.is_empty() and pxs != 1:
+		if not sm.is_empty() and not pxs:
 			ObCore._S(&"seg_skalter").e5_draw_zones(self, cc, on)
-		if pxs == 0:
+		if not pxs:
 			_draw_hold_strips(cv, "floor")
 			_draw_vortex(cv, "floor")
 		return
@@ -1213,7 +1213,7 @@ func _zone_vis_r() -> float:
 
 ## squad.draw_ground_fx → 这里（world.draw_world 画完地砖紧接着调；没有 ground 层条目时什么都不画）
 func draw_ground_fx() -> void:
-	if _px_sk() > 0:   # 转平面（docs/260）接管浊心斯卡蒂：S3 漩涡地面帧条、海嗣小歌域地面帧条不画
+	if _px_sk():   # 转平面（docs/260）接管浊心斯卡蒂：S3 漩涡地面帧条、海嗣小歌域地面帧条不画
 		return
 	_draw_hold_strips(cv, "ground")
 	if gn.has("sb"):
@@ -1244,7 +1244,7 @@ func draw_fx_add(ci: CanvasItem, loop: int) -> void:
 	super(ci, loop)
 	if not hw.is_empty():
 		ObHw.h3_draw_add_all(self, ci, loop)   # 手写迁移段第 3 批：提灯光 / 灯塔光 / 光束、技能光环帧条
-	if _px_sk() == 0:
+	if not _px_sk():
 		_draw_hold_strips(ci, "add")
 		_draw_vortex(ci, "add")
 	if Fxr.owns(self):
@@ -1256,11 +1256,9 @@ func draw_fx_add(ci: CanvasItem, loop: int) -> void:
 			ObCore._S(&"seg_texas").tx_rain_draw(ci, self, f)
 
 
-## 转平面（docs/260）接管浊心斯卡蒂时的模式：0 没接管 / 1 转平面 / 2 旧做法对照
-func _px_sk() -> int:
-	if str(id) != "skalter" or not Fxr.Pxp.owns_id(g, "skalter"):
-		return 0
-	return Fxr.Pxp.of(g).mode()
+## 浊心斯卡蒂是不是由转平面（docs/260）接管
+func _px_sk() -> bool:
+	return str(id) == "skalter" and Fxr.Pxp.owns_id(g, "skalter")
 
 
 func _find_uid(u: int) -> Dictionary:

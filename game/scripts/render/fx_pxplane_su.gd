@@ -36,7 +36,7 @@ static func _bucket(v: float, opts: Array) -> int:
 
 # ================================================================ 事件（fx_pxplane.ev 转来）
 
-static func ev(r, o, kind: String, d: Dictionary, raw: bool, t: int, R, p: Dictionary) -> void:
+static func ev(r, o, kind: String, d: Dictionary, t: int, R, p: Dictionary) -> void:
 	var g = r.g
 	if Bal.v("fx/recipe_log", 0.0) > 0.0:   # 看图对齐用：事件的游戏时间
 		print("PXPLOG su %s %s %.3f" % [kind, str(d.get("kind", d.get("i", ""))), g.t])
@@ -58,26 +58,21 @@ static func ev(r, o, kind: String, d: Dictionary, raw: bool, t: int, R, p: Dicti
 				sty = "h"
 			elif t >= 2:
 				sty = "w"
-			_ring(r, o, sty, rr, rev, raw)
-			if raw:
-				return
+			_ring(r, o, sty, rr, rev)
 			# docs/429 第 5 项：S3 重锯地上切向锯痕（su_gouge）删掉，S3 留重锯 + 火星 + 起手大浪
 			if k != 1:
 				_hit_sparks(r, o, es, rev, 8 if heavy else (2 if k == 2 else 5), heavy)   # 火星（docs/270 §3：每圈 3–8 颗、头 2×2 美术像素）
 			if k == 0 and t >= 2 and o.s_t.size() > 1 and o.s_t[1] > 0.0 and not es.is_empty():
 				_bite(r, o, es)   # S2 精二：鲨口咬合（11-05 用户：触须换成鲨鱼意象）
-			var n: int = mini(es.size(), 3 if k == 2 else 6)
 			if not es.is_empty():
 				# 命中：一盏照地灯（普攻 110 / 0.45；重锯按爆发档 190 / 0.75；旋锯每段 90 / 0.38）；docs/429 第 5 项：ink 水滴 / rock 碎石颗粒删掉
 				_lit(r, o, R, p, o.pos + Vector2(0, -14), es, 190.0 if heavy else (90.0 if k == 2 else 110.0), 0.75 if heavy else (0.38 if k == 2 else 0.45))
 		"su_windup":   # 精一卷刃：起手外圈往里收的水纹
-			if t == 1 and not raw:   # docs/429 第 5 项：精二由锯齿甩水珠换掉这道水纹（不叠）
+			if t == 1:   # docs/429 第 5 项：精二由锯齿甩水珠换掉这道水纹（不叠）
 				var cr: float = 160.0 * o.stat(&"op_range") / 2.0
 				r._push({"k": "su_curl_r%d_gd" % _bucket(cr, [80, 90]), "t0": g.t, "gp": r._snap(o.pos), "flip": false, "ly": "gd", "oid": id, "fo": Vector2.ZERO})
 		"skill":
 			var i: int = int(d.get("i", -1))
-			if raw:
-				return
 			if i == 0:   # S1：光柱 + 符环（+ 精一贴地水花）
 				_up(r, o, "su_s1col_up", o.pos, -2.0, true)
 				# docs/429 第 5 项：符环（s1rune）、精一贴地水花（s1splash）、水滴颗粒删掉；S1 留光柱 + 暗焰 + 精二鲨鳍
@@ -92,29 +87,23 @@ static func ev(r, o, kind: String, d: Dictionary, raw: bool, t: int, R, p: Dicti
 				_gd(r, o, "su_s3wave_gd", o.pos, false)   # docs/429 第 5 项：水滴颗粒删掉
 				R._light(o, o.pos + Vector2(0, -10), 210.0, 0.8, 0.15, p.light)
 		"su_echo":   # 困兽：追加一圈的白环
-			if not raw:
-				_gd(r, o, "su_echo_gd", o.pos, true)
+			_gd(r, o, "su_echo_gd", o.pos, true)
 		"su_quake":   # 锯鸣·共振收尾震地
-			if not raw:
-				_gd(r, o, "su_quake_gd", o.pos, false)
-				_up(r, o, "su_quake_up", o.pos, 2.0, false)   # docs/429 第 5 项：碎石颗粒删掉
-				R._light(o, o.pos, 170.0, 0.55, 0.15, p.light)
+			_gd(r, o, "su_quake_gd", o.pos, false)
+			_up(r, o, "su_quake_up", o.pos, 2.0, false)   # docs/429 第 5 项：碎石颗粒删掉
+			R._light(o, o.pos, 170.0, 0.55, 0.15, p.light)
 		"su_fall":   # S2 结束：本体倒下，水花里替身起身
-			if not raw:
-				var at: Vector2 = d.get("at", o.pos)   # docs/429 第 5 项：替身起身水花（dollin）删掉
-				R._light(o, at + Vector2(0, -20), 120.0, 0.45, 0.12, p.light)
+			var at: Vector2 = d.get("at", o.pos)   # docs/429 第 5 项：替身起身水花（dollin）删掉
+			R._light(o, at + Vector2(0, -20), 120.0, 0.45, 0.12, p.light)
 		"su_dpulse":   # 天赋替身光环：每秒一圈
-			if not raw:
-				_gd(r, o, "su_dollpulse_gd", d.get("at", o.pos), false)
+			_gd(r, o, "su_dollpulse_gd", d.get("at", o.pos), false)
 		"su_back":   # 替身归队：碎成泡沫
-			if not raw:
-				_up(r, o, "su_dollout_up", d.get("at", o.pos), 1.0, false)
+			_up(r, o, "su_dollout_up", d.get("at", o.pos), 1.0, false)
 		"su_flash":   # 精二替身闪现：现身水花；碎成泡沫排在连斩之后（未来的 t0，到点才画）
 			pass   # docs/429 第 5 项：普攻精二的替身闪现（现身水花 / 泡沫）删掉（S2 和召唤已经有替身）
 		"su_fpulse":   # 替身法术脉冲（以替身为心外扩的断续环）
-			if not raw:   # docs/429 第 5 项：替身闪现的脉冲环和颗粒删掉，只留照地光
-				var c2: Vector2 = d.get("c", o.pos)
-				_lit(r, o, R, p, c2 + Vector2(0, -16), d.get("es", []), 110.0, 0.35)
+			var c2: Vector2 = d.get("c", o.pos)
+			_lit(r, o, R, p, c2 + Vector2(0, -16), d.get("es", []), 110.0, 0.35)   # docs/429 第 5 项：替身闪现的脉冲环和颗粒删掉，只留照地光
 		"su_lgo":   # 连携 l_specter：替身残影冲过（0.2 秒）
 			var s := _st(r)
 			s.links.append({"fp": d.fp, "tp": d.tp, "t0": g.t, "T": float(d.get("T", 0.2)), "st": o.anim_state(), "oid": id})
@@ -127,14 +116,11 @@ static func ev(r, o, kind: String, d: Dictionary, raw: bool, t: int, R, p: Dicti
 			s2.cuts.append({"fp": fp, "tp": tp, "t0": g.t, "oid": id, "nl": d.get("nl", false)})   # nl：只要地上的水痕，斩线由合击的长刀光画（docs/457 §18）
 			if s2.cuts.size() > 6:
 				s2.cuts.pop_front()
-			if r.mode() == 1:   # docs/429 第 5 项：斩线火星和水滴颗粒删掉（连携留替身 + 斩线 + 鲨鳍水痕）
-				R._light(o, fp.lerp(tp, 0.6), 150.0, 0.5, 0.15, p.light)
+			R._light(o, fp.lerp(tp, 0.6), 150.0, 0.5, 0.15, p.light)   # docs/429 第 5 项：斩线火星和水滴颗粒删掉（连携留替身 + 斩线 + 鲨鳍水痕）
 
 
 ## fx_pxplane._burst 的照地光部分（docs/429 第 5 项：颗粒不再撒，只留灯）
 static func _lit(r, o, R, p: Dictionary, at: Vector2, es: Array, lr: float, li: float) -> void:
-	if r.mode() != 1:
-		return
 	if not es.is_empty():
 		var e: Dictionary = es[0]
 		R._light(o, e.pos + Vector2(0, -float(e.r) * 0.5), lr, li * MI.lit_k(r.g), 0.12, p.light)
@@ -143,16 +129,11 @@ static func _lit(r, o, R, p: Dictionary, at: Vector2, es: Array, lr: float, li: 
 
 
 ## 锯环：前后半圈两件（挂在人身上，跟人走）+ 贴地接触影；同一名干员只留最新一圈 + 正在收的一圈
-static func _ring(r, o, sty: String, rw: float, rev: bool, raw: bool) -> void:
+static func _ring(r, o, sty: String, rw: float, rev: bool) -> void:
 	var g = r.g
 	var id: String = str(o.id)
 	var R: int = _bucket(rw / 2.0, RING_R[sty])
 	var k: String = "su_saw_%s_r%d" % [sty, R]
-	if raw:   # 旧做法对照：整张盖在上面、小数缩放
-		var sc: float = g.PX * 1.3 * (rw / 2.0) / float(R)
-		r._push({"k": k + "_bk_up", "t0": g.t, "gp": o.pos, "ly": "raw", "rot": 0.0, "sc": sc, "oid": id})
-		r._push({"k": k + "_fr_up", "t0": g.t, "gp": o.pos, "ly": "raw", "rot": 0.0, "sc": sc, "oid": id})
-		return
 	var tl: Array = []
 	for it in r.items:
 		if str(it.oid) == id and it.get("su_ring", false):
@@ -199,7 +180,7 @@ static func _gd(r, o, k: String, at: Vector2, follow: bool) -> void:
 
 ## 一圈的火星总数 n（docs/270 §3：3–8 颗）分给最近的几只，顺切线甩出
 static func _hit_sparks(r, o, es: Array, rev: bool, n: int, heavy: bool) -> void:
-	if r.mode() != 1 or es.is_empty():
+	if es.is_empty():
 		return
 	var g = r.g
 	var lst: Array = es.duplicate()
@@ -310,19 +291,10 @@ static func _draw_hum(r, o, sp: Dictionary, cv) -> void:
 		cv.draw_rect(Rect2(r._snap(o.pos + Vector2(cos(an) * 30.0, 6.0 + sin(an) * 30.0 * SY)), Vector2(px, px)), c)
 
 
-## 上层：火星、连携斩线（前 3 拍）；旧做法对照（2）的整张贴图
+## 上层：火星、连携斩线（前 3 拍）
 static func over(r, o) -> void:
-	var g = r.g
 	var cv = o.cv
 	_spark_step(r)
-	if r.mode() == 2:
-		var id: String = str(o.id)
-		for it in r.items_for(id):
-			if str(it.ly) == "raw":
-				r._draw_raw(cv, str(it.k), int((g.t - float(it.t0)) * Bal.v("fx/px_plane_raw_fps", 12.8)), it.gp, float(it.rot), float(it.sc))
-		return
-	if r.mode() != 1:
-		return
 	_draw_sparks(r, o, cv)
 	_draw_cuts(r, o, cv)
 	_qi_sparks(r, o)

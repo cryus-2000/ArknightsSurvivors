@@ -79,10 +79,6 @@ static func _strip(r, o, k: String, at: Vector2, ly: String, follow := false, sk
 	r._push(it)
 
 
-static func _raw(r, o, k: String, at: Vector2, rot: float, sc: float) -> void:
-	r._push({"k": "gl_" + k, "t0": r.g.t, "gp": at + Vector2(0, -10), "ly": "raw", "rot": rot, "sc": sc, "oid": str(o.id)})
-
-
 ## 这一拍（1/15 秒）同一名干员某类件已出几个
 static func _beat_n(r, o, key: String) -> int:
 	return r._lm_beat_n(o, "gl_" + key)
@@ -90,14 +86,14 @@ static func _beat_n(r, o, key: String) -> int:
 
 # ================================================================ 事件
 
-static func ev(r, o, kind: String, d: Dictionary, raw: bool, t: int, R, p: Dictionary) -> void:
+static func ev(r, o, kind: String, d: Dictionary, t: int, R, p: Dictionary) -> void:
 	var g = r.g
 	if Bal.v("fx/recipe_log", 0.0) > 0.0:
 		print("PXPLOG gl %s %s %d %.3f" % [kind, str(d.get("src", "")), Engine.get_process_frames(), float(g.t)])
 	match kind:
 		"gl_throw":
 			var hk: Dictionary = d.hk
-			if not raw and o.skill_active_left(1) > 0.0 and str(hk.b.get("src", "")) == "钩索":   # 掌握怒海：每次掷钩身边海水往里倒卷（拉近 160 内）
+			if o.skill_active_left(1) > 0.0 and str(hk.b.get("src", "")) == "钩索":   # 掌握怒海：每次掷钩身边海水往里倒卷（拉近 160 内）
 				_ring3(r, o, "s2pull_e%d" % maxi(t, 1), o.pos, 80.0)
 		"gl_impact":
 			var hki: Dictionary = d.hk
@@ -105,9 +101,6 @@ static func ev(r, o, kind: String, d: Dictionary, raw: bool, t: int, R, p: Dicti
 			var heavy: bool = str(hki.b.get("src", "")) == "大洋裂断"
 			var ra: float = float(d.get("r", 77.0)) * 0.5
 			hki["_pxf"] = g.t   # 画面专用：绷紧那一拍链子发白（玩法不读）
-			if raw:
-				_raw(r, o, "raw_s1hit" if heavy else "raw_hit", c, 0.0, g.PX * ra / (35.0 if heavy else 38.0))
-				return
 			if heavy:
 				if o.pos.distance_to(c) < 60.0:   # docs/429 第 5 项：有翻卷浪时浪起点代替大冠水花；太近没有浪才补一冠
 					_strip_pair(r, o, "s1hit_r%d_e%d" % [_bucket(ra, S1_R), t], c)
@@ -122,8 +115,6 @@ static func ev(r, o, kind: String, d: Dictionary, raw: bool, t: int, R, p: Dicti
 		"gl_drag":   # 被拖的 V 字拖痕删去（docs/429 第 5 项：普攻 = 钩链 + 水花 + 水沫）
 			pass
 		"gl_arrive":
-			if raw:
-				return
 			var hk3: Dictionary = d.hk
 			var heavy2: bool = str(hk3.b.get("src", "")) == "大洋裂断"
 			var n: int = 0
@@ -145,73 +136,60 @@ static func ev(r, o, kind: String, d: Dictionary, raw: bool, t: int, R, p: Dicti
 			var c2: Vector2 = d.get("c", o.pos)
 			match src:
 				"冲撞":   # 精二：拖回到位那一刻身前一圈往外走的碎浪
-					if raw:
-						_raw(r, o, "raw_ram", c2, 0.0, g.PX * float(d.get("r", 80.0)) * 0.5 / 40.0)
-					else:   # 贴地碎浪涟漪删去（docs/429 第 5 项：精二只靠帧条里深渊紫水花区分），留水沫 + 照地
-						_burst(r, o, R, p, c2, d.get("es", []), 5, 150.0, 0.5)
+					_burst(r, o, R, p, c2, d.get("es", []), 5, 150.0, 0.5)   # 贴地碎浪涟漪删去（docs/429 第 5 项：精二只靠帧条里深渊紫水花区分），留水沫 + 照地
 				"反震":
-					if not raw:
-						_ring3(r, o, "pop", c2, 60.0)
-						_burst(r, o, R, p, c2, [], 6, 160.0, 0.45)
+					_ring3(r, o, "pop", c2, 60.0)
+					_burst(r, o, R, p, c2, [], 6, 160.0, 0.45)
 				"碎漩狂舞":   # S3 每跳：浪沫弧与水沫删去（docs/429 第 5 项：碎漩狂舞 = 龙卷 + 收尾小水爆）
 					pass
 		"gl_slash":   # 回收斩（成长节点）：腰高刀痕，挂在人身上
-			if raw:
-				return
 			var dk: Array = r.pick_dir(float(d.ang))
 			_strip(r, o, "slash_up_d%d" % dk[0], o.pos, "up", true, 0.0, dk[1])
 			_strip(r, o, "slash_gd_d%d" % dk[0], o.pos, "gd", true, 0.0, dk[1])
 			r._cuts(o, d.get("es", []), t, 3)
 		"gl_geyser":
-			if not raw:
-				_strip_pair(r, o, "geyser", d.p)
+			_strip_pair(r, o, "geyser", d.p)
 		"gl_barb":   # 倒钩：拖拽路径迸的火星改成少量水沫颗粒
-			if not raw and _beat_n(r, o, "barb") < 2:
+			if _beat_n(r, o, "barb") < 2:
 				var eb: Dictionary = d.e
 				R._grains(o, eb.pos + Vector2(0, -6), float(eb.pos.y) + 2.0, "ink", 1, {"tier": t, "grain_spd": 0.7})
 		"gl_splash":   # late_shape「扩散」：被钩中的那只身边一圈小浪
-			if not raw and _beat_n(r, o, "splash") < SPLASH_BEAT:
+			if _beat_n(r, o, "splash") < SPLASH_BEAT:
 				var es: Dictionary = d.e
 				_ring3(r, o, "splash", es.pos, 30.0)
 		"skill":
 			var i: int = int(d.get("i", -1))
-			if i == 1 and not raw:   # 掌握怒海起手：倾斜水环 / 脚下水柱 / 水沫删去（docs/429 第 5 项：留脚下浪沫圈 + 掷钩倒卷），只照地一亮
+			if i == 1:   # 掌握怒海起手：倾斜水环 / 脚下水柱 / 水沫删去（docs/429 第 5 项：留脚下浪沫圈 + 掷钩倒卷），只照地一亮
 				R._light(o, o.pos + Vector2(0, -16), 140.0, 0.5, 0.15, p.light)
 		"gl_s3":
 			var f: Dictionary = d.f
 			R._light(o, f.pos + Vector2(0, -30), 220.0, 0.55, 0.15, p.light)   # 起手水沫删去（docs/429 第 5 项）
 		"gl_s3end":
 			var f2: Dictionary = d.f
-			var pop: bool = not raw and Bal.v("fx/gl_s3_pop", 0.0) > 0.0   # 11-07 用户「S3 最后缺一个漩涡压缩之后小型爆炸」
+			var pop: bool = Bal.v("fx/gl_s3_pop", 0.0) > 0.0   # 11-07 用户「S3 最后缺一个漩涡压缩之后小型爆炸」
 			if Bal.v("fx/recipe_log", 0.0) > 0.0:
-				print("PXPLOG gl_s3end pop=%s raw=%s n=%d" % [str(pop), str(raw), r.items.size()])
-			if not raw:
-				_strip(r, o, "s3close_bk", f2.pos, "up", false, -S3_R * 2.0 * SY)
-				_strip(r, o, "s3close_up", f2.pos, "up", false, S3_R * 2.0 * SY)
-				if pop:   # 收拢的水墙只放前 4 拍（细白水柱那几拍换成压缩亮点 + 小水爆）
-					r.items[-1]["life"] = 3.0 / 15.0 - 0.025   # 存活判断带 0.02 余量、帧号按全局拍：这样第 4 拍（细白水柱）一定不画
-					r._push({"glrt": "pop", "c": r._snap(f2.pos), "t0": g.t, "life": POP_LIFE, "ly": "up", "oid": str(o.id), "k": "", "gp": f2.pos, "gy": float(f2.pos.y) + 2.0, "sd": fposmod(f2.pos.x * 0.37 + f2.pos.y * 0.11, 97.0)})
-				if not pop:   # 小水爆关着时才留地面外推环；水沫颗粒删去（docs/429 第 5 项）
-					_strip(r, o, "s3close_gd", f2.pos, "gd")
+				print("PXPLOG gl_s3end pop=%s n=%d" % [str(pop), r.items.size()])
+			_strip(r, o, "s3close_bk", f2.pos, "up", false, -S3_R * 2.0 * SY)
+			_strip(r, o, "s3close_up", f2.pos, "up", false, S3_R * 2.0 * SY)
+			if pop:   # 收拢的水墙只放前 4 拍（细白水柱那几拍换成压缩亮点 + 小水爆）
+				r.items[-1]["life"] = 3.0 / 15.0 - 0.025   # 存活判断带 0.02 余量、帧号按全局拍：这样第 4 拍（细白水柱）一定不画
+				r._push({"glrt": "pop", "c": r._snap(f2.pos), "t0": g.t, "life": POP_LIFE, "ly": "up", "oid": str(o.id), "k": "", "gp": f2.pos, "gy": float(f2.pos.y) + 2.0, "sd": fposmod(f2.pos.x * 0.37 + f2.pos.y * 0.11, 97.0)})
+			if not pop:   # 小水爆关着时才留地面外推环；水沫颗粒删去（docs/429 第 5 项）
+				_strip(r, o, "s3close_gd", f2.pos, "gd")
 			R._light(o, f2.pos + Vector2(0, -30), 240.0, 0.7, 0.15, p.light)
 			if g.ult != null:
 				g.ult.shake(3.0, 0.15)   # 用户同意的量级（同 fx_gladiia_s3 收尾）
 		"gl_lthrow":   # 连携「聚拢」甩钩：几道链同时甩出（over 层），被拖的怪地上留拖痕
-			if raw:
-				return
 			var pull: Array = d.get("pull", [])
 			r._push({"glrt": "lchain", "es": pull, "t0": g.t, "life": 1.0, "ly": "ov", "oid": str(o.id), "k": "", "gp": o.pos})   # 拖痕删去（docs/429 第 5 项：连携 = 钩链 + 汇柱 + 水沫）
 		"gl_lland":
 			var c3: Vector2 = d.c
-			if not raw:
-				_ring3(r, o, "link", c3, 75.0)
-				R._grains(o, c3 + Vector2(0, -30), c3.y + 2.0, "ink", 10, {"tier": 1})
+			_ring3(r, o, "link", c3, 75.0)
+			R._grains(o, c3 + Vector2(0, -30), c3.y + 2.0, "ink", 10, {"tier": 1})
 			R._light(o, c3 + Vector2(0, -20), 220.0, 0.6, 0.15, p.light)
 
 
 static func _burst(r, o, R, p: Dictionary, at: Vector2, es: Array, n: int, lr: float, li: float) -> void:
-	if r.mode() != 1:
-		return
 	var m := {"tier": r.tier(o), "grain_spd": 1.0}
 	var hp: Vector2 = at + Vector2(0, -8)
 	if not es.is_empty():
@@ -421,17 +399,9 @@ static func floor_layer(r, o) -> void:
 		r._draw_strip(cv, str(it.k), r.frame_of(float(it.t0)), r._gp(it), it.flip, true)
 
 
-## 上层：链 + 钩头（在空中，盖在单位上面）、连携的几道链；旧做法（2）的整张贴图
+## 上层：链 + 钩头（在空中，盖在单位上面）、连携的几道链
 static func over(r, o) -> void:
 	var cv = o.cv
-	var g = r.g
-	if r.mode() == 2:
-		for it in r.items_for(str(o.id)):
-			if str(it.ly) == "raw":
-				r._draw_raw(cv, str(it.k), int((g.t - float(it.t0)) * Bal.v("fx/px_plane_raw_fps", 12.8)), it.gp, float(it.rot), float(it.sc))
-		for f in o.fields:
-			if f.get("pxp", false):
-				r._draw_raw(cv, "gl_raw_s3loop", posmod(int(g.t * Bal.v("fx/px_plane_raw_fps", 12.8)), int(r._meta("gl_raw_s3loop").get("n", 1))), f.pos + Vector2(0, -40), 0.0, g.PX * 1.0)
 	_draw_hooks(r, o, cv)
 	for it in r.items_for(str(o.id)):
 		if str(it.ly) == "ov" and str(it.get("glrt", "")) == "lchain":

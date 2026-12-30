@@ -3,7 +3,7 @@
 """浊心斯卡蒂「转平面」对照帧条烘焙（docs/260，开关 fx/px_plane）。
 
 浊心斯卡蒂的转平面版（fx/px_plane = 1）主形全部运行时画（render/fx_pxplane.gd 浊心斯卡蒂段：判定半径连续变化，烤成帧条只能整数倍放大、对不上半径），
-所以这里只烤旧做法对照（fx/px_plane = 2）：直接用旧放开版原文件 tools/pixelfx_fx/skalter_ul_ref/ak-skalter-ul-*.js（11-04 放开版，取自本机 pixelfx 库），
+所以这里只烤旧做法对照（fx/px_plane = 2，2026-12-30 起游戏里没有这一档、raw 帧条没人读）：直接用旧放开版原文件 tools/pixelfx_fx/skalter_ul_ref/ak-skalter-ul-*.js（11-04 放开版，取自本机 pixelfx 库），
 色层 + 光层烤成一张，游戏里按歌域半径小数缩放直接贴。拷进本机 pixelfx 库 build/pixelfx 的 src/fx/water/ 再跑 tools/ak_layers.mjs。
 出：game/art/fx/pxp/pxp_sk_<键>.png + game/data/pxp_skalter.json（帧数 / fps / 尺寸 / 原点 / loop / emit 点表）。
 

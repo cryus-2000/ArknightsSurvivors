@@ -2,7 +2,6 @@
 ## 帧条件（tools/pxplane_bake_lumen.py，键前缀 lm_）：光弹命中 / 折光落点 / 荧光治疗 / 出光点 / 沐雨 v3 / 光雨雨区（循环）/ 沛霖水柱 / 灯火不灭起手 · 光圈（循环）· 光爆；
 ## 线状件在运行时按美术像素格逐格画（光弹、折光、灯塔光柱 + 地面光痕、治疗连线、灯塔守望光扇）：方向任意，不旋转贴图，2 世界像素一格、15 fps 节拍换形。
 ## 光弹位置每帧走（380 像素 / 秒，按 15 fps 跳格一次跳 25 像素会一卡一卡），只取整到美术像素格；弹头形状按 15 fps 节拍换。
-## 旧做法（2）：旧放开版帧条（tools/pixelfx_fx/lumen_ul_ref）光晕烤进颜色，小数缩放 + 旋转，盖在所有单位上。
 ## docs/286 §4 第三批从 render/fx_pxplane.gd 原样拆出，行为不变：全部 static func，第一个参数 pv = fx_pxplane 实例（成员经 pv.、常量经 P.）；本节状态变量仍在 fx_pxplane 上。
 extends RefCounted
 
@@ -39,11 +38,6 @@ static func _lm_gd(pv: P, o, k: String, at: Vector2, fol := false) -> void:
 	pv._push(it)
 
 
-static func _lm_raw(pv: P, o, k: String, at: Vector2, rot: float, sc: float) -> void:
-	var g = pv.g
-	pv._push({"k": "lm_" + k, "t0": g.t, "gp": at, "ly": "raw", "rot": rot, "sc": sc, "oid": str(o.id)})
-
-
 ## 技能起手的照地光晚一拍（1/15 秒）亮：沐雨 / 沛霖 / 灯火不灭的帧条第 0 拍几乎是空的、主形第 1 拍才出来，发光层又晚一帧显示；
 ## 光若在施放那一帧就最亮，会比主形先到（光感体检 docs/270 量到的就是「有光没芯」那一帧）。走 fx_recipe 同一个灯表，只是起点挪后
 static func _lm_light_beat(pv: P, R, o, at: Vector2, r: float, inten: float, col: Color) -> void:
@@ -55,33 +49,23 @@ static func _lm_light_beat(pv: P, R, o, at: Vector2, r: float, inten: float, col
 
 ## 命中照地光（同 fx_pxplane._burst 的光，不出水珠颗粒；docs/429 第 5 项）
 static func _lm_hit_light(pv: P, R, o, p: Dictionary, e: Dictionary, lr: float, li: float) -> void:
-	if pv.mode() != 1:
-		return
 	var hp: Vector2 = e.pos + Vector2(0, -float(e.r) * 0.5)
 	R._light(o, hp, lr, li * P.MI.lit_k(pv.g), 0.12, p.light)
 
 
-static func _ev_lumen(pv: P, o, kind: String, d: Dictionary, raw: bool, t: int, R, p: Dictionary) -> void:
+static func _ev_lumen(pv: P, o, kind: String, d: Dictionary, t: int, R, p: Dictionary) -> void:
 	var g = pv.g
-	var px: float = g.PX
 	match kind:
 		"lm_hit":   # 光弹命中：立起水花（原点 = 命中点，按敌人脚底排序）+ 地上湿痕；发光单元的弹小一号、不留湿痕
 			var e: Dictionary = d.e
 			var at: Vector2 = d.at
 			var small: bool = d.get("unit", false)
-			if raw:
-				_lm_raw(pv, o, "raw_hit_e%d" % t, at, 0.0, px * (0.75 if small else 1.15))
-				return
 			_lm_up(pv, o, ("hits_e%d_up" if small else "hit_e%d_up") % t, at, float(e.pos.y) + 1.0, false, e)
 			# docs/429 第 5 项：地上湿痕（hit_gd）、命中亮芯（hcore）、水珠颗粒删掉（普攻 = 光弹 + 水花，精一折光 / 精二光柱换形），只留照地光
 			_lm_hit_light(pv, R, o, p, e, 60.0 + 15.0 * t, 0.3 + 0.1 * t)
 		"lm_refract":   # 精一折光：命中点到下一只之间一道 1 美术像素白芯细光，落点小水花
 			var a: Vector2 = d.a
 			var b: Vector2 = d.b
-			if raw:
-				pv._push({"rt": "rawline", "a": a, "b": b, "t0": g.t, "life": 0.12, "ly": "raw", "oid": str(o.id), "k": ""})
-				_lm_raw(pv, o, "raw_hit_e1", b, 0.0, px * 0.6)
-				return
 			if t < 2:   # docs/429 第 5 项：精二由灯塔光柱替掉折光细线（落点小水花照留）
 				pv._push({"rt": "line", "a": a, "b": b, "t0": g.t, "life": 5.0 / 15.0, "ly": "up", "gy": float(d.get("gy", b.y + 10.0)), "oid": str(o.id), "k": ""})
 			_lm_up(pv, o, "hits_e%d_up" % t, b, float(d.get("gy", b.y + 10.0)))
@@ -92,11 +76,6 @@ static func _ev_lumen(pv: P, o, kind: String, d: Dictionary, raw: bool, t: int, 
 			var L: float = float(d.L)
 			var foot: Vector2 = d.get("foot", from)
 			var es: Array = d.get("es", [])
-			if raw:
-				_lm_raw(pv, o, "raw_pillar", from, dv.angle(), px * L / 200.0 * 1.13)
-				for e in es.slice(0, 4):
-					_lm_raw(pv, o, "raw_hit_e2", e.pos + Vector2(0, -float(e.r) * 0.5), 0.0, px * 1.15)
-				return
 			pv._push({"rt": "beam", "a": pv._snap(from), "d": dv, "L": L, "W": float(d.get("W", 10.0)), "t0": g.t, "life": 4.0 / 15.0, "ly": "up", "gy": foot.y + 1.0, "oid": str(o.id), "k": ""})
 			# docs/429 第 5 项：地上光痕（streak）、出光点四芒星（flare_up）删掉
 			R._light(o, from, 90.0, 0.55, 0.12, p.light)
@@ -110,58 +89,36 @@ static func _ev_lumen(pv: P, o, kind: String, d: Dictionary, raw: bool, t: int, 
 			var at2: Vector2 = d.at
 			var on_m3: bool = d.get("m3", false)   # 治的是 Mon3tr：画在它那儿，不跟队长走，也不让位给队长脚下的沐雨
 			for it in pv.items:   # 沐雨同一拍也会回血：只画沐雨，不再叠一缕水流（同一招元素 ≤ 3）
-				if not on_m3 and (str(it.k).begins_with("lm_drizzle") or str(it.k).begins_with("lm_raw_drizzle")):
+				if not on_m3 and str(it.k).begins_with("lm_drizzle"):
 					if is_equal_approx(float(it.t0), g.t):
 						return
-			if raw:
-				_lm_raw(pv, o, "raw_mend_e%d" % t, at2, 0.0, px * 1.15)
-				return
 			_lm_up(pv, o, "mend_e%d_up" % t, at2, at2.y + 1.0, not on_m3)
 			R._light(o, at2 + Vector2(0, -30), 70.0, 0.35, 0.12, p.light)
 		"lm_link":   # 提灯到治疗落点的细光（2 拍）
-			if raw:
-				pv._push({"rt": "rawline", "a": d.a, "b": d.b, "t0": g.t, "life": 0.25, "ly": "raw", "oid": str(o.id), "k": ""})
-				return
 			pv._push({"rt": "link", "a": d.a, "b": d.b, "t0": g.t, "life": 2.0 / 15.0, "ly": "up", "gy": (d.b as Vector2).y + 24.0, "oid": str(o.id), "k": ""})
 		"shape":   # 灯塔守望·回光（watch2：沐雨时与灯火不灭期间每秒一圈，玩法是 ob_core 圆形判定）：判定半径上边弧原地闪一下 + 一盏照地光
 			if not d.get("circle", false):
 				return
 			var pc: Vector2 = d.get("c", g.ppos)
-			if raw:
-				_lm_raw(pv, o, "raw_burst", pc, 0.0, px * float(d.get("r", 120.0)) / 220.0 * 1.13)
-				return
 			# docs/429 第 5 项：判定半径边弧闪（pulse_gd）删掉，只留照地光
 			R._light(o, pc + Vector2(0, -10), float(d.get("r", 120.0)), 0.4, 0.12, p.light)
 		"lm_xhit":   # 后期额外弹命中：小一号水花；同一拍至多 3 团（弹数随档位增加，画面不跟着碎）
 			var xe: Dictionary = d.e
 			if pv._lm_beat_n(o, "xh") >= 3:
 				return
-			if raw:
-				_lm_raw(pv, o, "raw_hit_e%d" % t, d.at, 0.0, px * 0.75)
-				return
 			_lm_up(pv, o, "hits_e%d_up" % t, d.at, float(xe.pos.y) + 1.0, false, xe)
 		"lm_chain":   # 「连锁」弹射：同折光一套 1 美术像素细光；同一拍至多 3 道
 			if pv._lm_beat_n(o, "ch") >= 3:
 				return
-			if raw:
-				pv._push({"rt": "rawline", "a": d.a, "b": d.b, "t0": g.t, "life": 0.14, "ly": "raw", "oid": str(o.id), "k": ""})
-				return
 			pv._push({"rt": "line", "a": d.a, "b": d.b, "t0": g.t, "life": 3.0 / 15.0, "ly": "up", "gy": float(d.get("gy", 0.0)), "oid": str(o.id), "k": ""})
 			_lm_up(pv, o, "hits_e%d_up" % t, d.b, float(d.get("gy", 0.0)))
 		"lm_cshot":   # 连携技「清创光弹」出手：一颗大光弹飞向队长
-			if raw:
-				pv._push({"rt": "rawcbolt", "a": d.a, "b": d.b, "t0": g.t, "life": float(d.travel), "ly": "raw", "oid": str(o.id), "k": ""})
-				return
 			pv._push({"rt": "cbolt", "a": d.a, "b": d.b, "t0": g.t, "life": float(d.travel), "ly": "up", "gy": (d.b as Vector2).y + 31.0, "oid": str(o.id), "k": ""})
 			R._light(o, d.a, 70.0, 0.4, 0.1, p.light)
 		"lm_lfire":   # 连携 v2「清创光弹」（skill_link l_lumen）：提灯一颗大光弹 0.13 秒飞到队长胸口 → 炸开（同 lm_cleanse）；连携区域 1.2 秒内光尘往上飘
 			var la: Vector2 = d.a
 			var lt: Vector2 = d.at
 			var lc: Vector2 = d.c
-			if raw:
-				pv._push({"rt": "rawcbolt", "a": la, "b": lt + Vector2(0, -30), "t0": g.t, "life": 0.13, "ly": "raw", "oid": str(o.id), "k": ""})
-				_lm_raw(pv, o, "raw_hit_e2", lt + Vector2(0, -30), 0.0, px * 1.7)
-				return
 			pv._push({"rt": "cbolt", "a": la, "b": lt + Vector2(0, -30), "t0": g.t, "life": 0.13, "ly": "up", "gy": lt.y + 1.0, "oid": str(o.id), "k": ""})
 			var t1: float = g.t + 0.13
 			pv._push({"k": "lm_cleanse_up", "t0": t1, "gp": pv._snap(lt + Vector2(0, -30)), "gyo": 31.0, "fol": pv._snap(lt + Vector2(0, -30)) - g.ppos, "flip": false, "ly": "up", "oid": str(o.id)})
@@ -170,42 +127,27 @@ static func _ev_lumen(pv: P, o, kind: String, d: Dictionary, raw: bool, t: int, 
 			R._light(o, lt + Vector2(0, -20), 170.0, 0.8, 0.15, p.light)   # docs/429 第 5 项：水珠颗粒删掉
 		"lm_cleanse":   # 连携技落点：队长胸口一团大水花 + 灯火橙光尘上飘；地上照亮范围边弧原地闪一下
 			var ct: Vector2 = d.at
-			if raw:
-				_lm_raw(pv, o, "raw_hit_e2", ct + Vector2(0, -30), 0.0, px * 1.7)
-				return
 			_lm_up(pv, o, "cleanse_up", ct + Vector2(0, -30), ct.y + 1.0, true)
 			R._light(o, ct + Vector2(0, -20), 170.0, 0.8, 0.15, p.light)   # docs/429 第 5 项：边弧闪（cleanse_gd）、水珠颗粒删掉（同连携 v2）
 		"lm_burst":   # 灯火不灭结束光爆：短粗双层星芒 + 竖光柱；地上判定半径边弧原地闪一下
 			var at3: Vector2 = d.at
-			if raw:
-				_lm_raw(pv, o, "raw_burst", at3, 0.0, px * float(d.get("r", 220.0)) / 220.0 * 1.13)
-				return
 			_lm_up(pv, o, "burst_up", at3, at3.y + 1.0)   # docs/429 第 5 项：边弧闪（burst_gd）、水珠颗粒删掉（灯火不灭 = 光圈 + 守望光扇 + 结束光爆）
 			R._light(o, at3 + Vector2(0, -60), 240.0, 0.9, 0.15, p.light)
 		"skill":
 			var i: int = int(d.get("i", -1))
 			var lp: Vector2 = g.ppos
 			if i == 0:   # 沐雨 v3：脚下涟漪弧法阵（贴地）+ 斜细雨 / 十字星 / 精二灯塔光柱（立起）
-				pv.items = pv.items.filter(func(it): return not ((str(it.k).begins_with("lm_mend") or str(it.k).begins_with("lm_raw_mend")) and is_equal_approx(float(it.t0), g.t) and (it.has("fol") or raw)))
-				if raw:
-					_lm_raw(pv, o, "raw_drizzle_e%d" % t, lp, 0.0, px * 1.07)
-					return
+				pv.items = pv.items.filter(func(it): return not (str(it.k).begins_with("lm_mend") and is_equal_approx(float(it.t0), g.t) and it.has("fol")))
 				_lm_gd(pv, o, "drizzle_e%d_gd" % t, lp, true)
 				_lm_up(pv, o, "drizzle_e%d_up" % t, lp, lp.y + 1.0, true)
 				_lm_light_beat(pv, R, o, lp + Vector2(0, -20), 150.0, 0.45 + 0.1 * t, p.light)
 			elif i == 1:   # 沛霖：头顶水柱砸下（精二三道）+ 落点湿痕
 				var tt: int = maxi(t, 1)
-				if raw:
-					_lm_raw(pv, o, "raw_downpour_e%d" % tt, lp, 0.0, px * 1.13)
-					return
 				_lm_up(pv, o, "downpour_e%d_up" % tt, lp, lp.y + 1.0, true)
 				_lm_gd(pv, o, "downpour_e%d_gd" % tt, lp, true)
 				_lm_light_beat(pv, R, o, lp + Vector2(0, -20), 130.0, 0.6, p.light)
 				R._grains(o, lp + Vector2(0, -24), lp.y, "ink", 3 + 2 * tt, {"tier": tt})
 			elif i == 2:   # 灯火不灭起手：头顶四芒灯光 + 水流卷上去；光圈原地亮起
-				if raw:
-					_lm_raw(pv, o, "raw_lamp", lp, 0.0, px * 1.13)
-					return
 				_lm_gd(pv, o, "s3open_gd", lp, true)   # docs/429 第 5 项：头顶四芒灯光 + 卷上水流（s3open_up）删掉，起手只亮光圈
 				_lm_light_beat(pv, R, o, lp + Vector2(0, -96), 160.0, 0.7, p.light)
 
@@ -488,44 +430,3 @@ static func _lm_draw_wbeam(pv: P, ci, o, bb: Dictionary) -> void:
 	var p: Dictionary = R.pal(o)
 	R._light_follow(o, (ge.gorg as Vector2) + (ge.dv as Vector2) * float(ge.L) * 0.5, 80.0 + 10.0 * t, 0.45 * fade, p.light)
 	R._light_follow(o, (ge.gorg as Vector2) + (ge.dv as Vector2) * float(ge.L) * 0.9, 70.0 + 10.0 * t, 0.35 * fade, p.light)
-
-
-## 旧做法（2）：旧放开版帧条整张贴（光晕烤进颜色、小数缩放、旋转），盖在所有单位上
-static func _lm_draw_raw(pv: P, o) -> void:
-	var g = pv.g
-	var cv = o.cv
-	var id: String = str(o.id)
-	var rf: float = Bal.v("fx/px_plane_raw_fps", 12.8)
-	for it in pv.items_for(id):
-		if str(it.ly) != "raw":
-			continue
-		if str(it.get("rt", "")) == "rawcbolt":
-			var cu: float = clampf((g.t - float(it.t0)) / maxf(0.01, float(it.life)), 0.0, 1.0)
-			pv._draw_raw(cv, "lm_raw_bolt_e2", posmod(int(g.t * rf), maxi(1, int(pv._meta("lm_raw_bolt_e2").get("n", 1)))), (it.a as Vector2).lerp(it.b, cu), ((it.b as Vector2) - (it.a as Vector2)).angle(), g.PX * 1.6)
-			continue
-		if str(it.get("rt", "")) == "rawline":
-			var kk: float = 1.0 - (g.t - float(it.t0)) / maxf(0.01, float(it.life))
-			cv.draw_line(it.a, it.b, Color(0.77, 0.88, 0.95, 0.9 * kk), 2.0)
-			continue
-		pv._draw_raw(cv, str(it.k), int((g.t - float(it.t0)) * rf), it.gp, float(it.rot), float(it.sc))
-	if not o.hw.has("lm"):
-		return
-	var lm: Dictionary = o.hw.lm
-	var t: int = pv.tier(o)
-	var lf: int = int(g.t * rf)
-	for b in lm.bolts:
-		var mk: Dictionary = pv._meta("lm_raw_bolt_e%d" % t)
-		pv._draw_raw(cv, "lm_raw_bolt_e%d" % t, posmod(lf, maxi(1, int(mk.get("n", 1)))), b.pos, (b.vel as Vector2).angle(), g.PX * (1.4 if b.get("big", false) else 1.13))
-	if not o.vg.is_empty():
-		var mx: Dictionary = pv._meta("lm_raw_bolt_e%d" % t)
-		for xb in o.vg.bul:
-			pv._draw_raw(cv, "lm_raw_bolt_e%d" % t, posmod(lf, maxi(1, int(mx.get("n", 1)))), (xb.p as Vector2) + Vector2(0, -18.0), (xb.v as Vector2).angle(), g.PX * 0.9)
-	if float(lm.get("rain_t", 0.0)) > 0.0:
-		pv._draw_raw(cv, "lm_raw_rain", posmod(lf, maxi(1, int(pv._meta("lm_raw_rain").get("n", 1)))), g.ppos, 0.0, g.PX * 1.07)
-	var S = pv._sl()
-	if S._h3_tower_on(o):
-		pv._draw_raw(cv, "lm_raw_tower", posmod(lf, maxi(1, int(pv._meta("lm_raw_tower").get("n", 1)))), lm.tower_pos, 0.0, g.PX * 1.07)
-	var bb: Dictionary = S._h3_beam_block(o)
-	if S._h3_beam_on(o, bb):
-		var dv: Vector2 = S._h3_beam_dir(o, bb)
-		pv._draw_raw(cv, "lm_raw_sweep", posmod(lf, maxi(1, int(pv._meta("lm_raw_sweep").get("n", 1)))), S._h3_beam_origin(o), dv.angle(), g.PX * float(bb.get("len", 260.0)) / 260.0 * 1.13)

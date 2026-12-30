@@ -32,7 +32,7 @@ func check_pixel_fx_culling() -> void:
 	cv.active = true
 	cv.mute = true
 	var entry := {"w": 8, "h": 4, "ox": 1, "oy": 2, "n": 1, "emit": [[[1, 1, "ffffff"]]]}
-	for k in ["pool_gd", "ey_ball_lava_d0", "raw_blade", "tx_raw_line", "missing_strip"]:
+	for k in ["pool_gd", "ey_ball_lava_d0", "missing_strip"]:
 		px.meta[k] = entry
 	var edge := Vector2(108, 20)
 	var far := Vector2(300, 20)
@@ -62,23 +62,13 @@ func check_pixel_fx_culling() -> void:
 	px.g.t = 64.0
 	px._draw_strip(cv, "pool_gd", 0, far, false, true)
 	ok(px._tex_t["pool_gd"] == 64.0, "unflipped strip inherits active batch transform")
-	px._draw_raw(cv, "raw_blade", 0, far, PI / 2.0, -2.0)
-	ok(not px.tex.has("raw_blade") and cv.xf == Transform2D.IDENTITY, "offscreen raw strip stays cold and restores prior transform")
-	cv.xf = Transform2D(0.0, Vector2(8, 4))
-	px._draw_raw(cv, "missing_strip", 0, far, 0.0, 2.0)
-	ok(cv.xf.origin == Vector2(8, 4), "missing strip preserves caller transform")
-	px._draw_raw(cv, "raw_blade", 0, Vector2(98, 20), PI / 2.0, -2.0)
-	ok(px.tex.has("raw_blade"), "rotated negative-scale corner enters viewport")
 	px._ey_strip_rot(cv, "ey_ball_lava_d0", 0, far, true, PI / 2.0, 0, 0.6)
-	ok(not px.tex.has("ey_ball_lava_d0"), "offscreen stretched fireball stays cold")
+	ok(not px.tex.has("ey_ball_lava_d0") and cv.xf == Transform2D.IDENTITY, "offscreen stretched fireball stays cold and restores prior transform")
+	cv.xf = Transform2D(0.0, Vector2(8, 4))
+	px._ey_strip_rot(cv, "missing_strip", 0, far, true, PI / 2.0, 0, 0.6)
+	ok(cv.xf.origin == Vector2(8, 4), "missing strip preserves caller transform")
 	px._ey_strip_rot(cv, "ey_ball_lava_d0", 0, Vector2(40, 20), true, PI / 2.0, 0, 0.6)
 	ok(px.tex.has("ey_ball_lava_d0") and cv.xf == Transform2D.IDENTITY, "visible stretched fireball restores batch matrix")
-	var operator := {"id": "texas", "cv": cv}
-	px._tx_draw_raw_lines(operator)
-	ok(not px.tex.has("tx_raw_line"), "no active Texas line keeps strip cold")
-	px.items = [{"ly": "rawln", "oid": "texas", "t0": px.g.t, "a": Vector2(-200, px.TX_H + 20), "b": Vector2(200, px.TX_H + 20)}]
-	px._tx_draw_raw_lines(operator)
-	ok(px.tex.has("tx_raw_line"), "line crossing screen loads with both endpoints outside")
 	var low := SubViewport.new()
 	low.size = Vector2i(60, 32)
 	vp.add_child(low)

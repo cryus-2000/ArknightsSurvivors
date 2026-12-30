@@ -40,11 +40,6 @@ static func _ey_push(pv: P, o, k: String, at: Vector2, ly: String, extra := {}) 
 	pv._push(it)
 
 
-static func _ey_rawi(pv: P, o, k: String, at: Vector2, rot: float, sc: float) -> void:
-	var g = pv.g
-	pv._push({"k": "ey_" + k, "t0": g.t, "gp": at, "ly": "raw", "rot": rot, "sc": sc, "oid": str(o.id)})
-
-
 ## 同一名干员正在画的某类立起件数（同屏封顶：后期弹多时爆团不叠成一片）
 static func _ey_cnt(pv: P, o, pre: String) -> int:
 	var n := 0
@@ -54,11 +49,10 @@ static func _ey_cnt(pv: P, o, pre: String) -> int:
 	return n
 
 
-static func _ev_ey(pv: P, o, kind: String, d: Dictionary, raw: bool, t: int, R, p: Dictionary) -> void:
+static func _ev_ey(pv: P, o, kind: String, d: Dictionary, t: int, R, p: Dictionary) -> void:
 	var g = pv.g
 	if Bal.v("fx/recipe_log", 0.0) > 0.0:   # 看图对齐用（tools/pxplane_shots.py）：事件的游戏时间
 		print("PXPLOG ey %s %s %.3f" % [kind, str(d.get("k", d.get("i", ""))), g.t])
-	var px: float = g.PX
 	match kind:
 		"ey_boom":   # 熔岩弹爆炸：普攻（atk）/ 三重咏唱每落一发（tri）/ 二重咏唱强化弹（s1）/ 点燃弹（s2）
 			var at: Vector2 = d.at
@@ -66,18 +60,11 @@ static func _ev_ey(pv: P, o, kind: String, d: Dictionary, raw: bool, t: int, R, 
 			match str(d.get("k", "atk")):
 				"s2":
 					var tt: int = maxi(t, 1)
-					if raw:
-						_ey_rawi(pv, o, "raw_ignite", at, 0.0, px * r * 0.5 / 47.0)
-						return
 					var b2: int = pv._bucket(r * 0.5, EY_IG_R)
 					_ey_push(pv, o, "ignite_r%d_e%d_up" % [b2, tt], at, "up")   # 焦痕（_gd）删去：docs/429 第 5 项，点燃 = 点燃弹 + 火柱 + 火星线
-					if pv.mode() == 1:
-						R._grains(o, at + Vector2(0, -50), at.y, "streak", 5 + 3 * tt, {"tier": tt})
+					R._grains(o, at + Vector2(0, -50), at.y, "streak", 5 + 3 * tt, {"tier": tt})
 					R._light(o, at + Vector2(0, -40), r * 1.8, 0.65, 0.15, p.light)
 				"s1":
-					if raw:
-						_ey_rawi(pv, o, "raw_s1boom", at, 0.0, px * r * 0.5 / 44.0)
-						return
 					var b1: int = pv._bucket(r * 0.5, EY_S1_R)
 					_ey_push(pv, o, "s1boom_r%d_e%d_up" % [b1, t], at, "up")   # 焦边（_gd）、余烬颗粒删去：docs/429 第 5 项，二重咏唱 = 强化弹 + 二段爆团 + 火苗 / 火柱圈
 					R._light(o, at + Vector2(0, -24), 160.0, 0.7, 0.15, p.light)   # docs/270 补齐（爆发类下限）：每发爆点一盏 160 / 0.7
@@ -86,12 +73,9 @@ static func _ev_ey(pv: P, o, kind: String, d: Dictionary, raw: bool, t: int, R, 
 					R._light(o, at + Vector2(0, -20), r * 1.3, 0.4, 0.12, p.light)
 					if _ey_cnt(pv, o, "ey_boom") >= 6:
 						return
-					if raw:
-						_ey_rawi(pv, o, "raw_boom_e%d" % t, at, 0.0, px * r * 0.5 / 30.0)
-						return
 					var b0: int = pv._bucket(r * 0.5, EY_BOOM_R)
 					_ey_push(pv, o, "boom_r%d_e%d_up" % [b0, t], at, "up")   # 焦痕（_gd）删去：docs/429 第 5 项
-					if pv.mode() == 1 and t == 0:   # 余烬只给精零（与帧条里的火星线同一种）；精一熔岩块、精二小火柱替掉火星
+					if t == 0:   # 余烬只给精零（与帧条里的火星线同一种）；精一熔岩块、精二小火柱替掉火星
 						R._grains(o, at + Vector2(0, -20), at.y, "ember", 2, {"tier": t})
 		"ey_splash", "ey_xhit":   # 抛射熔岩落地（火星迸溅 / 星火燎原 / 熔岩天降）、后期额外弹命中：小一号
 			var at2: Vector2 = d.at
@@ -100,41 +84,31 @@ static func _ev_ey(pv: P, o, kind: String, d: Dictionary, raw: bool, t: int, R, 
 				return
 			if _ey_cnt(pv, o, "ey_splash") >= 5:
 				return
-			if raw:
-				_ey_rawi(pv, o, "raw_splash", at2, 0.0, px * r2 * 0.5 / 18.0)
-				return
 			var bs: int = pv._bucket(r2 * 0.5, EY_SPL_R)
 			_ey_push(pv, o, "splash_r%d_up" % bs, at2, "up")
 			if kind == "ey_splash":
 				_ey_push(pv, o, "splash_r%d_gd" % bs, at2, "gd")
-				if pv.mode() == 1:
-					R._grains(o, at2 + Vector2(0, -10), at2.y, "rock", 2, {"tier": t})
+				R._grains(o, at2 + Vector2(0, -10), at2.y, "rock", 2, {"tier": t})
 			R._light(o, at2 + Vector2(0, -10), r2 * 1.6, 0.4, 0.1, p.light)
 		"ey_s3":   # 火山落点：实心大爆团（火团 + 往上冲的火 + 熔岩块 + 花瓣状暗红碎片 + 火星线）
 			var at3: Vector2 = d.at
 			var r3: float = float(d.r)
 			R._light(o, at3 + Vector2(0, -30), r3 * 2.0, 0.7, 0.15, p.light)
-			if raw:
-				_ey_rawi(pv, o, "raw_s3boom", at3, 0.0, px * r3 * 0.5 / 38.0)
-				return
 			var b3: int = pv._bucket(r3 * 0.5, EY_S3_R)
 			_ey_push(pv, o, "s3boom_r%d_up" % b3, at3, "up")   # 焦边（_gd）、碎岩颗粒删去：docs/429 第 5 项，火山 = 熔岩弹 + 大爆团 + 火星线
-			if pv.mode() == 1:
-				R._grains(o, at3 + Vector2(0, -40), at3.y, "streak", 6, {"tier": 2})
+			R._grains(o, at3 + Vector2(0, -40), at3.y, "streak", 6, {"tier": 2})
 		"ey_fire":   # 出手：杖头两拍火光
-			if raw:
-				return
 			# 杖头火光删去（docs/429 第 5 项：普攻 = 火球 + 爆团 + 火星），只留照地一亮
 			R._light(o, d.at, 60.0, 0.35, 0.08, p.light)
 		"ey_chain":   # 「连锁」弹射：一道 1 美术像素的火线（3 拍）
-			if pv._lm_beat_n(o, "eych") >= 3 or raw:
+			if pv._lm_beat_n(o, "eych") >= 3:
 				return
 			pv._push({"ert": "chain", "a": d.a, "b": d.b, "t0": g.t, "life": 3.0 / 15.0, "ly": "up", "gy": float(d.get("gy", 0.0)), "oid": str(o.id), "k": ""})
 		"ey_link":   # 连携 v2「熔岩」：杖头抛出一块大熔岩块（库里火球 + 岩壳），T 秒高抛砸进区域；地上影子跟着
 			var la: Vector2 = d.a
 			var lc: Vector2 = d.c
 			var T: float = float(d.T)
-			pv._push({"ert": "lrock", "a": la, "c": lc, "T": T, "t0": g.t, "life": T, "ly": "up", "gy": lc.y + 2.0, "oid": str(o.id), "k": "", "raw": raw})
+			pv._push({"ert": "lrock", "a": la, "c": lc, "T": T, "t0": g.t, "life": T, "ly": "up", "gy": lc.y + 2.0, "oid": str(o.id), "k": ""})
 			pv._push({"ert": "lshadow", "a": Vector2(la.x, (d.get("foot", la) as Vector2).y), "c": lc, "T": T, "t0": g.t, "life": T, "ly": "gd", "oid": str(o.id), "k": ""})
 			R._light(o, la, 120.0, 0.5, 0.12, p.light)
 		"ey_link_hit", "ey_combo":   # 连携熔岩块砸地 / 旧连携技「放大熔岩弹」落点：火山爆团 + 一摊熔岩（只画边 + 熔岩泡）
@@ -142,9 +116,6 @@ static func _ev_ey(pv: P, o, kind: String, d: Dictionary, raw: bool, t: int, R, 
 			var lr: float = float(d.get("r", 105.0))
 			var dur: float = 2.0 if kind == "ey_combo" else 0.9
 			R._light(o, c + Vector2(0, -30), maxf(240.0, lr * 2.0), 0.7, 0.15, p.light)
-			if raw:
-				_ey_rawi(pv, o, "raw_s3boom", c, 0.0, px * lr * 0.5 / 38.0)
-				return
 			_ey_push(pv, o, "s3boom_r46_up", c, "up")
 			_ey_push(pv, o, "s3boom_r46_gd", c, "gd")
 			_ey_push(pv, o, "lava_r36_gd", c, "gd", {"loop": true, "life": dur})
@@ -154,16 +125,10 @@ static func _ev_ey(pv: P, o, kind: String, d: Dictionary, raw: bool, t: int, R, 
 		"skill":
 			var i: int = int(d.get("i", -1))
 			if i == 0:   # 二重咏唱起手：火缕绕身旋上杖头
-				if raw:
-					_ey_rawi(pv, o, "raw_s1cast", o.pos, 0.0, px * 1.13)
-					return
 				# docs/429 第 5 项（同招元素 ≤3）：二重咏唱只留 强化弹 + 二段爆团 + 火苗 / 火柱圈；起手火缕、咏唱火环边、杖头热芯、火星删去，只留杖头照地一亮
 				R._light(o, o.pos + Vector2(0, -100), 160.0, 0.7, 0.15, p.light)
 			elif i == 2:   # 火山起手：身后熔岩喷柱 + 脚下裂缝圈
 				var fl: bool = float(o.face) < 0.0
-				if raw:
-					_ey_rawi(pv, o, "raw_s3cast", o.pos, 0.0, px * 1.13)
-					return
 				_ey_push(pv, o, "s3cast_up", o.pos, "up", {"flip": fl, "sk": -6.0, "fopo": o, "foff": Vector2.ZERO})   # 喷柱与落点爆团同一种火柱 / 熔岩块
 				R._light(o, o.pos + Vector2(0, -60), 170.0, 0.7, 0.15, p.light)   # 脚下裂缝圈（_gd）、碎岩颗粒删去：docs/429 第 5 项
 
@@ -396,10 +361,7 @@ static func _ey_draw_rt(pv: P, ci, it: Dictionary) -> void:
 			var u2: float = clampf((g.t - float(it.t0)) / maxf(0.01, float(it.T)), 0.0, 1.0)
 			var pos: Vector2 = _ey_lrock_pos(pv, it, u2)
 			var pos0: Vector2 = _ey_lrock_pos(pv, it, maxf(0.0, u2 - 0.05))
-			if it.get("raw", false):
-				pv._draw_raw(ci, "ey_ball_boulder_d0", posmod(int(g.t * Bal.v("fx/px_plane_raw_fps", 12.8)), 18), pos, (pos - pos0).angle(), g.PX * 1.3)
-			else:
-				_ey_ball(pv, ci, "boulder", pos, pos - pos0 if pos.distance_squared_to(pos0) > 0.01 else Vector2.DOWN, 0)
+			_ey_ball(pv, ci, "boulder", pos, pos - pos0 if pos.distance_squared_to(pos0) > 0.01 else Vector2.DOWN, 0)
 		"lshadow":
 			var u3: float = clampf((g.t - float(it.t0)) / maxf(0.01, float(it.T)), 0.0, 1.0)
 			_ey_shadow(pv, ci, (it.a as Vector2).lerp(it.c, u3) + Vector2(0, 10), 6.0 + 8.0 * u3, u3)
@@ -503,29 +465,3 @@ static func _ey_tail(pv: P, ci, pos: Vector2, d: Vector2, k: float, ph: int) -> 
 			var sp: Vector2 = pv._snap(c + nrm * (3.0 if (flick + i) % 8 == 0 else -3.0) * px)
 			ci.draw_rect(Rect2(sp, Vector2(px, px)), Color(EY_C[5], 0.8 - 0.5 * u))
 	pv._glow(pv._snap(pos - d * 2.0 * px), EY_C[6])
-
-
-## 旧做法（2）：同一形状光晕烤进颜色、小数缩放、旋转，盖在所有单位上；弹体用 0° 帧条按飞行方向旋转 1.3 倍贴
-static func _ey_draw_raw(pv: P, o) -> void:
-	var g = pv.g
-	var cv = o.cv
-	var id: String = str(o.id)
-	var rf: float = Bal.v("fx/px_plane_raw_fps", 12.8)
-	var lf: int = int(g.t * rf)
-	for it in pv.items_for(id):
-		if str(it.ly) != "raw":
-			continue
-		pv._draw_raw(cv, str(it.k), int((g.t - float(it.t0)) * rf), it.gp, float(it.rot), float(it.sc))
-	for l in o.hw.get("pools", []):
-		if _ey_pool_key(pv, l, "gd") != "":
-			pv._draw_raw(cv, "ey_raw_lava", posmod(lf, 18), l.pos, 0.0, g.PX * float(l.r) * 0.5 / 30.0)
-	var tmp: Array = []
-	_ey_sort_items(pv, o, tmp)
-	for it in tmp:
-		if str(it.get("ert", "")) == "ball":
-			pv._draw_raw(cv, "ey_ball_%s_d0" % str(it.st), posmod(lf, 18), it.pos, (it.dir as Vector2).angle(), g.PX * 1.3)
-		elif str(it.get("ert", "")) == "burn":
-			_ey_draw_rt(pv, cv, it)
-	for it in pv.items_for(id):
-		if str(it.get("ert", "")) == "lrock" and it.get("raw", false):
-			_ey_draw_rt(pv, cv, it)

@@ -6,7 +6,7 @@
 每件出：
   pxp_<键>.png        单行帧条，色层（直通 alpha，不含光晕）：游戏里当普通物体画，吃场景光（压暗 / 受光）；
   data/pxp_skadi.json 帧数、fps、帧尺寸、原点（脚底 / 地面点），以及每帧的 emit 点表（最亮的热芯像素：进光学层发光通道）。
-raw（旧做法对照，fx/px_plane = 2）：色层 + 光层烤成一张（光晕变成颜色），游戏里旋转 + 小数缩放直接贴。
+raw（旧做法对照，fx/px_plane = 2，2026-12-30 起游戏里没有这一档、raw 帧条没人读）：色层 + 光层烤成一张（光晕变成颜色），游戏里旋转 + 小数缩放直接贴。
 
 用法（仓库根目录）：python tools/pxplane_bake.py [--op skadi|hoshiguma|siege|mizuki]（推进之王 docs/264：帧条 pxp_sg_*、元数据 data/pxp_siege.json） [--only 键前缀]（星熊 docs/254：帧条 pxp_hsg_*、元数据 data/pxp_hoshiguma.json）
 """

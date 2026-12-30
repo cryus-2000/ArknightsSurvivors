@@ -195,7 +195,7 @@ func _ev(o, kind: String, d: Dictionary) -> void:
 	var p: Dictionary = pal(o)
 	_exp()
 	var pxm: int = Pxp.of(g).mode() if Pxp.IDS.has(str(o.id)) else 0
-	if _x_react and pxm != 2:   # 转平面「旧做法」对照（2）不加受击反应
+	if _x_react:
 		var heavy: bool = kind in ["exec", "slam", "lock_tick", "fan_tick"] or (kind == "swing" and d.get("heavy", false))
 		var col: Color = p.get("flash", p.light)
 		var ft2: float = float(recipe(str(o.id)).get("flash_t", REACT_FLASH))   # 干员自己的闪色时长（docs/265 凯尔希：1–2 帧）
@@ -784,7 +784,7 @@ func draw_over(o) -> void:
 	_step()
 	var cv = o.cv
 	var p: Dictionary = pal(o)
-	if Pxp.owns_id(g, str(o.id)):   # 转平面试验（docs/246）：旧做法整张贴在这里；转平面版只有 Noita 水滴颗粒在这层
+	if Pxp.owns_id(g, str(o.id)):   # 转平面（docs/246）：这层只有各人的锁链 / 状态提示和 Noita 颗粒
 		Pxp.of(g).draw_over(o)
 		_draw_parts(o, cv, p)
 		return

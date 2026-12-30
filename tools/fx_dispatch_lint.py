@@ -20,14 +20,8 @@ TARGETS = [
     ("game/scripts/render/fx_pxplane.gd", "sort_items", "continue"),
 ]
 # 有意落到后面公共画法的分支：(函数, 干员, 这名干员在该函数里的第几条分支) → 原因。
-# 同一名干员可能有两条分支、只有一条是有意的（水月 draw_floor、流明 draw_over），所以豁免要写到第几条（12-22 复核查出）
+# 同一名干员可能有两条分支、只有一条是有意的（水月 draw_floor），所以豁免要写到第几条（12-22 复核查出）
 FALLTHROUGH = {
-    ("draw_over", "lumen", 1): "发光单元是本体附属物，画完照走后面的旧做法对照",
-    ("draw_over", "siege", 1): "技力粒子是状态提示，画完照走后面的旧做法对照",
-    ("draw_over", "texas", 1): "旧做法对照：先画直线刀光，再画通用整张贴图",
-    ("draw_over", "mizuki", 1): "旧做法对照：先画深蓝之籽，再画通用整张贴图",
-    ("draw_over", "logos", 1): "旧做法对照：先画咒言，再画通用整张贴图",
-    ("draw_over", "skadi", 1): "已在链尾的通用画法里（剑气的旧做法对照）",
     ("draw_floor", "mizuki", 1): "开头先画地面印记（两种模式都画），转平面版在后面单独的 mizuki 分支收尾",
     ("sort_items", "skadi", 1): "已在链尾的通用画法里（剑气浪头）",
     ("sort_items", "hoshiguma", 1): "已在链尾的通用画法里（锯盾 / 剑气齐射）",

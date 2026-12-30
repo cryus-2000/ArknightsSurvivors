@@ -410,9 +410,8 @@ static func _sk_count(pv: P, o, kind: String) -> int:
 	return n
 
 
-static func _ev_skalter(pv: P, o, kind: String, d: Dictionary, raw: bool, t: int, R, p: Dictionary) -> void:
+static func _ev_skalter(pv: P, o, kind: String, d: Dictionary, t: int, R, p: Dictionary) -> void:
 	var g = pv.g
-	var px: float = g.PX
 	var st: Dictionary = _sk_state(pv, o)
 	if Bal.v("fx/recipe_log", 0.0) > 0.0:
 		print("PXPLOG sk %s %s %.3f" % [kind, str(d.get("src", d.get("i", ""))), g.t])
@@ -428,15 +427,9 @@ static func _ev_skalter(pv: P, o, kind: String, d: Dictionary, raw: bool, t: int
 			if st.dd.get(key, -1.0) == g.t:
 				return   # 她当队长时「领唱」与普攻同一帧同一圈：只画一次
 			st.dd[key] = g.t
-			if raw:
-				var rk: String = "sk_raw_wave_e%d" % t
-				if src == "共鸣" or src == "深海的回响":
-					rk = "sk_raw_wave_e0"
-				pv._push({"k": rk, "t0": g.t, "gp": c, "ly": "raw", "rot": 0.0, "sc": px * (r * 0.5) / 95.0, "oid": str(o.id)})
-				return
 			match src:
 				"声浪":
-					if pv.mode() == 1 and (o.skill_active_left(0) > 0.0 or o.skill_active_left(2) > 0.0) and _sk_count(pv, o, "buff") < 6:
+					if (o.skill_active_left(0) > 0.0 or o.skill_active_left(2) > 0.0) and _sk_count(pv, o, "buff") < 6:
 						for q in g.squad.ops:   # 增益挂在吃到增益的人身上：歌域里的每名干员头顶一枚往上飘的双箭头（攻速 / 攻击提升），每圈声浪一次
 							if q.pos != Vector2.INF and o.in_zone(q.pos):
 								_sk_push(pv, o, {"skr": "buff", "c": q.pos, "tgt": q, "s3": o.skill_active_left(2) > 0.0, "ly": "up", "gy": q.pos.y + 2.0, "life": 8.0 / 15.0})
@@ -469,7 +462,7 @@ static func _ev_skalter(pv: P, o, kind: String, d: Dictionary, raw: bool, t: int
 				_:
 					if _sk_count(pv, o, "mini") < 6:
 						_sk_push(pv, o, {"skr": "mini", "c": c, "r": r, "ly": "gd", "life": 4.0 / 15.0})
-			if src != "声浪" and pv.mode() == 1:   # docs/270：每一圈（海嗣 / 余音 / 回声 / 小声浪）也各挂一盏灯 + 2 颗水滴，落在第一只命中的敌人身上
+			if src != "声浪":   # docs/270：每一圈（海嗣 / 余音 / 回声 / 小声浪）也各挂一盏灯 + 2 颗水滴，落在第一只命中的敌人身上
 				var hp2: Vector2 = c + Vector2(0, -8)
 				var gy2: float = c.y + 2.0
 				for e1 in es:
@@ -482,35 +475,23 @@ static func _ev_skalter(pv: P, o, kind: String, d: Dictionary, raw: bool, t: int
 				# docs/429 第 5 项：命中点白芯（pop）不画——音符起音那一下已经够亮；普攻 / 伊莎玛拉各少一种
 		"sk_burst":   # 深海的回响：满层爆开（酒红小爆环 + 几颗碎光）
 			var at: Vector2 = d.at
-			if raw:
-				pv._push({"k": "sk_raw_wave_e0", "t0": g.t, "gp": at, "ly": "raw", "rot": 0.0, "sc": px * (float(d.r) * 0.5) / 95.0, "oid": str(o.id)})
-				return
 			if _sk_count(pv, o, "burst") < 4:
 				_sk_push(pv, o, {"skr": "burst", "c": at, "r": float(d.r), "ly": "gd", "life": 5.0 / 15.0})
-				if pv.mode() == 1:
-					R._grains(o, at + Vector2(0, -10), at.y + 2.0, "shard", 6, {"tier": t})
-					R._light(o, at + Vector2(0, -8), 60.0, 0.35, 0.1, SK_R[4])
+				R._grains(o, at + Vector2(0, -10), at.y + 2.0, "shard", 6, {"tier": t})
+				R._light(o, at + Vector2(0, -8), 60.0, 0.35, 0.1, SK_R[4])
 		"splash":   # late_shape「扩散」：命中溅射（同一拍至多 3 个）
 			var at2: Vector2 = d.at
-			if raw:
-				pv._push({"k": "sk_raw_wave_e0", "t0": g.t, "gp": at2, "ly": "raw", "rot": 0.0, "sc": px * (float(d.r) * 0.5) / 95.0, "oid": str(o.id)})
-				return
 			if pv._lm_beat_n(o, "sk_splash") < 3:
 				_sk_push(pv, o, {"skr": "splash", "c": at2, "r": float(d.r), "ly": "gd", "life": 3.0 / 15.0})
 		"skill":
 			var i: int = int(d.get("i", -1))
 			var zc: Vector2 = o.zone_c()
 			var zr: float = float(o.zr)
-			if raw:
-				var rk2: String = ["sk_raw_s1_e%d" % t, "sk_raw_s2_e%d" % maxi(t, 1), "sk_raw_s3_e2"][clampi(i, 0, 2)]
-				pv._push({"k": rk2, "t0": g.t, "gp": zc, "ly": "raw", "rot": 0.0, "sc": px * (zr * 0.5) / 95.0, "oid": str(o.id)})
-				return
 			match i:
 				0:   # S1 同归殊途之吟：身周气泡（循环到技能结束，读 skill_active_left）+ 脚下酒红细环；歌域扩张一道浪
 					_sk_push(pv, o, {"skr": "wave", "c": zc, "r": zr, "tier": t, "ly": "gd", "life": 6.0 / 15.0, "o": o, "fz": true, "sw": true})
 					R._light(o, zc + Vector2(0, -24), 90.0, 0.5, 0.15, SK_B[5])   # 歌域圆心 = 队长（她当队友时不在她脚下）
-					if pv.mode() == 1:
-						R._grains(o, zc + Vector2(0, -30), zc.y, "ink", 3 + t, {"tier": t})
+					R._grains(o, zc + Vector2(0, -30), zc.y, "ink", 3 + t, {"tier": t})
 				1:   # S2 同葬无光之愿：脚下旋涡 + 小鱼散开
 					var tt: int = maxi(t, 1)
 					_sk_push(pv, o, {"skr": "vortex", "c": zc, "tier": tt, "ly": "gd", "life": 12.0 / 15.0, "o": o, "fz": true})   # 歌域圆心 = 队长
@@ -523,9 +504,6 @@ static func _ev_skalter(pv: P, o, kind: String, d: Dictionary, raw: bool, t: int
 		"sk_link":   # 连携 v2「歌声」：区域笔触圈 3 秒 + 起手一道大浪 + 音符
 			var lc: Vector2 = d.c
 			var lr: float = float(d.r)
-			if raw:
-				pv._push({"k": "sk_raw_s1_e2", "t0": g.t, "gp": lc, "ly": "raw", "rot": 0.0, "sc": px * (lr * 0.5) / 95.0, "oid": str(o.id)})
-				return
 			_sk_push(pv, o, {"skr": "song", "c": lc, "r": lr, "ly": "gd", "life": 3.0})
 			_sk_push(pv, o, {"skr": "wave", "c": lc, "r": lr, "tier": 2, "ly": "gd", "life": 6.0 / 15.0})
 			_sk_push(pv, o, {"skr": "songnotes", "c": lc, "r": lr, "ly": "up", "gy": lc.y, "life": 3.0})
@@ -533,9 +511,6 @@ static func _ev_skalter(pv: P, o, kind: String, d: Dictionary, raw: bool, t: int
 		"sk_combo":   # 旧连携（link/v2 关）：落点大一号声浪 + 命中音符
 			var cc: Vector2 = d.at
 			var cr: float = float(d.r)
-			if raw:
-				pv._push({"k": "sk_raw_wave_e2", "t0": g.t, "gp": cc, "ly": "raw", "rot": 0.0, "sc": px * (cr * 0.5) / 95.0, "oid": str(o.id)})
-				return
 			_sk_push(pv, o, {"skr": "wave", "c": cc, "r": cr, "tier": 2, "big": true, "ly": "gd", "life": 6.0 / 15.0})
 			_sk_notes(pv, o, d.get("es", []), 2, R, p)
 			R._light(o, cc + Vector2(0, -10), cr, 0.6, 0.15, SK_B[4])
@@ -552,7 +527,7 @@ static func _sk_notes(pv: P, o, es: Array, t: int, R, p: Dictionary, rose := fal
 			continue
 		var hp: Vector2 = e.pos + Vector2(0, -float(e.r) - 6.0)
 		_sk_push(pv, o, {"skr": "note", "c": hp, "hp": e.pos + Vector2(0, -float(e.r) * 0.5), "tier": t, "rose": rose, "fl": (n % 2) == 1, "ly": "up", "gy": float(e.pos.y) + 1.0, "life": 9.0 / 15.0})
-		if n == 0 and pv.mode() == 1:
+		if n == 0:
 			R._grains(o, hp, float(e.pos.y) + 2.0, "ink", 3 + t, {"tier": t})   # docs/270：Noita 水滴 4–6 px、寿命约 0.9 秒，每下 3 / 4 / 5 颗
 		n += 1
 
@@ -1047,15 +1022,3 @@ static func _sk_draw_state_up(pv: P, ci, it: Dictionary) -> void:
 				var q: Vector2 = _sk_ep(pv, zc, zv * (0.9 + 0.06 * _sk_h(pv, j, 6.0)), a) + Vector2(-7.0, -16.0 - px * float((bt + j * 4) % 6 / 3))
 				var fl: bool = sin(a) > 0.0   # 顺时针游：上半圈朝右、下半圈朝左
 				_sk_pat(pv, ci, SK_FISH, q, Color(SK_R[3].r, SK_R[3].g, SK_R[3].b, 0.9), SK_R[4], fl, Color(SK_R[0].r, SK_R[0].g, SK_R[0].b, 0.7))
-
-
-## 旧做法（2）：整张贴（光晕烤进颜色，按歌域半径小数缩放、盖在所有单位上）；S1 / S3 期间按技能剩余时间循环
-static func _sk_draw_raw(pv: P, o) -> void:
-	var g = pv.g
-	var cv = o.cv
-	var id: String = str(o.id)
-	var rf: float = Bal.v("fx/px_plane_raw_fps", 12.8)
-	for it in pv.items_for(id):
-		if str(it.ly) != "raw":
-			continue
-		pv._draw_raw(cv, str(it.k), int((g.t - float(it.t0)) * rf), it.gp, float(it.rot), float(it.sc))

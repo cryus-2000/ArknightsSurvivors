@@ -28,7 +28,7 @@ static func _dir9(ang: float) -> Array:
 	return [best, flip]
 
 
-static func _ev_sg(pv: P, o, kind: String, d: Dictionary, raw: bool, t: int, R, p: Dictionary) -> void:
+static func _ev_sg(pv: P, o, kind: String, d: Dictionary, t: int, R, p: Dictionary) -> void:
 	var g = pv.g
 	if Bal.v("fx/recipe_log", 0.0) > 0.0:   # 看图对齐用：事件的游戏时间
 		print("PXPLOG sg %s %s %.3f" % [kind, str(d.get("src", d.get("i", ""))), g.t])
@@ -45,10 +45,6 @@ static func _ev_sg(pv: P, o, kind: String, d: Dictionary, raw: bool, t: int, R, 
 			pv._sg_imp[id] = imp   # 这一锤的落点（破阵地裂从这里裂出去；只画）
 			pv._sg_imp[id + "|h"] = heavy   # 这一锤是碎颅击：裂光已经盖住破阵那条路，不再叠一条暗裂纹
 			# docs/429 第 5 项：落点亮芯（_sg_cores，发光层十字）不再排，亮由帧条自己的白闪给
-			if raw:
-				var rk: String = "sg_raw_s3" if heavy else "sg_raw_imp_e%d" % t
-				pv._push({"k": rk, "t0": g.t, "gp": imp + Vector2(0, -6), "ly": "raw", "rot": ang, "sc": g.PX * (reach * 0.5) / 46.0, "oid": id})
-				return
 			var ak: String
 			if heavy:
 				ak = "sg_arc_s3_up_d%d" % dk[0]
@@ -77,21 +73,19 @@ static func _ev_sg(pv: P, o, kind: String, d: Dictionary, raw: bool, t: int, R, 
 				pv._push({"k": ik + "_gd", "t0": g.t, "gp": pv._snap(imp), "flip": false, "ly": "gd", "oid": id})
 			var big: bool = heavy or patch
 			if heavy:   # docs/429 第 5 项：碎颅不撒碎石颗粒，只留照地光
-				if pv.mode() == 1:
-					R._light(o, imp + Vector2(0, -8), 160.0, 0.7, 0.12, p.light)
+				R._light(o, imp + Vector2(0, -8), 160.0, 0.7, 0.12, p.light)
 			else:
 				pv._burst_m(o, R, p, imp + Vector2(0, -8), imp.y + 2.0, d.get("es", []), (2 + mini(t, 1)) + (4 if big else 0), "rock", 100.0 + (60.0 if big else 0.0), 0.4 + (0.3 if big else 0.0))   # docs/270：普攻颗粒中位 10 → 压回 3–8
 		"crush":   # 精一「粉碎」：击倒处碎石迸开（强制低档画面时不画）
-			if t < 1 or raw:
+			if t < 1:
 				return
 			var at: Vector2 = d.get("at", o.pos)
 			pv._push({"k": "sg_crush_up", "t0": g.t, "gp": pv._snap(at), "flip": false, "ly": "up", "oid": id})
 			pv._push({"k": "sg_crush_gd", "t0": g.t, "gp": pv._snap(at), "flip": false, "ly": "gd", "oid": id})
-			if pv.mode() == 1:
-				R._grains(o, at + Vector2(0, -8), at.y, "rock", 2, {"tier": t})
+			R._grains(o, at + Vector2(0, -8), at.y, "rock", 2, {"tier": t})
 		"breach":   # 精二「破阵」地裂 + 岩刺 / 再跃（队长版）原地砸出的地裂（不出岩刺）
 			var pts: PackedVector2Array = d.get("pts", PackedVector2Array())
-			if pts.size() < 2 or raw:
+			if pts.size() < 2:
 				return
 			var spikes: bool = d.get("spikes", false)
 			if spikes and t < 2:
@@ -107,85 +101,64 @@ static func _ev_sg(pv: P, o, kind: String, d: Dictionary, raw: bool, t: int, R, 
 				pv._push({"k": "%s_l%d_gd_d%d" % [pre, L, dk2[0]], "t0": g.t, "gp": pv._snap(st), "flip": dk2[1], "ly": "gd", "oid": id})
 			if spikes:
 				pv._push({"k": "sg_fis_l90_up_d%d" % dk2[0], "t0": g.t, "gp": pv._snap(st), "flip": dk2[1], "ly": "up", "oid": id})
-			if pv.mode() == 1:
-				var mid: Vector2 = st + Vector2(cos(fa), sin(fa) * 0.72) * float(L)
-				R._grains(o, mid + Vector2(0, -6), mid.y, "rock", 1, {"tier": t})   # docs/270：普攻单次颗粒 ≤ 12
-				R._light(o, mid, 120.0, 0.45, 0.15, p.light)
+			var mid: Vector2 = st + Vector2(cos(fa), sin(fa) * 0.72) * float(L)
+			R._grains(o, mid + Vector2(0, -6), mid.y, "rock", 1, {"tier": t})   # docs/270：普攻单次颗粒 ≤ 12
+			R._light(o, mid, 120.0, 0.45, 0.15, p.light)
 		"quake":   # 成长「震地」/「狮吼」：落点一圈贴地冲击环（狮吼双环）
-			if raw:
-				return
 			var qa: Vector2 = d.get("at", o.pos)
 			pv._push({"k": "sg_quake_r%d_%s_gd" % [pv._bucket(float(d.get("r", 70.0)) * 0.5, [35, 45, 55]), "roar" if d.get("roar", false) else "q"], "t0": g.t, "gp": pv._snap(qa), "flip": false, "ly": "gd", "oid": id})
 		"crash":   # 狮吼：被击退的敌人撞上别的敌人 / 障碍
-			if raw:
-				return
 			var ca: Vector2 = d.get("at", o.pos) + Vector2(0, 8)
 			pv._push({"k": "sg_crash_up", "t0": g.t, "gp": pv._snap(ca), "flip": false, "ly": "up", "oid": id})
 			pv._push({"k": "sg_crash_gd", "t0": g.t, "gp": pv._snap(ca), "flip": false, "ly": "gd", "oid": id})
-			if pv.mode() == 1:
-				R._light(o, ca, 70.0, 0.35, 0.1, p.light)
+			R._light(o, ca, 70.0, 0.35, 0.1, p.light)
 		"leap":   # 跃空锤起跳：脚下一小圈 + 起跳点 → 落点一道金色残影弧（她在空中抡锤转一圈）
-			if raw:
-				return
 			# docs/429 第 5 项：起跳小冲击环（sg_crash_gd）和起跳碎石颗粒删掉，留残影弧
 			var to: Vector2 = d.get("to", o.pos)
 			if to.distance_to(o.pos) > 8.0:
 				var dk3: Array = pv.pick_dir((to - o.pos).angle())
 				pv._push({"k": "sg_trail_l%d_e%d_up_d%d" % [pv._bucket(to.distance_to(o.pos) * 0.5, [24, 45]), maxi(t, 1), dk3[0]], "t0": g.t, "gp": pv._snap(o.pos), "flip": dk3[1], "ly": "up", "oid": id})
 		"slam":   # 跃空锤落地（含再跃第二下）
-			_sg_slam(pv, o, R, p, d.get("at", o.pos), float(d.get("r", 110.0)), d.get("es", []), raw, maxi(t, 1), "slam")
+			_sg_slam(pv, o, R, p, d.get("at", o.pos), float(d.get("r", 110.0)), d.get("es", []), maxi(t, 1), "slam")
 			_sg_motes(pv, o, 1)
 		"shape":   # 路线「再跃·裂地」：跃空锤落地 0.8 秒后以自身为心再震一圈（circle 震地 r140）
 			if d.get("circle", false) and str(d.get("src", "")) == "震地":
-				_sg_slam(pv, o, R, p, d.get("c", o.pos), float(d.get("r", 140.0)), d.get("es", []), raw, maxi(t, 1), "rift")
+				_sg_slam(pv, o, R, p, d.get("c", o.pos), float(d.get("r", 140.0)), d.get("es", []), maxi(t, 1), "rift")
 		"skill":
 			var i: int = int(d.get("i", -1))
-			if raw:
-				return
 			if i == 0:   # 冲锋号令：身后战旗 + 身前狮头剪影与狮吼声波环（朝她面向，跟人走）+ 脚下淡金涟漪 + 技力粒子飞向队友 + 轻震
 				# docs/429 第 5 项：战旗 + 吹开的尘（sg_s1cast_e*_up）和脚下金色涟漪（sg_s1cast_e*_gd）不画；号令只留狮头，号令一锤落点自带声浪
 				pv._push({"k": "sg_lion_e%d_up" % t, "t0": g.t, "gp": pv._snap(o.pos), "flip": float(o.face) < 0.0, "ly": "up", "oid": id, "fo": Vector2.ZERO})   # 狮头（生图转帧条，docs/264 §8）
-				if pv.mode() == 1 and g.ult != null:
+				if g.ult != null:
 					g.ult.shake(2.0, 0.12)   # 狮吼：轻微震屏（用户同意的 3px / 0.12s 量级以内，按真实时间）
 				_sg_motes(pv, o, 2)
-				if pv.mode() == 1:
-					R._light(o, o.pos + Vector2(0, -30), 130.0, 0.5, 0.15, p.light)
+				R._light(o, o.pos + Vector2(0, -30), 130.0, 0.5, 0.15, p.light)
 			elif i == 2:   # 碎颅击起手：docs/429 第 5 项删掉腰高横向光带（sg_s3cast_up）+ 脚下冲击环（sg_s3cast_gd），起手由脚下炭火边（sg_s3aura_gd）亮起表现
 				pv._sg_imp[id + "|c"] = g.t
-				if pv.mode() == 1:
-					R._light(o, o.pos + Vector2(0, -24), 150.0, 0.6, 0.15, p.light)
+				R._light(o, o.pos + Vector2(0, -24), 150.0, 0.6, 0.15, p.light)
 		"link_dash":   # 技能连携 v2「冲阵」冲刺途中：脚下扬起的碎土（代替通用拖影 / 尘）
-			if pv.mode() == 1 and g.vrng.randf() < 0.35:
+			if g.vrng.randf() < 0.35:
 				var q: Vector2 = d.get("q", o.pos)
 				R._grains(o, q + Vector2(0, -2), q.y + 2.0, "rock", 1, {"tier": 1})
 		"link_slam":   # 「冲阵」尾锤：大砸坑 + 裂网 + 冲击环 + 碎石 + 两层尘墙
 			var lc: Vector2 = d.get("c", o.pos)
-			if raw:
-				pv._push({"k": "sg_raw_slam_e1", "t0": g.t, "gp": lc, "ly": "raw", "rot": 0.0, "sc": g.PX * 46.0 / 55.0, "oid": id})
-				return
 			pv._push({"k": "sg_link_up", "t0": g.t, "gp": pv._snap(lc), "flip": false, "ly": "up", "oid": id})
 			pv._push({"k": "sg_link_gd", "t0": g.t, "gp": pv._snap(lc), "flip": false, "ly": "gd", "oid": id})
 			pv._burst_m(o, R, p, lc + Vector2(0, -10), lc.y + 2.0, d.get("es", []), 10, "rock", 170.0, 0.7)
 
 
 ## S2 落地 = 砸坑 + 坑口几道暗缝 + 一整圈薄尘滚到伤害边（slam）；路线「再跃·裂地」= 裂得更远 + 一股往上喷的土（rift）。坑和裂缝不分档，档位差在上层
-static func _sg_slam(pv: P, o, R, p: Dictionary, at: Vector2, r: float, _es: Array, raw: bool, t: int, kind: String) -> void:
+static func _sg_slam(pv: P, o, R, p: Dictionary, at: Vector2, r: float, _es: Array, t: int, kind: String) -> void:
 	var g = pv.g
-	if raw:
-		pv._push({"k": "sg_raw_slam_e%d" % t, "t0": g.t, "gp": at, "ly": "raw", "rot": 0.0, "sc": g.PX * (r * 0.5) / 55.0, "oid": str(o.id)})
-		return
 	var sk: String = "sg_rift_r70_e" if kind == "rift" else "sg_slam_r55_e"
 	pv._push({"k": "%s%d_up" % [sk, t], "t0": g.t, "gp": pv._snap(at), "flip": false, "ly": "up", "oid": str(o.id)})
 	pv._push({"k": sk + "1_gd", "t0": g.t, "gp": pv._snap(at), "flip": false, "ly": "gd", "oid": str(o.id)})
-	if pv.mode() == 1:   # docs/429 第 5 项：跃空锤落地不再另撒碎石颗粒（尘浪帧条里已有碎石），只留照地光
-		R._light(o, at + Vector2(0, -10), 200.0, 0.85, 0.12, p.light)
+	R._light(o, at + Vector2(0, -10), 200.0, 0.85, 0.12, p.light)   # docs/429 第 5 项：跃空锤落地不再另撒碎石颗粒（尘浪帧条里已有碎石），只留照地光
 
 
 ## 技力粒子：从她飞向每名队友（状态提示，原程序 h4_spmote 接管时不画，这里按美术像素格画）
 static func _sg_motes(pv: P, o, n: int) -> void:
 	var g = pv.g
-	if pv.mode() != 1:
-		return
 	for m in g.squad.ops:
 		if m == o or m.pos == Vector2.INF:
 			continue

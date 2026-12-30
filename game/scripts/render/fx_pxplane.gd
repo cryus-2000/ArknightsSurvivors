@@ -1,5 +1,5 @@
 ## pixelfx「转平面」试验（docs/246，11-05 用户「把 pixelfx 的二维平面转移到我们这个平面上来，再结合 Noita 特效」）：斯卡蒂（docs/246）、星熊（docs/254）、流明（docs/255）、艾雅法拉（docs/259）、水月（docs/261）、德克萨斯（docs/257）、歌蕾蒂娅（docs/263，单独文件 fx_pxplane_gl.gd），各自一节在文件末尾；逻各斯（docs/258）见文件末段。；归溟幽灵鲨（docs/268）在 fx_pxplane_su.gd。
-## 开关 fx/px_plane（balance.json，缺省 0 = 关）：1 = 转平面版，2 = 旧做法原样贴（对照用，重现之前的问题）。
+## 开关 fx/px_plane（balance.json 现为 1）：1 = 转平面版，0 = 关。
 ## 借配方系统（fx_recipe.gd）的接管：开着时 Fxr.owns(斯卡蒂) 为真，她原来的刀光 / 帧条 / pfx / 命中颗粒只跳过绘制（玩法照旧，TRACE 逐行一致）；
 ## 事件由 fx_recipe._ev 转到这里，颗粒（Noita 水滴）和照地光走 fx_recipe 的颗粒池与灯光预算。
 ## 转平面版的三条（对应协调人诊断的三个丑因）：
@@ -12,8 +12,6 @@
 ##   ④ 帧率（协调人 11-05 补充）：统一一个动画时钟——帧条一律 15 fps 烘焙，选帧按全局节拍 floor(g.t × 15)（60 Hz 下每帧正好停 4 个游戏帧，
 ##      同屏所有件同一拍换帧）；潮刃 / 浪墙的位置也按同一 15 fps 节拍跳格、对齐美术像素格，不做 60 Hz 亚像素滑动；颗粒与光照旧平滑（颗粒位置取整到像素格）。
 ##      fx/px_plane_fps ≠ 15 时退回「各件自己的小数帧率 + 平滑位移」（帧率统一前后对照用）。
-## 旧做法（2）：光晕烤进颜色的正俯视 / 正圆帧条，按判定半径小数缩放、按出手方向旋转，整张盖在所有单位上面（不排序、无阴影、无 emit），
-##      帧率按旧帧条常见的小数帧率 fx/px_plane_raw_fps（缺省 12.8）播。
 ## 画面随机只用 g.vrng（颗粒）；本模块不抽随机数。
 extends RefCounted
 
@@ -74,12 +72,12 @@ static func of(game):
 	return r
 
 
-## 0 关 / 1 转平面 / 2 旧做法原样贴（每帧读一次）
+## 0 关 / 1 转平面（每帧读一次）
 func mode() -> int:
 	var fr: int = Engine.get_process_frames()
 	if fr != _mode_frame:
 		_mode_frame = fr
-		_mode = 0 if g.headless_batch else clampi(int(Bal.v("fx/px_plane", 0.0)), 0, 2)
+		_mode = 0 if g.headless_batch else clampi(int(Bal.v("fx/px_plane", 0.0)), 0, 1)
 	return _mode
 
 
@@ -105,8 +103,6 @@ static func owns_id(game, oid: String) -> bool:
 static func _owns_now(game, oid: String) -> bool:
 	if game == null or not IDS.has(oid):
 		return false
-	if oid in ["exusiai", "angelina", "saria", "suzuran", "irene", "kaltsit", "wisadel", "lappland", "typhon", "sbell2"]:   # 能天使（docs/262）/ 安洁莉娜（docs/267）/ 塞雷娅（docs/269）/ 艾丽妮（docs/272）没有「旧做法原样贴」对照：2 = 不接管（当前游戏原样）
-		return of(game).mode() == 1
 	return of(game).mode() > 0
 
 
@@ -585,59 +581,57 @@ static func _snap(v: Vector2) -> Vector2:
 static var _p_R = null   # fx_recipe（它 preload 了本文件，这里只能运行时读；一次出手十来个事件，不每次按路径找）
 func ev(o, kind: String, d: Dictionary) -> void:
 	if kind == "node_cue":   # 成长节点通用提示（docs/310 §2）：所有干员共用，不进各人分发
-		if mode() == 1:
-			CUE.push(self, o, d)
+		CUE.push(self, o, d)
 		return
-	var raw: bool = mode() == 2
 	var t: int = tier(o)
 	if _p_R == null:
 		_p_R = load("res://scripts/render/fx_recipe.gd")
 	var R = _p_R.of(g)
 	var p: Dictionary = R.pal(o)
 	if str(o.id) == "hoshiguma":
-		_HSG()._ev_hsg(self, o, kind, d, raw, t, R, p)
+		_HSG()._ev_hsg(self, o, kind, d, t, R, p)
 		return
 	if str(o.id) == "lumen":
-		_LM()._ev_lumen(self, o, kind, d, raw, t, R, p)
+		_LM()._ev_lumen(self, o, kind, d, t, R, p)
 		return
 	if str(o.id) == "skalter":
-		_SK()._ev_skalter(self, o, kind, d, raw, t, R, p)
+		_SK()._ev_skalter(self, o, kind, d, t, R, p)
 		return
 	if str(o.id) == "gladiia":
-		_GL().ev(self, o, kind, d, raw, t, R, p)
+		_GL().ev(self, o, kind, d, t, R, p)
 		return
 	if str(o.id) == "ulpianus":
-		_UL().ev(self, o, kind, d, raw, t, R, p)
+		_UL().ev(self, o, kind, d, t, R, p)
 		return
 	if str(o.id) == "eyjafjalla":
-		_EY()._ev_ey(self, o, kind, d, raw, t, R, p)
+		_EY()._ev_ey(self, o, kind, d, t, R, p)
 		return
 	if str(o.id) == "kaltsit":
 		_KA().ev(self, o, kind, d, t, R, p)
 		return
 	if str(o.id) == "specter_unchained":
-		_SU().ev(self, o, kind, d, raw, t, R, p)
+		_SU().ev(self, o, kind, d, t, R, p)
 		return
 	if str(o.id) == "siege":
-		_SG()._ev_sg(self, o, kind, d, raw, t, R, p)
+		_SG()._ev_sg(self, o, kind, d, t, R, p)
 		return
 	if str(o.id) == "exusiai":
 		_ex().ev(o, kind, d, t, R, p)
 		return
 	if str(o.id) == "texas":
-		_TX()._ev_tx(self, o, kind, d, raw, t, R, p)
+		_TX()._ev_tx(self, o, kind, d, t, R, p)
 		return
 	if str(o.id) == "mizuki":
-		_MZ()._ev_mz(self, o, kind, d, raw, t, R, p)
+		_MZ()._ev_mz(self, o, kind, d, t, R, p)
 		return
-	if str(o.id) == "angelina":   # docs/267：没有「旧做法原样贴」对照，2 时同 1 不画（owns_id 只在 1 接管）
+	if str(o.id) == "angelina":   # docs/267
 		_an().ev(o, kind, d, t, R, p)
 		return
 	if str(o.id) == "saria":
 		_sa().ev(o, kind, d, t, R, p)
 		return
 	if str(o.id) == "logos":
-		_LG()._ev_logos(self, o, kind, d, raw, t, R, p)
+		_LG()._ev_logos(self, o, kind, d, t, R, p)
 		return
 	if str(o.id) == "suzuran":
 		_szx().ev(o, kind, d, t, R, p)
@@ -667,9 +661,7 @@ func ev(o, kind: String, d: Dictionary) -> void:
 				var r: float = float(d.get("r", 60.0))
 				# 分支招各有各的样子（11-05 用户「分支招数能不能做出点差距出来」）
 				if src == "大剑":   # 冲刺收尾的响应横扫（圆形）：按全向旋斩画
-					_add(o, "spin_e%d" % t, c, 0.0, r, raw, "raw_spin_e%d" % t, 62.0)
-				elif raw:
-					_add_gd(o, "", c, raw, "raw_ring_e%d" % t, r, 60.0)
+					_add(o, "spin_e%d" % t, c, 0.0)
 				elif src == "跃浪":   # 回澜：海水倒卷回脚下，汇到中心冲起一柱水
 					_add_pair(o, "backwash", c)
 				elif src == "涌潮" and r >= 160.0:   # 怒涛：悲歌结束环身一记大碎浪
@@ -679,10 +671,9 @@ func ev(o, kind: String, d: Dictionary) -> void:
 				elif src == "涌潮":   # 涌潮：脚下涌出一圈矮水涌往外推
 					_add_pair(o, "swell_e%d" % t, c)
 				else:
-					_add_gd(o, "pulse_e%d" % t, c, raw, "raw_ring_e%d" % t, r, 60.0)
+					_add_gd(o, "pulse_e%d" % t, c)
 				if src == "涌潮":   # docs/429 第 5 项（斯卡蒂 S3）：涌潮 / 怒涛不再撒水滴颗粒，只留照地光（同 _burst 无命中时的灯）
-					if mode() == 1:
-						R._light(o, c + Vector2(0, -10), 120.0 * 0.8, 0.45 * 0.6 * MI.lit_k(g), 0.1, p.light)
+					R._light(o, c + Vector2(0, -10), 120.0 * 0.8, 0.45 * 0.6 * MI.lit_k(g), 0.1, p.light)
 				else:
 					_burst(o, R, p, c + Vector2(0, -10), c.y + 4.0, d.get("es", []), 4 + 2 * t, 120.0, 0.45)
 				return
@@ -694,57 +685,48 @@ func ev(o, kind: String, d: Dictionary) -> void:
 				"大剑", "反手斩":
 					if float(d.get("half", 1.4)) >= 3.1:
 						var big: bool = r2 >= 160.0
-						_add(o, "spin_s3" if big else "spin_e%d" % t, o.pos, 0.0, r2, raw, "raw_spin_e%d" % t, 62.0)
+						_add(o, "spin_s3" if big else "spin_e%d" % t, o.pos, 0.0)
 						_cuts(o, es, t, 3)
 						_burst(o, R, p, o.pos + dv * r2 * 0.5 + Vector2(0, -12), o.pos.y + dv.y * r2 * 0.5 * 0.72, es, 3 + t, 110.0, 0.35)
 					else:
-						_add(o, "basic_e%d" % t, o.pos, ang, r2, raw, "raw_basic_e%d" % t, 56.0)
+						_add(o, "basic_e%d" % t, o.pos, ang)
 						_cuts(o, es, t, 2)
 						_burst(o, R, p, o.pos + dv * r2 * 0.6 + Vector2(0, -12), o.pos.y + dv.y * r2 * 0.6 * 0.72, es, 2 + t, 90.0, 0.3)
 				"迅捷打击·γ型":
-					_add(o, "s1_e%d" % t, o.pos, ang, r2, raw, "raw_s1_e%d" % t, 73.0)
+					_add(o, "s1_e%d" % t, o.pos, ang)
 					_cuts(o, es, t, 4)
 					_burst(o, R, p, o.pos + dv * r2 * 0.6 + Vector2(0, -14), o.pos.y + dv.y * r2 * 0.6 * 0.72, es, 4 + 2 * t, 140.0, 0.5)
-					if mode() == 1:   # docs/429 第 5 项（斯卡蒂 S1）：十字亮芯（_s1_land 的 core）不画，只留落点照地光
-						R._light(o, o.pos + Vector2(dv.x, dv.y * 0.72) * r2 * 0.55, Bal.v("fx/px_plane_s1_light_r", 160.0), minf(0.88, Bal.v("fx/px_plane_s1_light_i", 0.65) * MI.lit_k(g)), 0.15, p.light)
+					R._light(o, o.pos + Vector2(dv.x, dv.y * 0.72) * r2 * 0.55, Bal.v("fx/px_plane_s1_light_r", 160.0), minf(0.88, Bal.v("fx/px_plane_s1_light_i", 0.65) * MI.lit_k(g)), 0.15, p.light)
 				"跃浪击":
 					# 跃浪击（11-05 用户「每个技能要做出视觉上的区别」）：不用月牙，前方立起一道弧形水墙、往前卷倒拍下
 					var at: Vector2 = o.pos + Vector2(dv.x, dv.y * 0.72) * r2 * 0.56
 					var tt: int = maxi(t, 1)
-					if raw:
-						_add_up(o, "s2_e%d" % tt, at, raw, "raw_splash_e%d" % tt, r2, 75.0, ang)
-					else:
-						_add_dir(o, "s2_e%d" % tt, o.pos, ang)
+					_add_dir(o, "s2_e%d" % tt, o.pos, ang)
 					_burst(o, R, p, at + Vector2(0, -30), at.y, es, 7 + 2 * tt, 170.0, 0.7)
 				"破浪下劈":
 					var at2: Vector2 = o.pos + Vector2(dv.x, dv.y * 0.72) * r2 * 0.5
 					var t2: int = maxi(t, 1)
-					_add_up(o, "leap_e%d" % t2, at2, raw, "raw_splash_e%d" % t2, r2, 65.0, ang)
-					_add_gd(o, "leap_e%d" % t2, at2, raw, "", r2, 65.0)
+					_add_up(o, "leap_e%d" % t2, at2)
+					_add_gd(o, "leap_e%d" % t2, at2)
 					_burst(o, R, p, at2 + Vector2(0, -22), at2.y, es, 5 + t2, 140.0, 0.55)
 		"combo":   # 连携技「落潮横扫」（docs/246 §9，不分档）：整圈白刃大月牙 + 脚下一圈矮浪往外推 + 水滴、照地光
 			var at3: Vector2 = d.get("at", o.pos)
 			if Bal.v("fx/recipe_log", 0.0) > 0.0:
 				print("PXPLOG combo c %d 115 -" % Engine.get_process_frames())
-			if raw:
-				_add(o, "", at3, 0.0, float(d.get("r", 115.0)), raw, "raw_spin_e1", 62.0)
-			else:
-				_add_pair(o, "combo_spin", at3, true)   # 挂在人身上的整圈月牙：跟人走
-				_add_pair(o, "combo_swell", at3)
-				_cuts(o, d.get("es", []), 1, 4)
+			_add_pair(o, "combo_spin", at3, true)   # 挂在人身上的整圈月牙：跟人走
+			_add_pair(o, "combo_swell", at3)
+			_cuts(o, d.get("es", []), 1, 4)
 			_burst(o, R, p, at3 + Vector2(0, -14), at3.y, d.get("es", []), 8, 160.0, 0.65)
 		"skill":
 			if int(d.get("i", -1)) == 2:   # 涌潮悲歌起手：身边冲起一柱大水 + 脚下一圈贴地水环
-				_add_gd(o, "s3cast", o.pos, raw, "raw_ring_e2", 185.0, 92.0)
-				_add_up(o, "s3cast", o.pos + Vector2(0, 2), raw, "raw_splash_e2", 185.0, 75.0, 0.0, true)
+				_add_gd(o, "s3cast", o.pos)
+				_add_up(o, "s3cast", o.pos + Vector2(0, 2), true)
 				# docs/429 第 5 项（斯卡蒂 S3）：起手水滴颗粒删掉，留水柱 + 涌潮环 + 积水
 				R._light(o, o.pos + Vector2(0, -10), 150.0, 0.6, 0.15, p.light)
 
 
-## 命中：少量大颗水滴（Noita，有重量、落地成水点）+ 一盏照地短光。颗粒、光不随旧做法（2）出现
+## 命中：少量大颗水滴（Noita，有重量、落地成水点）+ 一盏照地短光
 func _burst(o, R, p: Dictionary, at: Vector2, gy: float, es: Array, n: int, lr: float, li: float) -> void:
-	if mode() != 1:
-		return
 	var m := {"tier": tier(o), "grain_spd": 1.0}
 	if not es.is_empty():
 		var e: Dictionary = es[0]
@@ -758,7 +740,7 @@ func _burst(o, R, p: Dictionary, at: Vector2, gy: float, es: Array, n: int, lr: 
 
 ## 命中斩痕（刀剑感：被砍中的那只身上一道 1 美术像素白芯的斜线，3 拍收掉；精二交叉成 X）。只在转平面版；至多 n 只（离斯卡蒂由近到远）
 func _cuts(o, es: Array, t: int, n: int) -> void:
-	if mode() != 1 or es.is_empty():
+	if es.is_empty():
 		return
 	var lst: Array = es.duplicate()
 	lst.sort_custom(func(a, b): return a.pos.distance_squared_to(o.pos) < b.pos.distance_squared_to(o.pos))
@@ -817,10 +799,7 @@ func drop_old(id: String, flag: String, keep_t: float) -> void:
 
 
 ## 横扫 / 旋斩：立起层（刀光幕）+ 贴地层（接触阴影 + 水痕），同一个原点（脚底）
-func _add(o, key: String, at: Vector2, ang: float, r: float, raw: bool, rawk: String, fit: float) -> void:
-	if raw:
-		_push({"k": rawk, "t0": g.t, "gp": at + Vector2(0, -10), "ly": "raw", "rot": ang, "sc": g.PX * (r * 0.5) / fit, "oid": str(o.id)})
-		return
+func _add(o, key: String, at: Vector2, ang: float) -> void:
 	# 11-05 用户「还有碎斩击」：同一名干员出新一刀时，只留上一刀（正在收）+ 这一刀，更早的刀痕立刻收掉
 	var sl: Array = []
 	for it in items:
@@ -856,21 +835,14 @@ func _add_dir(o, key: String, at: Vector2, ang: float) -> void:
 	_push({"k": "%s_gd_d%d" % [key, dk[0]], "t0": g.t, "gp": _snap(at), "flip": dk[1], "ly": "gd", "oid": str(o.id)})
 
 
-func _add_up(o, key: String, at: Vector2, raw: bool, rawk: String, r: float, fit: float, ang: float, follow := false) -> void:
-	if raw:
-		_push({"k": rawk, "t0": g.t, "gp": at + Vector2(0, -10), "ly": "raw", "rot": ang, "sc": g.PX * (r * 0.5) / fit, "oid": str(o.id)})
-		return
+func _add_up(o, key: String, at: Vector2, follow := false) -> void:
 	var it := {"k": key + "_up", "t0": g.t, "gp": _snap(at), "flip": false, "ly": "up", "oid": str(o.id)}
 	if follow:
 		it["fo"] = at - o.pos
 	_push(it)
 
 
-func _add_gd(o, key: String, at: Vector2, raw: bool, rawk: String, r: float, fit: float) -> void:
-	if raw:
-		if rawk != "":
-			_push({"k": rawk, "t0": g.t, "gp": at, "ly": "raw", "rot": 0.0, "sc": g.PX * (r * 0.5) / fit, "oid": str(o.id)})
-		return
+func _add_gd(o, key: String, at: Vector2) -> void:
 	_push({"k": key + "_gd", "t0": g.t, "gp": _snap(at), "flip": false, "ly": "gd", "oid": str(o.id)})
 
 
@@ -958,6 +930,7 @@ func _step() -> void:
 		items = live
 
 
+## 件留多久才清：按 fx/px_plane_raw_fps（12.8）播完算，比画面的 15 慢一点。好几处「同屏至多几件」数的是还没清的件，改这个数画面会跟着变
 func _life_fps() -> float:
 	return minf(Bal.v("fx/px_plane_raw_fps", 12.8), clock())
 
@@ -1063,81 +1036,40 @@ func draw_floor(o) -> void:
 		_draw_strip(cv, w[0] + "_gd_d%d" % w[3], frame_of(0.0), w[1], w[2], false)
 
 
-## 上层（_draw_skill_over → fx_recipe.draw_over 转来）：旧做法（2）的整张贴图都画在这里（盖在所有单位上）
+## 上层（_draw_skill_over → fx_recipe.draw_over 转来，盖在所有单位上）：各人的锁链、火星、状态提示
 func draw_over(o) -> void:
 	if str(o.id) == "specter_unchained":
-		_SU().over(self, o)   # 火星、连携斩线；旧做法对照（2）的整张贴图
+		_SU().over(self, o)   # 火星、连携斩线
 		return
 	if str(o.id) == "lumen" and o.hw.has("lm"):
 		_sl()._h3lm_draw_units(o)   # 发光单元是本体附属物（不是攻击特效），接管时照画
+		return
 	if str(o.id) == "gladiia":
 		_step()
-		_GL().over(self, o)   # 链 + 钩头（转平面版、旧做法对照都画）；旧做法的整张贴图
+		_GL().over(self, o)   # 链 + 钩头
 		return
-	if str(o.id) == "siege" and mode() == 1:
+	if str(o.id) == "siege":
 		_SG()._sg_draw_motes(self, o)   # 冲锋号令 / 跃空锤的全队技力粒子（状态提示：技力飞向队友）
+		return
 	if str(o.id) == "saria":
-		if mode() == 1:
-			_sa().draw_over(o)   # 状态提示 + 钙化斑（docs/269）
+		_sa().draw_over(o)   # 状态提示 + 钙化斑（docs/269）
 		return
 	if str(o.id) == "ulpianus":
 		_step()
-		_UL().over(self, o)   # 锁链 + 锚（转平面版、旧做法对照都画）
+		_UL().over(self, o)   # 锁链 + 锚
 		return
 	if str(o.id) == "wisadel":
-		if mode() == 1:
-			_wd().draw_over(o)   # 残影标记 + 续燃引线（docs/274）
+		_wd().draw_over(o)   # 残影标记 + 续燃引线（docs/274）
 		return
 	if str(o.id) == "typhon":
-		if mode() == 1:
-			_ty().draw_over(o)   # 钉影黑箭 / S3 标记（docs/404）
+		_ty().draw_over(o)   # 钉影黑箭 / S3 标记（docs/404）
 		return
 	if str(o.id) == "lappland":
-		if mode() == 1:
-			_lp().draw_over(o)   # 封印传染细虚线（docs/273）
+		_lp().draw_over(o)   # 封印传染细虚线（docs/273）
 		return
 	if str(o.id) == "sbell2":
-		if mode() == 1:
-			_sb().draw_over(o)   # 吹雪 / 开阵铃光 / 免死冰壳（docs/403 §9）
+		_sb().draw_over(o)   # 吹雪 / 开阵铃光 / 免死冰壳（docs/403 §9）
 		return
-	if mode() != 2:
-		return
-	var cv = o.cv
-	var id: String = str(o.id)
-	if id == "lumen":
-		_LM()._lm_draw_raw(self, o)
-		return
-	if id == "skalter":
-		_SK()._sk_draw_raw(self, o)
-		return
-	if id == "eyjafjalla":
-		_EY()._ey_draw_raw(self, o)
-		return
-	if id == "texas":
-		_tx_draw_raw_lines(o)
-	if id == "mizuki" and o.hw.has("mz"):
-		_MZ()._smz(self)._h3mz_draw_jellies(o)   # 旧做法对照：深蓝之籽照原画法
-	if id == "logos":
-		_LG()._lg_draw_raw(self, o)
-	for it in items_for(id):
-		if str(it.ly) != "raw":
-			continue
-		_draw_raw(cv, str(it.k), int((g.t - float(it.t0)) * Bal.v("fx/px_plane_raw_fps", 12.8)), it.gp, float(it.rot), float(it.sc))
-	if id == "logos":
-		return
-	if id == "hoshiguma":   # 般若回旋的锯盾：旧做法整张贴（正圆、光晕烤进颜色、盖在上面）
-		for bm in _HSG()._booms(self, o):
-			_draw_raw(cv, "hsg_raw_saw", posmod(int(g.t * Bal.v("fx/px_plane_raw_fps", 12.8)), int(_meta("hsg_raw_saw").get("n", 1))), o.pos + bm.dir * _HSG()._boom_d(bm) + Vector2(0, -22), 0.0, g.PX)
-		return
-	if id == "skadi" and o.get("vg") is Dictionary and not o.vg.is_empty():   # 斯卡蒂剑气（docs/246 §9）；星熊走上面自己的
-		for q in o.vg.get("qi", []):
-			_draw_raw(cv, "raw_blade", posmod(int(g.t * Bal.v("fx/px_plane_raw_fps", 12.8)), int(_meta("raw_blade").get("n", 1))), q.p + Vector2(0, -16), (q.v as Vector2).angle(), g.PX * 1.3)
-	for w in o.hw.get("waves", []):
-		var b: Dictionary = w.b
-		if not b.has("proj") and not b.has("tex"):
-			continue
-		var big: bool = not b.has("proj")
-		_draw_raw(cv, "raw_blade", posmod(int(g.t * Bal.v("fx/px_plane_raw_fps", 12.8)), int(_meta("raw_blade").get("n", 1))), w.pos + Vector2(0, -16), (w.dir as Vector2).angle(), g.PX * (float(w.w) * 0.5) / 26.0 * (1.0 if not big else 1.0))
 
 
 ## world._sorted_fast 的排序项（kind 7）：立起件按脚底 y 排进单位层
@@ -1611,32 +1543,11 @@ func _hexc(s: String) -> Color:
 	return _ecol[s]
 
 
-## 旧做法：光晕烤进颜色的帧条，按判定半径小数缩放、旋转，中心对原点
-func _draw_raw(cv, k: String, fi: int, at: Vector2, rot: float, sc: float) -> void:
-	var m: Dictionary = _meta(k)
-	if m.is_empty() or fi < 0 or fi >= int(m.n):
-		return
-	var w: float = float(m.w)
-	var h: float = float(m.h)
-	var rect := Rect2(-float(m.ox), -float(m.oy), w, h)
-	if not _strip_in_view(cv, Transform2D(rot, Vector2(sc, sc), 0.0, at) * rect):
-		_reset_skipped_transform(cv, k)
-		return
-	var tx: Texture2D = _tex(k)
-	if tx == null:
-		return
-	cv.draw_set_transform(at, rot, Vector2(sc, sc))
-	cv.draw_texture_rect_region(tx, rect, _frame_region(m, fi))
-	cv.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-
-
 # ================================================================ 星熊（docs/254，照 docs/246 斯卡蒂的做法） → fx_pxplane_hsg.gd（docs/286 §4 第三批拆出）
 
 
 ## 命中：少量颗粒（材质可选）+ 一盏照地短光；只在转平面版
 func _burst_m(o, R, p: Dictionary, at: Vector2, gy: float, es: Array, n: int, mat: String, lr: float, li: float, light := true) -> void:
-	if mode() != 1:
-		return
 	var m := {"tier": tier(o), "grain_spd": 1.0}
 	if not es.is_empty():
 		var e: Dictionary = es[0]
@@ -1874,39 +1785,6 @@ const TX_H := 24.0                       # 腰高（世界像素）：直线刀�
 
 var _tx_spin := 0
 var _txq: Array = []                     # 画面延时事件：[时刻, 种类, 数据]（落剑落地那一下的碎晶 / 照地光）
-
-
-## 旧做法（2）：直线刀光 = 一张光晕烤进颜色的横条，旋转 + 横向拉伸到线长，盖在最上层
-func _tx_draw_raw_lines(o) -> void:
-	var cv = o.cv
-	var m: Dictionary = _meta("tx_raw_line")
-	if m.is_empty():
-		return
-	var tx: Texture2D
-	var w: float = float(m.w)
-	var h: float = float(m.h)
-	var rect := Rect2(-float(m.ox), -float(m.oy), w, h)
-	for it in items_for(str(o.id)):
-		if str(it.ly) != "rawln" or str(it.oid) != str(o.id):
-			continue
-		var fi: int = int((g.t - float(it.t0)) * Bal.v("fx/px_plane_raw_fps", 12.8))
-		if fi < 0 or fi >= int(m.n):
-			continue
-		var a: Vector2 = it.a
-		var b: Vector2 = it.b
-		var pos := (a + b) * 0.5 + Vector2(0, -TX_H)
-		var rot := (b - a).angle()
-		var sc := Vector2(a.distance_to(b) / w, g.PX * 1.37)
-		if not _strip_in_view(cv, Transform2D(rot, sc, 0.0, pos) * rect):
-			_reset_skipped_transform(cv, "tx_raw_line")
-			continue
-		if tx == null:
-			tx = _tex("tx_raw_line")
-			if tx == null:
-				return
-		cv.draw_set_transform(pos, rot, sc)
-		cv.draw_texture_rect_region(tx, rect, _frame_region(m, fi))
-		cv.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
 ## 卡肉（render/melee_impact.meat 调）：这名干员最近出的斩击件（刀痕 / 旋斩 / 直线刀光）在命中那一拍多停 sec（按 15 fps 拍取整，至少 1 拍）

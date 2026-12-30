@@ -2,7 +2,7 @@
 # -*- coding: utf-8 -*-
 """流明「转平面」帧条烘焙（docs/255，开关 fx/px_plane；做法同斯卡蒂 tools/pxplane_bake.py）。
 
-平面版效果源：tools/pixelfx_fx/water/ak-lumen-pp.js；旧做法对照（fx/px_plane = 2）直接用旧放开版原文件 tools/pixelfx_fx/lumen_ul_ref/ak-lumen-ul-*.js
+平面版效果源：tools/pixelfx_fx/water/ak-lumen-pp.js；旧做法对照（fx/px_plane = 2，2026-12-30 起游戏里没有这一档、raw 帧条没人读）直接用旧放开版原文件 tools/pixelfx_fx/lumen_ul_ref/ak-lumen-ul-*.js
 （11-04 放开版，取自 claude/pixelfx-ul-lumen），色层 + 光层烤成一张。都拷进本机 pixelfx 库 build/pixelfx 的 src/fx/water/ 再跑 tools/ak_layers.mjs。
 出：game/art/fx/pxp/pxp_lm_<键>.png + game/data/pxp_lumen.json（帧数 / fps / 尺寸 / 原点 / loop / emit 点表）。
 

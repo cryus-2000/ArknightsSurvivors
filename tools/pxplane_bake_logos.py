@@ -2,7 +2,7 @@
 # -*- coding: utf-8 -*-
 """逻各斯「转平面」帧条烘焙（docs/258，开关 fx/px_plane；做法同流明 tools/pxplane_bake_lumen.py）。
 
-平面版效果源：tools/pixelfx_fx/arcane/ak-logos-pp.js；旧做法对照（fx/px_plane = 2）直接用旧放开版原文件 tools/pixelfx_fx/logos_ul_ref/ak-logos-ul-*.js
+平面版效果源：tools/pixelfx_fx/arcane/ak-logos-pp.js；旧做法对照（fx/px_plane = 2，2026-12-30 起游戏里没有这一档、raw 帧条没人读）直接用旧放开版原文件 tools/pixelfx_fx/logos_ul_ref/ak-logos-ul-*.js
 （11-04 放开版，取自 claude/pixelfx-ul-logos），色层 + 光层烤成一张。都拷进本机 pixelfx 库 build/pixelfx 的 src/fx/arcane/ 再跑 tools/ak_layers.mjs。
 出：game/art/fx/pxp/pxp_lg_<键>.png + game/data/pxp_logos.json（帧数 / fps / 尺寸 / 原点 / loop / emit 点表）。
 线状件（彗星弹、提喻咒文行、连缀咒文链、咒域边、连携字环）在游戏里逐格画，不出帧条。

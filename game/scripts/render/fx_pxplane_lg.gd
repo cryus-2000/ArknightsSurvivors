@@ -3,7 +3,6 @@
 ## 运行时逐格画（2 世界像素一格，方向任意、不旋转贴图，形状按 15 fps 节拍换）：「言」墨迹彗星（白头尖细 + 深蓝墨尾）、提喻咒文行、连缀咒文链、
 ## 殁亡溢出跳转笔、咒域（只画边 + 淡渐变 + 外沿细字行）、连携字环 / 消弹墨点、铭文 / 墓志铭地面咒文。咒文一律 3×5 细字（1 美术像素笔画）。
 ## 彗星位置每帧走、只取整到像素格（同流明光弹：按 15 fps 跳格会一卡一卡）。
-## 旧做法（2）：旧放开版帧条（tools/pixelfx_fx/logos_ul_ref）光晕烤进颜色，小数缩放 + 旋转，盖在所有单位上。
 ## docs/286 §4 第三批从 render/fx_pxplane.gd 原样拆出，行为不变：全部 static func，第一个参数 pv = fx_pxplane 实例（成员经 pv.、常量经 P.）；本节状态变量仍在 fx_pxplane 上。
 extends RefCounted
 
@@ -62,19 +61,13 @@ static func _lg_gd(pv: P, k: String, at: Vector2) -> void:
 	pv._push({"k": "lg_" + k, "t0": g.t, "gp": pv._snap(at), "flip": false, "ly": "gd", "oid": "logos"})
 
 
-static func _lg_raw(pv: P, k: String, at: Vector2, rot: float, sc: float) -> void:
-	var g = pv.g
-	pv._push({"k": "lg_" + k, "t0": g.t, "gp": at, "ly": "raw", "rot": rot, "sc": sc, "oid": "logos"})
-
-
 static func _lg_tip(pv: P, o) -> Vector2:
 	var tv = o.B.get("attack", {}).get("tip", [40, -36])
 	return o.pos + Vector2(float(tv[0]) * float(o.face), float(tv[1]))
 
 
-static func _ev_logos(pv: P, o, kind: String, d: Dictionary, raw: bool, t: int, R, p: Dictionary) -> void:
+static func _ev_logos(pv: P, o, kind: String, d: Dictionary, t: int, R, p: Dictionary) -> void:
 	var g = pv.g
-	var px: float = g.PX
 	if Bal.v("fx/recipe_log", 0.0) > 0.0:   # 看图对齐用（tools/pxplane_shots.py）：事件的游戏时间
 		print("PXPLOG lg %s %s %.3f" % [kind, str(d.get("i", "")), g.t])
 	if kind == "shape" and d.get("circle", false) and str(d.get("src", "")) == "墓志铭":   # 大咒文爆开：用他自己处决那套（原作 hit_03：竖墨柱 + 交叉咒文链 + 地上的墨），不另画圈（docs/449 §10；范围在书写的那一秒里已经画在地上）
@@ -93,16 +86,10 @@ static func _ev_logos(pv: P, o, kind: String, d: Dictionary, raw: bool, t: int, 
 				return
 			pv._lg_fire_t = g.t
 			var hand: Vector2 = d.get("at", _lg_tip(pv, o))
-			if raw:
-				_lg_raw(pv, "raw_start_e%d" % t, hand, (d.get("dir", Vector2.RIGHT) as Vector2).angle(), px)
-				return
 			R._light(o, hand, 60.0, 0.3, 0.1, p.light)   # docs/429 第 5 项：出手笔光 + 字环（fire_up）、笔尖闪烁颗粒删掉（普攻 = 彗星 + 命中星芒 + 墨点）
 		"hit":   # 「言」命中（原作 hit_01）：白色星芒 + 不规整长碎刺，冷成深蓝 → 墨；地上一圈墨环
 			var e: Dictionary = d.e
 			var at: Vector2 = d.get("at", e.pos)
-			if raw:
-				_lg_raw(pv, "raw_hit_e%d" % t, at, (at - o.pos).angle(), px)
-				return
 			_lg_up(pv, o, "hit_e%d_up" % t, at, float(e.pos.y) + 1.0)
 			# docs/429 第 5 项：地面墨环（hit_gd）删掉
 			R._light(o, at, 90.0 + 20.0 * t, 0.5 + 0.1 * t, 0.12, p.light)
@@ -111,12 +98,6 @@ static func _ev_logos(pv: P, o, kind: String, d: Dictionary, raw: bool, t: int, 
 			var e2: Dictionary = d.e
 			var tt: int = maxi(t, 1)
 			var foot: Vector2 = e2.pos
-			if raw:
-				_lg_raw(pv, "raw_epitaph", foot, 0.0, px * 0.9)
-				if d.has("to"):
-					var dv0: Vector2 = (d.to as Vector2) - (d.at as Vector2)
-					_lg_raw(pv, "raw_link", d.at, dv0.angle(), px * dv0.length() / 128.0)
-				return
 			_lg_up(pv, o, "exec_e%d_up" % tt, foot, foot.y + 1.0)
 			_lg_gd(pv, "exec_e%d_gd" % tt, foot + Vector2(0, 2))
 			R._light(o, foot + Vector2(0, -40), 150.0, 0.75, 0.14, p.light)
@@ -130,17 +111,10 @@ static func _ev_logos(pv: P, o, kind: String, d: Dictionary, raw: bool, t: int, 
 			if pts.is_empty():
 				return
 			var pt: Vector2 = pts[0][0]
-			if raw:
-				_lg_raw(pv, "raw_tick_e%d" % t, pt, (pt - o.pos).angle(), px * 0.8)
-				return
 			_lg_up(pv, o, "tick_e%d_up" % t, pt, float(pts[0][1]))
 			R._light(o, pt, 70.0, 0.35, 0.1, p.light)
 		"fan_tick":   # 延异视阈每一跳：笔尖向咒域里至多 4 只各射一道墨迹彗星（0.2 秒飞到），落点小星芒
 			var pts2: Array = d.get("pts", [])
-			if raw:
-				for q in pts2:
-					_lg_raw(pv, "raw_hit_e2", q[0], 0.0, px * 0.7)
-				return
 			var tip: Vector2 = _lg_tip(pv, o)
 			for i in pts2.size():
 				var q2: Vector2 = pts2[i][0]
@@ -152,16 +126,9 @@ static func _ev_logos(pv: P, o, kind: String, d: Dictionary, raw: bool, t: int, 
 		"lg_xhit":   # 后期额外弹命中：小一号星芒；同一拍至多 3 团
 			if pv._lm_beat_n(o, "xh") >= 3:
 				return
-			if raw:
-				_lg_raw(pv, "raw_hit_e%d" % t, d.at, 0.0, px * 0.6)
-				return
 			_lg_up(pv, o, "hits_e%d_up" % t, d.at, float((d.e as Dictionary).pos.y) + 1.0)
 		"lg_chain":   # 「连锁」弹射：一笔墨跳转 + 落点小星芒；同一拍至多 3 道
 			if pv._lm_beat_n(o, "ch") >= 3:
-				return
-			if raw:
-				var dv1: Vector2 = (d.b as Vector2) - (d.a as Vector2)
-				_lg_raw(pv, "raw_link", d.a, dv1.angle(), px * dv1.length() / 128.0)
 				return
 			pv._push({"lrt": "jump", "a": d.a, "b": d.b, "t0": g.t, "life": 3.0 / 15.0, "ly": "up", "gy": float(d.get("gy", 0.0)), "oid": "logos", "k": ""})
 			_lg_up(pv, o, "hits_e%d_up" % t, d.b, float(d.get("gy", 0.0)))
@@ -169,25 +136,16 @@ static func _ev_logos(pv: P, o, kind: String, d: Dictionary, raw: bool, t: int, 
 			var c: Vector2 = d.c
 			var r: float = float(d.r)
 			var gone: PackedVector2Array = d.get("gone", PackedVector2Array())
-			if raw:
-				_lg_raw(pv, "raw_seal", c, 0.0, px * (r + 20.0) / 80.0)
-				return
 			pv._push({"lrt": "seal", "c": pv._snap(c), "r": r + 20.0, "t0": g.t, "life": 0.8, "ly": "up", "gy": c.y + (r + 20.0) * LG_SY, "oid": "logos", "k": ""})
 			pv._push({"lrt": "ring", "c": pv._snap(c), "r": r + 20.0, "t0": g.t, "life": 0.6, "ly": "gd", "oid": "logos", "k": ""})
 			for i in mini(gone.size(), 16):
 				pv._push({"lrt": "pop", "c": pv._snap(gone[i]), "t0": g.t + 0.02 * (i % 5), "life": 0.4, "ly": "up", "gy": gone[i].y + 20.0, "oid": "logos", "k": "", "gi": i})
 			R._light(o, c, r + 60.0, 0.6, 0.15, p.light)
 		"lg_cshot":   # 连携技（combo.gd，link/v2 = 0）出手：一颗大彗星飞到落点
-			if raw:
-				pv._push({"lrt": "rawline", "a": d.a, "b": d.b, "t0": g.t, "life": float(d.travel), "ly": "raw", "oid": "logos", "k": ""})
-				return
 			pv._push({"lrt": "vbolt", "a": d.a, "b": d.b, "t0": g.t, "life": float(d.travel), "ly": "up", "gy": (d.b as Vector2).y + 1.0, "oid": "logos", "k": "", "tier": 2, "side": 1.0, "big": true})
 		"lg_combo":   # 连携技「咒文扩散」落点：大墨环闪一下；处决的每只一道墨笔 + 殁亡咒文链（至多 6）
 			var tp: Vector2 = d.at
 			var es: Array = d.get("es", [])
-			if raw:
-				_lg_raw(pv, "raw_seal", tp, 0.0, px * 1.5)
-				return
 			pv._push({"lrt": "ring", "c": pv._snap(tp), "r": 240.0, "t0": g.t, "life": 0.45, "ly": "gd", "oid": "logos", "k": ""})
 			_lg_up(pv, o, "hit_e2_up", tp + Vector2(0, -10), tp.y + 1.0)
 			for i in mini(es.size(), 6):
@@ -199,15 +157,9 @@ static func _ev_logos(pv: P, o, kind: String, d: Dictionary, raw: bool, t: int, 
 		"skill":
 			var si: int = int(d.get("i", -1))
 			if si == 1:   # 殁亡（永久）：起手一圈字环
-				if raw:
-					_lg_raw(pv, "raw_start_e%d" % maxi(t, 1), _lg_tip(pv, o), 0.0, px * 1.2)
-					return
 				# docs/429 第 5 项：起手字环（fire_up）删掉
 				R._light(o, o.pos + Vector2(0, -30), 110.0, 0.5, 0.14, p.light)
 			elif si == 2:   # 延异视阈起手：双层字环 → 笔尖蓄势 → 开域爆亮
-				if raw:
-					_lg_raw(pv, "raw_seal", o.pos + Vector2(0, -20), 0.0, px)
-					return
 				var tip2: Vector2 = _lg_tip(pv, o)   # docs/429 第 5 项：起手双层字环 / 开域爆亮（s3open_up）、闪烁颗粒删掉（延异视阈 = 咒域 + 彗星 + 落点星芒）
 				R._light(o, tip2, 160.0, 0.8, 0.15, p.light)
 
@@ -801,42 +753,6 @@ static func _lg_draw_rt(pv: P, ci, it: Dictionary) -> void:
 				var q3: Vector2 = (it.c as Vector2) + Vector2(cos(an2) * rr3, sin(an2) * rr3 * LG_SY) * px
 				ci.draw_rect(Rect2(pv._snap(q3), Vector2(px, px)), LG_C[6] if u3 < 0.1 else (LG_C[4] if hv3 > 0.5 else LG_C[3]))
 				ci.draw_rect(Rect2(pv._snap(q3 - Vector2(cos(an2), sin(an2) * LG_SY) * px * 1.2), Vector2(px, px)), LG_INK[1])
-
-
-## 旧做法（2）：状态件整张贴（彗星帧条、锁定印、咒域帧条），旋转 + 小数缩放，盖在所有单位上
-static func _lg_draw_raw(pv: P, o) -> void:
-	var g = pv.g
-	var cv = o.cv
-	var fps: float = Bal.v("fx/px_plane_raw_fps", 12.8)
-	var t: int = pv.tier(o)
-	var h: Dictionary = o.hw
-	var fn = h.get("fan", {})
-	if fn is Dictionary and not fn.is_empty() and float(fn.get("t", 0.0)) > 0.0:
-		var r: float = float(load("res://scripts/characters/blocks/seg_logos.gd").hw_fan_r(o, fn.b))
-		pv._draw_raw(cv, "lg_raw_field", posmod(int(g.t * fps), maxi(1, int(pv._meta("lg_raw_field").get("n", 1)))), o.pos, float(h.fan_ang), r / 150.0)
-	if h.has("bolts"):
-		for bo in h.bolts:
-			var pose: Array = load("res://scripts/render/fx_recipe.gd")._bolt_pose(bo)
-			pv._draw_raw(cv, "lg_raw_bolt_e%d" % t, posmod(int(g.t * fps), maxi(1, int(pv._meta("lg_raw_bolt_e%d" % t).get("n", 1)))), pose[0], float(pose[1]), g.PX * 1.1)
-	if not o.vg.is_empty():
-		for xb in o.vg.bul:
-			pv._draw_raw(cv, "lg_raw_bolt_e0", posmod(int(g.t * fps), maxi(1, int(pv._meta("lg_raw_bolt_e0").get("n", 1)))), (xb.p as Vector2) + Vector2(0, -16), (xb.v as Vector2).angle(), g.PX * 0.8)
-	var lk = h.get("lock", {})
-	if lk is Dictionary and not lk.is_empty() and float(lk.get("t", 0.0)) > 0.0 and lk.e != null and not lk.e.dead:
-		var b: Vector2 = lk.e.pos + Vector2(0, -float(lk.e.r) * 0.5)
-		cv.draw_line(_lg_tip(pv, o), b, Color(0.55, 0.6, 1.0, 0.9), 3.0)
-		pv._draw_raw(cv, "lg_raw_lock", posmod(int(g.t * fps), maxi(1, int(pv._meta("lg_raw_lock").get("n", 1)))), lk.e.pos + Vector2(0, -float(lk.e.r) - 20.0), 0.0, g.PX * 1.3)
-	if h.has("links"):
-		for lkk in h.links:
-			var mm: Array = lkk.m
-			for j in range(1, mm.size()):
-				if not mm[0].dead and not mm[j].dead:
-					cv.draw_line(mm[0].pos + Vector2(0, -10), mm[j].pos + Vector2(0, -10), Color(0.65, 0.53, 1.0, 0.8), 2.0)
-	for it in pv.items_for("logos"):
-		if str(it.ly) == "raw" and str(it.get("lrt", "")) == "rawline":
-			var u: float = (g.t - float(it.t0)) / maxf(0.01, float(it.life))
-			if u >= 0.0 and u <= 1.0:
-				cv.draw_line(it.a, (it.a as Vector2).lerp(it.b, u), Color(0.55, 0.6, 1.0, 0.9), 4.0)
 
 
 # ================================================================ 快写法（docs/449 §12）
