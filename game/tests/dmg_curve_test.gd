@@ -1,6 +1,6 @@
 extends Node
 ## 普通怪伤害曲线（docs/194，用户 10-29）单元测试（check.py 场景回归 dmg_curve）：目标曲线单调不降、封顶、一阶连续（相邻采样差平滑）、
-## 经过关键点；各威胁档刷怪池「池平均一下」= 目标曲线（时间倍率按池平均基础伤害归一，换池不跳）；on 0 时 enabled() 为假。
+## 经过关键点；各威胁档刷怪池「池平均一下」= 目标曲线（时间倍率按池平均归一，换池不跳）。
 const DmgCurve = preload("res://scripts/run/dmg_curve.gd")
 const D = preload("res://scripts/data.gd")
 const Bal = preload("res://scripts/core/balance.gd")
@@ -20,12 +20,7 @@ func _ready() -> void:
 
 
 func avg_hit(t: float, threat: int) -> float:
-	var pa: float = DmgCurve.pool_eff(threat, t) if DmgCurve.norm_full() else DmgCurve.pool_avg(threat)
-	return pa * DmgCurve.mult(t, threat) * DmgCurve.density_k() * Bal.v("dmg_curve/ref_taken", 0.9) - Bal.v("dmg_curve/ref_armor", 1.9)
-
-
-func goal(t: float) -> float:
-	return DmgCurve.target_eff(t) if DmgCurve.norm_full() else DmgCurve.target(t)
+	return DmgCurve.pool_eff(threat, t) * DmgCurve.mult(t, threat) * DmgCurve.density_k() * Bal.v("dmg_curve/ref_taken", 0.9) - Bal.v("dmg_curve/ref_armor", 1.9)
 
 
 func threat_at(t: float) -> int:
@@ -37,7 +32,6 @@ func threat_at(t: float) -> int:
 
 
 func run() -> void:
-	check(DmgCurve.enabled(), "缺省开启")
 	var knots: Array = Bal.sec("dmg_curve").get("knots", [])
 	check(knots.size() >= 3, "关键点至少 3 个")
 	for kn in knots:
@@ -65,7 +59,7 @@ func run() -> void:
 	# 池平均一下 = 目标曲线（含换池的时刻前后各一秒）
 	for t in [0.0, 60.0, 120.0, 180.0, 240.0, 279.0, 281.0, 299.0, 301.0, 399.0, 401.0, 519.0, 521.0, 600.0, 700.0]:
 		var th := threat_at(t)
-		var d: float = absf(avg_hit(t, th) - goal(t))
+		var d: float = absf(avg_hit(t, th) - DmgCurve.target_eff(t))
 		check(d < 1e-3, "池平均一下 = 目标 t=%d 威胁 %d 差 %.4f" % [int(t), th, d])
 	# 换池处池平均一下不跳（在目标曲线上，只差 1 秒的增量）
 	for tb in [75.0, 170.0, 280.0, 400.0, 520.0]:

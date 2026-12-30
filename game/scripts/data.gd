@@ -149,7 +149,7 @@ const TIDE_SET := {
 	6: {"boss_hp": 1.35, "boss_warn": 0.8, "boss_dmg": 1.15},
 	7: {"enemy_hp": 1.7, "enemy_dmg": 1.25, "boss_fight_enemy_hp": 1.0},
 	8: {"ctrl_start": 300.0, "frost_max": 2.0},
-	9: {"enemy_dmg": 1.35},   # 原来还有 dmg_late_cap 0.5：10-29 起伤害只走 dmg_curve 一条曲线，这个键不再起作用
+	9: {"enemy_dmg": 1.35},   # 原来还有 dmg_late_cap 0.5（后期伤害上限）：10-29 起伤害只走 dmg_curve 一条曲线，去掉了
 	10: {"lamp_hit": 1.6, "oil_drop": 0.4},
 }
 ## 难度修正表：倍率（1.0 = 不变）与开关（0 / 1）
@@ -162,7 +162,6 @@ const DMOD_DEFAULT := {
 	"beacon_every": 1.0,                                                  # 引航灯标刷新间隔倍率（run/beacon.gd；< 1 更频繁，数值按档填）
 	# 小怪控制 / 词条按档覆盖（数值 9/30：标准档不动、只收紧 Ⅳ / Ⅷ）：-1 = 用 balance.json enemy 段的全局值，读取走 combat.enemy_knob
 	"ctrl_start": -1.0, "frost_max": -1.0, "affix_start": -1.0, "affix_max": -1.0,
-	"dmg_late_cap": -1.0,                                                  # 后期敌人伤害上限（run/spawner.gd；-1 = 用 enemy/dmg_late_cap，Ⅷ 跌破 50 时可单独设 0）
 	"boss_fight_enemy_hp": -1.0,                                          # 最终 Boss 在场时新刷杂兵的生命倍率（-1 = 跟 enemy_hp；spawner.new_enemy）
 	"final_stop_mobs": -1.0, "final_clear_mobs_s": -1.0,                 # 最终 Boss 战停刷 / 现有杂兵消散秒数按档覆盖（-1 = 跟 balance.json final 段；spawner.final_knob）
 	"final_trickle_mult": -1.0, "final_trickle_cap": -1.0, "final_trickle_fresh_w": -1.0,   # 最终 Boss 战少量补怪的倍率 / 上限 / 新种类权重按档覆盖（-1 = 跟 final 段）

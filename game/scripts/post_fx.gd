@@ -60,7 +60,7 @@ func _draw_zone_mask() -> void:
 	var g = mask_game
 	if g == null or not is_instance_valid(g) or g.squad == null:
 		return
-	# 复用高清干员层的绘制路由：只重画本体与召唤物，不推进动画或玩法。
+	# 把合批画布和 world.draw_target 临时指到遮罩画布：只重画本体与召唤物，不推进动画或玩法。
 	var bc = g.squad.cv
 	var old = bc.g
 	var old_target = g.world.draw_target

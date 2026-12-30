@@ -78,7 +78,6 @@ VARIANTS = {
     "camsnap2": ["--bal=render/cam_round=2"],
     "intzoom": ["--bal=render/optical_int_zoom=1"],
     "camfloat_intzoom": ["--bal=render/cam_round=0", "--bal=render/optical_int_zoom=1"],
-    "opshi_cf_iz": ["--bal=render/cam_round=0", "--bal=render/optical_int_zoom=1", "--bal=render/optical_ops_hi=1"],
 }
 
 

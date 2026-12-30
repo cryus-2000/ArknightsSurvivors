@@ -138,8 +138,6 @@ static func sm_spawn(o, b: Dictionary, at: Vector2) -> void:
 		var s := {"id": int(st.seq), "kind": kind, "pos": p, "face": 1.0 if esc else float(o.face), "t": 0.0, "life": life, "skill": sk,
 			"hp": hp, "max_hp": maxf(1.0, hp), "inv": bool(kd.get("invuln", false)), "tgt": null, "cd": float(kd.get("attack", _ED).get("first", 0.25)), "anim": 0.0, "rt": 0.0,
 			"hurt": {}, "flash": 0.0, "gone": false}
-		if esc and kd.has("hp_k") and not M3.on():
-			s.inv = true   # 总开关 kaltsit/m3_hp = 0：回旧行为（Mon3tr 无敌）
 		if esc:   # 召唤物扩展段（§15.9）的状态：动画、出手动作、绕行、追击队列、patch、残影、画面计时
 			s.merge({"mv": 0.0, "ak": "idle", "at": 0.0, "act": 0.0, "fire": -1.0, "flip_t": -99.0, "via": Vector2.INF, "via_t": 0.0, "via_off": -99.0,
 				"pend": [], "pidx": -1, "pt": 0.0, "pout": 0.0, "pold": -1, "pcur": {}, "ghost": {}, "fxt": {}, "swing": 1.0})

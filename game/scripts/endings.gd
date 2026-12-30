@@ -241,9 +241,6 @@ func _tick_mid() -> void:
 	if mid_done >= wins.size() or cross_due > 0:
 		return
 	var w: Array = wins[mid_done]
-	if mid_done == 0 and Bal.v("relic/mid1_shift", 0.0) != 0.0:
-		var sh: float = Bal.v("relic/mid1_shift", 0.0)   # 途中一整体后移（docs/191；11-16 起缺省 0，窗口直接写在 cross.mid）
-		w = [float(w[0]) + sh, float(w[1]) + sh]
 	var aft: Array = deck_cfg.get("mid_after", [0, 1])
 	var after_c1: bool = int(aft[mini(mid_done, aft.size() - 1)]) >= 1
 	if after_c1 and (c1_deal_t >= float(w[0]) or (c1_deal_t < 0.0 and g.t >= float(w[0]))):

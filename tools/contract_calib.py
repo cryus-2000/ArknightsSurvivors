@@ -41,6 +41,7 @@ ENTRIES: list[dict] = [
     {"id": "duoxing", "name": "源石环境：惰性", "tiers": [
         {"ctrl_start": 300}, {"ctrl_start": 180, "frost_max": 1}], "guess": [1, 2]},
     {"id": "shentou", "name": "目标：深度渗透", "tiers": [{"ingot": 0.85}, {"ingot": 0.7}, {"ingot": 0.5}], "guess": [1, 2, 3]},
+    # 这条现在没有效果：普通怪伤害 10-29 起只走 dmg_curve，dmg_late_cap 12-31 连代码一起删了。留着是为了 seed → 合约的对应不变
     {"id": "late", "name": "后期强化", "tiers": [{"dmg_late_cap": 0.5}, {"dmg_late_cap": 0.8}], "guess": [1, 2]},
     {"id": "canzhu", "name": "残烛（水月）", "tiers": [
         {"lamp_hit": 1.3, "oil_drop": 0.7}, {"lamp_hit": 1.6, "oil_drop": 0.4}], "guess": [1, 3]},

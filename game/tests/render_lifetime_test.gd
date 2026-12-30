@@ -8,12 +8,10 @@ const PXP_CHILDREN := ["_ex", "_an", "_sa", "_szx", "_ir", "_wd", "_lp", "_ty", 
 const Crack = preload("res://scripts/render/ground_crack.gd")
 const Character = preload("res://scripts/characters/character.gd")
 const Optical = preload("res://scripts/render/optical.gd")
-const Bal = preload("res://scripts/core/balance.gd")
 var failures := 0
 
 class OpticalRun extends Node2D:
 	var optical_lo := false
-	var optical_ops_hi := false
 	var prof_on := false
 	var squad = null
 	var world = World.new(null)
@@ -121,11 +119,8 @@ func check_sorted_fx_pass() -> void:
 func check_optical_lifetime() -> void:
 	var tree := get_tree()
 	await tree.process_frame
-	var render := Bal.sec("render")
-	var previous = render.get("optical_ops_hi")
 	var cull_mask := tree.root.canvas_cull_mask
-	for mode in [0, 1, 1]:  # Same root survives consecutive runs.
-		render["optical_ops_hi"] = mode
+	for i in 2:  # Same root survives consecutive runs.
 		var run := OpticalRun.new()
 		run.process_mode = Node.PROCESS_MODE_DISABLED
 		run.material = CanvasItemMaterial.new()
@@ -137,26 +132,12 @@ func check_optical_lifetime() -> void:
 		await tree.process_frame  # _attach_glow is deferred in production.
 		optics._set_lo(true)
 		check(run.world._tbb.cell == 2.0, "low-resolution layer turns one-cell lines on")
-		var canvas_ref: WeakRef
-		if mode == 0:
-			check(optics.op_node == null, "default optical layer allocates no external canvas")
-		else:
-			var canvas := optics.op_node
-			check(is_instance_valid(canvas), "HD optical canvas created")
-			if is_instance_valid(canvas):
-				canvas_ref = weakref(canvas)
-				check(canvas.get_parent() == tree.root and canvas.visible and canvas.material == run.material, "HD canvas draws outside the culled world with its material")
 		optics._set_lo(false)
 		check(run.world._tbb.cell == 0.0, "low-resolution layer turns one-cell lines off")
 		tree.root.remove_child(run)
 		run.queue_free()
 		await tree.process_frame
-		check(canvas_ref == null or canvas_ref.get_ref() == null, "HD optical canvas released with the run")
 		check(material_ref.get_ref() == null, "run material released after scene change")
-	if previous == null:
-		render.erase("optical_ops_hi")
-	else:
-		render["optical_ops_hi"] = previous
 	tree.root.canvas_cull_mask = cull_mask
 
 	var short_run := OpticalRun.new()

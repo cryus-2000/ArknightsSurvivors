@@ -725,10 +725,8 @@ func draw_tooltip(vs: Vector2, cr: Rect2, title: String, sub: String, desc: Stri
 	UI.draw_fit(ci, g.font, pos + Vector2(14, (72 if ph else 62) + th), fd, Color(0.85, 0.92, 0.95))
 
 
-## 精英标识（docs/48 P1 / 全局 ⑤）：原来只靠金色描边和脚下 alpha 0.12 的光晕，被灯光压暗、和友方金色撞色，
-## 关掉「怪物轮廓光」就完全认不出。改在 HUD 层（不受光照）画：头顶一个橙红下箭头 + 3px 血条，不受轮廓光开关影响
-const ELITE_COL := Color(1.0, 0.42, 0.25)
-
+## 精英 / 小队标识（docs/48 P1 / 全局 ⑤）：画在 HUD 层，不受灯光压暗。同一个朝下的小三角带暗底：精英白色 + 3px 血条，小队沉珊瑚红、不带血条；
+## 猎杀小队方案 C 大一档。Boss 头顶另有一条短血条
 func draw_elite_marks(ct: Transform2D) -> void:
 	if g.demo_op != "" or g.state == Game.S.SHOW:
 		return
@@ -738,38 +736,31 @@ func draw_elite_marks(ct: Transform2D) -> void:
 func _elite_mark_batch(ct: Transform2D) -> RefCounted:
 	var vs := g.hud.size
 	var tb := Tris.new()   # 血条 + 三角一批提交（原来每只 4 次绘制调用）
-	var mark_v2: bool = Bal.v("render/elite_mark_v2", 0.0) > 0.0
 	for e in g.enemies:
-		if e.dead or (not e.elite and not (mark_v2 and e.get("squad", false))) or e.boss or e.get("under", false):
+		if e.dead or (not e.elite and not e.get("squad", false)) or e.boss or e.get("under", false):
 			continue
 		var sp: Vector2 = ct * (e.pos + Vector2(0, -e.r - 14.0))
 		if sp.x < -40 or sp.y < -40 or sp.x > vs.x + 40 or sp.y > vs.y + 40:
 			continue
-		if not (mark_v2 and e.get("squad", false)):
+		if not e.get("squad", false):
 			var w: float = maxf(24.0, e.r * 1.4)
 			tb.rect(Rect2(sp + Vector2(-w / 2.0 - 1.0, -1.0), Vector2(w + 2.0, 5)), Color(0, 0, 0, 0.7))
-			tb.rect(Rect2(sp + Vector2(-w / 2.0, 0), Vector2(w * clampf(e.hp / e.maxhp, 0.0, 1.0), 3)), Color(0.75, 0.8, 0.84) if mark_v2 else ELITE_COL)
+			tb.rect(Rect2(sp + Vector2(-w / 2.0, 0), Vector2(w * clampf(e.hp / e.maxhp, 0.0, 1.0), 3)), Color(0.75, 0.8, 0.84))
 		var tip: Vector2 = sp + Vector2(0, -4)
-		if mark_v2:
-			var p: Vector2 = (tip + Vector2(0, -12)).round()
-			# Same downward triangle for both ranks; squad coral is muted, not translucent.
-			var mark_col := Color.html("b96b70") if e.get("squad", false) else Color(0.95, 0.97, 1.0)
-			var rows := 3
-			if int(e.get("hunt_mark", 0)) == 3:   # 猎杀小队方案 C：本体不描边，头顶标识大一档（4 行 16 像素宽）、用 #d8665a
-				mark_col = Color.html("d8665a")
-				rows = 4
-				p += Vector2(0, -4)
-			for row in rows:
-				var rw: float = float(rows) * 4.0 - float(row) * 4.0
-				tb.rect(Rect2(p + Vector2(-rw * 0.5 - 1, row * 4 - 1), Vector2(rw + 2, 6)), Color(0, 0, 0, 0.8))
-			for row in rows:
-				var rw: float = float(rows) * 4.0 - float(row) * 4.0
-				tb.rect(Rect2(p + Vector2(-rw * 0.5, row * 4), Vector2(rw, 4)), mark_col)
-			continue
-		var bob: float = 2.0 * sin(g.t * 5.0 + e.id)
-		var tri := PackedVector2Array([tip + Vector2(-6, -10 + bob), tip + Vector2(6, -10 + bob), tip + Vector2(0, -3 + bob)])
-		tb.poly(PackedVector2Array([tri[0] + Vector2(-2, -1), tri[1] + Vector2(2, -1), tri[2] + Vector2(0, 2)]), Color(0, 0, 0, 0.7))
-		tb.poly(tri, ELITE_COL)
+		var p: Vector2 = (tip + Vector2(0, -12)).round()
+		# Same downward triangle for both ranks; squad coral is muted, not translucent.
+		var mark_col := Color.html("b96b70") if e.get("squad", false) else Color(0.95, 0.97, 1.0)
+		var rows := 3
+		if int(e.get("hunt_mark", 0)) == 3:   # 猎杀小队方案 C：本体不描边，头顶标识大一档（4 行 16 像素宽）、用 #d8665a
+			mark_col = Color.html("d8665a")
+			rows = 4
+			p += Vector2(0, -4)
+		for row in rows:
+			var rw: float = float(rows) * 4.0 - float(row) * 4.0
+			tb.rect(Rect2(p + Vector2(-rw * 0.5 - 1, row * 4 - 1), Vector2(rw + 2, 6)), Color(0, 0, 0, 0.8))
+		for row in rows:
+			var rw: float = float(rows) * 4.0 - float(row) * 4.0
+			tb.rect(Rect2(p + Vector2(-rw * 0.5, row * 4), Vector2(rw, 4)), mark_col)
 	# Boss 头顶短血条（10-27 Boss 细血条改版：顶部细条之外，战场里一眼看出哪只是哪只、各剩多少；离屏不画）
 	for b in g.bosses:
 		if b.dead or b.get("friendly", false) or not D.ENEMIES[b.type].get("role", "") == "boss":

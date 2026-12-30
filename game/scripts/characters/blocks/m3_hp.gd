@@ -1,5 +1,5 @@
 ## Mon3tr 血条 / 倒下 / 复活 / 治疗分配（docs/plans/2026-10-29-mon3tr-hp-plan.md；用户 10-29 定 5 项）
-## 随行召唤物定义里写了 hp_k 的才走这套（kaltsit.json blocks.summons.mon3tr）；总开关 balance.json kaltsit/m3_hp（0 = 回旧行为：Mon3tr 无敌、治疗只给队长）。
+## 随行召唤物定义里写了 hp_k 的才走这套（kaltsit.json blocks.summons.mon3tr）。
 ##
 ## 规则（数值缺省在干员 base 的 m3_*，balance.json kaltsit/m3_* 同名键可覆盖，云端配对 / 调参用）：
 ##   血量   上限 = 队长当前生命上限 × hp_k（m3_hp_k 3.0），随队长成长同比例涨；脱战 3 秒后 regen_secs（20 秒）回满
@@ -17,11 +17,6 @@ const ArtS = preload("res://scripts/art.gd")
 const VisGrowth = preload("res://scripts/characters/blocks/vis_growth.gd")
 
 const GOLD := 0.6180339887
-
-
-## 总开关（balance.json kaltsit/m3_hp，缺省 1）
-static func on() -> bool:
-	return Bal.v("kaltsit/m3_hp", 1.0) > 0.0
 
 
 ## 旋钮：balance.json kaltsit/<key> 覆盖，否则取干员 base 的 <key>，再否则 def
@@ -50,9 +45,9 @@ static func is_down(s: Dictionary) -> bool:
 	return float(s.get("down", 0.0)) > 0.0
 
 
-## 开场：血量 / 状态（sm_spawn 的随行分支调用；kd 没写 hp_k 或开关关 → 不动，保持无敌）
+## 开场：血量 / 状态（sm_spawn 的随行分支调用；kd 没写 hp_k → 不动，保持无敌）
 static func init(o, s: Dictionary, kd: Dictionary) -> void:
-	if not kd.has("hp_k") or not on():
+	if not kd.has("hp_k"):
 		return
 	s["m3"] = {"inv": 0.0, "calm": 99.0, "show": 0.0, "hit_t": -99.0, "hurt_by": {}}
 	s["down"] = 0.0
@@ -176,7 +171,7 @@ static func live(o):
 ## 起手条件 hurt_any 里的一项：Mon3tr 没满血
 static func hurt_any(o) -> bool:
 	var s = live(o)
-	return on() and s != null and float(s.hp) < float(s.max_hp) - 0.5
+	return s != null and float(s.hp) < float(s.max_hp) - 0.5
 
 
 ## 队长生命的 3 秒滑窗（找 3 秒内掉了多少）
@@ -202,14 +197,12 @@ static func _burst(o) -> float:
 
 ## 这一拍治疗给谁：返回 Mon3tr 的召唤物字典；null = 给队长
 static func heal_pick(o):
-	if not on():
-		return null
 	return _pick(o, live(o))
 
 
 ## 编队里第一只在场、没倒、没满血的 Mon3tr：[凯尔希, 召唤物]；没有 = []
 static func hurt_entry(g) -> Array:
-	if not on() or g.get("squad") == null:
+	if g.get("squad") == null:
 		return []
 	for o in g.squad.ops:
 		if o.get("sm") is Dictionary and not o.sm.is_empty():
@@ -326,7 +319,7 @@ static func draw_down(o, s: Dictionary, kd: Dictionary, fr: Array, hov: float) -
 
 ## HUD 查询凯尔希当前的真实召唤物（含倒地等待重构），不构造逐帧列表。
 static func present(o):
-	if o == null or o.id != "kaltsit" or not on() or o.sm.is_empty():
+	if o == null or o.id != "kaltsit" or o.sm.is_empty():
 		return null
 	for s in o.sm.list:
 		if has(s) and not s.gone:

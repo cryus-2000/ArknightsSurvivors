@@ -8,12 +8,6 @@ extends RefCounted
 const Bal = preload("res://scripts/core/balance.gd")
 const D = preload("res://scripts/data.gd")
 
-static var _avg: Dictionary = {}   # 威胁档下标 -> 刷怪池平均基础伤害（只读数据，缓存）
-
-
-static func enabled() -> bool:
-	return Bal.v("dmg_curve/on", 1.0) > 0.0
-
 
 ## 难度校准的中后段削减（docs/200，10-30）：dmg_curve/mid_cut 比例，从 mid_from 秒起按平滑阶梯（smoothstep）削到 mid_to 秒，之后保持；
 ## mid_from 之前（前期伤害，用户亲定）不动。mid_cut 0 = 关
@@ -107,19 +101,6 @@ static func _end_slope(h0: float, h1: float, d0: float, d1: float) -> float:
 	return s
 
 
-## 威胁档刷怪池的平均基础伤害（池里重复出现的按次数加权，同刷怪抽取）
-static func pool_avg(threat: int) -> float:
-	if _avg.has(threat):
-		return float(_avg[threat])
-	var pool: Array = D.THREAT[clampi(threat, 0, D.THREAT.size() - 1)].pool
-	var s := 0.0
-	for id in pool:
-		s += float(D.ENEMIES[id].dmg)
-	var a: float = s / maxf(1.0, float(pool.size()))
-	_avg[threat] = a
-	return a
-
-
 ## 密度对单只伤害的系数 (1/density)^density_dmg_exp
 static func density_k() -> float:
 	var den: float = Bal.v("enemy/density", 0.4)
@@ -128,22 +109,14 @@ static func density_k() -> float:
 
 ## 时间倍率 m(t)：乘在基础伤害上（spawner.new_enemy 的 dmg_t）
 static func mult(t: float, threat: int) -> float:
-	if norm_full():
-		var den2: float = pool_eff(threat, t) * density_k() * Bal.v("dmg_curve/ref_taken", 0.9)
-		return maxf(0.05, (target_eff(t) + Bal.v("dmg_curve/ref_armor", 1.9)) / maxf(0.01, den2))
-	var denom: float = pool_avg(threat) * density_k() * Bal.v("dmg_curve/ref_taken", 0.9)
-	return maxf(0.05, (target(t) + Bal.v("dmg_curve/ref_armor", 1.9)) / maxf(0.01, denom))
+	var denom: float = pool_eff(threat, t) * density_k() * Bal.v("dmg_curve/ref_taken", 0.9)
+	return maxf(0.05, (target_eff(t) + Bal.v("dmg_curve/ref_armor", 1.9)) / maxf(0.01, denom))
 
 
 ## ---- 换档渐入 + 显式折扣（docs/335 §7，用户 11-12「让整个曲线是平缓的，或者说是渐变过渡的」）
-## 旧口径：上面的 pool_avg 只按「基础伤害」归一，enemy/dmg_x_<类型>（引痕者 0.81）与威胁档 tier_dmg 乘在归一化之外，
-## 换池时池平均一下跟着怪物组成跳（4:40 −16%、1:15 −2.4%、8:40 −3.8%）。
-## 新口径（dmg_curve/norm_full 1）：归一化分母把 dmg_x 与渐入后的 tier_dmg 都算进去（pool_eff），池平均一下 = target_eff(t)，与组成无关；
-## 原来靠 tier_dmg 压下来的平均降幅改成显式折扣 dmg_curve/relief（[秒, 系数] 折线），target_eff = 按秒累计最高的 target × relief，处处单调不降。
+## 归一化分母把 enemy/dmg_x_<类型>（引痕者 0.81）与渐入后的威胁档 tier_dmg 都算进去（pool_eff），池平均一下 = target_eff(t)，与怪物组成无关，换池不跳；
+## 靠 tier_dmg 压下来的平均降幅写成显式折扣 dmg_curve/relief（[秒, 系数] 折线），target_eff = 按秒累计最高的 target × relief，处处单调不降。
 ## tier_dmg / tier_hp 本身在换档后 enemy/tier_ramp 秒内从上一档线性过渡（tier_k），只决定同一池里高阶怪与普通怪的相对强弱。
-static func norm_full() -> bool:
-	return Bal.v("dmg_curve/norm_full", 0.0) > 0.0
-
 
 ## 威胁档 threat 在时刻 t 的分级系数（tier_hp / tier_dmg，没写按 1）：换档后 enemy/tier_ramp 秒内从上一档线性过渡；0 = 换档即跳（旧行为）
 static func tier_k(key: String, t: float, threat: int) -> float:
@@ -156,7 +129,7 @@ static func tier_k(key: String, t: float, threat: int) -> float:
 	return lerpf(prev, cur, clampf((t - float(D.THREAT[threat].t)) / ramp, 0.0, 1.0))
 
 
-## 新口径的池平均：基础伤害 × dmg_x_<类型> × 分级系数（tier_cap 类型），按池里出现次数加权
+## 池平均：基础伤害 × dmg_x_<类型> × 分级系数（tier_cap 类型），按池里出现次数加权
 static func pool_eff(threat: int, t: float) -> float:
 	var pool: Array = D.THREAT[clampi(threat, 0, D.THREAT.size() - 1)].pool
 	var tk: float = tier_k("tier_dmg", t, threat) * Bal.v("enemy/tier_dmg_scale", 1.0)

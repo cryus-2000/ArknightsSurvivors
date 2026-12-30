@@ -409,13 +409,12 @@ var foot_anchor := {}       # 美术交付的 Boss 图以脚底为锚点 # 2.5D�
 var fg: Node2D               # 2.5D：前景视差层
 var post: CanvasLayer          # 全屏后期（辉光 / 水下滤镜 / 亮度 / 受伤红边）
 var dof_layer: CanvasLayer   # 2.5D：景深 / 远景水雾
-var optical                  # 光学观感原型（render/optical.gd，balance render/optical，缺省关）
+var optical                  # 光学观感（render/optical.gd，balance render/optical；画质「低」时关）
 var glow_next: Array = []    # 光学观感：这一帧世界绘制排进来的发光点 [位置, 边长, 颜色]（render/world._glow_pts）
 var glow_cur: Array = []     # 上一帧排好的，发光层这一帧画
 var glow_tex_next: Array = []   # 光学观感：这一帧排进来的发光贴图 [贴图, 目标矩形, 源矩形, 颜色]（_emit 层：溟痕、经验结晶、溟痕退散）
 var glow_tex_cur: Array = []
-var optical_ops_hi := false  # 光学观感：干员本体画在高清层（render/optical_ops_hi，缺省关 = 干员和怪物同在低分辨率层、按脚底 y 前后遮挡）
-var optical_lo := false      # 光学观感的低分辨率世界层这一帧开着（干员本体改画在高清层）
+var optical_lo := false      # 光学观感的低分辨率世界层这一帧开着（干员和怪物同在这一层，按脚底 y 前后遮挡）
 var optical_on := false      # 光学观感这一帧开着（optical.gd 写）：world / look 据此开朝灯亮线、敌人发光点、荧光颗粒（纯画面）
 var lvup_delay := 0.0     # 升级演出：延迟弹出选择面板
 var lvup_show := 0.0      # 角色头顶 LEVEL UP 字样
@@ -813,7 +812,6 @@ var _white_t := 0.0
 const WHITE_KEEP := 20.0
 const ENEMY_KEEP := 60.0
 var _evict_on: bool = (Cfg.mobile_web() and Cfg.mobile_knob("mobile_evict", 1.0)) or Cfg.native_lean("native_evict") or Cfg.dev_args().has("--evicttest")
-var _font_t := 0.0
 
 
 ## 中期 Boss 还有不按主体名拼接的动作帧条；和该敌人的白剪影、描边一起回收。
@@ -1319,12 +1317,6 @@ func _white_release(delta: float, now := false) -> void:
 			_white_alive.erase(n)
 		elif idle > keep_e and _evict_on and not _enemy_loaded.has(n):
 			_white_alive.erase(n)   # 本来就没读着（或已放过）：只清记录，不占这一轮的名额
-	_font_t += 5.0
-	if _font_t >= 60.0 and Bal.v("web/font_clear_minutely", 0.0) > 0.0:
-		_font_t = 0.0
-		perf_rep.tag("清字形")
-		Cfg.slim_fonts(true)   # （10-27 起缺省关，docs/50 §39）原来手机网页每分钟清一次字形缓存（10 分钟约 18 MB），清完全部界面字重新栅格化，
-		# 网页仿真里 60 秒前后连着几帧 270–450 ms；内存护栏超线时第一步就清，平时不清
 
 
 func ensure_enemy_tex(n: String) -> void:

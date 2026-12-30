@@ -133,20 +133,10 @@ var ecrowd := 0.0                 # 敌人密度 0–1（活着的敌人 90 → 
 ## env_crowd 同 ecrowd 的口径（活着的敌人数，平滑同速），起止点单设 crowd_env_from / crowd_env_span；开关关时恒 1
 var env_crowd := 0.0
 var env_dim := 1.0
-## 精英冷色描边（界面与美术 10-15，协调人「精英冷色标识在局内暗处的可读性」）：Codex 10-14 把四只精英的帧条亮边改回冷色后，
-## 照亮圈外（灯火 2）只看帧条分不出精英和普通怪（截图 build/shots/elite_rim/），全靠 HUD 头顶 ▼。这里只给精英画一圈
-## 颜色 > 1 的冷青描边（抵消环境暗色，同 Boss 轮廓光的做法），不受「Boss 轮廓光」开关影响；普通怪仍不画（docs/50 §12 A）。
-##   render/elite_rim       描边不透明度，0 = 关（缺省）；预览三档 0.35 / 0.55 / 0.8
-##   render/elite_rim_gain  亮度倍数（颜色 = 冷青 × gain，缺省 2.2；> 1 才能在暗处透出来）
-## 场上精英通常只有几只，每只多一次贴图切换；每帧在 _update 里读一次旋钮
-const ELITE_RIM_RGB := Color(0.55, 0.9, 1.0)
 ## 紧急作战精英小队（docs/161，e.squad）：危险红描边（> 1 抵消环境暗色）；颜色语言：红只给危险。脚下红光 10-26 用户去掉（「红色描边就可以」）；
-## 原 (2.6, 0.45, 0.45) 过曲线后发粉，压低绿蓝通道成正红（10-26 第二次反馈）；身体本色不调
+## 原 (2.6, 0.45, 0.45) 过曲线后发粉，压低绿蓝通道成正红（10-26 第二次反馈）；身体本色不调。11-05 起小队成员只靠头顶 ▼、不描边，这个颜色只剩编进小队的 Boss 会用（_rim_on）
 const SQUAD_RIM_COL := Color(2.4, 0.16, 0.12, 0.95)
 const HUNT_MARK_COL := Color(0.847, 0.4, 0.353, 1.0)   # #d8665a 猎杀小队标识（12-10 用户「那一圈颜色太沉了，而且太浓」）
-var elite_rim := 0.0
-var elite_mark_v2 := false
-var elite_rim_col := Color(0, 0, 0, 0)
 var _afast := false               # 本帧缓存路径走图集快速路径（_dc_emit）
 static var _atlas_cache := {}      # 上一次拼好的图集（键：帧条名单 + 镜像 / 法线开关；贴图 instance id 也须相同）
 var atlas: EnemyAtlas = null      # 普通怪 / 精英帧条图集（docs/50 §12 B，build_enemy_atlas）；null = 全走原帧条贴图
@@ -368,10 +358,6 @@ func update_visuals(dt: float) -> void:
 	if LateRead.on("v7"):
 		flash_a = minf(flash_a, LateRead.k("v7_a", 0.5))   # docs/247 V7：普通怪受击最多 50% 混白（不再整只刷白），精英 / Boss 不走 flash_a，照旧整只闪
 	spark_left = int(Dc.p("spark_budget")) if Dc.p("spark_budget") > 0.0 else 1 << 30
-	elite_rim = clampf(Bal.v("render/elite_rim", 0.55), 0.0, 1.0)
-	elite_mark_v2 = Bal.v("render/elite_mark_v2", 0.0) > 0.0
-	var rg: float = Bal.v("render/elite_rim_gain", 2.2)
-	elite_rim_col = Color(ELITE_RIM_RGB.r * rg, ELITE_RIM_RGB.g * rg, ELITE_RIM_RGB.b * rg, elite_rim)
 	g.fx_add.modulate.a = 0.0 if _dbg_friend else (1.0 if lr_v3 else lerpf(1.0, Dc.p("add_floor"), dcrowd))   # V3：加色层是干员核心光，不压
 	if g.post != null and "crowd" in g.post:
 		g.post.crowd = dcrowd
@@ -1708,8 +1694,6 @@ func _sorted_fast(evr: Rect2) -> bool:
 	objs.append(null)
 	kind.append(2)
 	for o in g.squad.ops:
-		if g.optical_ops_hi:
-			break   # 光学观感高清干员层（render/optical_ops_hi）：干员本体改由 render/optical.gd 画（全分辨率，统一压在怪物上面）
 		if o.pos != Vector2.INF:
 			ka.append(o.pos.y + 4.0)
 			objs.append(o)
@@ -2790,7 +2774,7 @@ func _mid_k(ty: String) -> float:
 ## 帧号（同一表达式按 g.t 算）、翻转、击退偏移、白闪、描边透明度（随 ecrowd 连续变）、词条、弱点每帧照算（_dc_emit）。
 ## 不进缓存、走 _draw_enemy_full 原路径（_dc_ok）：Boss、宝箱、部件、潜地、骑士（专用帧条）、DC_SKIP_TYPES，
 ## 以及正在受击形变 / 蓄力 / 冲刺 / 鼓胀 / 唤醒 / 狂暴 / 阶段护盾 / 空中 / 剑光 / 装填跪地 / 出招姿态 / 攻击帧窗口 /（，docs/56 §10）里的敌人。
-## 签名（e.dc[0..7]）：moving、stun > 0、coma、invuln、dormant、e.r、[6] 举肢准备（_dc_prep，10-26 docs/158 §7）、[7] 描边开关（_ol_sig）。
+## 签名（e.dc[0..6]）：moving、stun > 0、coma、invuln、dormant、e.r、[6] 举肢准备（_dc_prep，10-26 docs/158 §7）。
 ## 以后给敌人加会影响画面的新状态：要么加进 _dc_ok 的排除条件，要么加进签名；--dccheck（快检冒烟开着）会抓漏。
 ## enemies.json draw_full：带专用帧条挂点的几只 Boss（卡门 / 伊比利亚 / 伊祖米克 / 塑路者 / 伊莎玛拉 / 偏执泡影）
 
@@ -2840,7 +2824,7 @@ func draw_enemy(e: Dictionary) -> void:
 		e.dpos = e.pos
 	var moving: bool = e.tex_move and g.t < e.mv_until and e.stun <= 0.0 and not e.coma
 	var c = e.get("dc")
-	if c == null or c[0] != moving or c[1] != (e.stun > 0.0) or c[2] != e.coma or c[3] != e.invuln or c[4] != e.dormant or c[5] != e.r or c[6] != _dc_prep(e) or c[7] != _ol_sig():
+	if c == null or c[0] != moving or c[1] != (e.stun > 0.0) or c[2] != e.coma or c[3] != e.invuln or c[4] != e.dormant or c[5] != e.r or c[6] != _dc_prep(e):
 		c = _dc_compute(e, moving)
 		e["dc"] = c
 	if dc_check and (e.id + Engine.get_process_frames()) % 8 == 0:
@@ -2854,7 +2838,7 @@ var _am_mode := 0
 ## 缓存路径的排除条件（docs/39 §8）。Boss / 宝箱 / 骑士帧条 / DC_SKIP_TYPES 这几项开局后不会变（boss、chest、tex、type 只在生成时写），
 ## 第一次判过记在 e.dcs，以后只查会变的状态（docs/50 §14）
 func _dc_ok(e: Dictionary) -> bool:
-	if elite_mark_v2 and not e.boss and (e.elite or e.get("squad", false)):
+	if not e.boss and (e.elite or e.get("squad", false)):
 		return false   # Marked enemies keep their full visual path outside the persistent sprite cache.
 	var st = e.get("dcs")
 	if st == null:
@@ -2889,7 +2873,7 @@ func _dc_ok(e: Dictionary) -> bool:
 
 ## --prof：走原路径的原因（与 _dc_ok 同序逐项判，只计数，edw_<原因>）
 func _dc_why(e: Dictionary) -> String:
-	if elite_mark_v2 and not e.boss and (e.elite or e.get("squad", false)):
+	if not e.boss and (e.elite or e.get("squad", false)):
 		return "elite"
 	if e.get("dcs", false):
 		return "fixed"
@@ -2981,7 +2965,7 @@ func _dc_compute(e: Dictionary, moving: bool) -> Array:
 	anc = A.enemy_pixel_anchor(name, anc)
 	sc *= A.enemy_pixel_scale(name)
 	var ol: bool = g.tex.has(name + "_white") and _rim_on(e)
-	var ra = atlas.reg.get(name) if atlas != null else null   # [17] / [18]：图集里的本体 / 白剪影区域（docs/50 §12 B），不在图集里为 null
+	var ra = atlas.reg.get(name) if atlas != null else null   # [16] / [17]：图集里的本体 / 白剪影区域（docs/50 §12 B），不在图集里为 null
 	var rw = atlas.reg.get(name + "_white") if atlas != null else null
 	var wra = null
 	var wrw = null
@@ -2990,8 +2974,8 @@ func _dc_compute(e: Dictionary, moving: bool) -> Array:
 		wrw = atlas.reg.get(wname + "_white") if atlas != null else null
 	else:
 		wname = ""
-	return [moving, e.stun > 0.0, e.coma, e.invuln, e.dormant, e.r, _dc_prep(e), _ol_sig(),
-		name, frames, fps, col, sc, anc, off, ol, name + "_white", ra, rw, wname, wra, wrw, prep, remap, A.enemy_step(name), A.enemy_pixel_anchor(wname, anc) if wname != "" else anc]   # [25] 受击姿态那张自己的脚底
+	return [moving, e.stun > 0.0, e.coma, e.invuln, e.dormant, e.r, _dc_prep(e),
+		name, frames, fps, col, sc, anc, off, ol, name + "_white", ra, rw, wname, wra, wrw, prep, remap, A.enemy_step(name), A.enemy_pixel_anchor(wname, anc) if wname != "" else anc]   # [24] 受击姿态那张自己的脚底
 
 
 ## 缓存签名第 [6] 项：举肢准备态（atk_anim 的敌人在 prepare_range 内、还没蓄力 / 出手时换攻击帧条前两帧，_draw_enemy_full 同条件）
@@ -2999,28 +2983,19 @@ func _dc_prep(e: Dictionary) -> bool:
 	return e.tex_attack and e.get("attack_preparing", false) and D.ENEMIES.get(e.type, _NO_DEF).get("atk_anim", false)
 
 
-## 缓存签名第 [7] 项：旧写法的普通怪描边开关 + 精英冷色描边开关（任一变了缓存作废）
-func _ol_sig() -> int:
-	return 2 if elite_rim > 0.0 else 0
-
-
-## 这只敌人画不画精英冷色描边
+## 不管「Boss 轮廓光」开关都画描边的：伊莎玛拉祝福的那只、编进小队的 Boss。精英和小队成员不描边，只靠头顶 ▼（hud._elite_mark_batch）
 func _rim_on(e: Dictionary) -> bool:
-	if e.get("ishar_blessed", false):
-		return true
-	if elite_mark_v2 and not e.boss and (e.elite or e.get("squad", false)):
-		return false
-	return e.get("ishar_blessed", false) or (elite_rim > 0.0 and e.elite and not e.boss) or e.get("squad", false)
+	return e.get("ishar_blessed", false) or (e.boss and e.get("squad", false))
 
 
-## 描边颜色：精英冷色描边开着时用冷青（旧写法 ol_norm 下的橙红只在旋钮关时保留）；普通怪中性淡紫白
+## 描边颜色：祝福的深红、小队危险红、精英橙红；其余中性淡紫白
 func _ol_col(e: Dictionary) -> Color:
 	if e.get("ishar_blessed", false):
 		return Color(3.2, 0.24, 0.3, 0.9)
 	if e.get("squad", false):
 		return SQUAD_RIM_COL
 	if e.elite:
-		return elite_rim_col if _rim_on(e) else Color(3.2, 1.1, 0.7, 0.75)
+		return Color(3.2, 1.1, 0.7, 0.75)
 	var oc := Color(2.2, 2.0, 2.6, 0.5)
 	oc.a *= ol_mul
 	return oc
@@ -3028,33 +3003,33 @@ func _ol_col(e: Dictionary) -> Color:
 
 ## 按缓存发绘制：和 _draw_enemy_full 末段同序（描边 → 本体 → 白闪 → 词条 → 弱点）
 func _dc_emit(e: Dictionary, c: Array) -> void:
-	var frames: int = c[9]
+	var frames: int = c[8]
 	var frame: int
-	if c[22]:
+	if c[21]:
 		frame = int((g.t - float(e.get("prepare_started", g.t))) * 3.0) % 2   # 举肢准备（_dc_prep）：和 _draw_enemy_full 同一选帧，再换算到帧条真实帧数
-		if c[23]:
-			frame = A.enemy_remap_frame(c[8], 4, frame)
-	elif c[24] > 0.0:
-		frame = _step_frame(e, frames, c[10], Fxr.react_t(g, e), c[24])
+		if c[22]:
+			frame = A.enemy_remap_frame(c[7], 4, frame)
+	elif c[23] > 0.0:
+		frame = _step_frame(e, frames, c[9], Fxr.react_t(g, e), c[23])
 	else:
-		frame = int(Fxr.react_t(g, e) * float(c[10]) + e.id * 0.37) % frames
-	var ra = c[17]
-	var rw_all = c[18]
-	var body: String = c[8]
-	var wht: String = c[16]
-	if e.flash > 0.0 and c[19] != "":
+		frame = int(Fxr.react_t(g, e) * float(c[9]) + e.id * 0.37) % frames
+	var ra = c[16]
+	var rw_all = c[17]
+	var body: String = c[7]
+	var wht: String = c[15]
+	if e.flash > 0.0 and c[18] != "":
 		# 重画受击姿态（*_wound，1 帧）：受击闪的那几帧换姿态，按轮廓的浅白叠层同姿态
-		body = c[19]
+		body = c[18]
 		wht = body + "_white"
-		ra = c[20]
-		rw_all = c[21]
+		ra = c[19]
+		rw_all = c[20]
 		frames = 1
 		frame = 0
 	g.draw_off = _eoff(e)
 	var flip: bool = e.fx < 0.0
-	var bpos: Vector2 = e.pos + c[14]
-	var sc: float = c[12]
-	var anc: Vector2 = c[25] if body == c[19] else c[13]
+	var bpos: Vector2 = e.pos + c[13]
+	var sc: float = c[11]
+	var anc: Vector2 = c[24] if body == c[18] else c[12]
 	# 受击形变 / 托起（11-07 docs/313：原来这两种状态整只退出缓存、走 _draw_enemy_full；选图与颜色不受它们影响，这里逐帧补上）
 	var sq := Vector2.ONE
 	if e.squash > 0.0:
@@ -3065,7 +3040,7 @@ func _dc_emit(e: Dictionary, c: Array) -> void:
 		if _rec == null:
 			_air_shadow(e, alk.x)
 		g.draw_off.y -= e.air + alk.y
-	if c[15]:
+	if c[14]:
 		_espr_outline(body, frames, frame, bpos, sc, flip, _ol_col(e), anc, sq)
 	if ra != null and _afast and _rec == null and sq == Vector2.ONE:
 		# 图集快速路径（docs/50 §12 B）：本体和白闪直接按缓存的图集区域画，几何与 vfx.spr 相同；翻转时两次绘制共用一对变换
@@ -3075,7 +3050,7 @@ func _dc_emit(e: Dictionary, c: Array) -> void:
 		var size := Vector2(fw, ra[3]) * sc
 		var p: Vector2 = bpos + g.draw_off
 		# 12-06 协调人：受击不再整只刷成白剪影（雪地上读成白方块），本体按 _hit_lift 提亮 + 按轮廓叠一层浅白（_hit_white）
-		var bcol: Color = _rimc(_hit_lift(e, c[11]) * _act_mod)
+		var bcol: Color = _rimc(_hit_lift(e, c[10]) * _act_mod)
 		var wcol: Color = _hit_white(e)
 		var rw = rw_all if wcol.a > 0.0 else null
 		if flip:
@@ -3091,7 +3066,7 @@ func _dc_emit(e: Dictionary, c: Array) -> void:
 			if rw != null:
 				g.wcv.draw_texture_rect_region(rw[0], rn, src, wcol * _act_mod)
 	else:
-		_espr(body, frames, frame, bpos, sc, flip, _hit_lift(e, c[11]), anc, sq)
+		_espr(body, frames, frame, bpos, sc, flip, _hit_lift(e, c[10]), anc, sq)
 		var wc2: Color = _hit_white(e)
 		if wc2.a > 0.0:
 			_espr(wht, frames, frame, bpos, sc, flip, wc2, anc, sq)
@@ -3254,7 +3229,7 @@ func _glow_pts(name: String, frames: int, pos: Vector2, sc: float, flip: bool, a
 					if far:
 						pts.append([q, cd[3], Vector2(fw, fh), dens])
 		_glow_cache[name] = pts
-	var marked: bool = elite_mark_v2 and not e.get("boss", false) and (e.get("elite", false) or e.get("squad", false))
+	var marked: bool = not e.get("boss", false) and (e.get("elite", false) or e.get("squad", false))
 	var big: bool = e.get("elite", false) or e.get("boss", false) or marked
 	var npt: int = mini(pts.size(), 4 if big else 3)
 	if npt == 0:
@@ -3769,24 +3744,23 @@ func _draw_enemy_full(e: Dictionary) -> void:
 	if srim is Color and g.tex.has(name + "_white"):
 		for off in [Vector2(-2, 0), Vector2(2, 0), Vector2(0, -2), Vector2(0, 2)]:   # 四向各偏 1 美术像素，描边加粗到约 2 格
 			_espr_outline(name, frames, frame, bpos + off, sc, flip, srim, anc, sq)
-	# 描边只给 Boss 和部件（docs/50 §12 A：普通怪 / 精英取消描边，少一层贴图切换）
-	# 精英冷色描边（render/elite_rim）不受「Boss 轮廓光」开关影响
+	# 描边只给 Boss 和部件（docs/50 §12 A：普通怪 / 精英取消描边，少一层贴图切换），外加 _rim_on 那两种
 	# enemies.json no_outline（萨米陷落雪祀 / 纠缠藤蔓 / 空洞雪祀 / 古老藤蔓，11-25）：细枝 / 藤蔓镂空多，1 像素白描边把缝全填白、成一片白点阵，这几只不画 Boss 白描边
 	var hmk: int = int(e.get("hunt_mark", 0))   # 猎杀小队标识方案（12-10 审 A / B / C，contract_foes 写；0 = 旧 2 像素信号红粗描边）
-	if hmk == 1 and g.tex.has(name + "_white"):   # A：整圈 1 像素浅暖红描边（小队在 elite_mark_v2 下不走下面的通用描边）
+	if hmk == 1 and g.tex.has(name + "_white"):   # A：整圈 1 像素浅暖红描边（小队不走下面的通用描边）
 		_espr_outline(name, frames, frame, bpos, sc, flip, HUNT_MARK_COL, anc, sq)
 	elif hmk == 2 and g.tex.has(name + "_white"):   # B：只在背光侧（上沿 + 后沿）露约 2 像素暖红边，本体盖住其余
 		_espr(name + "_white", frames, frame, bpos + Vector2(0, -2), sc, flip, HUNT_MARK_COL, anc, sq)
 		_espr(name + "_white", frames, frame, bpos + Vector2(2 if flip else -2, 0), sc, flip, HUNT_MARK_COL, anc, sq)
 	if hmk < 2 and g.tex.has(name + "_white") and ((Cfg.outline and (e.boss or e.get("part", false)) and not D.ENEMIES.get(e.type, _NO_DEF).get("no_outline", false)) or _rim_on(e)):
-		var oc := _boss_ol(str(e.type)) if not e.elite else (elite_rim_col if _rim_on(e) else Color(3.2, 1.1, 0.7, 0.75))
+		var oc := _boss_ol(str(e.type)) if not e.elite else Color(3.2, 1.1, 0.7, 0.75)
 		if e.get("squad", false):
 			oc = SQUAD_RIM_COL
 		if e.get("part", false):
 			oc = Color(PART_COL.r * 2.0, PART_COL.g * 2.0, PART_COL.b * 2.0, 0.7 + 0.3 * _heartbeat(e))   # 普通怪：中性偏淡紫白（原青白，和经验结晶、击杀溶解同色连片，docs/48 P1）   # 精英：橙红（docs/48 ⑤，原金色和友方金圈、刀光撞色）
 		if e.get("ishar_blessed", false):
 			oc = _ol_col(e)
-		if elite_mark_v2 and not e.boss and (e.elite or e.get("squad", false)):
+		if not e.boss and (e.elite or e.get("squad", false)):
 			oc = _ol_col(e)
 		if hmk == 1:
 			oc = HUNT_MARK_COL   # A：1 像素浅暖红描边
@@ -3805,7 +3779,7 @@ func _draw_enemy_full(e: Dictionary) -> void:
 	_espr(name, frames, frame, bpos, sc, flip, col if e.boss else _hit_lift(e, col), anc, sq)
 	if e.has("fr_want") or e.has("fr_see"):   # fr_see = 只记下来，无敌照旧染蓝（木裂身上的裂痕，themes/sami/mech/lead_canon.gd）；fr_want = 主题要跟着这一帧画东西（克雷松的眼和金带，themes/sami/mech/cresson_canon.gd）：记下画的是哪一格、脚在哪；它自己画无敌的样子，上面也不染蓝
 		e["fr"] = [name, frame, bpos + g.draw_off, flip, sq, g.t]
-	if _sunk <= 0.0 and (g.optical_on or (elite_mark_v2 and not e.boss and (e.elite or e.get("squad", false)))) and _rec == null:
+	if _sunk <= 0.0 and (g.optical_on or (not e.boss and (e.elite or e.get("squad", false)))) and _rec == null:
 		_glow_pts(name, frames, bpos + g.draw_off, sc * sq.x, flip, anc, e, frame)
 	var sbi: float = float(e.get("sb_ice", -1.0))
 	if (sbi > g.t or float(e.get("sb_coat", -1.0)) > g.t) and g.tex.has(name + "_white") and not e.boss:
@@ -3843,7 +3817,7 @@ func _draw_enemy_full(e: Dictionary) -> void:
 
 ## 在任意位置绘制水月（残影、倒影用）
 ## 以脚底为锚点画一帧（干员本体 / 分身 / 残影）：foot_off = 帧内脚底距底边的像素（贴图像素）
-var draw_target: CanvasItem = null   # 光学观感的高清干员层：干员本体临时画到这里（render/optical.gd _draw_ops 设，画完清回 null）
+var draw_target: CanvasItem = null   # 干员本体临时改画到这块画布（post_fx 画队员遮罩时设，画完改回去）；null = 世界画布
 
 ## docs/247 S3 放置物描边用的我方色：代表色拉到满亮度 × s1_ol_hdr（暗场里不被压成灰）。
 ## 小队描边 11-05 用户定不要（小队只靠头顶红三角标识），已删；这里只剩放置物在用
@@ -4765,7 +4739,7 @@ func draw_warn_outlines(ground := false) -> void:
 		var lk: float = w.t - tr
 		var lock_flash: float = (1.0 - lk / 0.15) if tr > 0.0 and lk >= 0.0 and lk < 0.15 else 0.0
 		var core := Color(WARN_CORE.r, WARN_CORE.g, WARN_CORE.b, 0.7 + 0.3 * k)
-		if g.optical_on and g.optical.fx1:
+		if g.optical_on:
 			var dc: Color = g.optical.col_danger   # 光学观感 ④：描边危险色、闪烁（越近结算越快）
 			core = Color(minf(1.0, dc.r * 1.15), minf(1.0, dc.g * 1.15 + 0.1), minf(1.0, dc.b * 1.15 + 0.1), 0.55 + 0.45 * absf(sin(g.t * (8.0 + 10.0 * k))))
 		var edge := Color(WARN_EDGE.r, WARN_EDGE.g, WARN_EDGE.b, 0.7)

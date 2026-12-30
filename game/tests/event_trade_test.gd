@@ -169,13 +169,12 @@ func _process(_dt: float) -> void:
 	E.elites.clear()
 	game.bosses = []
 	game.pending_chests = 0
-	var sh: float = preload("res://scripts/core/balance.gd").v("relic/mid1_shift", 0.0)   # 途中一后移（docs/191；11-16 起 0）
 	var wins: Array = E.deck_cfg.get("mid", [])
 	check(wins.size() == 3, "3 mid crossroads (11-16)")
-	game.t = float(wins[0][0]) + sh - 5.0
+	game.t = float(wins[0][0]) - 5.0
 	E._tick_mid()
 	check(E.mid_done == 0, "no mid crossroad before 0:55")
-	game.t = float(wins[0][0]) + sh + 1.0
+	game.t = float(wins[0][0]) + 1.0
 	E._tick_mid()
 	check(E.mid_done == 1 and game.choice_kind == "cross" and E.deck.size() == 2 and E.deck.all(func(c): return c.type == "incident"), "mid crossroad 1 at 0:55: 2 incident cards")
 	var m1_ev: Array = E.deck.map(func(c): return str(c.get("event", "")))

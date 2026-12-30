@@ -1236,7 +1236,6 @@ SCENE_REGRESSIONS = {
     "texas_contract": ("新契约只填 json 试点（德克萨斯）", "texas_contract_test", r"TEXAS CONTRACT failures=0", ["--balance", "--seed=1", "--op=texas"]),
     "wisadel_soul": ("维什戴尔魂灵之影原生身体时间线", "wisadel_soul_test", r"WISADEL SOUL failures=0", ["--balance", "--seed=1", "--op=wisadel"]),
     "m3_hp": ("Mon3tr 血条 / 倒地 / 复活 / 治疗分配（凯尔希）", "m3_hp_test", r"M3 HP failures=0", ["--balance", "--seed=1", "--op=texas", "--squad=kaltsit"]),
-    "m3_hp_off": ("Mon3tr 血条总开关关（回旧行为）", "m3_hp_test", r"M3 HP failures=0", ["--balance", "--seed=1", "--op=texas", "--squad=kaltsit", "--bal=kaltsit/m3_hp=0"]),
     "klc_contract": ("凯尔希本体 / 流明 / 艾丽妮新条：出手时刻逐位同旧条、三段刺 / 光柱换条", "klc_contract_test", r"KLC CONTRACT failures=0", ["--balance", "--seed=1", "--op=irene"]),
     "logos_projectiles": ("逻各斯交替弹体与 S1 符文", "logos_projectile_test", r"LOGOS PROJECTILES failures=0", ["--balance", "--seed=1", "--op=logos"]),
     "three_operator_art": ("能天使 / 艾雅法拉 / 逻各斯原生帧条接线", "three_operator_art_test", r"THREE OPERATOR ART failures=0", ["--balance", "--seed=1", "--op=exusiai", "--squad=eyjafjalla,logos"]),
@@ -1416,10 +1415,10 @@ SCENE_REGRESSIONS = {
     "medals": ("蚀刻章「深蓝之下」（core/medals.gd）：章表、藏品 49 / 50 边界与去重、结局 / 协同晋升 / 认知首次与全部、认知重置不收回、套组、读档补录、云存档合并与往返", "medals_test", r"MEDALS failures=0", []),
     "cloud_save": ("B站云存档：打包 / 分片 / 平台限制 / 校验 / 版本 / 合并规则 / Cfg 往返 / 非网页不启用（docs/89）", "cloud_save_test", r"CLOUD SAVE failures=0", []),
     "look": ("观感预设 render/look（角色受光封顶 / 后期曲线 / 亮度缺省）", "look_test", r"LOOK TEST failures=0", []),
-    # 11-05 Codex 三支视觉开关（缺省关，等用户实机看）：经验结晶四档色、普通怪预警收细、精英 / 小队标记；无头快检模式不出图（不带出图目录参数）
+    # 11-05 Codex 三处改版：经验结晶四档色、普通怪预警收细、精英 / 小队标记；无头快检模式不出图（不带出图目录参数）
     "gem_v2_tiers": ("经验结晶四档颜色", "gem_v2_tiers", r"GEM V2 TIERS PASS", []),
     "warn_v2_contract": ("普通怪预警收细契约（精英 / Boss / 必须冲刺不走这套）", "warn_v2_contract.gd", r"WARN_V2_CONTRACT PASS", []),
-    "elite_mark_v2_review": ("精英 / 小队标记 v2 规则 + 画法缓存自检（render/elite_mark_v2，缺省关）", "elite_mark_v2_review", r"ELITE_MARK_REVIEW dc_checked=[1-9]", ["--dccheck"]),
+    "elite_mark_v2_review": ("精英 / 小队标记规则 + 画法缓存自检", "elite_mark_v2_review", r"ELITE_MARK_REVIEW dc_checked=[1-9]", ["--dccheck"]),
     "build_affinity": ("构筑匹配（docs/119 §4.3 / §4.4 → docs/197）：藏品流派 × 干员流派匹配、卡面说明行、强制招募保底与开关", "build_affinity_test", r"BUILD AFFINITY failures=0", ["--balance", "--op=angelina", "--squad=skadi,kaltsit"]),
     "web_focus": ("失焦保护（docs/317）：失焦后摇杆 / 按键 / 鼠标松开、圆盘取消不下令、选点取消、对局自动暂停、非对局状态回来补暂停", "web_focus_test", r"WEB FOCUS failures=0", ["--touch", "--focustest", "--focuspause", "--op=mizuki", "--squad=hoshiguma,exusiai"]),
     "toy_support": ("B站 Toy「支持作者」（docs/313）：模拟 SDK 关注 / 三连 / unsupported / 未登录，满足只标可领取、点领取才发 5 张且只发一次、关注解锁罗德岛边框 / 三连解锁深海边框、云存档并集、浮层提示", "toy_support_test", r"TOY SUPPORT failures=0", ["--fbtoy", "--toybv=BV1xx411c7mD"]),

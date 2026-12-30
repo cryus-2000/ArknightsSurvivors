@@ -43,8 +43,7 @@ var next_chest := 20.0
 
 func _init(game: Game) -> void:
 	g = game
-	if DmgCurve.norm_full():
-		DmgCurve.target_eff(0.0)   # 900 秒的伤害表建局时先算好（约 8 毫秒）：原来第一只怪刷出来那一帧才算（docs/50 §54.19）
+	DmgCurve.target_eff(0.0)   # 900 秒的伤害表建局时先算好（约 8 毫秒）：原来第一只怪刷出来那一帧才算（docs/50 §54.19）
 
 
 func edge_pos() -> Vector2:
@@ -1111,23 +1110,7 @@ func new_enemy(type: String, pos: Vector2) -> Dictionary:
 	if bf >= 0.0 and role != "boss" and g.final_boss != null and not g.final_boss.dead:
 		hpm = g.combat.enemy_hp_time_mult() * bf
 	var dmm := float(g.dmod.enemy_dmg)
-	var dmg_t: float
-	if DmgCurve.enabled():
-		# 一条按时间的伤害曲线（docs/194，用户 10-29）：池平均一下伤害严格沿 dmg_curve/knots 走；旧的多段加成（dmg_div / early / late_cap / gain / trim_early_dmg）不再叠
-		dmg_t = DmgCurve.mult(g.t, g.threat)
-	else:
-		dmg_t = 1.0 + minf(g.t, Bal.v("enemy/dmg_knee", 480.0)) / Bal.v("enemy/dmg_div", 340.0)
-		# 前期敌人伤害加成（用户 9/27 前 3 分钟方案 A，数值旋钮，缺省 1.0 = 不变）：开局 ×enemy/dmg_early，到 enemy/dmg_early_until 秒线性回到 ×1。
-		# 只作用于普通怪和精英（Boss 在下面另算 e.dmg，不吃 dmg_t）；敌弹、抛石、冲击环、自爆、预警招式都按 e.dmg 算，自动跟上
-		dmg_t *= lerpf(Bal.v("enemy/dmg_early", 1.3), 1.0, clampf(g.t / maxf(1.0, Bal.v("enemy/dmg_early_until", 240.0)), 0.0, 1.0))
-		# 后期敌人伤害（用户 10-01「后期怪物攻击力轻微上调」，数值方案 a）：dmg_late_start 秒起，按 dmg_late_div 秒涨 1.0 的斜率叠加，最多 +dmg_late_cap。
-		# dmg_late_cap 可按难度档覆盖（difficulty/<档>/dmg_late_cap，-1 = 跟 enemy 段）；代码缺省 0 = 现行为
-		var late_cap: float = g.combat.enemy_knob("dmg_late_cap", 0.0)
-		if late_cap > 0.0:
-			dmg_t += minf(maxf(g.t - Bal.v("enemy/dmg_late_start", 420.0), 0.0) / maxf(1.0, Bal.v("enemy/dmg_late_div", 900.0)), late_cap)
-		# 危险感回调（用户 10-28）：开局到 enemy/dmg_gain_from 秒 ×dmg_gain_early，之后 ×dmg_gain_late；Boss 不吃，1 = 关
-		if role != "boss":
-			dmg_t *= Bal.v("enemy/dmg_gain_early", 1.15) if g.t < Bal.v("enemy/dmg_gain_from", 300.0) else Bal.v("enemy/dmg_gain_late", 1.0)
+	var dmg_t: float = DmgCurve.mult(g.t, g.threat)   # 一条按时间的伤害曲线（docs/194，用户 10-29）：池平均一下伤害严格沿 dmg_curve/knots 走
 	next_id += 1
 	var e := {
 		"id": next_id, "type": type, "name": d.name, "tex": d.tex, "pos": pos,
@@ -1267,17 +1250,14 @@ func _dens_apply(e: Dictionary) -> void:
 ## 从 ×1 线性升到 ×hp_late（enemies.json 按类型写，缺省不写 = 不变），之后保持。经验、伤害不变（加血不加经验，避免「加血变易」）；
 ## 精英 / Boss / 召唤 / 事件不吃
 ## 普通怪前后期微调（用户 10-25「后期小怪血量稍高、略降；前期小怪伤害和血量略提」）：
-## 0 → trim_early_until 秒生命 / 伤害 × trim_early_hp / trim_early_dmg，其后 trim_early_fade 秒线性回到 ×1；
+## 0 → trim_early_until 秒生命 × trim_early_hp，其后 trim_early_fade 秒线性回到 ×1（伤害 10-29 起只走 dmg_curve）；
 ## trim_late_t0 → t1 秒生命从 ×1 线性降到 × trim_late_hp。只作用于普通怪（role ""），精英 / Boss / 友方 / 事件不动
 ## trim_all_hp：全程普通怪生命再乘（10-29 整局校准用，缺省 1）
 func _trim_apply(e: Dictionary) -> void:
 	var f: float = Bal.v("enemy/trim_all_hp", 1.0)
-	var fd := 1.0
 	var u: float = Bal.v("enemy/trim_early_until", 180.0)
 	var k := 1.0 - clampf((g.t - u) / maxf(1.0, Bal.v("enemy/trim_early_fade", 60.0)), 0.0, 1.0)
 	f *= lerpf(1.0, Bal.v("enemy/trim_early_hp", 1.08), k)
-	if not DmgCurve.enabled():
-		fd *= lerpf(1.0, Bal.v("enemy/trim_early_dmg", 1.08), k)   # 曲线开时伤害只走 dmg_curve（docs/194）
 	var t0: float = Bal.v("enemy/trim_late_t0", 420.0)
 	var t1: float = Bal.v("enemy/trim_late_t1", 480.0)
 	f *= lerpf(1.0, Bal.v("enemy/trim_late_hp", 0.92), clampf((g.t - t0) / maxf(1.0, t1 - t0), 0.0, 1.0))
@@ -1285,8 +1265,7 @@ func _trim_apply(e: Dictionary) -> void:
 		e.hp *= f
 		e.maxhp *= f
 		e.shield_hp *= f
-	e.dmg *= fd
-	e.normal_scale = e.get("normal_scale", Vector3.ONE) * Vector3(f, fd, 1.0)
+	e.normal_scale = e.get("normal_scale", Vector3.ONE) * Vector3(f, 1.0, 1.0)
 
 
 func _late_hp_apply(e: Dictionary, mult: float) -> void:

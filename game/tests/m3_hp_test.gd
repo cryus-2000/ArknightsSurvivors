@@ -1,7 +1,6 @@
 extends Node
 ## Mon3tr 血条 / 倒下 / 复活 / 治疗分配（docs/plans/2026-10-29-mon3tr-hp-plan.md，用户 10-29 定 5 项）：
 ##   godot --headless --path game res://tests/m3_hp_test.tscn -- --regression --balance --seed=1 --op=texas --squad=kaltsit
-##   godot --headless --path game res://tests/m3_hp_test.tscn -- --regression --balance --seed=1 --op=texas --squad=kaltsit --bal=kaltsit/m3_hp=0   （总开关关：回旧行为）
 ## 冻结主循环，手动改状态后推 update。全部通过时打印 "M3 HP failures=0"。
 
 const M3 = preload("res://scripts/characters/blocks/m3_hp.gd")
@@ -37,10 +36,7 @@ func _process(_d: float) -> void:
 	if s == null:
 		finish()
 		return
-	if not M3.on():
-		test_off(g, k, s)
-	else:
-		test_on(g, k, s)
+	test_on(g, k, s)
 	finish()
 
 
@@ -73,18 +69,6 @@ func spawn(g, p: Vector2, hp := 1000000.0) -> Dictionary:
 	e.age = 99.0
 	g.enemies_sys.build_grid()
 	return e
-
-
-## 总开关关：Mon3tr 无敌、没有 m3 状态、治疗拍只给队长
-func test_off(g, k, s) -> void:
-	ok(s.inv and not s.has("m3"), "开关关：Mon3tr 无敌、不走血条规则")
-	var hp0: float = s.hp
-	clear_enemies(g)
-	var e := spawn(g, s.pos)
-	for i in 10:
-		tick(k)
-	ok(s.hp == hp0, "开关关：怪碰它不扣血")
-	ok(M3.heal_pick(k) == null, "开关关：治疗不分配")
 
 
 func test_on(g, k, s) -> void:

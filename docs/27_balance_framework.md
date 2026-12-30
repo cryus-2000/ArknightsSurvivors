@@ -87,17 +87,17 @@
 ## 4. 敌人压力曲线（`balance.json enemy`）
 
 - 生命：`base × (1 + min(t, hp_knee)/hp_div + max(t − hp_knee, 0)/hp_late_div)` → 2:00 ×2、8:00 ×5、10:00 ×5.4
-- 攻击：`base × (1 + min(t, dmg_knee)/dmg_div)` → 8:00 封顶 ×2.85
+- 攻击：10-29 起普通怪 / 精英走 `dmg_curve` 一条按时间的曲线（当时刷怪池平均一下：0:00 12 → 10:00 32.6）；原来的 `dmg_knee` / `dmg_div` 等几段加成 12-31 已删
 - 刷怪率：`spawn_base + min(t, spawn_knee)/spawn_div + max(t − spawn_knee, 0)/spawn_late_div` 只/秒（EA 1.1：拐点 8:40 后放缓，docs/46 §1.4）；Boss 在场 ×0.8，灯火 < 30 ×1.15
 - 开局节奏：`first_elite` 首只精英、`first_horde` 第一次大群（秒；EA 1.1 前期偏难，docs/46 §1.2）
 - 精英：生命 ×7、攻击 ×1.3、经验 ×10；Boss：`base × (1 + t/boss_hp_time_div)`
 - 难度 1–10：逐级叠加（data.gd），不改曲线形状
-- 后期小怪（EA 1.1，9/30 数值包）：`ctrl_start` 400（6:40 起寒霜 / 束缚 / 创口）、`affix_start` 420（7:00 起甲壳 / 潮盾，`affix_ramp` 180 秒升到 `affix_max` 0.35）；创口 `wound_dot` 0.25% / 层、`wound_max` 3；侵蚀池上限 `corrode_pool_cap` 0.3；前 4 分钟攻击 ×`dmg_early` 1.3 线性回落；Boss 在场精英 ×`elite_during_boss` 0.5
+- 后期小怪（EA 1.1，9/30 数值包）：`ctrl_start` 400（6:40 起寒霜 / 束缚 / 创口）、`affix_start` 420（7:00 起甲壳 / 潮盾，`affix_ramp` 180 秒升到 `affix_max` 0.35）；创口 `wound_dot` 0.25% / 层、`wound_max` 3；侵蚀池上限 `corrode_pool_cap` 0.3；Boss 在场精英 ×`elite_during_boss` 0.5
 - 防爆发（`squad` / `protect` 段）：编队每名干员主控生命 +15%（最多 3 人）；任意来源 2 秒内掉血超过最大生命 55% 的部分 ×0.6
 - 三档难度表（`difficulty.standard / hard / extreme`，docs/38 §8.12 目标）：标准为空表；Ⅳ / Ⅷ 可按档覆盖 `ctrl_start` / `frost_max` / `affix_start` / `affix_max`（-1 = 用 enemy 段全局值）。收紧只用「不给奖励」的旋钮：加血 / 加群 / 加精英会多给经验和箱子，反而变易（close6b / close7）
 - 经验溢出 `pickup/gem_overflow` 150：场上宝石超过 150 颗时新掉的经验直接入账（原 350；9/30 改，close7：高手无感、普通经验 +43%、胜率不变）
 
-> 2026-10-14 制作人定：本节前两条的倍率和经验溢出一条已过时，以 `balance.json` 为准。现值：`hp_knee` 480、`hp_div` 110、`hp_late_div` 120 → 生命 2:00 ×2.09、8:00 ×5.36、10:00 ×6.36；`dmg_knee` 480、`dmg_div` 420，另加后期项（`dmg_late_start` 420、`dmg_late_div` 900、`dmg_late_cap` 0.25）→ 攻击 8:00 ×2.21、10:00 ×2.34、10:45 起封顶 ×2.39（前 4 分钟另乘 `dmg_early` 1.3 线性回落）。10-14 起普通怪另有密度换算 `density` 0.4（只数 ×0.4、单只生命 ÷0.4、伤害 ÷0.4^0.5 ≈ ×1.58，`density_dmg_exp` 0.5，docs/50 §16）。经验溢出以 docs/38 §8.13 为准：视野外累计 6 秒的经验结晶自动回收（`recall_after` 6），`gem_overflow` 改为 400，只作性能兜底。
+> 2026-10-14 制作人定：本节前两条的倍率和经验溢出一条已过时，以 `balance.json` 为准。现值：`hp_knee` 480、`hp_div` 110、`hp_late_div` 120 → 生命 2:00 ×2.09、8:00 ×5.36、10:00 ×6.36（攻击见上面 `dmg_curve` 一条）。10-14 起普通怪另有密度换算 `density` 0.4（只数 ×0.4、单只生命 ÷0.4、伤害 ÷0.4^0.5 ≈ ×1.58，`density_dmg_exp` 0.5，docs/50 §16）。经验溢出以 docs/38 §8.13 为准：视野外累计 6 秒的经验结晶自动回收（`recall_after` 6），`gem_overflow` 改为 400，只作性能兜底。
 
 **调曲线的判断标准**：所有编队在同一时间点集体死亡 → 曲线太陡；所有编队都在 10:00 前把最终 Boss 打到 0 → 曲线太平。只有一两个编队掉队 → 别动曲线，去看那两个编队。
 

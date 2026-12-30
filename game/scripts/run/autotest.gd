@@ -102,7 +102,6 @@ const PERF_DUMP_KEYS := ["engine", "draw_world", "draw_hud", "draw_fxadd", "draw
 var ph_pre := 0
 var ph_post := 0
 var opticalab := -1           # --opticalab=N（docs/50 §25）：每 N 帧轮换光学观感原型开 / 关；-1 = 还没读参数
-var fx1ab := 0                # --fx1ab=N（docs/50 §25.2）：每 N 帧轮换特效处理第 1 步开 / 关（光学观感开着时）
 var partab := 0               # --partab=N（docs/136 §2 排查）：每 N 帧轮换光学 GPU 粒子开 / 关（--perf 分 /p1 /p0 两桶）
 var matab := 0                # --matab=N：每 N 帧轮换材质颗粒开 / 关（--perf 分 /m1 /m0）
 var iceab := 0                # --iceab=N：每 N 帧轮换骑士冰颗粒开 / 关（--perf 分 /i1 /i0）
@@ -905,8 +904,6 @@ func step() -> void:
 		for a in Cfg.dev_args():
 			if a.begins_with("--opticalab="):
 				opticalab = int(a.substr(12))
-			if a.begins_with("--fx1ab="):
-				fx1ab = int(a.substr(8))
 			if a.begins_with("--tierab="):
 				tierab = int(a.substr(9))
 			if a.begins_with("--fxab="):
@@ -981,8 +978,6 @@ func step() -> void:
 		preload("res://scripts/render/declutter.gd").reset()
 	if tierab > 0 and g.at_frames % tierab == 0:
 		g.vfx.tier_off = not g.vfx.tier_off   # --tierab=N：同局轮换命中三档（--perf 分 /t1 /t0 两桶）
-	if fx1ab > 0 and g.at_frames % fx1ab == 0 and g.optical != null:
-		g.optical.fx1_force = 0 if g.optical.fx1_force == 1 else 1   # --fx1ab=N：同局轮换特效处理第 1 步（--perf 分 /fx1 /fx0 两桶）
 	if vfxab > 0 and g.at_frames % vfxab == 0:
 		g.vfx.p2 = not g.vfx.p2   # --vfxab=N：每 N 帧轮换画面特效二轮开 / 关（docs/54 同局对照测量；--perf 分 /on /off 两桶）
 	if vfxdemo:
@@ -2407,8 +2402,6 @@ func _perf_sample() -> void:
 			w += "/fs0" if fx_alt else "/fsN"   # --fxab：上一帧的特效显示档（轮换在采样之后）
 		if tierab > 0:
 			w += "/t0" if g.vfx.tier_off else "/t1"   # --tierab：上一帧的命中三档开关
-		if fx1ab > 0:
-			w += "/fx1" if g.optical.fx1 else "/fx0"   # --fx1ab：上一帧的特效处理开关（轮换在采样之后）
 		if opticalab > 0:
 			w += "/opt" if g.optical_on else "/base"   # --opticalab：上一帧是否在光学观感下画的（轮换在采样之后）
 		if vfxab > 0:

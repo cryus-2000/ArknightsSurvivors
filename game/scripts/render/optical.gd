@@ -6,7 +6,6 @@ extends CanvasLayer
 const ThemePack = preload("res://scripts/core/theme_pack.gd")   # 杂兵弹色按主题取（docs/432 §6）
 const Bal = preload("res://scripts/core/balance.gd")
 const Wall = preload("res://scripts/core/wall.gd")   # 画面用真实时钟（逐像素对照时按帧数走）
-const D = preload("res://scripts/data.gd")
 const A = preload("res://scripts/art.gd")
 const FD = preload("res://scripts/render/frame_dst.gd")
 const FxRecipe = preload("res://scripts/render/fx_recipe.gd")   # 配方照地光（docs/245）
@@ -23,13 +22,12 @@ var glow_node: Node2D
 var particles   # render/optical_particles.gd：击杀碎屑 / 荧光孢子 / 灯火余烬 / 命中迸溅
 var grains      # render/fx_grains.gd：像素粒子模板（刀光第四版等，docs/136）
 ## ① 低分辨率世界层（render/optical_lowres，缺省开）：另开一个与主视口共享 World2D 的 SubViewport，按「1 像素 = 2 世界像素」
-## （镜头 100% 时 = 1 美术像素）渲染世界画布，最近邻放大铺在 layer −1；主视口剔除世界层（可见层 2），只画高清干员层与界面。
+## （镜头 100% 时 = 1 美术像素）渲染世界画布，最近邻放大铺在 layer −1；主视口剔除世界层（可见层 2），只画界面。
 ## 镜头平移：低分辨率画布的平移取整数，余下的小数在放大后的贴图上补（亚像素补偿，滚动不顿挫）
 const VIS_LO := 2           # 世界画布的可见层位（第 2 位）
 var lo_vp: SubViewport
 var lo_layer: CanvasLayer
 var lo_rect: TextureRect
-var op_node: Node2D         # 高清干员层（可见层 1，主视口画；squad.cv 合批画布在它的 draw 回调里临时改指到这里）
 var _lo_on := false
 
 ## 世界层现在是不是画在低分辨率画布上（world.wtext 用）
@@ -67,8 +65,6 @@ var _tide_k := 0.0
 ##   ② 亮度上限（render/optical_fx_cap，缺省 1.4）：特效绘制色的通道上限（FD.col_cap，原来常见 ×2–2.8 的过曝色）；
 ##      全屏发光总量预算（render/optical_glow_budget，缺省 0.06 = 屏幕平均发光度）：超出按比例压辉光、压亮部（着色器）
 const FXQ_PER_FRAME := 16
-var fx1 := true   # 特效处理第 1 步总开关（render/optical_fx1，缺省 1；0 = 回到上一版，前后对照用）
-var fx1_force := -1   # --fx1ab 同局轮换用：-1 = 按 balance，0 / 1 = 强制关 / 开
 ## ⑥ 特效动态照明（10-23）：发光特效 / 投射物 / 爆炸在地面投临时光，不用 Light2D 节点（兼容渲染器下每盏灯重画受光物体）：
 ## 每帧在 CPU 上挑出最亮的 render/optical_dl_max（缺省 12）个，作为数组传给全屏着色器，和灯火光池同一处算（柔和半径、随寿命衰减）
 const DL_MAX := 12
@@ -123,7 +119,7 @@ func _update_cols(dt: float) -> void:
 
 ## ⑥ 动态照明：候选 = 一次性帧条特效（按剩余寿命衰减、半径随帧高）+ 我方弹 + 敌弹（危险色、弱）；按亮度取前 N 个
 func _dyn_lights(xf: Transform2D, k: float) -> void:
-	var nmax: int = mini(DL_MAX, int(Bal.v("render/optical_dl_max", 12.0))) if fx1 and ((ab_mask | auto_mask) & 4) == 0 else 0
+	var nmax: int = mini(DL_MAX, int(Bal.v("render/optical_dl_max", 12.0))) if ((ab_mask | auto_mask) & 4) == 0 else 0
 	var cand: Array = []
 	if nmax > 0:
 		var cc: Vector2 = g.cam.get_screen_center_position() if g.cam != null else g.ppos
@@ -512,18 +508,10 @@ func _attach_glow() -> void:
 		grains.setup(g)
 
 
-func _exit_tree() -> void:
-	# 高清干员画布是对局的兄弟节点，换场时需要单独释放。
-	if is_instance_valid(op_node):
-		op_node.hide()
-		op_node.queue_free()
-		op_node = null
-
-
 ## 世界子树（game 节点下、不跨进 CanvasLayer——发光层 / 低分辨率层 / 界面各有自己的画布）的可见层：灯光与环境色 1 | 2，其余 lay
 func _lay_tree(n: Node, lay: int) -> void:
 	for c in n.get_children():
-		if c == op_node or c is CanvasLayer:
+		if c is CanvasLayer:
 			continue
 		if c is CanvasItem:
 			(c as CanvasItem).visibility_layer = (1 | VIS_LO) if (c is Light2D or c is CanvasModulate) else lay
@@ -531,11 +519,11 @@ func _lay_tree(n: Node, lay: int) -> void:
 
 
 func _on_node_added(n: Node) -> void:
-	if not _lo_on or not (n is CanvasItem) or n == op_node or g == null or not g.is_ancestor_of(n) or Bal.v("render/optical_layer_follow", 1.0) <= 0.0:
+	if not _lo_on or not (n is CanvasItem) or g == null or not g.is_ancestor_of(n) or Bal.v("render/optical_layer_follow", 1.0) <= 0.0:
 		return
 	var p: Node = n.get_parent()
 	while p != null and p != g:
-		if p is CanvasLayer or p == op_node:
+		if p is CanvasLayer:
 			return
 		p = p.get_parent()
 	(n as CanvasItem).visibility_layer = (1 | VIS_LO) if (n is Light2D or n is CanvasModulate) else VIS_LO
@@ -549,17 +537,7 @@ func _set_lo(on: bool) -> void:
 	g.optical_lo = on
 	if g.get("world") != null:   # 单测的替身场景没有 world
 		g.world.line_cell(on)
-	# 10-23 干员 1 倍帧条合入（claude/op-1x）后缺省 0：干员进低分辨率层，与怪物同一像素格、同一次脚底 y 排序（恢复前后遮挡）；1 = 旧的高清干员层
-	g.optical_ops_hi = on and Bal.v("render/optical_ops_hi", 0.0) > 0.0
 	lo_layer.visible = on
-	if g.optical_ops_hi and op_node == null:
-		op_node = Node2D.new()
-		op_node.z_index = 1
-		op_node.draw.connect(_draw_ops)
-		g.get_parent().add_child(op_node)   # game 在主视口被剔除时，高清干员仍可绘制。
-	if op_node != null:
-		op_node.visible = g.optical_ops_hi
-		op_node.material = g.material
 	lo_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS if on else SubViewport.UPDATE_DISABLED
 	g.get_viewport().set_canvas_cull_mask_bit(VIS_LO - 1, not on)
 	var lay: int = VIS_LO if on else 1
@@ -576,7 +554,7 @@ func _set_lo(on: bool) -> void:
 ## 1 美术像素在窗口上恒占 k 个物理像素（k 为整数）：按窗口实际高度和目标可见高度（桌面 render/optical_view_h 450、手机 360 美术像素）
 ## 取最接近的整数 k（至少 2），镜头缩放反推成 z = k / (2 × 拉伸倍率)；720p 窗口 k = 2（同现在），1080p k = 2（视野 1.5 倍），1440p k = 3。
 ## 低分辨率画布固定 1 像素 = 1 美术像素（= 2 世界像素），只在整格上平移；剩下的小数换算成整数物理像素摆在放大后的贴图上，
-## 世界层、高清干员层、界面三者用同一套取整，平移时不再互相错开 1 像素来回跳
+## 世界层和界面用同一套取整，平移时不再互相错开 1 像素来回跳
 var view_k := 2
 func _lo_step() -> void:
 	var vp: Viewport = g.get_viewport()
@@ -614,36 +592,9 @@ func _lo_step() -> void:
 	var rp: Vector2 = xf.origin - lo_off * cellw
 	lo_rect.position = (rp * sx).round() / sx
 	lo_rect.size = Vector2(lo_vp.size) * cellw   # 按画布实际尺寸贴（推镜期间画布比需要的大：原来按 lsz 贴会把大画布压进小矩形，推镜被抵消、右边露黑，11-01 终结技起手推镜查出）
-	if g.optical_ops_hi:
-		op_node.queue_redraw()
 
 
-## 高清干员层：按脚底 y 排序画干员本体与额外身体；合批画布临时改指到 op_node
-func _draw_ops() -> void:
-	var sq = g.squad
-	if sq == null:
-		return
-	var bc = sq.cv
-	var old = bc.g
-	bc.g = op_node
-	g.world.draw_target = op_node
-	var ops: Array = []
-	for o in sq.ops:
-		if o.pos != Vector2.INF:
-			ops.append(o)
-	ops.sort_custom(func(a, b): return a.pos.y < b.pos.y)
-	if Cfg.dev_args().has("--opticaldbg") and Engine.get_process_frames() % 60 == 0:
-		print("OPTICAL ops=%d in_tree=%s vis=%s layer=%d parent=%s" % [ops.size(), op_node.is_inside_tree(), op_node.is_visible_in_tree(), op_node.visibility_layer, op_node.get_parent()])
-	for o in ops:
-		o.draw_body()
-		for xb in o.extra_bodies():
-			o.draw_extra(xb)
-	bc.flush()
-	bc.g = old
-	g.world.draw_target = null
-
-
-## 发光层：上一帧世界绘制排好的敌人发光点（孢子 / 余烬 / 体液 / 迸溅是同层的 GPUParticles2D）+ ⑧ 投射物拖尾
+## 发光层：上一帧世界绘制排好的敌人发光点（孢子 / 余烬 / 体液 / 迸溅 / 弹的拖尾是同层的 GPUParticles2D）+ ⑧ 敌弹芯
 func _draw_glow() -> void:
 	var pt: int = Time.get_ticks_usec() if g.prof_on else 0
 	if grains != null:
@@ -659,8 +610,7 @@ func _draw_glow() -> void:
 	if not g.world.gem_emit:
 		_draw_loot()   # 没有结晶 _emit 图（旧结晶）时退回每颗一个发光点
 	if Bal.v("render/optical_trail", 1.0) > 0.0:
-		_draw_trails(g.bullets, false)
-		_draw_trails(g.ebullets, true)
+		_draw_eb_cores()
 	_pt("op_glow_draw", pt)
 
 
@@ -718,43 +668,15 @@ func _draw_glow_pts(gci: RID) -> void:
 	RenderingServer.canvas_item_add_triangle_array(gci, ix if n == m else ix.slice(0, n * 6), c0 + c1 + c2 + c3, cs)
 
 
-## ⑧ 投射物发光像素拖尾：每颗弹沿速度反方向 5 个 2 px 像素、由亮到灭，吸附到 2 世界像素格；
-## 我方取弹体颜色（没有就青白），敌方一律危险色（颜色语言）。最多画 300 颗
-func _draw_trails(list: Array, enemy: bool) -> void:
-	if fx1 and not enemy:
-		return   # fx1 开着时我方弹拖尾全由 GPU 粒子簇画，这里原来逐颗取速度后 continue，什么也不画（docs/50 §26）
-	var n := 0
-	var bb = g.world.bbv2 if enemy and g.world != null else null
-	for b in list:
-		if n >= 300:
-			break
-		var v: Vector2 = b.get("vel", Vector2.ZERO)
-		var sp := v.length()
-		if enemy and fx1 and b.get("life", 1.0) > 0.0 and not b.get("sfx_own", false) and not (bb != null and bb.own_core(b)):   # sfx_own：萨米专属弹体自带白芯（mech_fx，docs/401 §10）；own_core：有自己材料的弹形（docs/453）
-			var c0: Vector2 = ((b.pos + Vector2(0, -16)) / 2.0).floor() * 2.0   # 敌弹红核心（危险色，所有敌弹，不只快的）
+## ⑧ 敌弹芯：每颗敌弹中心一个亮点（敌弹色，所有敌弹，不只快的），吸附到 2 世界像素格。
+## 敌我弹的拖尾由 GPU 粒子簇画（optical_particles.step_trails）
+func _draw_eb_cores() -> void:
+	var bb = g.world.bbv2 if g.world != null else null
+	for b in g.ebullets:
+		if b.get("life", 1.0) > 0.0 and not b.get("sfx_own", false) and not (bb != null and bb.own_core(b)):   # sfx_own：萨米专属弹体自带白芯（mech_fx，docs/401 §10）；own_core：有自己材料的弹形（docs/453）
+			var c0: Vector2 = ((b.pos + Vector2(0, -16)) / 2.0).floor() * 2.0
 			var ecc: Color = eb_col(b)
 			glow_node.draw_rect(Rect2(c0 - Vector2(1, 1), Vector2(4, 4)), Color(ecc.r, ecc.g, ecc.b, 0.95))
-		if sp < 40.0 or fx1:
-			continue   # fx1 开着时拖尾改由 GPU 粒子簇画（optical_particles.step_trails），这里只留敌弹红核心
-		n += 1
-		var col: Color
-		if enemy:
-			col = eb_col(b)   # 颜色语言：杂兵弹敌弹色、Boss 弹专属色（不再取各怪 ecol；docs/139 §7.3、docs/142b §8.4）
-			if b.get("boss", false):
-				var tc = D.ENEMIES.get(str(b.get("src_type", "")), {}).get("bcol_trail")
-				if tc is Color:
-					col = tc   # 伊比利亚：拖尾用中间调（同色相、比亮边暗，用户 10-25「有层次感」）
-		else:
-			var bc = b.get("col")
-			col = bc if bc is Color else Color(0.7, 0.95, 1.0)
-		var dirn: Vector2 = -v / sp
-		var gap: float = clampf(sp * 0.012, 3.0, 9.0)
-		var p0: Vector2 = b.pos
-		for i in range(1, 6):
-			var q: Vector2 = p0 + dirn * gap * i
-			q = (q / 2.0).floor() * 2.0
-			var a: float = 0.75 * (1.0 - i / 6.0)
-			glow_node.draw_rect(Rect2(q, Vector2(2, 2)), Color(col.r, col.g, col.b, a))
 
 
 ## 地面荧光斑（环境色）：按 64 世界像素一格哈希，约 render/optical_ground_glow（缺省 0.06）的格子有一颗 2 px 斑，各自慢慢明灭。
@@ -826,9 +748,8 @@ func _process(_dt: float) -> void:
 		grains.step(_dt)
 		grains.flush()
 	pt = _pt("op_grains", pt)
-	fx1 = (fx1_force == 1) if fx1_force >= 0 else Bal.v("render/optical_fx1", 1.0) > 0.0
-	_fxq_step(fx1 and wanted() and DisplayServer.get_name() != "headless" and Bal.v("render/optical_fxq", 1.0) > 0.0)
-	FD.col_cap = Bal.v("render/optical_fx_cap", 1.4) if g.optical_on and fx1 else 0.0
+	_fxq_step(wanted() and DisplayServer.get_name() != "headless" and Bal.v("render/optical_fxq", 1.0) > 0.0)
+	FD.col_cap = Bal.v("render/optical_fx_cap", 1.4) if g.optical_on else 0.0
 	_eb_step(wanted() and DisplayServer.get_name() != "headless")   # 光学关（低画质 / 无头）时换回原图
 	var on := wanted() and DisplayServer.get_name() != "headless"
 	g.optical_on = on
@@ -898,15 +819,15 @@ func _process(_dt: float) -> void:
 	mat.set_shader_parameter("pool_dark", Bal.v("render/optical_pool_dark", 1.0))
 	mat.set_shader_parameter("glow", Bal.v("render/optical_glow", 0.9))
 	mat.set_shader_parameter("clarity_bloom", Bal.v("render/clarity_bloom", 0.0) > 0.0)
-	mat.set_shader_parameter("glow_budget", Bal.v("render/optical_glow_budget", 0.06) if fx1 else 99.0)
-	mat.set_shader_parameter("steps", Bal.v("render/optical_steps", 3.0) if fx1 else 0.0)
-	mat.set_shader_parameter("local_budget", Bal.v("render/optical_local_budget", 0.5) if fx1 else 99.0)
+	mat.set_shader_parameter("glow_budget", Bal.v("render/optical_glow_budget", 0.06))
+	mat.set_shader_parameter("steps", Bal.v("render/optical_steps", 3.0))
+	mat.set_shader_parameter("local_budget", Bal.v("render/optical_local_budget", 0.5))
 	mat.set_shader_parameter("local_r", Bal.v("render/optical_local_r", 120.0) * k)
 	pt = _pt("op_shader", pt)
 	_dyn_lights(xf, k)
 	pt = _pt("op_dynlights", pt)
 	if particles != null:
-		particles.step_trails(col_ebullet, fx1)
+		particles.step_trails(col_ebullet)
 	pt = _pt("op_trails", pt)
 	mat.set_shader_parameter("emissive_th", _tv("emissive_th", "render/optical_emissive_th", 0.72))
 	mat.set_shader_parameter("lut_on", _tv("lut", "render/optical_lut", 1.0))

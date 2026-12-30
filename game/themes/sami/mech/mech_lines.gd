@@ -184,7 +184,7 @@ func _spawn_wave(w: Dictionary) -> void:
 			var p: Vector2 = g.ppos + Vector2.from_angle(base + _rng().randf_range(-0.9, 0.9)) * _rng().randf_range(700.0, 820.0)
 			var e: Dictionary = g.spawner.spawn_enemy(str(q[0]), p)
 			e["mirage"] = true
-			e["squad"] = true      # 红色描边 + 屏外箭头：要全部找到（同紧急作战的小队）
+			e["squad"] = true      # 头顶红 ▼ + 屏外箭头：要全部找到（同紧急作战的小队）
 			e.cross_elite = true
 			e.dormant = false
 			e.hp *= float(q[2]) * float(M.get("hp", 1.0)) * float(mir.short)   # 开得晚、时间短：出怪更快、血也按比例减

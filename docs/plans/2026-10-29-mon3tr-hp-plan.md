@@ -82,10 +82,10 @@
 - 熔毁终结技（docs/198 §4.4）还没合进 main：留了接口 `M3.down(o, s, kd, secs, silent)`（silent = 自爆用掉它，不触发倒下小爆、不弹提示），接终结技时调它，秒数取 `m3_revive_secs`。
 - 倒下小爆：`blocks.summons.mon3tr.on_down`（cond `elite >= 2`；半径 `rebuild_r`、× `rebuild_mult` 真实伤害、眩晕 `rebuild_stun`，来源记「Mon3tr · 熔毁」）。
 - 遥测：BALANCE 行 `m3`（`downs` 倒地次数 / `down_secs` 不在场秒数 / `hurt` 受伤 / `regen` 回血 / `heal_to_m3` 与 `heal_ticks_m3`）；`--m3log` 打倒地 / 复活 / 治疗落点（找录像时刻）。
-- 开关：`balance.json kaltsit/m3_hp`（0 = 回旧行为），旋钮 `kaltsit/m3_*` 同 base 键名，`--bal=` 覆盖。
+- 旋钮：`balance.json kaltsit/m3_*`，同 base 键名，`--bal=` 覆盖。（总开关 `kaltsit/m3_hp` 12-31 已删，只留开着的这一侧。）
 - 画面：队长血条下一行「Mon3tr」（同队友行样式；倒地换灰色复活进度 + 「倒地 N」），头顶短血条（受击后 3 秒 / 低于 60%），倒地画待机帧转 90° 的灰影 + 读秒弧；`hud_allyhp.top_shift()` 把灯火行 / 状态胶囊一起下移。
 - 文案：图鉴简介 / 治疗说明 / 精二说明同步（`kaltsit.json` 的 attack.desc、gallery.desc、精英二 desc）。
-- 测试：`m3_hp_test`（check.py 项 `m3_hp` / `m3_hp_off`）。
+- 测试：`m3_hp_test`（check.py 项 `m3_hp`）。
 
 ## 10-31 修：两根血条 + 队友治疗看不出（用户截图反馈，分支 `claude/m3-bar-heal`）
 

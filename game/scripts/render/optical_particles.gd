@@ -490,37 +490,36 @@ func _bullet_col(b: Dictionary) -> Color:
 	return c
 
 
-## 每帧（optical.gd，fx1 开着时）：汇总在飞的弹写进发射点贴图；没有弹就停发
-func step_trails(danger: Color, on: bool) -> void:
+## 每帧（optical.gd）：汇总在飞的弹写进发射点贴图；没有弹就停发
+func step_trails(danger: Color) -> void:
 	if not active or trails == null:
 		return
 	var n := 0
-	if on:
-		for b in g.bullets:
-			if n >= TRAIL_PTS:
-				break
-			if b.life <= 0.0 or b.get("hidden", false):
-				continue
-			_tp_img.set_pixel(n, 0, Color(b.pos.x, b.pos.y, 0, 1))
-			_tc_img.set_pixel(n, 0, _bullet_col(b))
-			n += 1
-		var bb = g.world.bbv2 if g.world != null else null
-		var tail: bool = bb != null   # 重弹、有自己材料的弹：曳光从弹尾边缘出（从弹心出的话一路盖在弹体上，看着像一根钟表指针）
-		for b in g.ebullets:
-			if n >= TRAIL_PTS:
-				break
-			if b.life <= 0.0 or b.get("sfx_own", false):   # sfx_own：萨米专属弹体自带拖尾（themes/sami/mech/mech_fx，docs/401）
-				continue
-			var ep: Vector2 = b.pos
-			if tail:
-				var bk: float = bb.tail_of(b)
-				if bk > 0.0:
-					if not bb.pointed(b):
-						continue   # 圆的重弹走得慢，曳光缩成一小截戳在外面像引信：不出（弹尾的碎光点照旧）
-					ep -= (b.get("vel", Vector2.ZERO) as Vector2).normalized() * bk
-			_tp_img.set_pixel(n, 0, Color(ep.x, ep.y - 16.0, 0, 1))
-			_tc_img.set_pixel(n, 0, g.optical.eb_col(b) if g.optical != null else danger)   # Boss 弹危险色、杂兵弹敌弹色（docs/139 §7.3）
-			n += 1
+	for b in g.bullets:
+		if n >= TRAIL_PTS:
+			break
+		if b.life <= 0.0 or b.get("hidden", false):
+			continue
+		_tp_img.set_pixel(n, 0, Color(b.pos.x, b.pos.y, 0, 1))
+		_tc_img.set_pixel(n, 0, _bullet_col(b))
+		n += 1
+	var bb = g.world.bbv2 if g.world != null else null
+	var tail: bool = bb != null   # 重弹、有自己材料的弹：曳光从弹尾边缘出（从弹心出的话一路盖在弹体上，看着像一根钟表指针）
+	for b in g.ebullets:
+		if n >= TRAIL_PTS:
+			break
+		if b.life <= 0.0 or b.get("sfx_own", false):   # sfx_own：萨米专属弹体自带拖尾（themes/sami/mech/mech_fx，docs/401）
+			continue
+		var ep: Vector2 = b.pos
+		if tail:
+			var bk: float = bb.tail_of(b)
+			if bk > 0.0:
+				if not bb.pointed(b):
+					continue   # 圆的重弹走得慢，曳光缩成一小截戳在外面像引信：不出（弹尾的碎光点照旧）
+				ep -= (b.get("vel", Vector2.ZERO) as Vector2).normalized() * bk
+		_tp_img.set_pixel(n, 0, Color(ep.x, ep.y - 16.0, 0, 1))
+		_tc_img.set_pixel(n, 0, g.optical.eb_col(b) if g.optical != null else danger)   # Boss 弹危险色、杂兵弹敌弹色（docs/139 §7.3）
+		n += 1
 	trails.visible = n > 0
 	trails.emitting = n > 0
 	if n > 0:

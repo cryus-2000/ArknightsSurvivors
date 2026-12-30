@@ -6,7 +6,7 @@
 
 按 spawner.new_enemy / dmg_curve.gd 的公式在若干时间点算单只敌人：
   生命 = hp × 时间曲线 × 常规档 enemy_hp × （普通怪）密度 (1/k)^density_hp_exp × hp_late × 前后期微调 × （高阶）tier_hp ；精英 × elite_hp_mult
-  一下伤害 = dmg × dmg_x × dmg_curve 时间倍率 m(t)（norm_full：按当档刷怪池归一）× （普通怪）密度伤害系数 × （高阶）tier_dmg ；精英 × elite_dmg_mult
+  一下伤害 = dmg × dmg_x × dmg_curve 时间倍率 m(t)（按当档刷怪池归一）× （普通怪）密度伤害系数 × （高阶）tier_dmg ；精英 × elite_dmg_mult
   经验 = xp × （普通怪）1/k ；精英 × elite_xp_mult
   每秒伤害上限 = 近战：一下 ÷ 队长受击无敌 0.45 秒；远程：一下 × bullet_dmg_mult ÷ cd
   击杀时间 = 生命 ÷ 木桩秒伤（docs/331 §2 木桩表，队长、无藏品、不升级；按时间取精零 / 精一 / 精二）

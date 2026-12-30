@@ -1178,7 +1178,7 @@ func fx_sprite(name: String, pos: Vector2, scale := Game.PX, ang := 0.0, flip :=
 			g.fx.append(f)
 			return true
 	g.fx.append(f)
-	if g.optical_on and g.optical.fx1 and not ground and delay <= 0.0 and g.optical.particles != null and not name.ends_with("_death"):   # 死亡帧条不喷（docs/130 C1：击杀吃掉技能火星的限频）
+	if g.optical_on and not ground and delay <= 0.0 and g.optical.particles != null and not name.ends_with("_death"):   # 死亡帧条不喷（docs/130 C1：击杀吃掉技能火星的限频）
 		g.optical.particles.fx_burst(name, pos, scale)   # 光学观感 ③：按这条帧条的本色补火星 / 碎片（限频、有上限）
 	return true
 

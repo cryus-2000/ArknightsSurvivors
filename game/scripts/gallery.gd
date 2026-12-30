@@ -596,15 +596,15 @@ static func _enemy_spawn_stats(k: String, e: Dictionary, role: String) -> Array:
 			hp *= Bal.v("boss/carmen_hp_k", 2.4)
 			dmg *= Bal.v("boss/carmen_dmg_mult", 1.5)
 		return [hp, dmg]
-	# 图鉴写的是开局的数：伤害曲线开时 = 浅滩刷怪池在 0 秒的时间倍率（docs/194），关时 = 旧的前期加成
-	dmg *= DmgCurve.mult(0.0, 0) if DmgCurve.enabled() else Bal.v("enemy/dmg_early", 1.3) * Bal.v("enemy/dmg_gain_early", 1.15)
+	# 图鉴写的是开局的数：浅滩刷怪池在 0 秒的时间倍率（docs/194）
+	dmg *= DmgCurve.mult(0.0, 0)
 	if role == "elite":
 		return [hp * Bal.v("enemy/elite_hp_mult", 7.0), dmg * Bal.v("enemy/elite_dmg_mult", 1.3)]
 	var den: float = Bal.v("enemy/density", 0.4)
 	if den > 0.0 and den != 1.0:
 		hp *= pow(1.0 / den, Bal.v("enemy/density_hp_exp", 0.75))
 		dmg *= pow(1.0 / den, Bal.v("enemy/density_dmg_exp", 0.5))
-	return [hp * Bal.v("enemy/trim_early_hp", 1.08), dmg * (1.0 if DmgCurve.enabled() else Bal.v("enemy/trim_early_dmg", 1.08))]
+	return [hp * Bal.v("enemy/trim_early_hp", 1.08), dmg]
 
 
 ## 博士：受击体（data/doctor.json）；放在干员页最后，不属于任何职业（筛选时不出现）

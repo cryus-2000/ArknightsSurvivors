@@ -1,6 +1,5 @@
 extends Node
-## Arranged live-renderer review: real enemies, fixed same-frame off/on comparison.
-const Bal = preload("res://scripts/core/balance.gd")
+## Arranged live-renderer review of the elite / squad markers on real enemies.
 var game: Node
 var ticks := 0
 var out := ""
@@ -41,13 +40,10 @@ func capture() -> void:
 	game.cam.position = origin
 	game.cam.offset = Vector2.ZERO
 	game.cam.zoom = Vector2.ONE
-	for on in [0, 1]:
-		Bal.sec("render")["elite_mark_v2"] = on
-		game.world.elite_mark_v2 = on == 1
-		for e in samples:
-			if on == 1 and (e.elite or e.get("squad", false)):
-				assert(not game.world._dc_ok(e))
-		await shot("off.png" if on == 0 else "on.png")
+	for e in samples:
+		if e.elite or e.get("squad", false):
+			assert(not game.world._dc_ok(e))
+	await shot("on.png")
 	verify_marks()
 	game.t = 6.05
 	await shot("no_flash.png")
@@ -108,19 +104,13 @@ func verify_marks() -> void:
 	assert(elite_batch.cols.has(Color(0.95, 0.97, 1.0)), "Elite white triangle lost")
 	game.enemies.clear()
 	game.enemies.append_array(saved)
-	for on in [false, true]:
-		game.world.elite_mark_v2 = on
-		for squad in [false, true]:
-			e["squad"] = squad
-			for time in [0.0, 0.05, 0.15, 2.99, 3.0, 3.05, 6.05]:
-				game.t = time
-				e["ishar_blessed"] = false
-				if on:
-					assert(not game.world._rim_on(e), "v2 unblessed member must never flash its rim")
-				elif squad:
-					assert(game.world._rim_on(e), "Default-off squad rim changed")
-				e["ishar_blessed"] = true
-				assert(game.world._rim_on(e), "Blessing must override v2 outline suppression")
-				assert(game.world._ol_col(e) == Color(3.2, 0.24, 0.3, 0.9), "Blessed special colour overridden")
-	game.world.elite_mark_v2 = true
-	print("ELITE_MARK_RULES PASS: squad 24 vertices, elite 32; no periodic rim; blessing priority in both toggles")
+	for squad in [false, true]:
+		e["squad"] = squad
+		for time in [0.0, 0.05, 0.15, 2.99, 3.0, 3.05, 6.05]:
+			game.t = time
+			e["ishar_blessed"] = false
+			assert(not game.world._rim_on(e), "Unblessed member must never flash its rim")
+			e["ishar_blessed"] = true
+			assert(game.world._rim_on(e), "Blessing must override outline suppression")
+			assert(game.world._ol_col(e) == Color(3.2, 0.24, 0.3, 0.9), "Blessed special colour overridden")
+	print("ELITE_MARK_RULES PASS: squad 24 vertices, elite 32; no periodic rim; blessing priority")

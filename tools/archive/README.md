@@ -14,7 +14,7 @@ git mv tools/archive/tests/<名字>.gd tools/archive/tests/<名字>.gd.uid tools
 
 旧文档里提到 `tools/<名字>.py` 或 `res://tests/<名字>.gd` 却找不到，多半就在这里。
 
-## 工具（163 个）
+## 工具（164 个）
 
 | 文件 | 干什么的 | 最后改动 |
 |---|---|---|
@@ -41,6 +41,7 @@ git mv tools/archive/tests/<名字>.gd tools/archive/tests/<名字>.gd.uid tools
 | `design_shots_1106.py` | docs/283 / 284 的实机取证截图（11-06，只读游戏、不改代码）：在 GCP（tools/gcp_render.py --jo… | 2026-11-06 |
 | `dmg_curve_plot.py` | 普通怪一下伤害曲线 改前 / 改后同口径折线图（docs/194）：python tools/dmg_curve_plot.py [输出 p… | 2026-11-18 |
 | `duck_stats_1111.py` | 鸭爵统计（docs/331 §9，11-11）：读 balance_run 结果里的 duck 遥测，比出场次数、打倒率、用时、受击次数、出… | 2026-11-11 |
+| `elite_mark_v2_review.py` | 精英 / 小队头顶标识新旧两版的对比图（11-04，docs/244）：旧画法 12-31 已删，只能出现在这一侧的图；场景 `game/tests/elite_mark_v2_review` 还在跑，没有归档 | 2026-11-04 |
 | `fix_nova_cannon.py` | 两处修图（docs/41 记的 Codex v14/v15 可选项，10-11 自己做）： | 2026-10-28 |
 | `gem_v2_review.py` | Run the gem regression and real-render review through the shared runne…（配套场景 `gem_v2_capture` 12-30 删了，要从历史里取） | 2026-11-04 |
 | `gen_logos_glyphs.py` | 逻各斯「言」符文（art/requests/v17_codex_logos_glyphs.md，程序生成版，固定种子、可重复）。 | 2026-10-28 |

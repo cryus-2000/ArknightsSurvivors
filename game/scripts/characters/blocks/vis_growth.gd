@@ -61,7 +61,7 @@ static func summary(g) -> Dictionary:
 	var rf = g.get("rfx")
 	if rf == null:
 		return {}
-	var key := [rf, int(rf.get("vg_ver")), Bal.v("relic/visible_growth", 1.0)]
+	var key := [rf, int(rf.get("vg_ver"))]
 	if key == _ck:
 		return _cv
 	_ck = key

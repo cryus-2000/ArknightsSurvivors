@@ -7,7 +7,6 @@ extends RefCounted
 
 const ThemePack = preload("res://scripts/core/theme_pack.gd")   # 主题数据路径门面（docs/359 §2）
 const PRICE := {"基础": 10, "稀有": 14, "核心": 20, "升华": 30, "遭诅古物": 6, "结局": 0}
-const VBal = preload("res://scripts/core/balance.gd")
 
 var items := {}       # id(String) -> RelicData Dictionary
 ## 藏品分类（docs/197，只此一套）：7 条流派（docs/181，与干员 lanes 同一组键）+ 4 个非流派组
@@ -45,7 +44,7 @@ func load_files(meta_path: String = "", fx_path: String = "") -> int:
 	if fx_path == "":
 		fx_path = ThemePack.path("relic_effects")
 	# 精英化演出每次都新建一局：同一张表、同样的旋钮只算一次，给出去的是整份拷贝（docs/50 §54.19；网页不留底）
-	var key: Array = [meta_path, fx_path, VBal.v("relic/visible_growth", 1.0), text_base()]
+	var key: Array = [meta_path, fx_path, text_base()]
 	if not _memo.is_empty() and _memo[0] == key:
 		items = _memo[1].duplicate(true)
 		lane_names = _memo[2].duplicate()
@@ -61,11 +60,6 @@ func load_files(meta_path: String = "", fx_path: String = "") -> int:
 	for r in meta.items:
 		var id := str(int(r.id))
 		var e: Dictionary = effects.get(id, {})
-		if e.has("legacy") and VBal.v("relic/visible_growth", 1.0) <= 0.0:   # 可见成长（docs/163）：旋钮 0 = 退回改造前的纯数值版（effects / desc / 等级上限）
-			e = e.duplicate()
-			e.effects = e.legacy
-			e.desc = e.legacy_desc
-			e.erase("max_lv")
 		var rarity: String = str(e.get("rarity", r.rarity))
 		items[id] = {
 			"id": id, "name": r.name, "desc": fill_desc(str(e.get("desc", r.adapt))), "rarity": rarity,

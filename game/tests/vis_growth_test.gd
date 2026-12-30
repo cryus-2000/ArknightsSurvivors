@@ -3,7 +3,7 @@ extends Node
 ##   godot --headless --path game res://tests/vis_growth_test.tscn -- --regression --balance --seed=1 --op=exusiai --squad=lappland,wisadel
 ## 一、曲线（纯函数 compute）：数量 ×0.7 / 尺寸 ×0.8 递减、eps 汇总 T、剑气取最强档、范围与 #81 共用曲线、副体取整、体型 / 时长。
 ## 二、局内：拿到前后同一段战斗——能天使多出小弹（散射 / 连发）、拉普兰德多出剑气且范围变大、维什戴尔魂灵之影多 1 个副体（伤害 ×0.6）、
-##     Mon3tr 不 +1、凯尔希（没有普攻弹体的远程）改为伤害 ×T、手机低画质档同屏上限生效（超出的并入直接伤害）、旋钮 0 退回旧数值。
+##     Mon3tr 不 +1、凯尔希（没有普攻弹体的远程）改为伤害 ×T、手机低画质档同屏上限生效（超出的并入直接伤害）。
 ## 全部通过时打印 "VIS GROWTH failures=0"。
 
 const DT := 1.0 / 60.0
@@ -32,7 +32,6 @@ func _ready() -> void:
 	await get_tree().process_frame
 	g.set_process(false)
 	test_curves(g.rfx.db)
-	test_legacy()
 	await test_live(g)
 	print("%d checks, %d failed" % [n, fails])
 	print("VIS GROWTH failures=%d" % fails)
@@ -94,20 +93,6 @@ func test_curves(db) -> void:
 		ok(int(r.get("max_lv", 0)) == 3, "#%s 仍可叠到 3 级" % id)
 		ok(str(r.desc).contains("每多一层，增益递减"), "#%s 卡面写「每多一层，增益递减」" % id)
 	ok(str(db.get_relic("129").desc).contains("Mon3tr、归溟幽灵鲨的替身只加伤害，数量不变"), "#129 完整说明写明 Mon3tr / 替身例外")
-
-
-## 旋钮 relic/visible_growth = 0：载入 legacy（旧数值、旧说明、旧等级上限）
-func test_legacy() -> void:
-	if not Bal._data.has("relic"):
-		Bal._data["relic"] = {}
-	Bal._data["relic"]["visible_growth"] = 0
-	var db0 = RelicDb.new()
-	db0.load_files()
-	Bal._data["relic"]["visible_growth"] = 1
-	var r: Dictionary = db0.get_relic("58")
-	ok(r.effects.size() == 1 and str(r.effects[0].get("stat", "")) == "ranged_dmg", "旋钮 0：银餐叉退回远程伤害 +20%")
-	ok(not str(r.desc).contains("散射"), "旋钮 0：说明退回旧版")
-	near(VG.compute({"58": 3, "63": 1, "129": 1}, db0).e_shots, 0.0, "旋钮 0：没有任何可见成长效果")
 
 
 func step(g, frames: int) -> void:
