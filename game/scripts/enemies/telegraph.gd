@@ -395,8 +395,6 @@ func _resolve(w: Dictionary) -> void:
 		return
 	if BossPose.tidec(e) and _tide(w, dv):
 		return
-	if e.get("boss", false):
-		g.vfx.boss_signature(w)
 	if str(w.get("atk_fx", "")) != "":
 		_atk_fx(e, w, dv)
 	match w.act:

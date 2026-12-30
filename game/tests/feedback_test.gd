@@ -30,18 +30,18 @@ func _ready() -> void:
 		g.t += 1.0
 		g.fx.clear()
 		g.hitstop = 0.0
-		g.vfx.contact(oid, e, g.ppos)
-		# 10-14 普通命中火花默认关（fx/contact_sparks 0）：命中不再产生火花粒子
-		check(g.fx.size() == 0, oid + " contact sparks off by default")
+		g.vfx.contact(oid, e)
+		# 普通命中不产生火花粒子（10-14 用户定）
+		check(g.fx.size() == 0, oid + " contact adds no sparks")
 		var count: int = g.fx.size()
 		for i in 30:
-			g.vfx.contact(oid, e, g.ppos)
+			g.vfx.contact(oid, e)
 		check(g.fx.size() == count, oid + " crowd particle throttle")
 		if oid in ["suzuran", "eyjafjalla", "logos", "lumen"]:
 			check(g.hitstop == 0.0, oid + " ranged contact does not freeze control")
 	g.t += 1.0
 	g.hitstop = 0.0
-	g.vfx.contact("specter_unchained", e, g.ppos, "替身")
+	g.vfx.contact("specter_unchained", e, "替身")
 	check(g.hitstop == 0.0, "doll damage never freezes control")
 	g.vfx.ground_dust(g.ppos)
 	check(g.rng_states() == state_before, "feedback does not consume gameplay RNG")

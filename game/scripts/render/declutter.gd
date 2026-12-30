@@ -28,22 +28,21 @@ const BASE := {
 	"num_cap": 30.0, "num_scale": 1.0,
 	"kill_k": 1.0, "kill_ring": 1.0,
 	"spark_budget": 0.0,
-	"snow_k": 1.0, "god_k": 1.0, "ground_veil": 0.0, "num_weak": 1.0, "gem_quiet_a": 0.7,
+	"snow_k": 1.0, "god_k": 1.0, "ground_veil": 0.0, "num_weak": 1.0,
 	"num_merge_t": 0.25, "num_merge_r": 28.0,
 	"tell_fill_k": 1.0, "tell_edge_k": 1.0,
 }
 const PRESETS := [
 	{},
-	{"crowd_mix": 0.5, "dim_floor": 0.38, "mate_k": 0.8, "ol_floor": 0.3, "flash_a": 0.75, "num_cap": 18.0, "kill_k": 0.7, "snow_k": 0.7,
-		"gem_quiet_a": 0.6},
+	{"crowd_mix": 0.5, "dim_floor": 0.38, "mate_k": 0.8, "ol_floor": 0.3, "flash_a": 0.75, "num_cap": 18.0, "kill_k": 0.7, "snow_k": 0.7},
 	{"crowd_from": 60.0, "crowd_mix": 0.8, "dim_floor": 0.3, "add_floor": 0.45, "mate_k": 0.6, "lead_k": 0.9,
 		"bullet_k": 0.8, "bullet_desat": 0.3, "ol_floor": 0.2, "flash_a": 0.6, "num_cap": 4.0, "num_scale": 0.85,
 		"kill_k": 0.5, "kill_ring": 0.0, "spark_budget": 140.0, "snow_k": 0.5, "god_k": 0.6, "tell_fill_k": 0.7, "tell_edge_k": 1.25,
-		"ground_veil": 0.25, "gem_quiet_a": 0.45, "num_merge_t": 0.5, "num_merge_r": 44.0},
+		"ground_veil": 0.25, "num_merge_t": 0.5, "num_merge_r": 44.0},
 	{"crowd_from": 50.0, "crowd_mix": 1.0, "dim_floor": 0.25, "add_floor": 0.4, "bloom_cut": 0.6, "mate_k": 0.5, "lead_k": 0.8,
 		"bullet_k": 0.65, "bullet_desat": 0.5, "ol_floor": 0.12, "flash_a": 0.45, "num_cap": 0.0, "num_scale": 0.75, "num_weak": 0.0,
 		"kill_k": 0.35, "kill_ring": 0.0, "spark_budget": 90.0, "snow_k": 0.3, "god_k": 0.4, "tell_fill_k": 0.55, "tell_edge_k": 1.4,
-		"ground_veil": 0.35, "gem_quiet_a": 0.4, "num_merge_t": 0.6, "num_merge_r": 56.0},
+		"ground_veil": 0.35, "num_merge_t": 0.6, "num_merge_r": 56.0},
 ]
 
 static var _lv := -1

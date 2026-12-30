@@ -5334,7 +5334,6 @@ func _land_bursts(twin := false) -> void:
 
 ## 顶层：物件 / 前沿 / 骑影 / 爆点
 func _fin_front(w, cv, now: float) -> void:
-	var gy: float = g.combat.GROUND_Y
 	_land_bursts()
 	for id in fin_list.keys():
 		var it: Array = fin_list[id]

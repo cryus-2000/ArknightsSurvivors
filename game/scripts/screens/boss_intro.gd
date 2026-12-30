@@ -303,9 +303,7 @@ func _draw_top() -> void:
 	var col: Color = card.col
 	var low: bool = Cfg.quality == "low"
 	var touch: bool = g.touch.active
-	var dark: bool = Bal.v("boss/intro_dark", 0.0) > 0.0   # 1 = 暗角真的压暗、画在黑边下面（docs/450 样张；缺省 0 = 照旧：半亮的名片色边画在黑边上面，黑边发灰）
-	if dark:
-		_vignette(ci, vs, Color(col.r * 0.1, col.g * 0.1, col.b * 0.12, 0.72), t, low)
+	_vignette(ci, vs, Color(col.r * 0.1, col.g * 0.1, col.b * 0.12, 0.72), t, low)
 	# 黑边：0–0.25 滑入，末 0.25 滑出（触屏黑边薄一点，别盖住摇杆 / 技能键）
 	var kb: float = _ss(0.0, BAR_T, t) * (1.0 - _ss(DUR - BAR_T, DUR, t))
 	var bh: float = vs.y * (0.085 if touch else 0.12) * kb
@@ -317,8 +315,6 @@ func _draw_top() -> void:
 		for yy in [bh, vs.y - bh]:
 			UI.hairline(ci, Vector2(vs.x / 2.0, yy), Vector2(vs.x / 2.0 - vs.x * 0.5 * lk, yy), col, 0.9 * kb, 0.0)
 			UI.hairline(ci, Vector2(vs.x / 2.0, yy), Vector2(vs.x / 2.0 + vs.x * 0.5 * lk, yy), col, 0.9 * kb, 0.0)
-	if not dark:
-		_vignette(ci, vs, Color(col.r * 0.5, col.g * 0.5, col.b * 0.5, 0.55), t, low)
 	# 名片：0.2 起从左滑入，1.25 起淡出
 	var a: float = _ss(0.2, 0.45, t) * (1.0 - _ss(DUR - 0.25, DUR - 0.05, t))
 	if a <= 0.01:

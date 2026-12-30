@@ -134,7 +134,7 @@ static func draw_fills(g) -> void:
 			fa = 0.45 * f * Bal.v("render/warn_flash_fill", 1.0)   # docs/139 §8：结算白闪的整片白填充（0 = 只闪轮廓）
 			if w.get("no_fx", false):
 				fa = 0.0   # 放招方自画结算特效（萨米 Boss，docs/401）：只闪轮廓，不铺整片白盘
-			elif g.world.fxu and not (w.get("owner") is Dictionary and w.owner.get("boss", false)):
+			elif not (w.get("owner") is Dictionary and w.owner.get("boss", false)):
 				fa = 0.0   # 特效统一（docs/451 §1）：伤害已经结算，只闪轮廓（加粗到两像素）；Boss 的招式不动
 				lk = 1.6
 			oa = 0.9 * f

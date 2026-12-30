@@ -64,7 +64,7 @@ def cmd_shoot(a):
     if a.relics:
         EXTRA.append("--relics=" + a.relics)
     for kv in (a.bal.split(",") if a.bal else []):
-        EXTRA.append("--bal=" + kv)   # 旋钮覆盖（放置物对照 docs/246：--bal render/placeable_v2=1）
+        EXTRA.append("--bal=" + kv)   # 旋钮覆盖
     if a.extra:
         EXTRA.extend(a.extra.split())   # docs/247：如 "--bal=render/late_read=1"
     TAG = a.tag

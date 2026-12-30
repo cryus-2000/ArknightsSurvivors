@@ -12,7 +12,6 @@ extends RefCounted
 const PxU = preload("res://scripts/render/px_util.gd")   # 共用小工具（docs/286 §2）
 const Pxp = preload("res://scripts/render/fx_pxplane.gd")
 const Bal = preload("res://scripts/core/balance.gd")
-const FxU = preload("res://scripts/render/fx_unify.gd")   # 特效统一（docs/451 §1，fx/unify）
 
 const FIRE := [Color("#fff0e4"), Color("#ffa868"), Color("#f04a24"), Color("#c41e18"), Color("#8e1010"), Color("#5c0a0c"), Color("#360608"), Color("#1a0305")]   # 黑红（11-05 用户：对齐原作），偏橙的血红，和敌方预警粉红拉开
 const SMOKE := [Color("#0c0607"), Color("#180a0c"), Color("#26100f"), Color("#381a18"), Color("#4e2a28")]
@@ -44,8 +43,6 @@ var _drops: Array = []   # 连携下坠炮弹：{c, t0, oid}（0.35 秒从 DROP_
 var _fogs: Array = []    # 贴地薄雾：{c, r, t0, life, oid}
 const SPARK_CAP := 60    # 整队同屏帧条火星上限（11-05 用户怕后期闪眼）
 const FOG_MAX := 6
-const FOG_A := 0.2       # 薄雾中心不透明度（三层叠到中心 = FOG_A）
-const FOG_C := Color(0.3, 0.04, 0.04)
 const DROP_T := 0.35     # 同 skill_link l_wisadel 残影 → 炸开的延时
 const DROP_H := 240.0
 
@@ -128,23 +125,14 @@ func _fog(o, c: Vector2, rr: float, life: float, delay := 0.0) -> void:
 		_fogs.pop_front()
 
 
-## 红色体积雾（11-06 用户「维什戴尔的红色体积雾我觉得也还是得加上」，fx/wd_fog_v，缺省 1；0 = 11-05 第四版的淡薄雾原样）：
+## 红色体积雾（11-06 用户「维什戴尔的红色体积雾我觉得也还是得加上」）：
 ## 贴地一层偏红的底雾 + 几团慢慢外扩、上浮的雾团（各团大小 / 方向 / 浮高按落点哈希定，不抽随机数），寿命拉长 1.6 倍；手机网页雾团减半（仍画）。
-## fx/wd_smoke（缺省 1，11-06 用户选「体积雾 + 烟团」；docs/429 第 5 项计数时雾 + 烟算 1 种且保留）：再叠第三版那种往上冒的黑红烟团，画在单位上面（draw_over）
+## 上面再叠往上冒的黑红烟团（_draw_smoke），画在单位上面（draw_over；11-06 用户选「体积雾 + 烟团」，docs/429 第 5 项计数时雾 + 烟算 1 种且保留）
 const FOG5_BASE := Color(0.5, 0.07, 0.06)
 const FOG5_HI := Color(0.72, 0.13, 0.08)
 const FOG5_LO := Color(0.34, 0.05, 0.05)
 const SMOKE_C := Color(0.3, 0.08, 0.07)
 var _fog_puffs := -1
-
-## 雾和烟换不换成硬边雾团。「体积雾 + 烟团」是用户 11-06 选定的，特效统一（fx/unify = 1）不动它；= 2 才连它一起换，要用户另外点头
-func _fog_px() -> bool:
-	return g.world.fxu and Bal.v("fx/unify", 0.0) > 1.5
-
-
-func _fog_v() -> int:
-	return int(Bal.v("fx/wd_fog_v", 1.0))
-
 
 func _puff_n() -> int:
 	if _fog_puffs < 0:
@@ -157,11 +145,10 @@ static func _fh(x: float) -> float:
 	return fposmod(sin(x * 12.9898) * 43758.5453, 1.0)
 
 
-func _draw_fogs_v5(o, cv) -> void:
+func _draw_fogs(o, cv) -> void:
 	var now: float = g.t
 	_fogs = _fogs.filter(func(F): return now - float(F.t0) < float(F.life) * 1.6)
 	var np: int = _puff_n()
-	var fu: bool = _fog_px()   # 换的话：同样的团数、位置、颜色，平涂圆片换成硬边雾团
 	for F in _fogs:
 		if str(F.oid) != str(o.id) or now < float(F.t0):
 			continue
@@ -175,13 +162,10 @@ func _draw_fogs_v5(o, cv) -> void:
 		# 底雾：贴地扁圆，三层同心，边柔
 		var a0: float = 0.3 * (1.0 - u * u) * fin
 		var rr: float = R * (0.8 + 0.3 * sqrt(u))
-		if fu:
-			FxU.puff(cv, c, rr, Color(FOG5_BASE.r, FOG5_BASE.g, FOG5_BASE.b, a0 * 0.8), int(absf(sd)))
-		else:
-			cv.draw_set_transform(c, 0.0, Vector2(1.0, SQ))
-			for q in 3:
-				cv.draw_circle(Vector2.ZERO, rr * (1.0 - 0.28 * q), Color(FOG5_BASE.r, FOG5_BASE.g, FOG5_BASE.b, a0 / 3.0))
-			cv.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		cv.draw_set_transform(c, 0.0, Vector2(1.0, SQ))
+		for q in 3:
+			cv.draw_circle(Vector2.ZERO, rr * (1.0 - 0.28 * q), Color(FOG5_BASE.r, FOG5_BASE.g, FOG5_BASE.b, a0 / 3.0))
+		cv.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 		# 雾团：向外铺开 + 上浮，越往上越淡、越暗
 		var ap: float = 0.34 * pow(1.0 - u, 1.4) * fin
 		for i in np:
@@ -196,21 +180,15 @@ func _draw_fogs_v5(o, cv) -> void:
 			var pr: float = R * (0.3 + 0.2 * h1) * (0.85 + 0.5 * sqrt(u))
 			var k: float = clampf(lift / maxf(R * 0.6, 1.0), 0.0, 1.0)
 			var col: Color = FOG5_HI.lerp(FOG5_LO, k)
-			if fu:
-				FxU.puff(cv, pc, pr, Color(col.r, col.g, col.b, ap), int(absf(sd)) + i)
-				continue
 			cv.draw_set_transform(pc, 0.0, Vector2(1.0, 0.8))
 			cv.draw_circle(Vector2.ZERO, pr, Color(col.r, col.g, col.b, ap * 0.45))
 			cv.draw_circle(Vector2.ZERO, pr * 0.62, Color(col.r, col.g, col.b, ap * 0.55))
 			cv.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
-## fx/wd_smoke = 1：第三版式烟团（暗黑红、往上冒、盖在单位上面），只在爆炸后前 0.7 段画
+## 烟团（暗黑红、往上冒、盖在单位上面），只在爆炸后前 0.7 段画
 func _draw_smoke(o, cv) -> void:
-	if Bal.v("fx/wd_smoke", 0.0) <= 0.0:
-		return
 	var now: float = g.t
-	var fu: bool = _fog_px()
 	for F in _fogs:
 		if str(F.oid) != str(o.id) or now < float(F.t0):
 			continue
@@ -229,29 +207,8 @@ func _draw_smoke(o, cv) -> void:
 			var pc: Vector2 = c + Vector2((h1 - 0.5) * R * 0.7, -R * (0.3 + 0.9 * u) * (0.6 + 0.5 * h2))
 			pc = (pc / 2.0).round() * 2.0
 			var pr: float = R * (0.22 + 0.14 * h2) * (0.8 + 0.7 * u)
-			if fu:
-				FxU.puff(cv, pc, pr, Color(SMOKE_C.r * 1.1, SMOKE_C.g, SMOKE_C.b, a), int(absf(sd)) + i + 1)
-				continue
 			cv.draw_circle(pc, pr, Color(SMOKE_C.r, SMOKE_C.g, SMOKE_C.b, a * 0.6))
 			cv.draw_circle(pc, pr * 0.6, Color(SMOKE_C.r * 1.3, SMOKE_C.g, SMOKE_C.b, a * 0.4))
-
-
-func _draw_fogs(o, cv) -> void:
-	if _fog_v() >= 1 and not (g.opt_old & g.OPT_WDFOG):   # --optmask=67108864 同局轮换：置位画 11-05 淡薄雾（量帧时净差）
-		_draw_fogs_v5(o, cv)
-		return
-	var now: float = g.t
-	_fogs = _fogs.filter(func(F): return now - float(F.t0) < float(F.life))
-	for F in _fogs:
-		if str(F.oid) != str(o.id) or now < float(F.t0):
-			continue
-		var u: float = (now - float(F.t0)) / float(F.life)
-		var a: float = FOG_A * (1.0 - u * u) * minf(1.0, (now - float(F.t0)) / 0.08 + 0.3)
-		var rr: float = float(F.r) * (0.75 + 0.25 * sqrt(u))   # 慢慢铺开
-		cv.draw_set_transform(F.c, 0.0, Vector2(1.0, SQ))
-		for q in 3:   # 三层同心：中心 a、边缘 a / 3（边缘柔）
-			cv.draw_circle(Vector2.ZERO, rr * (1.0 - 0.28 * q), Color(FOG_C.r, FOG_C.g, FOG_C.b, a / 3.0))
-		cv.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
 func _gd(o, k: String, at: Vector2, extra := {}) -> void:
@@ -466,7 +423,7 @@ func draw_floor(o) -> void:
 			var rq: float = float(q3.r) * 0.5 * 0.35
 			var n: int = maxi(12, int(rq * 2.0))
 			for i in n:
-				if (i + bt) % 3 == 0 or (g.world.fxu and (i * 4 / n) % 2 == 0):
+				if (i + bt) % 3 == 0 or ((i * 4 / n) % 2 == 0):
 					continue
 				var an: float = TAU * i / n
 				renderer._px(cv, Pxp._snap(q3.pos) + Vector2(round(rq * cos(an)), round(rq * sin(an) * SQ)) * px, Color(FIRE[5].r, FIRE[5].g, FIRE[5].b, 0.35 + 0.5 * a))
@@ -792,12 +749,11 @@ func _reticle(ra: float, k: float, beat: int) -> Array:
 	var rr: float = ra * (1.1 - 0.1 * k)
 	var n: int = maxi(24, int(rr * 6.3 / 2.0))
 	var col: Color = FIRE[4] if k < 0.6 else FIRE[3]
-	var fu: bool = g.world.fxu   # 特效统一：准星只留四段短弧 + 刻度，不画一整圈（红圈会被当成敌方预警）
 	for i in n:
 		if (i + beat) % 4 == 3:
 			continue
 		var a: float = TAU * i / n
-		if fu and absf(fposmod(a + PI / 4.0, PI / 2.0) - PI / 4.0) > 0.3:
+		if absf(fposmod(a + PI / 4.0, PI / 2.0) - PI / 4.0) > 0.3:
 			continue
 		out.append([Vector2(round(rr * cos(a)), round(rr * sin(a) * SQ)), col])
 	for j in 4:

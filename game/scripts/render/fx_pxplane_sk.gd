@@ -74,12 +74,6 @@ class _Rec:
 		return m
 
 
-## 样张（docs/450 §7，fx/sk_lite，缺省 0 = 现在的样子）：1 = 只留粗的——歌域内侧细线、声浪后面那道细浪、击杀处叠的第二圈都不画，声浪同屏只留最新一道；
-## 歌域边线、酒红暗流、潮涌、气泡、小鱼、音符不动
-static func _sk_lite() -> bool:
-	return Bal.v("fx/sk_lite", 0.0) > 0.0
-
-
 static func _sk_mesh_on(pv: P, cv) -> bool:
 	var g = pv.g   # 另两个旧写法的开关置位时也不存（建网格会用到它们）：拿它们量耗时，差里就含整块存下来省的那部分；只比画面就两边都带上 OPT_SKMESH
 	return not (g.opt_old & (g.OPT_SKMESH | g.OPT_SKDOM | g.OPT_SKARC)) and not pv._sk_test and cv is BatchCanvas and cv.mesh_ok()
@@ -559,9 +553,7 @@ static func _ev_skalter(pv: P, o, kind: String, d: Dictionary, raw: bool, t: int
 						for q in g.squad.ops:   # 增益挂在吃到增益的人身上：歌域里的每名干员头顶一枚往上飘的双箭头（攻速 / 攻击提升），每圈声浪一次
 							if q.pos != Vector2.INF and o.in_zone(q.pos):
 								_sk_push(pv, o, {"skr": "buff", "c": q.pos, "tgt": q, "s3": o.skill_active_left(2) > 0.0, "ly": "up", "gy": q.pos.y + 2.0, "life": 8.0 / 15.0})
-					if Bal.v("fx/ring_lite", 0.0) > 0.0 or _sk_lite():   # docs/450：同一时刻只留最新一道声浪（攻速高时上一道没散、下一道又来，叠成同心圈）
-						var oid: String = str(o.id)
-						_sk_drop_sw(pv, oid)
+					_sk_drop_sw(pv, str(o.id))   # 同一时刻只留最新一道声浪（攻速高时上一道没散、下一道又来，叠成同心圈；docs/450）
 					if _sk_count(pv, o, "surge") == 0:   # 潮涌推开的那半秒里，它就是这一圈，声浪不再叠一圈
 						_sk_push(pv, o, {"skr": "wave", "c": c, "r": r, "tier": t, "ly": "gd", "life": 6.0 / 15.0, "o": o, "fz": true, "sw": true})
 					_sk_notes(pv, o, es, t, R, p)
@@ -585,9 +577,8 @@ static func _ev_skalter(pv: P, o, kind: String, d: Dictionary, raw: bool, t: int
 				"海嗣":   # 精二伊莎玛拉同步声浪：她的小歌域边亮一下（_sk_draw_floor），不再多画一圈青环（docs/457 §12）
 					st["sea_t"] = g.t
 					_sk_notes(pv, o, es.slice(0, 2), t, R, p, true)
-				"共鸣":   # 歌域内击杀处的小声浪
-					if Bal.v("fx/ring_lite", 0.0) <= 0.0 and not _sk_lite() and _sk_count(pv, o, "mini") < 6:   # docs/450：击杀处已有一圈专属浅青提示环（cue），不再叠第二圈
-						_sk_push(pv, o, {"skr": "mini", "c": c, "r": r, "ly": "gd", "life": 4.0 / 15.0})
+				"共鸣":
+					pass   # 歌域内击杀处已有一圈专属浅青提示环（cue），不再叠第二圈（docs/450）
 				_:
 					if _sk_count(pv, o, "mini") < 6:
 						_sk_push(pv, o, {"skr": "mini", "c": c, "r": r, "ly": "gd", "life": 4.0 / 15.0})
@@ -689,7 +680,6 @@ static func _sk_draw_floor(pv: P, o) -> void:
 	var bt: float = float(_sk_beat(pv)) / 15.0
 	var s3: float = o.skill_active_left(2)
 	pv._sk_dead.clear()
-	pv._sk_lt = _sk_lite()
 	if s3 > 0.0 and float(st.s3_next) >= 0.0 and g.t >= float(st.s3_next):   # 潮涌：起手一次，之后每 3 秒
 		st.s3_next = g.t + 3.0
 		_sk_drop_sw(pv, id)
@@ -736,36 +726,27 @@ static func _sk_draw_floor(pv: P, o) -> void:
 		g.prof_add("sk_gd", kt)
 
 
-## 一个歌域：边上 3–5 段粗笔触（慢转）+ 贴边淡渐变 + 内侧反向细笔触线；rose = 伊莎玛拉小歌域（酒红、细）。slot = 整块缓存里的格子名
+## 一个歌域：边上 3–5 段粗笔触（慢转）+ 贴边淡渐变；rose = 伊莎玛拉小歌域（酒红、细）。slot = 整块缓存里的格子名
 static func _sk_domain(pv: P, cv, c: Vector2, R: float, t: int, s1: bool, s3: bool, bt: float, seed: float, rose: bool, slot: String, k := 1.0) -> void:
 	if R <= 8.0:
 		return
 	var dim: float = clampf(float(pv.g.world.fx_dim), 0.5, 1.0) * k
 	var spin: float = bt * (0.10 if not s3 else 0.28) * (1.0 if not rose else -1.3)
-	var spin2: float = -bt * (0.18 if not s3 else 0.45)
-	var lite: bool = rose or pv._sk_lt   # 小歌域本来就没有内侧细线
 	if _sk_mesh_on(pv, cv):
-		var key: Array = [R, t, s1, s3, lite]
+		var key: Array = [R, t, s1, s3]
 		var e = pv._sk_dm.get(slot)
 		if e == null or e[0] != key:
-			pv._sk_dm[slot] = [key, null, null]   # 半径在变：这一帧照旧画，下一帧还是同样大小再存
+			pv._sk_dm[slot] = [key, null]   # 半径在变：这一帧照旧画，下一帧还是同样大小再存
 		else:
 			if e[1] == null:
 				pv._sk_q = 0.0625
 				var a := _Rec.new()
 				_sk_domain_edge(pv, a, Vector2.ZERO, R, t, s1, s3, 0.0, 1.0, seed, rose)
 				e[1] = a.mesh()
-				if not lite:
-					var b := _Rec.new()
-					_sk_domain_lines(pv, b, Vector2.ZERO, R, t, s3, 0.0, 1.0, seed)
-					e[2] = b.mesh()
 				pv._sk_q = 2.0
 			cv.put_mesh(e[1], _sk_spin(c, spin), dim)
-			cv.put_mesh(e[2], _sk_spin(c, spin2), dim)
 			return
 	_sk_domain_edge(pv, cv, c, R, t, s1, s3, spin, dim, seed, rose)
-	if not lite:
-		_sk_domain_lines(pv, cv, c, R, t, s3, spin2, dim, seed)
 
 
 static func _sk_domain_edge(pv: P, cv, c: Vector2, R: float, t: int, s1: bool, s3: bool, spin: float, dim: float, seed: float, rose: bool) -> void:
@@ -792,17 +773,6 @@ static func _sk_domain_edge(pv: P, cv, c: Vector2, R: float, t: int, s1: bool, s
 	# 贴边淡渐变（不平涂中心）
 	var ga: float = (0.10 if not s3 else 0.16) * dim * (0.7 if rose else 1.0)
 	_sk_grad(pv, cv, c, R - pv.g.PX * (10.0 if not s3 else 18.0), R, C[3], 0.0, ga)
-
-
-## 内侧细笔触线（11-05 用户「内部可以稍微实一点，或者加点线条」）：2–4 道，反向慢转，1 美术像素
-static func _sk_domain_lines(pv: P, cv, c: Vector2, R: float, t: int, s3: bool, spin: float, dim: float, seed: float) -> void:
-	var nl: int = 2 + t if not s3 else 5
-	var lc: Color = SK_B[4]
-	lc.a = (0.45 if not s3 else 0.6) * dim
-	for j in nl:
-		var rr: float = R * (0.62 + 0.22 * _sk_h(pv, j + 31, seed))
-		var a0: float = spin + TAU * float(j) / float(nl) + _sk_h(pv, j + 41, seed)
-		_sk_arc(pv, cv, c, rr, a0, a0 + 0.9 + 0.5 * _sk_h(pv, j + 51, seed), 1.0, lc, Color(0, 0, 0, 0), Color(0, 0, 0, 0), seed + 9.0 + j)
 
 
 ## 挂在人身上的件（歌域圆心 fz / 本人脚下 fs）：持续期间跟着施放者当前位置走（按 15 fps 拍跳格）；落在地上的件留在原地
@@ -836,7 +806,7 @@ static func _sk_draw_gd(pv: P, cv, o, it: Dictionary) -> void:
 		c = pv._snap(c)
 	if fast and absf(rk - 1.0) < 0.002:   # 歌域半径在缓动的那几帧每帧大小都不同，照旧逐点画，不存
 		R = roundf(R / g.PX) * g.PX
-		var key: Array = [kind, f, seed, R, int(it.get("tier", 0)), int(it.get("big", false)) + 2 * int(pv._sk_lt)]
+		var key: Array = [kind, f, seed, R, int(it.get("tier", 0)), int(it.get("big", false))]
 		var m = pv._sk_ms.get(key)
 		if m == null:
 			var rec := _Rec.new()
@@ -873,7 +843,6 @@ static func _sk_glow_ring(pv: P, c: Vector2, R: float, ph: float, n: int, col: C
 
 ## 一次性贴地件第 f 拍的形状：R 半径、seed 断口花样。只往 cv.add_tris 里画（cv 可以是 _Rec），不读时间、不碰发光层
 static func _sk_gd_shape(pv: P, cv, c: Vector2, it: Dictionary, kind: String, f: int, R: float, seed: float) -> void:
-	var px: float = pv.g.PX
 	var none := Color(0, 0, 0, 0)
 	match kind:
 		"wave":   # 声浪：断口笔触浪 0.6R → R（4 拍扩到边、第 5 拍淡），E1 第二道、E2 夹酒红暗流
@@ -889,10 +858,6 @@ static func _sk_gd_shape(pv: P, cv, c: Vector2, it: Dictionary, kind: String, f:
 				col.a = 0.6 if f == 4 else 0.35
 			var lo: Color = C[2] if t < 2 else SK_R[3 if f < 3 else 2]   # 精二：浪的里缘是一道酒红暗流（专属色），和浪连成一道，不另画一圈
 			_sk_ring(pv, cv, c, R, 7 if t < 2 else 8, w, col, C[6] if f <= 2 else C[5], lo, seed, seed * 0.37)
-			if t >= 1 and f >= 1 and not pv._sk_lt:   # 精一：晚一拍的第二道细浪
-				var c2: Color = C[4]
-				c2.a = 0.7 if f < 4 else 0.3
-				_sk_ring(pv, cv, c, R * 0.86, 6, 2.0, c2, none, none, seed + 3.0, seed * 0.37 + 0.4, 0.7)
 		"echo_ring":   # 余音：歌域外圈一道淡紫环闪 5 拍（docs/310 §4.2：原酒红细环 α 降到 0.25、与基础声浪分不开 → 专属淡紫、2 像素、带暗边）
 			var col2: Color = SK_V[3] if f < 2 else SK_V[2]
 			col2.a = [1.0, 0.95, 0.8, 0.55, 0.3][f]
@@ -926,11 +891,7 @@ static func _sk_gd_shape(pv: P, cv, c: Vector2, it: Dictionary, kind: String, f:
 		"surge":   # S3 潮涌：粗笔触亮蓝环扩到歌域边 + 深蓝内影 + 内部实心渐变
 			R *= [0.6, 0.78, 0.9, 0.97, 1.0, 1.0, 1.0][f]
 			var fa2: float = [1.0, 1.0, 1.0, 0.9, 0.75, 0.5, 0.25][f]
-			if Bal.v("fx/px_plane_sk_fill", 1.0) <= 0.0:   # 0 = 旧版平滑渐变（对照用）
-				var fill_k: float = [1.0, 0.9, 0.7, 0.45, 0.2, 0.0, 0.0][f]
-				_sk_grad(pv, cv, c, 0.0, R * 0.98, SK_B[2], 0.35 * fill_k, 0.5 * fill_k)
-			else:
-				_sk_surge_fill(pv, cv, c, R, f)
+			_sk_surge_fill(pv, cv, c, R, f)
 			# docs/429 第 5 项：8 道旋转向心笔触线删掉（环 + 色带 + 红光柱共 3 种）
 			var mc: Color = SK_B[6] if f == 0 else (SK_B[5] if f <= 2 else SK_B[4])
 			mc.a = fa2

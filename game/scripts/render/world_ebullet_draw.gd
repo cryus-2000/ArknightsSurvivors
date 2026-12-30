@@ -84,7 +84,6 @@ static func _draw_eb_old(wv: W) -> void:
 			g.vfx.spr(_eb_tex(wv, b, "proj_nova"), 4, int(g.t * 10.0 + b.pos.x * 0.01) % 4, bp, wv._hpx("proj_nova") * _eb_pulse(wv, b) * vk, false, _eb_mod(wv, b, Color(1.5, 1.5, 1.5)))   # Codex v14 新星弹；×1.5 提亮同上；Boss 弹 = 专属色
 		elif kd != "acid" and kd != "nova" and kd != "nerve" and kd != "boss_blade":
 			g.vfx.spr(_eb_tex(wv, b, "ebullet"), 1, 0, bp, Game.PX * b.r / 5.0 * _eb_pulse(wv, b) * vk, false, _eb_mod(wv, b, Color.WHITE))
-	var eb_ow: float = Bal.v("render/ebullet_outline", 0.0) if g.optical_on else 0.0
 	for b in g.ebullets:
 		var kd: String = b.get("kind", "orb")
 		if kd == "boss_blade" or kd == "mc" or b.life <= 0.0 or b.get("own_draw", false) or wv.bbv2.mine(b):
@@ -93,9 +92,6 @@ static func _draw_eb_old(wv: W) -> void:
 		var vk: float = wv.bulfx.k(b)
 		var br: float = b.r * vk   # 出现动画缩放后的画面半径（判定仍是 b.r）
 		if wv._bullet_tex(b) != "":
-			if eb_ow > 0.0:   # 专属弹体（漂移体侵蚀弹）也加同一圈外描边
-				var dc0: Color = g.optical.col_danger
-				wv.tb_ring(bp, br + 3.0 + eb_ow * 0.5, eb_ow, Color(dc0.r, dc0.g, dc0.b, 1.0))
 			continue
 		match kd:
 			"acid":
@@ -114,11 +110,6 @@ static func _draw_eb_old(wv: W) -> void:
 			var ebc: Color = g.optical.eb_col(b)
 			var bk: float = 1.3 if b.get("boss", false) else 2.0   # Boss 弹专属色亮描边只提到 ×1.3（×2 叠辉光后色相偏）
 			wv.tb_ring(bp, br + 2.0, 1.5, Color(ebc.r * bk, ebc.g * bk, ebc.b * bk, 0.9))   # 亮描边改敌弹色（原亮洋红）；Boss 弹 = 专属色
-			var ow: float = eb_ow
-			if ow > 0.0:
-				# docs/139 §7 敌弹外描边（用户 10-24「敌方子弹加一个描边看一下」）：危险色、不闪，宽 ow 世界像素（2 = 1 个低分辨率格），压在亮描边外侧
-				var dc: Color = g.optical.col_danger
-				wv.tb_ring(bp, br + 3.0 + ow * 0.5, ow, Color(dc.r, dc.g, dc.b, 1.0))
 			_eb_boss_outline(wv, b, bp, br)
 			if wv.bfx_grains != null and b.get("boss", false) and g.vrng.randf() < 0.08 and BossBeam.take(g, 1) > 0:
 				wv.bfx_grains.push("mote_shed", bp, -b.vel.normalized(), ebc)   # 沿途散颗粒（拖尾之外的「活」，走预算）
@@ -214,7 +205,6 @@ static func _draw_eb_new(wv: W) -> void:
 			g.vfx.spr(_eb_tex(wv, b, "proj_nova"), 4, int(g.t * 10.0 + b.pos.x * 0.01) % 4, bp, wv._hpx("proj_nova") * _eb_pulse(wv, b) * vk, false, _eb_mod(wv, b, Color(1.5, 1.5, 1.5)))   # Codex v14 新星弹；×1.5 提亮同上；Boss 弹 = 专属色
 		elif kd != "acid" and kd != "nova" and kd != "nerve" and kd != "boss_blade":
 			g.vfx.spr(_eb_tex(wv, b, "ebullet"), 1, 0, bp, Game.PX * b.r / 5.0 * _eb_pulse(wv, b) * vk, false, _eb_mod(wv, b, Color.WHITE))
-	var eb_ow: float = Bal.v("render/ebullet_outline", 0.0) if g.optical_on else 0.0
 	var mk: bool = mark_on(g)
 	for i in n:
 		var kd: String = kds[i]
@@ -230,9 +220,6 @@ static func _draw_eb_new(wv: W) -> void:
 			if not b.has("core_r"):
 				wv.tb_circle(bp, maxf(1.5, br * 0.36), MARK_CORE, 1.0, 8)
 		if texs[i] != "":
-			if eb_ow > 0.0:   # 专属弹体（漂移体侵蚀弹）也加同一圈外描边
-				var dc0: Color = g.optical.col_danger
-				wv.tb_ring(bp, br + 3.0 + eb_ow * 0.5, eb_ow, Color(dc0.r, dc0.g, dc0.b, 1.0))
 			continue
 		match kd:
 			"acid":
@@ -251,11 +238,6 @@ static func _draw_eb_new(wv: W) -> void:
 			var ebc: Color = ecs[i]
 			var bk: float = 1.3 if b.get("boss", false) else 2.0   # Boss 弹专属色亮描边只提到 ×1.3（×2 叠辉光后色相偏）
 			wv.tb_ring(bp, br + 2.0, 1.5, Color(ebc.r * bk, ebc.g * bk, ebc.b * bk, 0.9))   # 亮描边改敌弹色（原亮洋红）；Boss 弹 = 专属色
-			var ow: float = eb_ow
-			if ow > 0.0:
-				# docs/139 §7 敌弹外描边（用户 10-24「敌方子弹加一个描边看一下」）：危险色、不闪，宽 ow 世界像素（2 = 1 个低分辨率格），压在亮描边外侧
-				var dc: Color = g.optical.col_danger
-				wv.tb_ring(bp, br + 3.0 + ow * 0.5, ow, Color(dc.r, dc.g, dc.b, 1.0))
 			_eb_boss_outline(wv, b, bp, br)
 			if wv.bfx_grains != null and b.get("boss", false) and g.vrng.randf() < 0.08 and BossBeam.take(g, 1) > 0:
 				wv.bfx_grains.push("mote_shed", bp, -b.vel.normalized(), ebc)   # 沿途散颗粒（拖尾之外的「活」，走预算）

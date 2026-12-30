@@ -1391,26 +1391,10 @@ func on_kill(e: Dictionary) -> void:
 
 # ---------------------------------------------------------------- 绘制分发（world 坐标）
 
-## 干员特效绘制顺序（docs/139 §11，render/lead_top 1）：队长排最后 = 画在队友特效上面；0 = 原顺序
-func _fx_order() -> Array:
-	if Bal.v("render/lead_top", 0.0) <= 0.0:
-		return ops
-	var out: Array = []
-	var ld = null
-	for o in ops:
-		if o.is_leader:
-			ld = o
-		else:
-			out.append(o)
-	if ld != null:
-		out.append(ld)
-	return out
-
-
 func draw_auras() -> void:
 	cv.begin()
 	var d0: float = g.world.fx_dim
-	for o in _fx_order():
+	for o in ops:
 		_op_dim(o, d0)
 		o.draw_auras()
 	g.world.fx_dim = d0
@@ -1423,7 +1407,7 @@ func draw_auras() -> void:
 func draw_ground_fx() -> void:
 	cv.begin()
 	var d0: float = g.world.fx_dim
-	for o in _fx_order():
+	for o in ops:
 		if o.has_method("draw_ground_fx"):
 			_op_dim(o, d0)
 			o.draw_ground_fx()
@@ -1437,7 +1421,7 @@ func draw_entities_floor() -> void:
 	cv.begin()   # 合批（性能 9/30）：几何图形攒成一批，画贴图前自动提交
 	var d0: float = g.world.fx_dim
 	var fpf: bool = g.prof_on   # --prof：地面层按干员细分（fl_<编号> 地面特效 / pf_<编号> 地面粒子）
-	for o in _fx_order():
+	for o in ops:
 		_op_dim(o, d0)
 		var t0 := Time.get_ticks_usec() if fpf else 0
 		o.draw_entities_floor()
@@ -1455,7 +1439,7 @@ func draw_entities_floor() -> void:
 func draw_shadows() -> void:
 	cv.begin()
 	var em_on: bool = g.get("elite_moment") != null and g.elite_moment.on(g)
-	for o in _fx_order():
+	for o in ops:
 		if o.pos != Vector2.INF:
 			if em_on:
 				g.elite_moment.draw_ground(o, cv)   # 精英化常驻脚下光池 + 时刻光柱（docs/249 §2），在影子之前
@@ -1523,7 +1507,7 @@ func draw_leader_mark() -> void:
 
 func draw_fx_add(ci: CanvasItem, loop: int) -> void:
 	var d0: float = g.world.fx_dim
-	for o in _fx_order():
+	for o in ops:
 		_op_dim(o, d0)
 		g.world.fx_dim = d0 * cv.amul   # 加色层直接画在 ci（不经 cv）：读 fx_dim 的干员特效按同一系数降
 		o.draw_fx_add(ci, loop)
@@ -1536,7 +1520,7 @@ func draw_skill_over() -> void:
 	cv.begin()
 	var d0: float = g.world.fx_dim
 	_pfx_cap_plan()
-	for o in _fx_order():
+	for o in ops:
 		_op_dim(o, d0)
 		o._draw_skill_over()
 		o.draw_pfx(false)

@@ -20,7 +20,7 @@ extends RefCounted
 const PxU = preload("res://scripts/render/px_util.gd")   # 共用小工具（docs/286 §2）
 const BatchCanvas = preload("res://scripts/characters/batch_canvas.gd")
 const Bal = preload("res://scripts/core/balance.gd")
-const FxU = preload("res://scripts/render/fx_unify.gd")   # 特效统一（docs/451 §1，fx/unify）
+const FxU = preload("res://scripts/render/fx_unify.gd")   # 特效统一（docs/451 §1）
 const Edge = preload("res://scripts/render/fx_edge.gd")   # 弹体、帧条的首尾过渡（render/fx_edge）
 # 大部分帧条在读取时补上干员前缀，另四张表在烘焙时已把前缀写进键名。斯卡蒂的通用键没有统一前缀。
 const META_PREFIXED := {
@@ -1514,7 +1514,7 @@ func _draw_strip(ci, k: String, fi: int, gp: Vector2, flip: bool, once: bool, mo
 		mod.a *= Edge.step_of(Edge.TAIL_A, fposmod(g.t * 15.0, 1.0))
 		emit = false
 	fi = posmod(fi, n)
-	var cut: Array = FxU.cut(k, m) if FxU.on else []   # 特效统一：一次性的整圈切掉对角两块，剩两段弧
+	var cut: Array = FxU.cut(k, m)   # 特效统一：一次性的整圈切掉对角两块，剩两段弧
 	var w: float = float(m.w)
 	var h: float = float(m.h)
 	var px: float = g.PX
@@ -1881,8 +1881,7 @@ var _sk_gc := {}          # 贴边渐变：点数 → [cos, sin, 下标表]     
 var _sk_q := 2.0          # 顶点对齐的格子（世界像素）；只有存歌域底网格时改细，转动交给变换
 var _sk_ms := {}          # [种类, 第几拍, 断口花样, 半径, 精英化, 样式] → 网格；放满了丢最早的
 var _sk_dead: Array = []  # 放满时丢掉的网格，留到下一帧再放
-var _sk_lt := false       # fx/sk_lite，每帧读一次
-var _sk_dm := {}          # 常驻的歌域 / 小歌域："干员|哪一圈" → [键, 边线 + 渐变, 内侧细线]
+var _sk_dm := {}          # 常驻的歌域 / 小歌域："干员|哪一圈" → [键, 边线 + 渐变]
 
 
 ## 小图案的合批写法（docs/287 §3 ⑧，OPT_SKPAT）：同一（图案, 翻转, 颜色, 头色, 投影色）把逐像素矩形展开成三角形（先投影后本体、

@@ -23,7 +23,7 @@ const LateRead2 = preload("res://scripts/render/late_read2.gd")   # 后期可读
 const BossPose = preload("res://scripts/render/boss_pose.gd")   # Boss 每招对应的原作动作取帧（docs/448 §9.3）
 const FD = preload("res://scripts/render/frame_dst.gd")   # 精灵取帧 + 落点（docs/101 B4 ②）
 const GroundCrack = preload("res://scripts/render/ground_crack.gd")
-const FxU = preload("res://scripts/render/fx_unify.gd")   # 特效统一（docs/451 §1，fx/unify）
+const FxU = preload("res://scripts/render/fx_unify.gd")   # 特效统一（docs/451 §1）
 const MagnetDraw = preload("res://scripts/render/magnet_draw.gd")   # 磁铁画法（docs/284 §2 A）
 const EmitPts = preload("res://scripts/render/emit_pts.gd")
 const EnemyAtlas = preload("res://scripts/render/enemy_atlas.gd")
@@ -88,7 +88,7 @@ var mate_dim := 1.0               # 队友（非主控）特效再乘的系数�
 var late_k := 0.0
 var late_k2 := 0.0   # 后期队友第二档（docs/430，render/late_fx_t2 起 late_fx_ramp2 秒爬满）：非队长干员再变薄、减量一档（发光点 × late_fx_emit2、装饰颗粒 × late_fx_grains2；整体亮度 late_fx_mate2 缺省 1 = 不降，沿用 A 版）
 var danger := 0.0                # 危险优先（docs/398 B 版）：0–1，_danger_want 平滑后
-var lf_emit_k := 1.0              # 当前正在画的干员的发光点系数（squad._op_dim / _pxp_sorted 设；队长恒 1，_fx_order 队长最后画，阶段结束自然回 1）
+var lf_emit_k := 1.0              # 当前正在画的干员的发光点系数（squad._op_dim / _pxp_sorted 设；队长恒 1）
 var _lf_cv = null
 var _sorted_leader := ""
 var _sorted_dim_mates := false
@@ -103,7 +103,6 @@ var mate_on := false              # render/mate_layer 开着（缺省关）：�
 var ol_mul := 1.0                 # 普通怪描边透明度系数（随 ecrowd 降到 declutter ol_floor；原来写死 0.4）
 var _lamp_rim := false              # 朝灯边缘亮线原型（balance render/rim > 0 且白色保护材质在）：敌人本体绘制的 alpha 取负作标记，actor_light.gdshader 认
 var flash_a := 0.9                # 普通怪受击白闪透明度（随 ecrowd 从 0.9 降到 declutter flash_a）
-var gem_qa := 0.7                 # 远处安静结晶的透明度（declutter gem_quiet_a 随拥挤度插值；缺省 0.7 = 不变）
 var tell_fill := 1.0              # 预警填充透明度系数（declutter tell_fill_k；只压填充，轮廓不动）
 var tell_edge := 1.0              # 预警轮廓线宽系数（declutter tell_edge_k；深色描边 + 白芯一起加粗）
 var spark_left := 0                # 本帧世界层友方火花的剩余绘制预算（declutter spark_budget，0 = 不限）
@@ -504,7 +503,6 @@ func _pk(k: String) -> void:
 ## 世界里的提示字（docs/451 §2.3，render/world_text_hud，缺省 0 = 关）：画质中 / 高时世界层画在低分辨率画布上，12–13 号的字只剩六七个美术像素高，
 ## 「装填中 · 攻击打断」「假死 N 秒 · 同时击倒另一体」「安全区 N 秒」这些教玩家怎么打的字糊成一团。开着时先记下来，由界面层按屏幕分辨率画
 ## （screens/hud._draw_under，和伤害数字同一层）；关着、或没有低分辨率画布（画质低）时照旧直接画进世界层
-var fxu := false              # 特效统一（docs/451 §1，fx/unify；render/fx_unify.gd）：每帧开头读一次，各处画法看它
 var step_on := false          # 步子跟速度走（docs/451 §3 第 8 项，render/step_sync）：每帧开头读一次，_step_frame 用
 var wt_on := false
 var wtexts: Array = []             # [世界坐标（字框中点、基线）, 字, 字号, 颜色]，每帧重记
@@ -520,9 +518,7 @@ func draw_world() -> void:
 	bbv2.world_atlases.clear()
 	_pk("")
 	wtexts.clear()
-	fxu = Bal.v("fx/unify", 0.0) > 0.0 and not (g.opt_old & 72057594037927936)   # OPT_ART451
-	FxU.on = fxu
-	if fxu and FxU._puff_tx == null:   # 雾团小图开局第一帧就读，不等第一次爆炸
+	if FxU._puff_tx == null:   # 雾团小图开局第一帧就读，不等第一次爆炸
 		FxU._puff_load()
 	step_on = Bal.v("render/step_sync", 0.0) > 0.0 and not (g.opt_old & 72057594037927936)   # OPT_ART451
 	# 只在 hud._world_texts 真会画的时候才改记（对局进行中、没开面板、不是图鉴演示）；其余时候照旧画在世界里，字不会没了
@@ -586,7 +582,7 @@ func draw_world() -> void:
 	for m in g.mechs:
 		m.draw_air(self)   # 主题机制空中层（萨米国度 C4 雾罩在单位上；缺省空）
 	if not _dbg_friend:
-		g.rfx.draw_upper()   # 放置物第二版（render/placeable_v2，docs/246）：地雷 / 轰隆隆 / 防暴桩本体与爆炸画在敌人之上
+		g.rfx.draw_upper()   # 放置物（docs/246）：地雷 / 轰隆隆 / 防暴桩本体与爆炸画在敌人之上
 	_draw_overlays_shield_drones()
 	_pk("shield_drones")
 	_draw_placed_top()
@@ -1276,12 +1272,10 @@ func _draw_squad_pools() -> void:
 		g.wcv.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
-## docs/247 S3：我方放置物在敌人之上画（地雷 / 轰隆隆走 relic_fx.draw_placed_top；干员地面池 hw.pools —— 逻各斯铭文、艾雅法拉熔池等 ——
-## 补一圈本人代表色 1 格描边 + 呼吸，半径不小于 s3_rmin，最后 0.3 秒淡出）。--clutterdbg=nofriend 时不画
+## docs/247 S3：干员的地面放置（hw.pools：逻各斯铭文、艾雅法拉熔池等）在敌人之上补一圈本人代表色 1 格描边 + 呼吸，半径不小于 s3_rmin，最后 0.3 秒淡出）。--clutterdbg=nofriend 时不画
 func _draw_placed_top() -> void:
 	if _dbg_friend or not LateRead.on("s3"):
 		return
-	g.rfx.draw_placed_top(g.wcv)
 	var rmin: float = LateRead.k("s3_rmin", 14.0)
 	for o in g.squad.ops:
 		var h = o.get("hw")
@@ -1332,31 +1326,26 @@ func _draw_pickups() -> void:
 
 
 ## 掉落物绘制（性能 docs/50 §11 的快速写法；10-15 删掉旧写法，docs/101 S2）：
-## - 光晕 / 深色底 / 拖尾 / 闪光不再逐段算三角函数、逐个追加索引：单位圆的三角形表开局算一次，每个圆用 Transform2D 整组缩放平移（引擎原生运算），
+## - 深色底 / 拖尾 / 闪光不再逐段算三角函数、逐个追加索引：单位圆的三角形表开局算一次，每个圆用 Transform2D 整组缩放平移（引擎原生运算），
 ##   进一个无索引三角形批（每 3 个顶点一个三角形，和 tb_circle / tb_line 的三角形相同）；
 ## - 结晶贴图直接按贴图尺寸画（vfx.spr 的同一套算式），大 / 小结晶分两组连续画（同贴图连续提交才合批）；
 ## - 循环外先取好主控位置、拥挤判定与常量色，离主控 170 的判定用距离平方
-var _gt_fan14 := PackedVector2Array()   # tb_circle(seg 14) 的单位扇形三角形表
-var _gt_fan10 := PackedVector2Array()   # tb_circle(seg 10)
+var _gt_fan10 := PackedVector2Array()   # tb_circle(seg 10) 的单位扇形三角形表
 var _gtb := TriBatch.new()   # 表驱动快路径（docs/101 B4 ③：存储 / 提交走 TriBatch）
-var _gt_c42 := PackedColorArray()
 var _gt_c30 := PackedColorArray()
 
 func _gt_tables() -> void:
-	for spec in [[14, _gt_fan14], [10, _gt_fan10]]:
-		var seg: int = spec[0]
-		var arr: PackedVector2Array = spec[1]
-		for q in seg:
-			var aq: float = q * TAU / seg
-			var aq2: float = ((q + 1) % seg) * TAU / seg
-			arr.append_array([Vector2.ZERO, Vector2(cos(aq), sin(aq)), Vector2(cos(aq2), sin(aq2))])
-	_gt_c42.resize(42)
+	const SEG := 10
+	for q in SEG:
+		var aq: float = q * TAU / SEG
+		var aq2: float = ((q + 1) % SEG) * TAU / SEG
+		_gt_fan10.append_array([Vector2.ZERO, Vector2(cos(aq), sin(aq)), Vector2(cos(aq2), sin(aq2))])
 	_gt_c30.resize(30)
 
 
-func _gt_circle(c: Vector2, r: float, col: Color, fan: PackedVector2Array, cols: PackedColorArray) -> void:
-	cols.fill(col)
-	_gtb.tris(Transform2D(Vector2(r, 0.0), Vector2(0.0, r), c) * fan, cols)
+func _gt_circle(c: Vector2, r: float, col: Color) -> void:
+	_gt_c30.fill(col)
+	_gtb.tris(Transform2D(Vector2(r, 0.0), Vector2(0.0, r), c) * _gt_fan10, _gt_c30)
 
 
 func _gt_line(a: Vector2, b: Vector2, col: Color, w: float) -> void:
@@ -1369,18 +1358,15 @@ func _gt_flush() -> void:
 
 
 func _draw_pickups_fast() -> void:
-	if _gt_fan14.is_empty():
+	if _gt_fan10.is_empty():
 		_gt_tables()
 	tb_flush()   # 之前各段留在 tb 批里的三角形先交（旧写法和掉落一起交，前后顺序相同）
 	_gv2_on.clear()
 	_gv2_rest.clear()
 	var vr: Rect2 = view_rect(40.0)
-	gem_qa = lerpf(0.7, Dc.p("gem_quiet_a"), dcrowd)
 	var n_all: int = g.gems.size()
-	var gem_v2: bool = Bal.vi("render/gem_v2", 0) > 0
 	var merge_n: int = Bal.vi("render/gem_cap_merge_n", 30) if Bal.vi("render/gem_cap", 0) > 0 else Bal.vi("render/gem_merge_n", GEM_MERGE_N)
 	var crowd_gems: bool = n_all > merge_n
-	var many: bool = n_all > 60
 	var pp: Vector2 = g.ppos
 	var tgt: Vector2 = pp + Vector2(0, -12)
 	var t: float = g.t
@@ -1396,53 +1382,14 @@ func _draw_pickups_fast() -> void:
 	var spark: Array = []   # 十字闪光：[位置, 长度, 闪烁]
 	var ing_p := PackedVector2Array()   # 落地源石锭 / 灯油的位置（已含 draw_off）
 	var oil_p := PackedVector2Array()
-	var cy := UI.CYAN
-	var pu := Color(0.85, 0.6, 1.0)
-	if g.optical_on:
-		cy = g.optical.col_loot   # 光学观感颜色语言（10-23）：经验结晶光晕 / 吸取拖尾淡金白（结晶贴图本身是美术，不改）
-		pu = g.optical.col_loot.lerp(Color.WHITE, 0.3)
-	var glow_s0 := Color(cy.r * 1.6, cy.g * 1.6, cy.b * 1.6, 0.16)
-	var glow_s1 := Color(cy.r * 2.0, cy.g * 2.0, cy.b * 2.0, 0.22)
-	var glow_b0 := Color(pu.r * 1.6, pu.g * 1.6, pu.b * 1.6, 0.16)
-	var glow_b1 := Color(pu.r * 2.0, pu.g * 2.0, pu.b * 2.0, 0.22)
 	var dark := Color(0.0, 0.02, 0.05, 0.55)
-	var quiet_col := Color(0.9, 0.95, 1.0, gem_qa)
-	var lit_s := Color(1.25, 1.25, 1.3)
-	var lit_b := Color(1.35, 1.2, 1.5)
-	var lit_m := Color(-1, 0, 0)   # 被磁铁 / 拾取范围吸起时的颜色（< 0 = 同落地）
-	var core := Color(-1, 0, 0)    # 发光层主高光颜色（< 0 = 同贴图调色）
-	var gs: int = int(Bal.v("render/gem_style", 2.0))
-	if gs > 0:
-		# 经验结晶调色候选（用户 10-29「地上的经验现在是白色，不明显」，docs/128 §6.1）：贴图本身淡金白，这里只改调色，零额外开销。
-		# 层级：小 = 浅、大 = 更饱和更亮 + 光晕大一圈、吸起 = 提亮近白 + 同色拖尾、远处安静 = 压暗去饱和
-		var hs: Array = GEM_TINT[gs - 1]
-		lit_s = hs[0]
-		lit_b = hs[1]
-		lit_m = hs[2]
-		quiet_col = Color(hs[3].r, hs[3].g, hs[3].b, gem_qa)
-		cy = hs[4]
-		pu = hs[5]
-		core = hs[6]
-		glow_s0 = Color(cy.r * 1.6, cy.g * 1.6, cy.b * 1.6, 0.16)
-		glow_s1 = Color(cy.r * 2.0, cy.g * 2.0, cy.b * 2.0, 0.22)
-		glow_b0 = Color(pu.r * 1.6, pu.g * 1.6, pu.b * 1.6, 0.2)
-		glow_b1 = Color(pu.r * 2.0, pu.g * 2.0, pu.b * 2.0, 0.26)
 	const NEAR2 := 170.0 * 170.0
 	# 结晶两档亮度（11-04 用户「结晶得发光，和地面要有足够的区分度和对比色」）：
-	# 静止（没被吸起、离队长超过 render/gem_near_r）——常亮，只画一圈紧贴结晶的小光晕（不铺大片光雾），十字闪光只偶尔闪
-	# （render/gem_spark_rest 闪的比例）；靠近队长或被吸起——照旧两圈光晕 + 闪光，颜色再亮一档（render/gem_near_k）。
-	# 不再按「远处安静」压暗。render/gem_rest = 0 回到旧画法
-	var rest_on: bool = Bal.vi("render/gem_rest", 1) > 0
+	# 静止（没被吸起、离队长超过 render/gem_near_r）按 gem_v2_rest_k 压暗；靠近队长或被吸起再亮 render/gem_v2_near_k 倍，另加十字闪光。
+	# 结晶后面不铺圆光晕：贴图自己的切面和发光层够亮
 	var near_r: float = Bal.v("render/gem_near_r", 110.0)
 	var near2: float = near_r * near_r
-	var near_k: float = Bal.v("render/gem_near_k", 1.15)
-	var spark_rest: float = Bal.v("render/gem_spark_rest", 0.12)
-	if gem_v2:
-		rest_on = true
-		near_k = Bal.v("render/gem_v2_near_k", 1.12)
-		core = Color(-1, 0, 0) # Emission follows each value tier and its resting brightness.
-	if rest_on:
-		many = false   # 不再走「远处安静」的压暗
+	var near_k: float = Bal.v("render/gem_v2_near_k", 1.12)
 	for g_item in g.gems:
 		var pos: Vector2 = g_item.pos
 		if not vr.has_point(pos):
@@ -1456,45 +1403,30 @@ func _draw_pickups_fast() -> void:
 			if crowd_gems and far and gz <= 1.0 and not big:
 				var ck := Vector2i(floori(pos.x / GEM_CELL), floori(pos.y / GEM_CELL))
 				cells[ck] = int(cells.get(ck, 0)) + 1
-				if gem_v2:
-					cell_values[ck] = float(cell_values.get(ck, 0.0)) + float(g_item.val)
+				cell_values[ck] = float(cell_values.get(ck, 0.0)) + float(g_item.val)
 				continue
 			if gz > 1.0:
 				_pq_air_shadow(pos, gz)
-			var quiet: bool = many and far
-			var rest: bool = rest_on and not mag and gz <= 1.0 and pos.distance_squared_to(pp) > near2
-			if gem_v2:
-				var gck: float = float(g_item.val) if rest else -1.0 - float(g_item.val)   # 同值同状态的结晶一帧只算一次颜色
-				var gcv = gem_cols.get(gck)
-				if gcv == null:
-					gcv = _gem_v2_color(float(g_item.val), rest)
-					gem_cols[gck] = gcv
-				lit_s = gcv
-				lit_b = lit_s
-				lit_m = lit_s * near_k
-				lit_m.a = 1.0
-				cy = lit_s
-				pu = lit_s
+			var rest: bool = not mag and gz <= 1.0 and pos.distance_squared_to(pp) > near2
+			var gck: float = float(g_item.val) if rest else -1.0 - float(g_item.val)   # 同值同状态的结晶一帧只算一次颜色
+			var gcv = gem_cols.get(gck)
+			if gcv == null:
+				gcv = _gem_v2_color(float(g_item.val), rest)
+				gem_cols[gck] = gcv
+			var gcol: Color = gcv
 			var tw: float = 0.75 + 0.25 * sin(tw_t + g_item.seed)
 			var gp: Vector2 = pos + Vector2(0, (sin(bob_t + pos.x) * 2.0 if gz <= 1.0 else 0.0) - gz)
 			if mag:
-				var gc: Color = pu if big else cy
 				var dv: Vector2 = (gp - tgt).normalized()
 				var tl: float = 10.0 + 24.0 * minf(1.0, g_item.mag_t * 2.0)
-				_gt_line(gp, gp + dv * tl * GEM_VIS, Color(gc.r * 1.8, gc.g * 1.8, gc.b * 1.8, 0.55), (5.0 if big else 3.0) * GEM_VIS)
+				_gt_line(gp, gp + dv * tl * GEM_VIS, Color(gcol.r * 1.8, gcol.g * 1.8, gcol.b * 1.8, 0.55), (5.0 if big else 3.0) * GEM_VIS)
 				_gt_line(gp, gp + dv * tl * 0.6 * GEM_VIS, Color(2.5, 2.5, 2.5, 0.7), 1.5 * GEM_VIS)
-			if gem_v2:
-				pass # Faceted sprite + its emission are enough; no circular glow behind new gems.
-			elif rest:
-				_gt_circle(gp, (7.0 if big else 5.0) * GEM_VIS, glow_b1 if big else glow_s1, _gt_fan14, _gt_c42)   # 静止：一圈紧贴的小光晕
-			elif not quiet:
-				_gt_circle(gp, (13.0 if big else 9.0) * tw * GEM_VIS, glow_b0 if big else glow_s0, _gt_fan14, _gt_c42)
-				_gt_circle(gp, (7.0 if big else 4.5) * tw * GEM_VIS, glow_b1 if big else glow_s1, _gt_fan14, _gt_c42)
-			_gt_circle(gp + Vector2(0, 1), (6.5 if big else 4.5) * GEM_VIS, dark, _gt_fan10, _gt_c30)
-			var gcol: Color = quiet_col if quiet else (lit_b if big else lit_s)
-			if mag and lit_m.r >= 0.0:
-				gcol = lit_m.lerp(lit_b, 0.35) if big else lit_m
-			elif rest_on and not rest:
+			_gt_circle(gp + Vector2(0, 1), (6.5 if big else 4.5) * GEM_VIS, dark)
+			if mag:
+				var lit_m: Color = gcol * near_k
+				lit_m.a = 1.0
+				gcol = lit_m.lerp(gcol, 0.35) if big else lit_m
+			elif not rest:
 				gcol = Color(gcol.r * near_k, gcol.g * near_k, gcol.b * near_k, gcol.a)   # 靠近队长：再亮一档
 			if big:
 				big_p.append(gp)
@@ -1502,10 +1434,10 @@ func _draw_pickups_fast() -> void:
 			else:
 				small_p.append(gp)
 				small_c.append(gcol)
-			if not quiet and (not rest or (not gem_v2 and fposmod(g_item.seed * 0.618, 1.0) < spark_rest)):
+			if not rest:
 				spark.append([gp, (2.0 + 1.5 * tw) * GEM_VIS, tw])
 			continue
-		# 落地的源石锭 / 灯油（不吸的时候数量可能上百）：先收集，循环后按贴图连续画（同 vfx.spr 的算式；画在结晶光晕批之前，同旧写法的前后关系）
+		# 落地的源石锭 / 灯油（不吸的时候数量可能上百）：先收集，循环后按贴图连续画（同 vfx.spr 的算式；画在结晶深色底那批之前，同旧写法的前后关系）
 		if gz <= 1.0 and (kind == "ingot" or kind == "oil"):
 			if kind == "ingot":
 				ing_p.append(pos + Vector2(0, sin(t * 3.0 + pos.y) * 1.5) + Vector2(0, -gz))
@@ -1521,8 +1453,8 @@ func _draw_pickups_fast() -> void:
 	_gem_sprites("ingot", Game.PX, ing_p, wc1)
 	_gem_sprites("oil", Game.PX, oil_p, wc1)
 	_gt_flush()
-	_gem_sprites("gem_big", Game.PX, big_p, big_c, core)
-	_gem_sprites("gem_small", Game.PX, small_p, small_c, core)
+	_gem_sprites("gem_big", Game.PX, big_p, big_c)
+	_gem_sprites("gem_small", Game.PX, small_p, small_c)
 	for sk in spark:
 		var gp2: Vector2 = sk[0]
 		var sp3: float = sk[1]
@@ -1531,7 +1463,7 @@ func _draw_pickups_fast() -> void:
 		_gt_line(gp2 + Vector2(-sp3, sy), gp2 + Vector2(sp3, sy), wc, 1.0)
 		_gt_line(gp2 + Vector2(0, sy - sp3), gp2 + Vector2(0, sy + sp3), wc, 1.0)
 	_gt_flush()
-	# 合并后的一堆：在格子中心画一颗，堆里 3 颗以上画成大结晶（紫），压暗同远处安静结晶；先画完小的再画大的（同贴图连续才合批）
+	# 合并后的一堆：在格子中心画一颗，堆里 3 颗以上画成大结晶，压暗同静止结晶；先画完小的再画大的（同贴图连续才合批）
 	var mp_s := PackedVector2Array()
 	var mp_b := PackedVector2Array()
 	var mc_s := PackedColorArray()
@@ -1540,17 +1472,12 @@ func _draw_pickups_fast() -> void:
 		var cp: Vector2 = (Vector2(ck) + Vector2(0.5, 0.5)) * GEM_CELL
 		if cells[ck] >= 3:
 			mp_b.append(cp)
-			if gem_v2:
-				mc_b.append(_gem_v2_color(float(cell_values[ck]), true))
+			mc_b.append(_gem_v2_color(float(cell_values[ck]), true))
 		else:
 			mp_s.append(cp)
-			if gem_v2:
-				mc_s.append(_gem_v2_color(float(cell_values[ck]), true))
-	var qc := PackedColorArray()
-	qc.resize(maxi(mp_s.size(), mp_b.size()))
-	qc.fill(lit_s if rest_on else quiet_col)
-	_gem_sprites("gem_small", Game.PX, mp_s, mc_s if gem_v2 else qc)
-	_gem_sprites("gem_big", Game.PX, mp_b, mc_b if gem_v2 else qc)
+			mc_s.append(_gem_v2_color(float(cell_values[ck]), true))
+	_gem_sprites("gem_small", Game.PX, mp_s, mc_s)
+	_gem_sprites("gem_big", Game.PX, mp_b, mc_b)
 
 
 var _gv2_on := {}     # 本帧已算过的结晶颜色：价值 → 颜色（同一帧同价值必同色，原来每颗各读一次表）；_draw_pickups_fast 开头清空
@@ -1696,34 +1623,7 @@ func _mire_dissolve_emit() -> Texture2D:
 		_mde = A.tex("fx_mire_dissolve_emit") if A.has_override("fx_mire_dissolve_emit") else null
 	return _mde
 
-## 经验结晶调色候选（render/gem_style 1 / 2）：[小, 大, 吸起, 远处安静, 小光晕 / 拖尾, 大光晕 / 拖尾, 发光层主高光]。
-## 贴图是淡金白（约 242,233,210），调色 = 目标色 ÷ 贴图色；>1 的分量在 HDR 下更亮
-const GEM_TINT := [
-	# 1 柠檬黄：与顶部经验细条 #ffe65c 同色；灯火是橙金（色相 0.075），结晶取 0.15 偏绿的黄，饱和更高
-	[Color(1.12, 1.06, 0.45), Color(1.3, 1.14, 0.3), Color(1.45, 1.4, 0.9), Color(0.85, 0.82, 0.45),
-		Color(1.0, 0.92, 0.35), Color(1.0, 0.85, 0.2), Color(1.0, 0.97, 0.75)],
-	# 2 淡青绿带亮芯：色相约 0.42，避开海嗣发光 / 敌弹青蓝（0.54–0.55）与环境暗青灰（低饱和）；高光像素近白
-	[Color(0.6, 1.12, 0.85), Color(0.4, 1.2, 0.75), Color(1.15, 1.45, 1.3), Color(0.6, 0.85, 0.75),
-		Color(0.45, 1.0, 0.72), Color(0.3, 1.0, 0.6), Color(1.6, 1.7, 1.65)],
-	# 3 宝蓝带白芯（用户 10-29「蓝色行不行」）：色相约 0.63，比海嗣发光 / 敌弹青蓝（0.54–0.55）偏紫、更深更饱和；高光像素近白
-	[Color(0.45, 0.64, 1.21), Color(0.3, 0.47, 1.25), Color(1.0, 1.15, 1.45), Color(0.5, 0.6, 0.85),
-		Color(0.4, 0.6, 1.0), Color(0.3, 0.45, 1.0), Color(1.6, 1.65, 1.75)],
-	# 4 金色（用户 10-29「或者金色」）：色相约 0.12，介于灯火橙金（0.075）与柠檬黄之间；灯油掉落贴图也是橙金，靠更亮的白芯区分
-	[Color(1.05, 0.86, 0.33), Color(1.1, 0.78, 0.2), Color(1.4, 1.25, 0.8), Color(0.85, 0.72, 0.4),
-		Color(1.0, 0.75, 0.25), Color(1.0, 0.65, 0.15), Color(1.7, 1.55, 1.2)],
-	# 5 翠绿带白芯（用户 10-29「柠檬黄不是很好看」）：色相约 0.36，比候选 2 更饱和；与队友生命绿同色系但不同层（地面 vs HUD）
-	[Color(0.37, 1.03, 0.57), Color(0.21, 0.99, 0.43), Color(0.9, 1.35, 1.0), Color(0.45, 0.75, 0.5),
-		Color(0.3, 1.0, 0.45), Color(0.2, 1.0, 0.35), Color(1.5, 1.75, 1.5)],
-	# 6 亮紫带白芯：色相约 0.76；敌弹已改青蓝，紫让出来了；危险色是洋红偏红（0.95），紫偏蓝一侧
-	[Color(0.83, 0.6, 1.21), Color(0.74, 0.43, 1.21), Color(1.3, 1.1, 1.5), Color(0.7, 0.55, 0.85),
-		Color(0.8, 0.5, 1.0), Color(0.7, 0.35, 1.0), Color(1.75, 1.6, 1.8)],
-	# 7 暖金尖晶（11-04 用户「结晶得发光，和地面要有足够的区分度和对比色」）：配淡金白尖晶贴图，贴图自带色阶，调色只轻微提亮；
-	# 地面深蓝 / 青绿，结晶走暖色（淡金到琥珀），亮面近白，光晕暖金——和青色敌弹、薄荷色地面晶石拉开
-	[Color(1.08, 1.04, 0.96), Color(1.16, 1.08, 0.9), Color(1.4, 1.32, 1.12), Color(0.95, 0.9, 0.8),
-		Color(1.0, 0.8, 0.42), Color(1.0, 0.7, 0.28), Color(1.7, 1.55, 1.2)],
-]
-
-func _gem_sprites(name: String, sc: float, ps: PackedVector2Array, cs: PackedColorArray, core := Color(-1, 0, 0)) -> void:
+func _gem_sprites(name: String, sc: float, ps: PackedVector2Array, cs: PackedColorArray) -> void:
 	if ps.is_empty():
 		return
 	var tx: Texture2D = g.tex.get(name)
@@ -1741,8 +1641,8 @@ func _gem_sprites(name: String, sc: float, ps: PackedVector2Array, cs: PackedCol
 	for i in ps.size():
 		var dst := Rect2(((ps[i] - half) / Game.PX).round() * Game.PX, size)
 		g.wcv.draw_texture_rect_region(tx, dst, src, cs[i])
-		if etx != null and not (core.r >= 0.0 and core.a <= 0.0):   # core 全透明 = 不进发光层（静止结晶）
-			g.glow_tex_next.append([etx, dst, src, cs[i] if core.r < 0.0 else core])
+		if etx != null:
+			g.glow_tex_next.append([etx, dst, src, cs[i]])
 
 
 ## Boss 登场聚光、博士 / 敌人 / 干员 / 骑士的影子、干员脚下层；evr：ENTITY_MARGIN 视野矩形（排序层共用）
@@ -3632,7 +3532,6 @@ func _draw_enemy_full(e: Dictionary) -> void:
 		name = e.tex + "_enraged"
 		frames = 2
 		frame = int(g.t * 5.0 + e.id * 0.37) % 2
-	var rage_fx: bool = e.get("enraged", false) and not D.ENEMIES.get(e.type, _NO_DEF).get("rage_keep_tint", false) and not e.get("squad", false) and Bal.v("render/rage_tint", 0.0) > 0.0   # rage_keep_tint：收割者的狂奔保持冷蓝本色；波纹另画。精英小队不叠狂暴的脚下红椭圆和全身红调（红描边已标危险；10-26 用户「还是有红色的底，并且全身发红」）；10-27 用户：普通怪狂暴也不染红、不画脚下红椭圆（render/rage_tint 缺省 0，1 = 恢复）
 	# 巢涌者神经光环改到地面层画（draw_nest_auras），不再按 4.6 倍放大帧条盖在实体上
 	# 染色复用贴图的敌人（巨海、撕裂者、潜地者、吐酸者）按自身半径放大：enemies.json 的 draw_scale（docs/48 §1 第 7 项）
 	var sc: float = enemy_scale(e) * mid_boss_k(e)   # 中期 Boss 只放大画面（docs/283 A1）
@@ -3653,15 +3552,9 @@ func _draw_enemy_full(e: Dictionary) -> void:
 		if str(e.type).begins_with("vine"):
 			return   # 藤蔓钻地：一道往目的地拱的土脊由 themes/sami/mech/vine_canon.gd 画
 		# 潜行中：只画地面波纹与影子
-		if fxu:   # 特效统一：硬边像素椭圆 + 断开的几段弧
-			PxShape.disc(g.wcv, e.pos + Vector2(0, 4), e.r + 6.0, Color(0.05, 0.02, 0.1, 0.6), 0.45)
-			FxU.arcs(self, e.pos + Vector2(0, 4), e.r + 10.0 + 6.0 * sin(g.t * 9.0 + e.id), Color(0.7, 0.5, 1.0, 0.5), 0.45, int(e.id))
-			tb_flush()
-			return
-		g.wcv.draw_set_transform(e.pos + Vector2(0, 4), 0.0, Vector2(1.0, 0.45))
-		g.wcv.draw_circle(Vector2.ZERO, e.r + 6.0, Color(0.05, 0.02, 0.1, 0.6))
-		g.wcv.draw_arc(Vector2.ZERO, e.r + 10.0 + 6.0 * sin(g.t * 9.0 + e.id), 0.0, TAU, 20, Color(0.7, 0.5, 1.0, 0.5), 2.0)
-		g.wcv.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		PxShape.disc(g.wcv, e.pos + Vector2(0, 4), e.r + 6.0, Color(0.05, 0.02, 0.1, 0.6), 0.45)
+		FxU.arcs(self, e.pos + Vector2(0, 4), e.r + 10.0 + 6.0 * sin(g.t * 9.0 + e.id), Color(0.7, 0.5, 1.0, 0.5), 0.45, int(e.id))
+		tb_flush()
 		return
 	if e.invuln and e.type != "ishar" and not e.has("fr_want"):   # 伊莎玛拉一阶段人形（friendly + invuln）画本色：蓝灰半透明会把白金配色洗成灰（用户 10-24「一阶段人形态是灰色的」）
 		col = Color(0.7, 0.85, 1.0, 0.75)
@@ -3676,32 +3569,19 @@ func _draw_enemy_full(e: Dictionary) -> void:
 		return
 	if e.stun > 0.0:
 		col = col * Color(0.65, 0.75, 1.0)
-	if rage_fx:
-		var rp: float = 0.5 + 0.5 * sin(g.t * 10.0 + e.id)
-		col = col * Color(1.35, 0.78, 0.72).lerp(Color(1.6, 0.7, 0.6), rp)
-		g.wcv.draw_set_transform(e.pos + Vector2(0, e.r * 0.7), 0.0, Vector2(1.0, 0.45))
-		g.wcv.draw_circle(Vector2.ZERO, e.r * 1.3, Color(1.6, 0.25, 0.2, 0.18 + 0.12 * rp))
-		g.wcv.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	# 冲刺预警线改在特效之上的覆盖层画（draw_enemy_tells，docs/48 ②）
 	if e.get("dash_t", 0.0) > 0.0 and Bal.v("render/enemy_dash_sparks", 1.0) > 0.0:   # docs/139 §7：0 = 冲刺途中不喷火花
 		g.vfx.sparks(e.pos, -e.get("dash_dir", Vector2.ZERO), Color(0.8, 0.9, 1.0), 1, 80.0)   # 骑士绕场巡猎只设 dash_t 不设 dash_dir（11-01 预览报错，整只骑士那帧画不出）
 	if e.get("nova_w", 0.0) > 0.0:
 		var nk: float = 1.0 - e.nova_w / 0.6
-		if fxu:   # 特效统一：硬边雾团代替平涂圆片
-			FxU.puff(g.wcv, e.pos, e.r + 8.0 + 10.0 * nk, Color(1.4, 0.5, 2.0, 0.3 + 0.3 * nk), int(e.id))
-		else:
-			g.wcv.draw_circle(e.pos, e.r + 6.0 + 10.0 * nk, Color(1.4, 0.5, 2.0, 0.2 + 0.3 * nk))
+		FxU.puff(g.wcv, e.pos, e.r + 8.0 + 10.0 * nk, Color(1.4, 0.5, 2.0, 0.3 + 0.3 * nk), int(e.id))
 		col = col.lerp(Color(2.0, 1.2, 2.4), nk * 0.6)
 	if e.get("gate_hold", false) and not TeleDraw.parac(e) and not TeleDraw.izuc(e) and not BossPose.saintc(e) and not BossPose.pathc(e) and not BossPose.tidec(e):   # 泡影：骨笼合紧（paranoia_canon._ribs）
 		# 阶段护盾（docs/38 §1.3）：Boss 停在刻度上，金色护盾环脉动；这一幕满最短时长后碎掉
 		var gp: float = 0.5 + 0.5 * sin(g.t * 8.0)
-		if fxu:   # 特效统一：硬边像素环，里面不铺平涂圆片
-			PxShape.ring_tb(ring_b, e.pos, e.r + 16.0, 6.0, Color(0.16, 0.1, 0.02, 0.7), 1.0, 0.0, 0, int(e.id))
-			PxShape.ring_tb(ring_b, e.pos, e.r + 16.0, 4.0, Color(1.8, 1.4, 0.5, 0.65 + 0.35 * gp), 1.0, 0.0, 4, int(e.id))
-			ring_b.flush(g.wcv)
-		else:
-			g.wcv.draw_circle(e.pos, e.r + 14.0, Color(1.0, 0.8, 0.3, 0.08 + 0.06 * gp))
-			g.wcv.draw_arc(e.pos, e.r + 14.0 + 3.0 * gp, 0.0, TAU, 40, Color(1.8, 1.4, 0.5, 0.55 + 0.3 * gp), 2.5)
+		PxShape.ring_tb(ring_b, e.pos, e.r + 16.0, 6.0, Color(0.16, 0.1, 0.02, 0.7), 1.0, 0.0, 0, int(e.id))
+		PxShape.ring_tb(ring_b, e.pos, e.r + 16.0, 4.0, Color(1.8, 1.4, 0.5, 0.65 + 0.35 * gp), 1.0, 0.0, 4, int(e.id))
+		ring_b.flush(g.wcv)
 		col = col.lerp(Color(1.8, 1.5, 0.9), 0.25)
 	if e.get("blast_w", 0.0) > 0.0:
 		# 壳海狂奔者自爆鼓胀：爆炸范围预警圈从小到大，本体胀大变亮
@@ -3909,10 +3789,8 @@ func _draw_enemy_full(e: Dictionary) -> void:
 		sq *= 1.0 + 0.1 * hb
 		if e.type == "paranoia" and BossPose.parac(e):
 			pass   # 茧：骨肋、脚下的金圈和描边已经够醒目，不在水上再压一摊黄
-		elif fxu:   # 特效统一：硬边光团代替平涂圆片；光团边缘凹凸、比同半径的圆片小一圈，放大四分之一才一样醒目（这是「打这里」的提示）
+		else:   # 特效统一：硬边光团代替平涂圆片；光团边缘凹凸、比同半径的圆片小一圈，放大四分之一才一样醒目（这是「打这里」的提示）
 			FxU.puff(g.wcv, e.pos, e.r * (1.3 + 0.5 * hb) * 1.25, Color(PART_COL.r * 1.4, PART_COL.g * 1.4, PART_COL.b * 1.4, 0.22 + 0.3 * hb), int(e.id))
-		else:
-			g.wcv.draw_circle(e.pos, e.r * (1.3 + 0.5 * hb), Color(PART_COL.r * 1.4, PART_COL.g * 1.4, PART_COL.b * 1.4, 0.22 + 0.3 * hb))
 		if not Cfg.outline and g.tex.has(name + "_white"):
 			_spr_outline(name, frames, frame, bpos, sc, flip, Color(PART_COL.r * 2.0, PART_COL.g * 2.0, PART_COL.b * 2.0, 0.8), anc, sq)
 	var srim = e.get("sfx_rim")   # 主题机制要求的本体描边（萨米意志震落跪地：金色描边 + 心跳 = 现在去打，themes/sami/mech/mech_fx._will_quake 写，纯画面）
@@ -4964,7 +4842,7 @@ func draw_warn_outlines(ground := false) -> void:
 					# ① 落点圈：内圈随结算时间长满，最后 0.12 秒整圈白闪
 					g.wcv.draw_arc(Vector2.ZERO, maxf(2.0, w.r * k), 0.0, TAU, 48, Color(1, 1, 1, (0.35 + 0.35 * k) * da), 1.5)
 					if w.dur - w.t < 0.12:
-						if fxu and not (w.get("owner") is Dictionary and w.owner.get("boss", false)):
+						if not (w.get("owner") is Dictionary and w.owner.get("boss", false)):
 							g.wcv.draw_arc(Vector2.ZERO, w.r, 0.0, TAU, 56, Color(2.0, 2.0, 2.0, 0.9 * da), 4.0)   # 特效统一（docs/451 §1）：同一时刻边线变白加粗，不铺整片白圆片；接 telegraph_draw 落地后的边线闪光
 						else:
 							g.wcv.draw_circle(Vector2.ZERO, w.r, Color(1, 1, 1, 0.35))
@@ -5024,7 +4902,7 @@ func draw_warn_outlines(ground := false) -> void:
 				g.wcv.draw_arc(w.pos, maxf(4.0, w.r * k), w.ang - w.half, w.ang + w.half, 20, Color(1, 1, 1, (0.3 + 0.4 * k) * da), 1.5)
 				if lock_flash > 0.0:
 					g.wcv.draw_colored_polygon(pts, Color(1, 1, 1, 0.3 * lock_flash))
-		# ④ 缺口环的出口：缺口两侧金色短线 + 中间「出口」小牌（缺口方向与真实弹道同一角度，不做地面压缩）；多缺口（gaps）每个缺口各画一组
+		# ④ 缺口环的出口：缺口两侧金色短线（缺口方向与真实弹道同一角度，不做地面压缩）；多缺口（gaps）每个缺口各画一组
 		if w.has("gap_ang"):
 			var safe_col := Color(1.0, 0.85, 0.35, 0.9)
 			var r_in: float = minf(90.0, float(w.r) * 0.6)
@@ -5034,7 +4912,6 @@ func draw_warn_outlines(ground := false) -> void:
 					var v := Vector2.from_angle(float(ga) + side * float(w.gap_half))
 					g.wcv.draw_line(w.pos + v * r_in, w.pos + v * r_out, Color(0, 0, 0, 0.7), 5.0)
 					g.wcv.draw_line(w.pos + v * r_in, w.pos + v * r_out, safe_col, 2.0)
-				var mp: Vector2 = w.pos + Vector2.from_angle(float(ga)) * (r_in + r_out) * 0.5
 				# 缺口处的「出口」字样 10-22b 用户取消：只留两侧金线标出缺口
 
 

@@ -1,11 +1,9 @@
 extends RefCounted
-## Optional minion warning presentation. Never changes warning state or hit geometry.
+## Minion warning presentation (ordinary species only, see owns()). Never changes warning state or hit geometry.
 const Bal = preload("res://scripts/core/balance.gd")
 const PxShape = preload("res://scripts/render/px_shape.gd")
 
 static func owns(w: Dictionary) -> bool:
-	if Bal.v("render/warn_v2", 0.0) <= 0.0:
-		return false
 	var owner = w.get("owner")
 	return owner is Dictionary and not owner.get("boss", false) and not owner.get("elite", false) and not owner.get("squad", false) and not owner.get("cross_elite", false) and not w.get("must_dash", false) and int(w.get("style", 1)) not in [0, 4, 5] and str(w.get("shape", "")) in ["circle", "line", "cone"]
 

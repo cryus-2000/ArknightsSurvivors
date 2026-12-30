@@ -1,17 +1,15 @@
 extends RefCounted
-## 特效统一（docs/451 §1，样张旋钮 fx/unify，缺省 0 = 关）。用户 12-23：「主要是各种特效的风格是否统一？」，不统一「会很杂乱」。
+## 特效统一（docs/451 §1，用户 12-23 点头）。用户 12-23：「主要是各种特效的风格是否统一？」，不统一「会很杂乱」。
 ## 帧条本来就是一套（2822 张：硬边、每张约 6 色、1 像素 = 1 美术像素）；杂乱来自两处：代码直接画的平涂圆片、细圆环、放射线，
 ## 和「不管什么招都在地上画一整个圈」。这里只改形状和数量，颜色、大小、出现时间照原样：
 ##   arcs    细圆环 → 断开的几段像素弧，按地面比例压扁
 ##   dash    溟痕的判定圈 → 和灯标一样的虚线，压成判定用的椭圆（原来是正圆，上下比判定多出三成）
 ##   pool    精英化脚下叠三层的平涂圆片 → 左右两段像素弧 + 往里稀疏的网点，中间空给影子
 ##   shield  星熊挡住的敌人身上那块半透明多边形 → 脚前一枚像素小盾
-##   puff    通用爆炸、爆点白芯、自爆前的紫圆、Boss 倒下的亮片、可打部位的金光 → 硬边雾团；fx/unify = 2 时连维什戴尔的雾和烟一起换，= 1 不动它们（用户 11-06 选的「体积雾 + 烟团」）（art/fx/fx_puff.png，tools/fx_puff_gen.py 生成；白图，颜色由调用方给）
+##   puff    通用爆炸、爆点白芯、自爆前的紫圆、Boss 倒下的亮片、可打部位的金光 → 硬边雾团；维什戴尔的雾和烟不换（用户 11-06 选的「体积雾 + 烟团」）（art/fx/fx_puff.png，tools/fx_puff_gen.py 生成；白图，颜色由调用方给）
 ##   strip   一次性招式的整圈帧条 → 切掉对角两块，剩两段弧（不出新图）。常驻的范围圈保持完整：整圈只留给「这是范围」这一个意思
-##   rag     艾雅法拉的爆炸：一堆平涂圆片 → 同一张图把圆边打散成火舌和烟缕，第一张闪光拉出不齐的尖（tools/pxp_rag.py 从原图算出来，颜色、大小、张数不变）。
-##           这 27 张不进提交（现有干员的图只许持平，docs/368）：先看就本地生成一份，点头以后 --apply 顶替原图，这个函数就可以删。没有本地预览时照旧画原图
-##           后期人多时队友特效会变淡（render/declutter 3），原图那时看着就是一堆半透明圆片
-## 不抽随机数，形状按落点或名字取哈希，开关两边局面完全一样。几何、小图都存着，画的时候只平移
+## 艾雅法拉的爆炸图也按同一条规矩打散了圆边（tools/pxp_rag.py --apply，12-23 顶替原图），这里不用管。
+## 不抽随机数，形状按落点或名字取哈希。几何、小图都存着，画的时候只平移
 
 const G := 2.0   # 1 美术像素 = 2 世界像素
 const PUFF := "res://art/fx/fx_puff.png"
@@ -40,10 +38,6 @@ const BREAK := {
 	"wd_q_": 0.55, "wd_dawng_": 0.6,
 }
 
-const RAG := "res://data/pxp_ey_rg.json"   # 本地预览的条目
-
-static var on := false   # 这一帧开着没有：world.draw_world 每帧写。画帧条时直接看它，不绕 g.world（那条路很热；测试里的假 g 也没有 world）
-static var _rg = null
 static var _arc := {}      # 断开的弧：三角形表（只存半径 100 世界像素以内的）
 static var _pool := {}
 static var _puff_tx: Texture2D = null
@@ -57,19 +51,6 @@ static func _h(i: int, k: int) -> float:
 
 static func _snap(p: Vector2) -> Vector2:
 	return Vector2(roundf(p.x / G), roundf(p.y / G)) * G
-
-
-## 立起的爆炸帧条换成边缘参差的那张（本地有预览才换）；meta = 转平面的条目表，第一次用到时把预览的条目补进去
-static func rag(k: String, meta: Dictionary) -> String:
-	if not on:
-		return k
-	if _rg == null:
-		_rg = JSON.parse_string(FileAccess.get_file_as_string(RAG)) if FileAccess.file_exists(RAG) else {}
-	var e = _rg.get(k.trim_prefix("ey_") + "_rg")
-	if e == null:
-		return k
-	meta[k + "_rg"] = e
-	return k + "_rg"
 
 
 # ---------------------------------------------------------------- 断开的弧

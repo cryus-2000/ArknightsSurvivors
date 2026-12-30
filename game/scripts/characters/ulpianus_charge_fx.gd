@@ -166,8 +166,6 @@ static func hit(o, e: Dictionary, tier: int) -> void:
 ## 颗粒版另沿环前沿逐帧撒水体颗粒、溅起水花（帧条 fx_splash_blue，光学观感下自动变材质颗粒）和中心喷起的水珠。
 ## 环本身一直画（低画质也有）；颗粒只在 on(o) 时。总量约 330 颗（高）/ 150 颗（中），不超 docs/136 的预算
 static func burst(o, c: Vector2, r: float) -> void:
-	if Bal.v("fx/ulp_burst", 1.0) <= 0.0:   # 旋钮 fx/ulp_burst = 0：关掉整个落地冲击（录帧对照旧版用）
-		return
 	o.fx({"kind": "ulp_burst", "pos": c, "r": r, "life": BURST_LIFE, "floor": true})
 	var gr = grains(o)
 	if gr == null:

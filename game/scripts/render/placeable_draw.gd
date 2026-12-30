@@ -1,5 +1,5 @@
 extends RefCounted
-## 支援藏品放置物第二版画法（docs/246，render/placeable_v2，缺省 0 = 旧的暗圆 / 矩形）：
+## 支援藏品放置物的画法（docs/246）：
 ##   地雷（210，原作干扰地雷造型）/ 轰隆隆（211，原作轰隆隆先生造型）/ 防暴桩（213，原作防暴桩造型）。
 ## 运行时用代码逐像素画（1 美术像素 = 2 世界像素，Game.PX），开局第一次用到时生成贴图缓存，不读任何美术文件。
 ## 分两遍：draw_ground（敌人之下：警示虚线圈、影子、焦痕）与 draw_upper（敌人之上：装置本体、呼吸亮点、爆炸）。
@@ -23,10 +23,6 @@ var scorches: Array = []   # {p, t0, h}
 
 func _init(game) -> void:
 	g = game
-
-
-static func on() -> bool:
-	return Bal.v("render/placeable_v2", 0.0) > 0.0
 
 
 const Bal = preload("res://scripts/core/balance.gd")

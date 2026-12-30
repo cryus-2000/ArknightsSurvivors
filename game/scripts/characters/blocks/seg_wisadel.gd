@@ -23,26 +23,16 @@ const BalW = preload("res://scripts/core/balance.gd")
 
 # ---------------------------------------------------------------- 维什戴尔：收特效（11-01 用户「维什戴尔特效太花了」，docs/220）
 #  全部是纯画面旋钮：只改画不画 / 画多少 / 多亮，伤害与判定照旧，只少抽 vrng（画面随机数，不进 TRACE）。
-#  fx/wd_calm = 0 一键回到改前（每项旋钮也可单独设回旧值，旧值写在 _wc 的第三个参数）。
-#  --wdfxstat（调试构建）：每秒打印一行 WDFX（各类新生成数 + 同屏层数），tools/wisadel_calm_rec.py 统计改前 / 改后
-
-## 旋钮：收特效开着时取 fx/<key>（缺省 on），关着时取改前的 off
-static func _wc(key: String, on: float, off: float) -> float:
-	return BalW.v("fx/" + key, on) if BalW.v("fx/wd_calm", 1.0) > 0.0 else off
-
-
-static func _calm() -> bool:
-	return BalW.v("fx/wd_calm", 1.0) > 0.0
-
+#  --wdfxstat（调试构建）：每秒打印一行 WDFX（各类新生成数 + 同屏层数）
 
 ## 当队友时整体降一档（fx/wd_mate_a 透明度、fx/wd_mate_n 粒子数）
 static func _mate(o) -> bool:
-	return not o.is_leader and _calm()
+	return not o.is_leader
 
 
-## 粒子个数：收特效时 × fx/wd_spark_k，当队友再 × fx/wd_mate_n（至少 1 个）
+## 粒子个数：× fx/wd_spark_k，当队友再 × fx/wd_mate_n（至少 1 个）
 static func _n(o, n: int) -> int:
-	if not _calm() or n <= 0:
+	if n <= 0:
 		return n
 	var k: float = BalW.v("fx/wd_spark_k", 0.5) * (BalW.v("fx/wd_mate_n", 0.5) if _mate(o) else 1.0)
 	return maxi(1, int(round(n * k)))
@@ -55,19 +45,18 @@ const WD_FX_CAT := {"h4_burst": "boom", "h4_flash": "boom", "h4_shade": "soul", 
 static func _wfx(o, f: Dictionary, deco := true) -> void:
 	_wstat(o, WD_FX_CAT.get(f.kind, "ring"))
 	_wstat(o, "k_" + str(f.kind))
-	if _calm():
-		if deco and o.pfx.size() >= int(BalW.v("fx/wd_pfx_cap", 60.0)):
-			_wstat(o, "capped")
-			return
-		if f.has("col"):
-			f.col = _wcap(f.col)
-		if _mate(o):
-			var ma: float = BalW.v("fx/wd_mate_a", 0.6)
-			f["am"] = ma
-			if f.kind == "ring":
-				f["alpha"] = float(f.get("alpha", 0.9)) * ma
-			elif f.kind == "glow":
-				f["alpha"] = float(f.get("alpha", 0.35)) * ma
+	if deco and o.pfx.size() >= int(BalW.v("fx/wd_pfx_cap", 60.0)):
+		_wstat(o, "capped")
+		return
+	if f.has("col"):
+		f.col = _wcap(f.col)
+	if _mate(o):
+		var ma: float = BalW.v("fx/wd_mate_a", 0.6)
+		f["am"] = ma
+		if f.kind == "ring":
+			f["alpha"] = float(f.get("alpha", 0.9)) * ma
+		elif f.kind == "glow":
+			f["alpha"] = float(f.get("alpha", 0.35)) * ma
 	o.fx(f)
 
 
@@ -80,32 +69,27 @@ static func _wcap(c: Color) -> Color:
 	return Color(c.r * cap / m, c.g * cap / m, c.b * cap / m, c.a)
 
 
-## 火花：收特效关着时就是 _h3_vsparks（逐字节同旧）；开着时个数按 _n、走 _wfx
+## 火花：个数按 _n、走 _wfx
 static func _wsparks(o, p: Vector2, c: Color, n: int, spd: float, life := 0.4, sz := 3.0, grav := 0.0, floor_layer := false) -> void:
-	if not _calm():
-		_wstat(o, "spark", int(round(n * (1.0 + 0.2 * o.node_lv))))
-		_h3_vsparks(o, p, c, n, spd, life, sz, grav, floor_layer)
-		return
 	var g = o.g
 	for k in _n(o, int(round(n * (1.0 + 0.2 * o.node_lv)))):
 		_wfx(o, {"kind": "spark", "pos": p, "vel": Vector2.from_angle(g.vrng.randf() * TAU) * g.vrng.randf_range(spd * 0.4, spd), "life": life * g.vrng.randf_range(0.7, 1.2),
 			"col": c, "sz": sz, "drag": 2.0, "grav": grav, "floor": floor_layer})
 
 
-## 帧条特效：收特效时 炮击爆炸（boom）亮度 × fx/wd_boom_bright、播放加速 fx/wd_boom_speed（持续时间缩短）；当队友透明度 × fx/wd_mate_a
+## 帧条特效：炮击爆炸（boom）亮度 × fx/wd_boom_bright、播放加速 fx/wd_boom_speed（持续时间缩短）；当队友透明度 × fx/wd_mate_a
 static func _wspr(o, name: String, pos: Vector2, scale: float, ang := 0.0, flip := false, col := Color.WHITE, delay := 0.0, boom := false) -> bool:
 	var g = o.g
-	if _calm():
-		if boom:
-			var bb: float = BalW.v("fx/wd_boom_bright", 0.85)
-			col = Color(col.r * bb, col.g * bb, col.b * bb, col.a)
-		if _mate(o):
-			col.a *= BalW.v("fx/wd_mate_a", 0.6)
+	if boom:
+		var bb: float = BalW.v("fx/wd_boom_bright", 0.85)
+		col = Color(col.r * bb, col.g * bb, col.b * bb, col.a)
+	if _mate(o):
+		col.a *= BalW.v("fx/wd_mate_a", 0.6)
 	var n0: int = g.fx.size()
 	if not g.vfx.fx_sprite(name, pos, scale, ang, flip, false, col, false, Vector2(-1, -1), delay):
 		return false
 	_wstat(o, "boom" if boom else ("soul" if name.begins_with("op_wisadel_soul") or name == "fx_muzzle_flash" else "ring"))
-	if boom and _calm() and g.fx.size() > n0:
+	if boom and g.fx.size() > n0:
 		var sp: float = BalW.v("fx/wd_boom_speed", 1.3)
 		var f: Dictionary = g.fx[g.fx.size() - 1]
 		if sp > 1.0 and str(f.get("name", "")) == name and f.kind == "sprite":
@@ -404,8 +388,6 @@ static func _h4_fire(o, a: Dictionary, to: Vector2, base_dmg: float, src: String
 	_FXR.ev(o, "wd_fire", {"from": from, "to": to, "kind": kind})   # 转平面（docs/274）：炮口焰，只画
 	var dir := (to - from).normalized()
 	_wfx(o, {"kind": "h4_muzzle", "pos": from, "dir": dir, "life": 0.07, "col": H4_RED, "sz": 30.0 * size})
-	if _wc("wd_muzzle_glow", 0.0, 1.0) > 0.0:   # 炮口小光团：收特效时不画（锥形炮口焰保留）
-		_wfx(o, {"kind": "glow", "pos": from, "r": 9.0 * size, "life": 0.06, "col": Color(2.0, 1.1, 0.8), "alpha": 0.8})
 	for k in _n(o, 3):
 		_wfx(o, {"kind": "spark", "pos": from, "vel": (-dir).rotated(g.vrng.randf_range(-0.6, 0.6)) * g.vrng.randf_range(60, 140), "life": 0.2, "col": H4_EMBER, "sz": 2.0, "drag": 3.0})
 	_h3_sfx(o, "atk", 2.0 if size <= 1.2 else 4.0, 1.0 if size <= 1.2 else 0.85)
@@ -460,7 +442,7 @@ static func _h4wd_tick(o, wd: Dictionary, dt: float) -> void:
 		s.t += dt
 		s.trail -= dt
 		if s.trail <= 0.0 and s.t < s.dur:
-			s.trail = _wc("wd_trail_dt", 0.06, 0.03)   # 炮弹拖尾黑烬：收特效时间隔加倍
+			s.trail = BalW.v("fx/wd_trail_dt", 0.06)   # 炮弹拖尾黑烬
 			var p: Vector2 = _h4_shell_at(s, s.t / s.dur) if s.hist.size() < 3 else s.hist[s.hist.size() - 3]
 			_wfx(o, {"kind": "h4_ember", "pos": p, "vel": Vector2(g.vrng.randf_range(-30, 30), g.vrng.randf_range(-20, 30)), "life": 0.3, "col": H4_DARK, "sz": 3.0, "ang": g.vrng.randf() * TAU, "spin": 14.0, "grav": 200.0, "cold": true})
 		if s.t < s.dur:
@@ -475,8 +457,6 @@ static func _h4wd_tick(o, wd: Dictionary, dt: float) -> void:
 			var me = s.get("mark_e", null)   # 魂炮（follow）：命中时给它的目标挂残影标记（目标还活着、在爆炸范围内）
 			if me != null and not me.dead and me.pos.distance_to(s.to) < float(s.r) + float(me.r):
 				_h4_mark(o, a, me)
-			if _wc("wd_tracer", 0.0, 1.0) > 0.0:   # 落地瞬间补的一道弹道线（二次闪光）：收特效时不画
-				_wfx(o, {"kind": "line", "pos": s.from, "to": s.to, "life": 0.09, "col": H4_RED, "w": 2.0 * float(s.get("size", 1.0)), "laser": true})
 			if s.quake:
 				var qd: float = s.dmg * _h4_first_val(o, a.get("quakes", []), float(a.get("quake", 0.4)))
 				var qs: float = float(a.get("ash", _ED).get("stun", 0.8)) if s.rings else 0.0
@@ -495,11 +475,8 @@ static func _h4wd_tick(o, wd: Dictionary, dt: float) -> void:
 			quake_expired = true
 			_h4_explode(o, a, q.pos, q.dmg, q.r, str(a.get("quake_src", "")), 0, q.stun, false, q.rings, "quake")
 			if q.get("echo", false):   # 余响：第二次余震是紫灰色、向内收（区别于第一次余震，docs/310 §4.3）
-				if BalW.v("fx/wd_echo_v", 1.0) > 0.0:   # 11-08 用户 iPhone「很粗的白 / 淡紫椭圆圈」：改她的配色（外一格藏蓝、里一格炮击血红（偏橙，和敌方预警粉红拉开），不再提亮成近白），2 格宽、断口约四分之一
-					ncue(o, {"p": q.pos, "shape": "in", "r": float(q.r) * 1.1, "c": Color("#f04a24"), "n": 6, "life": 0.4,
-						"cols": [Color("#15224e"), Color("#c41e18"), Color(0, 0, 0, 0)], "gap": 0.25, "glow": Color("#f04a24")})
-				else:
-					ncue(o, {"p": q.pos, "shape": "in", "r": float(q.r) * 1.1, "c": Color(0.68, 0.55, 0.85), "n": 8, "life": 0.4})
+				ncue(o, {"p": q.pos, "shape": "in", "r": float(q.r) * 1.1, "c": Color("#f04a24"), "n": 6, "life": 0.4,
+					"cols": [Color("#15224e"), Color("#c41e18"), Color(0, 0, 0, 0)], "gap": 0.25, "glow": Color("#f04a24")})
 	if quake_expired:
 		wd.quakes = wd.quakes.filter(func(q): return q.t > 0.0)
 	var sh: Dictionary = a.get("shade", {})
@@ -800,7 +777,7 @@ static func _h4_explode(o, a: Dictionary, c: Vector2, dmg: float, r: float, src:
 			_h4_boom_visual(o, a, c, r, kind, light, rings, es_hit)
 	elif kind == "soul" and _FXR.owns(o):
 		_FXR.ev(o, "wd_boom", {"c": c, "r": r, "kind": kind})   # 转平面（docs/274）：魂炮落点不并进主爆（灰紫小殉爆，每拍封顶），只画
-	elif kind != "quake" and _calm():
+	elif kind != "quake":
 		_h4_dup_puff(o, c)   # 收特效：同一轮齐射里只留第一团主爆炸，其余缩成小火花
 	var shc: Dictionary = _h4_sub(o, sh)
 	if not shc.is_empty() and depth < 1:
@@ -832,8 +809,6 @@ static func _h4_boom_visual(o, a: Dictionary, c: Vector2, r: float, kind: String
 	if kind == "quake":
 		# 只在地面：双红环 + 裂纹 + 一圈向上的余烬，不闪光不冒烟
 		_wfx(o, {"kind": "ring", "pos": c, "r": r, "r0": r * 0.2, "life": 0.35, "col": H4_RED, "floor": true, "w": 3.0})
-		if _wc("wd_quake_ring2", 0.0, 1.0) > 0.0:   # 余震第二道内环（同心圈）：收特效时不画
-			_wfx(o, {"kind": "ring", "pos": c, "r": r * 0.65, "r0": r * 0.1, "life": 0.45, "col": Color(1.0, 0.45, 0.35), "floor": true, "w": 2.0})
 		if rings:
 			_wfx(o, {"kind": "ring", "pos": c, "r": r * 1.3, "r0": r * 0.5, "life": 0.6, "col": Color(1.6, 0.6, 0.3), "floor": true, "w": 4.0})
 			_wsparks(o, c, H4_EMBER, 6, 160.0, 0.35, 2.5, -80.0)
@@ -842,8 +817,8 @@ static func _h4_boom_visual(o, a: Dictionary, c: Vector2, r: float, kind: String
 			var ox: float = g.vrng.randf_range(-r * 0.6, r * 0.6)
 			_wfx(o, {"kind": "spark", "pos": c + Vector2(ox, 0), "vel": Vector2(ox * 0.4, g.vrng.randf_range(-110, -60)), "life": 0.4, "col": H4_RED, "sz": 2.0, "grav": 160.0})
 	elif kind == "shade":
-		_wfx(o, {"kind": "h4_smoke", "pos": c, "r": r * 0.8, "life": 0.45 * _wc("wd_smoke_k", 0.65, 1.0), "col": H4_DARK})
-		h4_impact_fx(o, c, r * _wc("wd_shade_k", 0.7, 1.0), light or _calm())   # 收特效：残影殉爆缩成 0.7、减量档
+		_wfx(o, {"kind": "h4_smoke", "pos": c, "r": r * 0.8, "life": 0.45 * BalW.v("fx/wd_smoke_k", 0.65), "col": H4_DARK})
+		h4_impact_fx(o, c, r * BalW.v("fx/wd_shade_k", 0.7), true)   # 残影殉爆缩成 0.7、减量档
 	elif kind == "giant":
 		h4_burst_fx(o, c, r)
 		o.impact_pause(0.05)   # 巨炮落地：短顿帧
@@ -865,16 +840,15 @@ static func _h4_boom_visual(o, a: Dictionary, c: Vector2, r: float, kind: String
 static func _h4_boom_dup(o, c: Vector2, kind: String) -> bool:
 	var win: float = BalW.v("fx/boom_dedup_t", 0.2)
 	var rr: float = BalW.v("fx/boom_dedup_r", 24.0)
-	if _calm():   # 收特效：窗口 / 半径放大到盖住一轮齐射（主炮 + 礼尚往来 + 魂炮 + 回响余震）
-		win = maxf(win, BalW.v("fx/wd_dedup_t", 0.35))
-		rr = maxf(rr, BalW.v("fx/wd_dedup_r", 110.0))
+	win = maxf(win, BalW.v("fx/wd_dedup_t", 0.35))
+	rr = maxf(rr, BalW.v("fx/wd_dedup_r", 110.0))
 	if win <= 0.0:
 		return false
 	var wd := _h4wd(o)
 	var key: String = "qbooms" if kind == "quake" else "booms"
 	var now: float = o.g.t
 	var log_: Array = wd[key].filter(func(e): return now - float(e.t) < win)
-	if _calm() and (kind == "giant" or kind == "exec"):   # 巨炮 / 处刑是这一轮的主爆炸，总是画
+	if kind == "giant" or kind == "exec":   # 巨炮 / 处刑是这一轮的主爆炸，总是画
 		log_.append({"pos": c, "t": now})
 		wd[key] = log_
 		return false
@@ -891,8 +865,6 @@ static func _h4_boom_dup(o, c: Vector2, kind: String) -> bool:
 
 ## 收特效：最近 fx/wd_boom_win 秒画过的主爆炸已有 fx/wd_boom_cap 团就返回 true（不记数）；没到上限就记一团
 static func _h4_boom_over_cap(o) -> bool:
-	if not _calm():
-		return false
 	var wd := _h4wd(o)
 	var now: float = o.g.t
 	var win: float = BalW.v("fx/wd_boom_win", 0.5)
@@ -917,11 +889,11 @@ static func _h4_dup_puff(o, c: Vector2) -> void:
 			"life": 0.25, "col": H4_EMBER, "sz": 2.0, "drag": 3.0, "grav": 120.0})
 
 
-## 炮击爆炸用哪条帧条（11-02 用户「蓝紫色圆环是不是也可以不用了」，docs/220 §5）：fx/wd_ring = 0（缺省）用去蓝紫环的 fx_wd_cannon_nr
-## （同尺寸 / 同帧数 / 同帧率，只差第 2 帧那圈蓝紫描边和蓝紫填充），1 或 fx/wd_calm = 0 回原帧条；缺图也回原帧条
+## 炮击爆炸用哪条帧条（11-02 用户「蓝紫色圆环是不是也可以不用了」，docs/220 §5）：用去蓝紫环的 fx_wd_cannon_nr
+## （同尺寸 / 同帧数 / 同帧率，只差第 2 帧那圈蓝紫描边和蓝紫填充）；缺图回原帧条
 const WD_BOOM_NR := "fx_wd_cannon_nr"
 static func _h4_boom_name(o) -> String:
-	if _wc("wd_ring", 0.0, 1.0) <= 0.0 and o.g.tex.get(WD_BOOM_NR) != null:
+	if o.g.tex.get(WD_BOOM_NR) != null:
 		return WD_BOOM_NR
 	return "fx_wisadel_cannon"
 
@@ -948,8 +920,7 @@ static func _h4_cannon_sprite(o, c: Vector2, r: float, fill: float) -> float:
 		var rs: float = ss * H4_BOOM_CORE
 		var d: float = maxf(rv * 0.6, r * fill - rs)   # 外圈中心到圆心：实心外沿 ≈ 判定圈
 		var n: int = clampi(ceili(TAU * d / (rs * 1.8)), 3, 8)
-		if _calm():   # 收特效：连环爆外圈最多 fx/wd_ring_n 团（缺省 4，改前 3–8）
-			n = mini(n, int(BalW.v("fx/wd_ring_n", 4.0)))
+		n = mini(n, int(BalW.v("fx/wd_ring_n", 4.0)))
 		var a0: float = g.vrng.randf() * TAU
 		for i in n:
 			var p: Vector2 = c + Vector2.from_angle(a0 + TAU * i / n) * d
@@ -963,7 +934,7 @@ static func h4_impact_fx(o, c: Vector2, r: float, light: bool) -> void:
 	var g = o.g
 	var rv: float = _h4_cannon_sprite(o, c, r, 0.82 if light else 1.0)
 	if rv > 0.0:
-		_wfx(o, {"kind": "h4_scorch", "pos": c, "r": rv * 0.7, "life": 1.2 * _wc("wd_scorch_k", 0.5, 1.0), "floor": true})
+		_wfx(o, {"kind": "h4_scorch", "pos": c, "r": rv * 0.7, "life": 1.2 * BalW.v("fx/wd_scorch_k", 0.5), "floor": true})
 		return
 	_wfx(o, {"kind": "h4_flash", "pos": c, "r": r * 0.7, "life": 0.1})
 	_wfx(o, {"kind": "h4_smoke", "pos": c, "r": r * (0.75 if light else 1.0), "life": 0.5, "col": H4_DARK})
@@ -983,7 +954,7 @@ static func h4_burst_fx(o, c: Vector2, r: float, small := false) -> void:
 	var sc: float = 0.7 if small else 1.0
 	var rv: float = _h4_cannon_sprite(o, c, r, 1.0)
 	if rv > 0.0:
-		_wfx(o, {"kind": "h4_scorch", "pos": c, "r": rv * 0.8, "life": 2.0 * _wc("wd_scorch_k", 0.5, 1.0), "floor": true})
+		_wfx(o, {"kind": "h4_scorch", "pos": c, "r": rv * 0.8, "life": 2.0 * BalW.v("fx/wd_scorch_k", 0.5), "floor": true})
 		return
 	_wfx(o, {"kind": "h4_burst", "pos": c, "r": r * 1.6 * sc, "life": 0.5 if small else 0.55, "seed": g.vrng.randf() * TAU, "n": 8 if small else 12})
 	_wfx(o, {"kind": "ring", "pos": c, "r": r * 1.45 * sc, "r0": r * 0.3, "life": 0.28, "col": H4_RED, "floor": true, "w": 2.5, "alpha": 0.75})
@@ -1177,12 +1148,9 @@ static func h4wd_draw_back(o) -> void:
 	_h4wd_draw_souls(o)
 
 
-## 魂灵之影身后的红光：平涂圆片；特效统一（docs/451 §1，fx/unify）开着时换成硬边小雾团
+## 魂灵之影身后的红光：硬边小雾团（docs/451 §1）
 static func _soul_halo(g, cv, p: Vector2, i: int) -> void:
-	if g.world.fxu:
-		load("res://scripts/render/fx_unify.gd").puff(cv, p, 20.0, Color(1.0, 0.06, 0.12, 0.3 + 0.06 * sin(g.t * 6.0)), i)
-	else:
-		cv.draw_circle(p, 18.0, Color(1.0, 0.06, 0.12, 0.2 + 0.06 * sin(g.t * 6.0)))
+	load("res://scripts/render/fx_unify.gd").puff(cv, p, 20.0, Color(1.0, 0.06, 0.12, 0.3 + 0.06 * sin(g.t * 6.0)), i)
 
 
 static func _h4wd_draw_souls(o) -> void:

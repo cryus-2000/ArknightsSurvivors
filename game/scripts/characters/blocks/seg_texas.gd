@@ -101,7 +101,6 @@ static func _tx_block(b: Dictionary, p: String, kind: String, tag: String, ctx: 
 			_num(b, "pose", p, ctx, false, 0.0, 1.0)
 			_num(b, "sweep", p, ctx, false, 0.01, 1.0)
 			_num(b, "scar_ext", p, ctx, false, 0.0, 3.0)
-			_num(b, "scar_extra", p, ctx, false, 0.0, 6.0)
 			_src(b, p, ctx, true)
 		"verb.fx_rain":
 			_tx_rain_validate(b, p, ctx)
@@ -721,7 +720,7 @@ static func _tx_rain_emit(o, b: Dictionary, cc: Vector2, r: float, bl: Array, tm
 			"col": Color(float(c4[0]), float(c4[1]), float(c4[2]), float(c4[3]) if c4.size() > 3 else 0.9)}
 		life = maxf(life, float(q.fin.t) + maxf(hd * 1.5, 0.45) + 0.05)
 	var add: bool = str(b.get("layer", "over")) == "add"
-	_FXR.ev(o, "tx_rain", {"bl": bl, "c": cc, "r": r, "ft": ft, "path": str(b.get("along", "")) == "path", "echo": float(b.get("alpha", 1.0)) < 1.0})   # 转平面（docs/257）：只画
+	_FXR.ev(o, "tx_rain", {"bl": bl, "c": cc, "r": r, "path": str(b.get("along", "")) == "path", "echo": float(b.get("alpha", 1.0)) < 1.0})   # 转平面（docs/257）：只画
 	o.fx({"kind": "tx_rain", "pos": cc, "life": life, "bl": bl, "q": q, "add": add})
 	if not ms.is_empty() or q.has("fin"):
 		o.fx({"kind": "tx_rain", "pos": cc, "life": life, "bl": bl, "q": q, "floor": true})
@@ -843,11 +842,9 @@ static func tx_rain_draw(ci, o, f: Dictionary) -> void:   # ci：干员的 cv（
 const RIFT_CELL := 2.0   # 刀痕像素格（世界像素；低分辨率层上 1 格）
 
 
-## 每一刀的刀剑声（11-07 用户「德克萨斯 S3 技能的时候得是有声音的，调整一下，刀剑声」，fx/texas_s3_cut 缺省 1）：
+## 每一刀的刀剑声（11-07 用户「德克萨斯 S3 技能的时候得是有声音的，调整一下，刀剑声」）：
 ## 原作 arccutting + ninjasword_imp 合成的三个变体轮着播（op_texas_s3_cut_1/2/3），末刀更响更沉；队友 −4 dB。只发声，不碰模拟
 static func _tx_rift_cut_sfx(o, k: int, last: bool) -> void:
-	if MfBal.v("fx/texas_s3_cut", 1.0) <= 0.0:
-		return
 	var g = o.g
 	var sfx: Node = g.get_node_or_null("/root/Sfx") if g != null and g.is_inside_tree() else null
 	if sfx == null:
@@ -938,22 +935,11 @@ static func tx_rift_update(o, dt: float) -> void:
 			var ext: float = len * float(b.get("scar_ext", 0.6))
 			var sw: float = float(b.get("sweep", 0.03))
 			var wm: float = 3.0 if last else 2.0
-			# 一刀一道（11-06 用户「S3 每一次斩击可以是更加明显的一道斩击，而不是多次斩击」，fx/texas_s3_single_slash，缺省 1）：
-			# 只画——不再叠只画不判的细斩线，主刀痕更长（外延 ×1.6）、更粗（4 格，末刀 5 格）、多留 0.08 秒；判定线 p0→p1 / 伤害 / 段数 / 出手时刻不动
-			var one: bool = MfBal.v("fx/texas_s3_single_slash", 0.0) > 0.0
-			if one:
-				ext *= 1.6
-				wm = 5.0 if last else 4.0
-				life += 0.08
-			_tx_rift_scar(o, p0 - ud * ext, p1 + ud * ext, life, sw, wm, one)
-			_FXR.ev(o, "tx_cut", {"at": ctr, "last": last, "one": one, "a": p0 - ud * ext, "c": p1 + ud * ext})   # 转平面（docs/257）：目标处落剑，只画
-			var nx: int = 0 if one else int(b.get("scar_extra", 2)) + (1 if last else 0)
-			for xi in nx:
-				var xa: float = ud.angle() + (1.0 if (k + xi) % 2 == 0 else -1.0) * g.vrng.randf_range(0.35, 1.35)
-				var xu: Vector2 = Vector2.from_angle(xa)
-				var xc: Vector2 = ctr + Vector2(g.vrng.randf_range(-18.0, 18.0), g.vrng.randf_range(-12.0, 12.0))
-				var xl: float = len * g.vrng.randf_range(0.7, 1.2) + ext
-				_tx_rift_scar(o, xc - xu * xl * 0.5, xc + xu * xl * 0.5, life * g.vrng.randf_range(0.8, 1.0), sw + 0.012 * float(xi + 1), 2.0)
+			ext *= 1.6
+			wm = 5.0 if last else 4.0
+			life += 0.08
+			_tx_rift_scar(o, p0 - ud * ext, p1 + ud * ext, life, sw, wm)
+			_FXR.ev(o, "tx_cut", {"at": ctr, "last": last, "a": p0 - ud * ext, "c": p1 + ud * ext})   # 转平面（docs/257）：命中点火星 + 刀线碎屑，只画
 			var sc: Array = tx.get("scars", [])
 			sc.append({"a": p0 - ud * ext, "c": p1 + ud * ext, "until": g.t + life})
 			tx["scars"] = sc
@@ -978,9 +964,9 @@ static func tx_rift_update(o, dt: float) -> void:
 
 
 ## 一条刀痕（画面）：直线、两端尖，bow 恒 0
-static func _tx_rift_scar(o, a: Vector2, c: Vector2, life: float, sweep: float, wmax: float, one := false) -> void:
+static func _tx_rift_scar(o, a: Vector2, c: Vector2, life: float, sweep: float, wmax: float) -> void:
 	o.fx({"kind": "tx_scar", "a": a, "c": c, "life": life, "col": o.col(), "sweep": sweep, "bow": 0.0, "wmax": wmax})
-	_FXR.ev(o, "tx_scar", {"a": a, "c": c, "life": life, "wmax": wmax, "one": one})   # 转平面（docs/257）：只画
+	_FXR.ev(o, "tx_scar", {"a": a, "c": c, "life": life, "wmax": wmax})   # 转平面（docs/257）：只画
 	_tx_rift_grains(o, a, c, 14.0)
 
 

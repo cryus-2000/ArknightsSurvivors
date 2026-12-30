@@ -792,7 +792,7 @@ func _stream(e: Dictionary, dir: Vector2, cross: bool) -> void:
 	_spend(e, 1)
 
 
-## 弹幕起手的正式预警：枪口小圈（不画矩形），dur 秒后结算 = 枪口火光（vfx.boss_signature），招式名进血条副标题；本身无伤害（弹体另算）
+## 弹幕起手的正式预警：枪口小圈（不画矩形），dur 秒后结算，招式名进血条副标题；本身无伤害（弹体另算）
 func _muzzle_warn(e: Dictionary, dir: Vector2, dur: float, nm: String) -> void:
 	_warn(e, "circle", dur, {"pos": e.pos + dir * 28.0, "r": 18.0, "ang": dir.angle(), "act": "saint_volley", "name": nm, "col": GLINT, "dmg": 0.0, "lock": true})
 

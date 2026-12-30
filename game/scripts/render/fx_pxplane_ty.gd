@@ -2147,8 +2147,6 @@ func _post_tick(o) -> void:
 	var cfg = g.get_node_or_null("/root/Cfg") if g.is_inside_tree() else null
 	if cfg != null and cfg.reduce_motion:
 		return
-	if Bal.v("fx/ty_shock", 1.0) <= 0.0:
-		return
 	var id: String = str(o.id)
 	var ct: Transform2D = g.hud_ct()
 	var vs: Vector2 = g.get_viewport().get_visible_rect().size

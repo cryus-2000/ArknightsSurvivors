@@ -1,6 +1,5 @@
 extends SceneTree
 const Warn = preload("res://scripts/render/minion_warn.gd")
-const Bal = preload("res://scripts/core/balance.gd")
 
 class DrawSpy extends RefCounted:
 	var calls: Array = []
@@ -14,12 +13,7 @@ class DrawSpy extends RefCounted:
 			draw_rect(Rect2(pts[i], pts[i + 2] - pts[i]), cols[0])
 
 func _initialize() -> void:
-	var settings := Bal.sec("render")
-	var old = settings.get("warn_v2", 0)
 	var w := {"owner": {"elite": false, "boss": false}, "shape": "circle", "style": 1, "dur": 1.0, "t": 0.2}
-	settings.warn_v2 = 0
-	assert(not Warn.owns(w), "off must retain old rendering")
-	settings.warn_v2 = 1
 	assert(Warn.owns(w))
 	assert(is_zero_approx(Warn.urgency(w)), "ordinary phase must not brighten")
 	assert(is_equal_approx(Warn.progress(w), 0.2))
@@ -65,7 +59,5 @@ func _initialize() -> void:
 	w.style = 1
 	w.owner = null
 	assert(not Warn.owns(w), "ownerless warnings must keep baseline")
-	settings.warn_v2 = old
-	Bal.clear_cache()
 	print("WARN_V2_CONTRACT PASS")
 	quit()

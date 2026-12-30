@@ -17,19 +17,19 @@ const LateRead = preload("res://scripts/render/late_read.gd")   # 后期可读�
 const Look = preload("res://scripts/render/look.gd")
 const Dc = preload("res://scripts/render/declutter.gd")   # 后期降噪预设（render/declutter）
 const GroundCrack = preload("res://scripts/render/ground_crack.gd")
-const FxU = preload("res://scripts/render/fx_unify.gd")   # 特效统一（docs/451 §1，fx/unify）
+const FxU = preload("res://scripts/render/fx_unify.gd")   # 特效统一（docs/451 §1）
 const Game = preload("res://scripts/game.gd")   # 带类型：g.xxx 能推断类型，成员名拼错在加载时就报错
-## 灯标驱散环（11-08 用户 iPhone「很粗的白 / 淡紫椭圆圈、锯齿明显」，beacon/sweep_px = 1）：按美术像素格逐格画的贴地椭圆，
+## 灯标驱散环（11-08 用户 iPhone「很粗的白 / 淡紫椭圆圈、锯齿明显」）：按美术像素格逐格画的贴地椭圆，
 ## 外沿一格灯火暖黄、往里一格溟痕淡紫（都在 0–1 内，网页没有 HDR 也不会截成白色），每 7 格按哈希断开约两成，不是整齐几何圆；
 ## 暖黄每 3 格一格进光学发光层。颜色取灯标点燃暖光（vfx beacon glow 1.0 / 0.86 / 0.6）与溟痕紫
 const SWEEP_FRONT := Color("#ffd98a")
 const SWEEP_BACK := Color("#8f62c8")
 
 
-## ---------------- 不规整的放射（docs/451 §1「特效统一」，fx/unify，缺省 0 = 关） ----------------
+## ---------------- 不规整的放射（docs/451 §1「特效统一」） ----------------
 ## 敌方踏地、灯标点燃、Boss 换幕 / 倒下、宝箱 / 晋升 / 藏品发动原来都画一圈等距、等长、等粗的放射线，再叠同心圆环（用户多次否过的「规整放射 / 同心圈」）。
-## 开着时：放射线换成长短、粗细、角度都不齐的梭形碎片，踏地换成地裂 + 掀起来的地面碎块，灯标点燃只留灯光、余烬和已有的像素清扫边。
-## 角度 / 大小按落点取哈希，不抽随机数，开关两边局面完全一样；全部写进无贴图批
+## 现在：放射线换成长短、粗细、角度都不齐的梭形碎片，踏地换成地裂 + 掀起来的地面碎块，灯标点燃只留灯光、余烬和已有的像素清扫边。
+## 角度 / 大小按落点取哈希，不抽随机数；全部写进无贴图批
 static func _shards(wv: W, p: Vector2, r0: float, ln: float, w: float, n: int, col: Color, sd: int, sy := 1.0) -> void:
 	for q in n:
 		var h: int = hash(sd * 31 + q)
@@ -85,7 +85,6 @@ static func _slam(wv: W, f: Dictionary, a: float) -> void:
 
 static func _draw_fx(wv: W) -> void:
 	var g: Game = wv.g
-	var fxu: bool = wv.fxu   # 特效统一（docs/451 §1）
 	if not wv._dbg_foe and not wv._dbg_foefx:
 		FinalAttackDraw.draw(g, true)
 	wv.bfx_grains = BossBeam.grains(g)
@@ -300,13 +299,9 @@ static func _draw_fx(wv: W) -> void:
 					continue
 				if f.get("enemy", false) and Bal.v("render/foe_ring_fx", 1.0) <= 0.0:
 					continue   # docs/139 §8：敌方结算后的装饰环（伤害已结算，不是预警）不画
-				var rr: float = f.r * (1.15 - a * 0.3)
-				if fxu:   # 贴着地面往外推的几段像素弧，不画正圆细环
-					var ab: float = FxU.beat(f)
-					FxU.arcs(wv, f.pos, f.r * (1.15 - ab * 0.3), Color(f.col.r, f.col.g, f.col.b, minf(1.0, ab * 1.2)), wv.ground_y(), int(f.pos.x) + int(f.pos.y))
-					continue
-				g.wcv.draw_arc(f.pos, rr, 0.0, TAU, 28, Color(f.col.r, f.col.g, f.col.b, a * 0.9), 4.0)
-				g.wcv.draw_arc(f.pos, rr - 6.0, 0.0, TAU, 28, Color(f.col.r, f.col.g, f.col.b, a * 0.35), 2.0)
+				var ab: float = FxU.beat(f)
+				FxU.arcs(wv, f.pos, f.r * (1.15 - ab * 0.3), Color(f.col.r, f.col.g, f.col.b, minf(1.0, ab * 1.2)), wv.ground_y(), int(f.pos.x) + int(f.pos.y))
+				continue
 			"pxring", "pxblast":
 				if f.kind == "pxring" and f.get("enemy", false) and Bal.v("render/foe_ring_fx", 1.0) <= 0.0:
 					continue   # 同 ring：敌方结算后的装饰环可整类关掉（docs/139 §8）
@@ -334,13 +329,7 @@ static func _draw_fx(wv: W) -> void:
 					if sk < 1.0 or el < float(f.sweep_t) + 0.12:
 						var sa: float = 1.0 - clampf((el - float(f.sweep_t)) / 0.12, 0.0, 1.0)
 						var srr: float = float(f.sweep_r) * (1.0 - pow(1.0 - sk, 3.0))
-						if Bal.v("beacon/sweep_px", 1.0) > 0.0:
-							_sweep_px(wv, f.from, srr, sa)
-						else:   # 0 = 11-08 前：HDR 淡紫 5 像素平滑线（网页没有 HDR，截成白色粗圈）
-							g.wcv.draw_set_transform(f.from, 0.0, Vector2(1.0, wv.ground_y()))   # 与清除圈同一个地面椭圆
-							g.wcv.draw_arc(Vector2.ZERO, srr, 0.0, TAU, 64, Color(1.7, 1.25, 2.1, 0.75 * sa), 5.0)
-							g.wcv.draw_arc(Vector2.ZERO, srr * 0.94, 0.0, TAU, 64, Color(2.0, 1.9, 1.6, 0.5 * sa), 2.0)
-							g.wcv.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+						_sweep_px(wv, f.from, srr, sa)
 				if not g.map.calm.is_empty():
 					for c in f.pts:
 						var cp: float = (el - (float(c[2]) if c.size() > 2 else 0.0)) / maxf(0.01, pd)
@@ -399,19 +388,14 @@ static func _draw_fx(wv: W) -> void:
 				# 爆炸：火光 + 冲击环
 				var k := 1.0 - a
 				var c: Color = f.col
-				if fxu:   # 硬边火团 + 断开的弧（原来是两张平涂圆片 + 一圈细环）
-					var es: int = int(f.pos.x) + int(f.pos.y)
-					a = FxU.beat(f)
-					k = 1.0 - a
-					FxU.puff(g.wcv, f.pos, f.r * (0.3 + 0.7 * k), Color(c.r * 2.2, c.g * 1.8, c.b * 1.2, minf(1.0, 0.75 * a)), es)
-					FxU.puff(g.wcv, f.pos, f.r * 0.5 * a, Color(2.8, 2.4, 1.6, a), es + 1)
-					if not f.get("op_hit", false):
-						FxU.arcs(wv, f.pos, f.r * (0.5 + 0.7 * k), Color(c.r * 2.4, c.g * 2.0, c.b * 1.4, a), wv.ground_y(), es)
-					continue
-				g.wcv.draw_circle(f.pos, f.r * (0.3 + 0.7 * k), Color(c.r * 2.2, c.g * 1.8, c.b * 1.2, 0.45 * a))
-				g.wcv.draw_circle(f.pos, f.r * 0.45 * a, Color(2.8, 2.4, 1.6, a))
-				if not f.get("op_hit", false):   # 干员法术弹（艾雅法拉熔岩弹）的冲击环不画（10-13 用户删），火光照画
-					g.wcv.draw_arc(f.pos, f.r * (0.5 + 0.7 * k), 0.0, TAU, 32, Color(c.r * 2.4, c.g * 2.0, c.b * 1.4, a), 4.0)
+				var es: int = int(f.pos.x) + int(f.pos.y)
+				a = FxU.beat(f)
+				k = 1.0 - a
+				FxU.puff(g.wcv, f.pos, f.r * (0.3 + 0.7 * k), Color(c.r * 2.2, c.g * 1.8, c.b * 1.2, minf(1.0, 0.75 * a)), es)
+				FxU.puff(g.wcv, f.pos, f.r * 0.5 * a, Color(2.8, 2.4, 1.6, a), es + 1)
+				if not f.get("op_hit", false):
+					FxU.arcs(wv, f.pos, f.r * (0.5 + 0.7 * k), Color(c.r * 2.4, c.g * 2.0, c.b * 1.4, a), wv.ground_y(), es)
+				continue
 			"cross":
 				# 治疗：上升的绿色十字
 				var age: float = f.max - f.life
@@ -437,22 +421,11 @@ static func _draw_fx(wv: W) -> void:
 				if k > 0.65:
 					g.wcv.draw_circle(f.b, 12.0 * (k - 0.65) / 0.35 + 4.0, Color(1.9, 1.6, 0.7, 0.5 * (1.0 - k) / 0.35))
 			"beacon_burst":
-				if fxu:   # 只留真的照到地上的一片暖光；清扫边（mire_recoil 的像素环）、灯室帧条、余烬照旧
-					if not f.has("glit"):
-						f["glit"] = true
-						if g.optical != null and g.optical.grains != null:
-							g.optical.grains.light(f.pos, f.r * 1.15, Color(1.0, 0.84, 0.55), 0.75)
-					continue
-				var k := 1.0 - a
-				var rr: float = f.r * (1.0 - pow(1.0 - k, 3.0))
-				g.wcv.draw_set_transform(f.pos, 0.0, Vector2(1.0, wv.ground_y()))
-				g.wcv.draw_circle(Vector2.ZERO, rr, Color(1.6, 1.3, 0.7, 0.18 * a))
-				g.wcv.draw_arc(Vector2.ZERO, rr, 0.0, TAU, 64, Color(1.9, 1.6, 0.9, 0.9 * a), 6.0)
-				g.wcv.draw_arc(Vector2.ZERO, rr * 0.8, 0.0, TAU, 64, Color(2.0, 2.0, 1.8, 0.6 * a), 2.0)
-				g.wcv.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-				for q in 12:
-					var dv := Vector2.from_angle(q * TAU / 12.0)
-					g.wcv.draw_line(f.pos + dv * rr * 0.3, f.pos + dv * rr * 0.6, Color(1.9, 1.6, 0.9, 0.7 * a), 3.0)
+				if not f.has("glit"):
+					f["glit"] = true
+					if g.optical != null and g.optical.grains != null:
+						g.optical.grains.light(f.pos, f.r * 1.15, Color(1.0, 0.84, 0.55), 0.75)
+				continue
 			"spear_fly":
 				var k := 1.0 - a
 				var p: Vector2 = f.pos.lerp(f.to, k) + Vector2(0, -110.0 * sin(k * PI))
@@ -660,19 +633,8 @@ static func _draw_fx(wv: W) -> void:
 				GroundCrack.draw(f.cd, f.max - f.life, a, f.col, wv._gc_sink, float(f.get("grow_t", 0.06)), float(f.get("hot", 1.0)))
 			"quake":
 				# 震地 / 跳砸：地面裂纹放射
-				if fxu:
-					_slam(wv, f, a)
-					continue
-				var k := 1.0 - a
-				var c: Color = f.col
-				for q in 9:
-					var dv := Vector2.from_angle(q * TAU / 9.0 + f.pos.x * 0.01)
-					var l: float = f.r * (0.4 + 0.6 * minf(1.0, k * 2.5))
-					g.wcv.draw_line(f.pos + dv * 8.0, f.pos + dv * l, Color(0.05, 0.03, 0.02, 0.8 * a), 3.0)
-					g.wcv.draw_line(f.pos + dv * 8.0, f.pos + dv * l * 0.7, Color(c.r * 1.6, c.g * 1.4, c.b, a), 1.5)
-				g.wcv.draw_set_transform(f.pos, 0.0, Vector2(1.0, 0.5))
-				g.wcv.draw_arc(Vector2.ZERO, f.r * (0.3 + 0.7 * k), 0.0, TAU, 32, Color(c.r * 1.8, c.g * 1.6, c.b * 1.2, a * 0.8), 4.0)
-				g.wcv.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+				_slam(wv, f, a)
+				continue
 			"bslash":
 				# 横扫：宽弧刀光
 				var c: Color = f.col
@@ -701,22 +663,10 @@ static func _draw_fx(wv: W) -> void:
 				# Boss 换幕：两圈洋红冲击波 + 12 道放射光刺
 				var k := 1.0 - a
 				var mc := Color(1.6, 0.45, 1.3)
-				if fxu:
-					var pe: float = 1.0 - pow(1.0 - k, 3.0)
-					_shards(wv, f.pos, f.r * (0.8 + 4.2 * pe), f.r * (0.5 + 2.4 * a), f.r * 0.34 * a + 2.0, 13, Color(0.55, 0.1, 0.5, minf(1.0, a * 1.6)), int(f.pos.x) + 5, 0.72)
-					_shards(wv, f.pos, f.r * (0.9 + 4.2 * pe), f.r * (0.3 + 1.7 * a), f.r * 0.16 * a + 1.0, 13, Color(mc.r, mc.g, mc.b, minf(1.0, a * 1.6)), int(f.pos.x) + 5, 0.72)
-					continue
-				for q in 2:
-					var kq: float = clampf(k * 1.3 - q * 0.25, 0.0, 1.0)
-					if kq > 0.0 and kq < 1.0:
-						var rq: float = f.r * (1.2 + 6.0 * (1.0 - pow(1.0 - kq, 2.0)))
-						g.wcv.draw_set_transform(f.pos, 0.0, Vector2(1.0, 0.55))
-						g.wcv.draw_arc(Vector2.ZERO, rq, 0.0, TAU, 64, Color(mc.r, mc.g, mc.b, (1.0 - kq) * 0.9), 6.0 - q * 2.0)
-						g.wcv.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-				for q in 12:
-					var dv := Vector2.from_angle(q * TAU / 12.0 + 0.26)
-					var r0: float = f.r * (0.8 + 3.0 * k)
-					g.wcv.draw_line(f.pos + dv * r0, f.pos + dv * (r0 + f.r * 1.6 * a + 10.0), Color(mc.r, mc.g, mc.b, a), 3.0)
+				var pe: float = 1.0 - pow(1.0 - k, 3.0)
+				_shards(wv, f.pos, f.r * (0.8 + 4.2 * pe), f.r * (0.5 + 2.4 * a), f.r * 0.34 * a + 2.0, 13, Color(0.55, 0.1, 0.5, minf(1.0, a * 1.6)), int(f.pos.x) + 5, 0.72)
+				_shards(wv, f.pos, f.r * (0.9 + 4.2 * pe), f.r * (0.3 + 1.7 * a), f.r * 0.16 * a + 1.0, 13, Color(mc.r, mc.g, mc.b, minf(1.0, a * 1.6)), int(f.pos.x) + 5, 0.72)
+				continue
 			"boss_down":
 				# Boss 倒下：核心爆闪 → 三道冲击环 → 光柱收细
 				var k := 1.0 - a
@@ -724,26 +674,14 @@ static func _draw_fx(wv: W) -> void:
 				var dbc: Color = f.get("bcol", Color(1.0, 0.95, 1.0))   # 专属色系（亮 → 本色 → 暗），核心不再白闪
 				if el < 0.3:
 					var ck: float = el / 0.3
-					if fxu:   # 硬边亮团，和帧条同一拍子换大小
-						ck = floorf(el * 15.0) / 4.5
-						FxU.puff(g.wcv, f.pos, f.r * (1.0 + 1.5 * ck), Color(dbc.r * 1.4, dbc.g * 1.4, dbc.b * 1.4, (1.0 - ck) * 0.55), int(f.pos.x) + int(f.pos.y))
-					else:
-						g.wcv.draw_circle(f.pos, f.r * (1.0 + 1.5 * ck), Color(dbc.r * 1.4, dbc.g * 1.4, dbc.b * 1.4, (1.0 - ck) * 0.55))
+					ck = floorf(el * 15.0) / 4.5
+					FxU.puff(g.wcv, f.pos, f.r * (1.0 + 1.5 * ck), Color(dbc.r * 1.4, dbc.g * 1.4, dbc.b * 1.4, (1.0 - ck) * 0.55), int(f.pos.x) + int(f.pos.y))
 				var cols := [Color(dbc.r * 0.5 + 0.7, dbc.g * 0.5 + 0.7, dbc.b * 0.5 + 0.7), Color(dbc.r * 1.2, dbc.g * 1.2, dbc.b * 1.2), Color(dbc.r * 0.6, dbc.g * 0.6, dbc.b * 0.6)]
-				if fxu:
-					var de: float = 1.0 - pow(1.0 - clampf(el / 0.9, 0.0, 1.0), 3.0)
-					var da: float = clampf(1.0 - el / 0.9, 0.0, 1.0)
-					if da > 0.0:
-						_shards(wv, f.pos, f.r * (0.7 + 5.5 * de), f.r * (0.6 + 3.2 * da), f.r * 0.42 * da + 2.0, 15, Color(dbc.r * 0.45, dbc.g * 0.45, dbc.b * 0.45, minf(1.0, da * 1.8)), int(f.pos.x) + 11, 0.72)
-						_shards(wv, f.pos, f.r * (0.8 + 5.5 * de), f.r * (0.4 + 2.3 * da), f.r * 0.2 * da + 1.0, 15, Color(cols[0], minf(1.0, da * 1.8)), int(f.pos.x) + 11, 0.72)
-				for q in (0 if fxu else 3):
-					var kq: float = clampf((el - q * 0.14) / 1.1, 0.0, 1.0)
-					if kq > 0.0 and kq < 1.0:
-						var rq: float = f.r * (1.0 + 7.0 * (1.0 - pow(1.0 - kq, 3.0)))
-						var cq: Color = cols[q]
-						g.wcv.draw_set_transform(f.pos, 0.0, Vector2(1.0, 0.55))
-						g.wcv.draw_arc(Vector2.ZERO, rq, 0.0, TAU, 72, Color(cq.r, cq.g, cq.b, (1.0 - kq) * 0.85), 7.0 - q * 2.0)
-						g.wcv.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+				var de: float = 1.0 - pow(1.0 - clampf(el / 0.9, 0.0, 1.0), 3.0)
+				var da: float = clampf(1.0 - el / 0.9, 0.0, 1.0)
+				if da > 0.0:
+					_shards(wv, f.pos, f.r * (0.7 + 5.5 * de), f.r * (0.6 + 3.2 * da), f.r * 0.42 * da + 2.0, 15, Color(dbc.r * 0.45, dbc.g * 0.45, dbc.b * 0.45, minf(1.0, da * 1.8)), int(f.pos.x) + 11, 0.72)
+					_shards(wv, f.pos, f.r * (0.8 + 5.5 * de), f.r * (0.4 + 2.3 * da), f.r * 0.2 * da + 1.0, 15, Color(cols[0], minf(1.0, da * 1.8)), int(f.pos.x) + 11, 0.72)
 				var pw: float = f.r * 1.4 * (1.0 - k * k)
 				if pw > 0.5:
 					g.wcv.draw_rect(Rect2(f.pos.x - pw / 2.0, f.pos.y - 520.0, pw, 520.0 + f.r * 0.4), Color(1.8, 1.6, 2.0, 0.55 * a))
@@ -754,14 +692,9 @@ static func _draw_fx(wv: W) -> void:
 					continue
 				var k := 1.0 - a
 				var c: Color = f.col
-				if fxu:
-					var re: float = 1.0 - pow(1.0 - k, 2.0)
-					_shards(wv, f.pos, 26.0 + 170.0 * re, 18.0 + 70.0 * a, 3.0 + 5.0 * a, 11, Color(c.r * 2.2, c.g * 2.2, c.b * 2.2, minf(1.0, a * 1.5)), int(f.pos.x) + 3)
-					continue
-				for q in 16:
-					var dv := Vector2.from_angle(q * TAU / 16.0 + k * 0.6)
-					var r0 := 30.0 + 200.0 * k
-					g.wcv.draw_line(f.pos + dv * r0, f.pos + dv * (r0 + 60.0 * a + 20.0), Color(c.r * 2.2, c.g * 2.2, c.b * 2.2, a), 3.0)
+				var re: float = 1.0 - pow(1.0 - k, 2.0)
+				_shards(wv, f.pos, 26.0 + 170.0 * re, 18.0 + 70.0 * a, 3.0 + 5.0 * a, 11, Color(c.r * 2.2, c.g * 2.2, c.b * 2.2, minf(1.0, a * 1.5)), int(f.pos.x) + 3)
+				continue
 			"slash":
 				var nf: int = f.get("frames", 4)
 				var fr := clampi(int((1.0 - a) * float(nf)), 0, nf - 1)

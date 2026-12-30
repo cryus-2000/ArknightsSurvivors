@@ -98,7 +98,6 @@ func _set_new(on: bool) -> void:
 	if not (Bal._data.get("fx") is Dictionary):
 		Bal._data["fx"] = {}
 	Bal._data.fx["ulp_charge_grains"] = 1.0 if on else 0.0
-	Bal._data.fx["ulp_burst"] = 1.0 if on else 0.0   # 落地冲击环（docs/143 §8）随新旧一起切
 
 
 ## --ulpclick：左键点击释放 S3 的演示（10-26 用户「三技能要设置成鼠标点击也能够触发」），往视口推真实的鼠标事件（不动系统光标）：

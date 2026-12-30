@@ -321,11 +321,10 @@ func check_ring_mesh() -> void:
 	var n := 0
 	for kind in SK.SK_BEATS:
 		for f in int(SK.SK_BEATS[kind]):
-			for i in 9 if kind == "wave" else 3:   # 声浪还有两种样式：大声浪、只留粗的
+			for i in 6 if kind == "wave" else 3:   # 声浪还有一种样式：大声浪
 				var t: int = i % 3
 				var it := {"skr": kind, "c": Vector2(118, -46), "r": 236.0, "tier": t, "t0": px.g.t - float(f) / 15.0}
-				it.merge([{}, {"big": true}, {}][i / 3])
-				px._sk_lt = i / 3 == 2
+				it.merge([{}, {"big": true}][i / 3])
 				var sd: Array = SK.SK_SEED.get(kind, [0.0, 1])   # 断口花样落在存的那几种里，两种画法才是同一个图形（上面的时刻就是这么挑的）
 				ok(int(it.t0 * float(sd[0])) % int(sd[1]) < SK.SK_SEEDS, "%s beat %d uses a stored pattern" % [kind, f])
 				var res: Array = []
@@ -341,8 +340,7 @@ func check_ring_mesh() -> void:
 				ok(_same(res[0][0], res[1][1], 0.03) and _same(res[1][1], res[2][1], 0.0), "%s beat %d tier %d: stored mesh matches point-by-point" % [kind, f, t])
 				ok(str(res[0][2]) == str(res[1][2]), "%s beat %d tier %d: same glow points" % [kind, f, t])
 				n += 1
-	px._sk_lt = false
-	ok(n == 162, "every ring kind, beat, tier and style compared: %d" % n)
+	ok(n == 144, "every ring kind, beat, tier and style compared: %d" % n)
 	for bit in [2, 4]:   # 开发对照用的其它旧写法置位时也逐点画，免得拿存好的网格去比
 		px.g.opt_old = bit
 		cv.got = []

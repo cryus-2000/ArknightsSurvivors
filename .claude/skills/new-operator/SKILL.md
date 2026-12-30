@@ -174,7 +174,7 @@ python tools/check.py --auto --jobs 1  > build/chk_auto.txt 2>&1; echo rc=$?   #
 | 文件 | 步骤 |
 |---|---|
 | `docs/122`（设计）、`docs/273`（转平面）、`docs/297`（姿势审查）、docs/76 附录 A.6 | ① ② ④ ⑤ |
-| `data/characters/lappland.json`、`lore.json`、`balance.json`（operators / vis_nodes/team / fx/hf_op / fx/melee_evo_op / fx/material_lappland）、`ult_text.json`、`ult_audio.json`、`synergy.json`、`avatar_eyes.json` | ③ |
+| `data/characters/lappland.json`、`lore.json`、`balance.json`（operators / vis_nodes/team / fx/hf_op / fx/melee_evo_op）、`ult_text.json`、`ult_audio.json`、`synergy.json`、`avatar_eyes.json` | ③ |
 | `scripts/characters/blocks/seg_lappland.gd` + `.uid`（四个 `verb.ll_*`，`EXEC_SEG` / `EXT_BLOCKS` 登记） | ③ |
 | `render/fx_pxplane_lp.gd`、`fx_pxplane.gd`（IDS / META_PREFIXED）、`data/pxp_lappland.json`、`data/fx_pxplane/lappland.json`、`art/fx/pxp/pxp_lp_*`、`art/fx/fx_lappland_slash`、`fx/proj/proj_lappland_sword` 与 `_optical/` 同名件；`tools/pxplane_{bake,art,gif,shots}_lappland.py` | ④ |
 | `art/operators/lappland/op_lappland_*@2x / @1x`（idle run attack combat skill die entry move_attack；`throw / s1cast` 槽复用条）、`art/ui/skills/skill_lappland_s1..3`、`art/index.json` | ⑤ |

@@ -280,7 +280,6 @@ func step(dt: float) -> void:
 		gnd.clear()
 		sparks.clear()
 		lights.clear()
-	_lappland_step()
 	var n: int = pos.size()
 	var k := 0
 	for i in n:
@@ -473,54 +472,6 @@ func draw_material_glow(ci: CanvasItem) -> void:
 		var c: Color = col[i]
 		c.a *= 0.5 * (1.0 - age / 0.4)
 		ci.draw_rect(Rect2((pos[i] * 0.5).floor() * 2.0, Vector2(2, 2)), c)
-
-
-func _lappland_step() -> void:
-	if not material_on() or Bal.v("fx/material_lappland", 0.0) <= 0.0 or not "squad" in g or g.squad == null:
-		return
-	var o = g.squad.get_op("lappland")
-	if o == null:
-		return
-	for f in o.pfx:
-		if str(f.get("name", "")) != "fx_lappland_slash" or f.get("material_preview_old", false) or f.get("slash_emitted", false):
-			continue
-		var elapsed: float = float(f.max) - float(f.life) - float(f.get("dly", 0.0))
-		if elapsed < 0.16 or float(f.life) <= 0.0:
-			continue
-		f.slash_emitted = true
-		var tx: Texture2D = g.tex.get("fx_lappland_slash")
-		if tx == null:
-			continue
-		var key := "lappland_break"
-		var fw: int = tx.get_width() / int(f.fr)
-		var fh: int = tx.get_height()
-		if not _samples.has(key):
-			var img := tx.get_image()
-			if img == null or img.is_compressed():
-				continue
-			var points: Array = []
-			# 64格采样一次，取出手帧本身，避免凭空拼出另一道弧线。
-			for y in 64:
-				for x in 64:
-					var px: int = mini(fw - 1, int((x + 0.5) * fw / 64.0))
-					var py: int = mini(fh - 1, int((y + 0.5) * fh / 64.0))
-					var c: Color = img.get_pixel(fw + px, py)
-					if c.a >= 0.35:
-						points.append([Vector2(px, py), c])
-			_samples[key] = points
-		var points: Array = _samples[key]
-		var count: int = mini(points.size(), 72 if level >= 2 else 40)
-		# 预算不足保留完整原帧条，不能先隐藏本体再漏发碎片。
-		if count < 8 or pos.size() + count > int(budget() * MAT_SHARE) or int(_frame_n.get("blade", 0)) + count > int(templates.blade.per_frame):
-			continue
-		f.slash_material = true
-		f.slash_break_at = elapsed
-		for i in count:
-			var sample: Array = points[int(float(i) * points.size() / count)]
-			var local: Vector2 = (sample[0] / Vector2(fw, fh) - Vector2(0.5, 0.5)) * 64.0
-			var offset: Vector2 = (local * float(f.sc)).rotated(float(f.ang))
-			var dir: Vector2 = Vector2(1.0, local.y * 0.025).normalized().rotated(float(f.ang))
-			push("blade", f.pos + offset, dir, sample[1] * Color(0.75, 0.85, 0.9, 1.0), float(i % 3) * 0.02)
 
 
 ## 形状颗粒化（GRAIN_BODY）：world 画 "sprite" 前调。返回 true = 这一帧由颗粒负责、不画贴图；

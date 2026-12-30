@@ -66,7 +66,6 @@ static func _ev_tx(pv: P, o, kind: String, d: Dictionary, raw: bool, t: int, R, 
 			var sw: Array = [14, 2] if path else TX_SW[t]
 			var cap: int = 12 if path else TX_RAIN_CAP[t]
 			var lst2: Array = bl.slice(0, cap)
-			var ft: float = float(d.get("ft", 0.1))
 			var cc: Vector2 = d.get("c", o.pos)
 			_tx_rain(pv, o, lst2, "tx_sw_s%d_e%d" % [sw[0], sw[1]], raw, t)
 			if not path:
@@ -93,24 +92,19 @@ static func _ev_tx(pv: P, o, kind: String, d: Dictionary, raw: bool, t: int, R, 
 			pass   # docs/429 第 5 项：精二余像的残像边线删掉
 		"tx_scar":   # 次元斩：一道腰高细长直线刀痕（判定线两端外延），scar 秒后碎开
 			var hold: int = maxi(1, int(round(float(d.get("life", 0.22)) * 15.0)))
-			if d.get("one", false):   # 一刀一道（fx/texas_s3_single_slash；11-06 用户「不要太粗，但是要亮」）：芯 2 格（末刀 3 格）近白 + 两侧一格淡琥珀，命中两拍过曝白 + 每格辉光，到点一拍断掉
-				_tx_line(pv, o, d.get("a", o.pos), d.get("c", o.pos), 3 if float(d.get("wmax", 4.0)) >= 5.0 else 2, hold, 3, raw, false)
-			else:
-				_tx_line(pv, o, d.get("a", o.pos), d.get("c", o.pos), 2 if float(d.get("wmax", 2.0)) >= 3.0 else 1, hold, 2, raw, false)
-		"tx_cut":   # 次元斩每一刀：目标处落一柄大剑（剑雨滂沱）
+			# 一刀一道（11-06 用户「不要太粗，但是要亮」）：芯 2 格（末刀 3 格）近白 + 两侧一格淡琥珀，命中两拍过曝白 + 每格辉光，到点一拍断掉
+			_tx_line(pv, o, d.get("a", o.pos), d.get("c", o.pos), 3 if float(d.get("wmax", 4.0)) >= 5.0 else 2, hold, 3, raw, false)
+		"tx_cut":   # 次元斩每一刀（剑雨滂沱）
 			var at: Vector2 = d.get("at", o.pos)
-			if d.get("one", false):   # 一刀一道：不落剑（读起来像又一击），命中点一簇火星 + 沿刀线两头各几颗碎屑 + 照地光
-				pv._burst_m(o, R, p, at + Vector2(0, -20), at.y + 2.0, [], 10 if d.get("last", false) else 7, "shard", 170.0, 0.7)
-				if pv.mode() == 1:   # 命中两拍：刀线中段再一盏亮照地光（和白芯辉光同一帧挂）
-					pv._txq.append([g.t, "lt", {"o": o, "p": at + Vector2(0, -P.TX_H), "lr": 200.0, "li": 0.9}])
-				if pv.mode() == 1:
-					var ca: Vector2 = d.get("a", at)
-					var cc2: Vector2 = d.get("c", at)
-					for q in [ca.lerp(cc2, 0.25), ca.lerp(cc2, 0.75)]:
-						R._grains(o, q + Vector2(0, -P.TX_H), q.y + 2.0, "shard", 2, {"tier": 2}, (cc2 - ca).normalized())
-				return
-			_tx_rain(pv, o, [{"p": at, "d": 0.0, "a": 0.0, "fl": (int(g.t * 15.0) % 2) == 0}], "tx_sw_s26_e2", raw, 2)
-			pv._burst_m(o, R, p, at + Vector2(0, -20), at.y + 2.0, [], 4, "shard", 130.0, 0.45)
+			# 一刀一道：不落剑（读起来像又一击），命中点一簇火星 + 沿刀线两头各几颗碎屑 + 照地光
+			pv._burst_m(o, R, p, at + Vector2(0, -20), at.y + 2.0, [], 10 if d.get("last", false) else 7, "shard", 170.0, 0.7)
+			if pv.mode() == 1:   # 命中两拍：刀线中段再一盏亮照地光（和白芯辉光同一帧挂）
+				pv._txq.append([g.t, "lt", {"o": o, "p": at + Vector2(0, -P.TX_H), "lr": 200.0, "li": 0.9}])
+			if pv.mode() == 1:
+				var ca: Vector2 = d.get("a", at)
+				var cc2: Vector2 = d.get("c", at)
+				for q in [ca.lerp(cc2, 0.25), ca.lerp(cc2, 0.75)]:
+					R._grains(o, q + Vector2(0, -P.TX_H), q.y + 2.0, "shard", 2, {"tier": 2}, (cc2 - ca).normalized())
 		"tx_link":   # 连携（技能连携 v2「追击」/ combo「冲刺斩」）：粗直线刀光 + 目标处十字斩
 			var fa: Vector2 = d.get("from", o.pos)
 			var tb: Vector2 = d.get("to", o.pos)
@@ -207,7 +201,7 @@ static func _tx_rain(pv: P, o, bl: Array, key: String, raw: bool, t: int) -> voi
 			pv._txq.append([_tx_beat(pv, g.t + float(b.d), 2), "land", {"o": o, "p": b.p, "n": 3, "lr": 110.0, "li": 0.45}])
 
 
-## 直线刀光（运行时逐格）：w 芯宽（格）、hold 保持几拍再碎、style 0 冲刺 / 1 加粗（号令 · 连携）/ 2 次元斩；gs = 地上留焦痕
+## 直线刀光（运行时逐格）：w 芯宽（格）、hold 保持几拍再碎、style 0 冲刺 / 1 加粗（号令 · 连携）/ 3 次元斩（一刀一道）；gs = 地上留焦痕
 static func _tx_line(pv: P, o, a: Vector2, b: Vector2, w: int, hold: int, style: int, raw: bool, gs: bool) -> void:
 	var g = pv.g
 	if a.distance_to(b) < 4.0:
@@ -290,7 +284,7 @@ static func _tx_draw_line(pv: P, ci, it: Dictionary, ground: bool) -> void:
 			pv._glow(q, Color(1.0, 0.85, 0.6))
 
 
-## 一刀一道（style 3，fx/texas_s3_single_slash）：一条细而亮的斩线——芯 2–3 格近白（第 0–1 拍过曝 + 每格辉光，命中那一拍停住）、两侧一格淡琥珀，没有暗外缘；
+## 一刀一道（style 3）：一条细而亮的斩线——芯 2–3 格近白（第 0–1 拍过曝 + 每格辉光，命中那一拍停住）、两侧一格淡琥珀，没有暗外缘；
 ## hold 那一拍断一半，下一拍没了（干脆收掉，不拖碎尾）；两头收尖
 static func _tx_draw_line1(pv: P, ci, it: Dictionary, f: int, hold: int, a: Vector2, b: Vector2, dv: Vector2, nv: Vector2, n: int, w: int, lift: Vector2) -> void:
 	var g = pv.g

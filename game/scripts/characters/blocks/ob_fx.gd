@@ -224,8 +224,6 @@ static func fx_draw(ci, g, f: Dictionary, dim: float, op = null) -> void:
 			a *= clampf(float(f.life) / maxf(0.01, float(f.max) * 0.3), 0.0, 1.0) * clampf(el / 0.08, 0.0, 1.0)   # 循环件：进场 0.08 秒、最后三成淡出
 	else:
 		fr = mini(int(f.get("first_frame", 0)) + int(el * float(f.fps)), frames - 1)
-	if f.get("slash_material", false):
-		a *= clampf(1.0 - (el - float(f.slash_break_at)) / 0.08, 0.0, 1.0)
 	if not f.loop:
 		a *= _mat_handoff(g, f, el, frames, fr)
 	var sc: float = float(f.sc) if f.get("fit", false) or not ("vfx" in g) or g.vfx == null else g.vfx.int_scale(float(f.sc))   # 低分辨率层整数格（docs/138 §10）；按半径拟合的不取整

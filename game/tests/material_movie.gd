@@ -13,9 +13,6 @@ func _process(_dt: float) -> void:
 	tick += 1
 	if tick < 0:
 		return
-	if Cfg.dev_args().has("--lapplandmovie"):
-		_lappland_movie()
-		return
 	if Cfg.dev_args().has("--ignitemovie"):
 		_ignite_movie()
 		return
@@ -133,37 +130,6 @@ func _ignite_movie() -> void:
 	if result != OK:
 		push_error("Ignite movie capture failed")
 		get_tree().quit(1)
-	saving = false
-
-
-func _lappland_strip(o, at: Vector2, old: bool) -> void:
-	var name := "fx_lappland_slash"
-	assert(o._fx_tex(name) != null)
-	var spec: Array = g.V6_FRAMES[name]
-	o.fx({"kind": "strip", "name": name, "pos": at, "life": float(spec[0]) / float(spec[1]),
-		"sc": 2.0, "col": Color.WHITE, "ang": 0.0, "anc": Vector2(-1, -1), "no_fade": false,
-		"fr": int(spec[0]), "fps": float(spec[1]), "loop": false, "ph": 0, "floor": false, "add": false,
-		"material_preview_old": old})
-
-
-func _lappland_movie() -> void:
-	if tick >= 42:
-		print("LAPPLAND_MOVIE_COMPLETE")
-		get_tree().quit()
-		return
-	var o = g.squad.get_op("lappland")
-	assert(o != null)
-	if tick == 0:
-		o.pfx.clear()
-		g.optical.grains.step(2.0)
-	if tick in [0, 14, 28]:
-		for side in 2:
-			_lappland_strip(o, g.ppos + Vector2(-110 if side == 0 else 110, -40), side == 0)
-	if tick == 5:
-		print("LAPPLAND_MOVIE grains=%d" % g.optical.grains.pos.size())
-	saving = true
-	await RenderingServer.frame_post_draw
-	assert(g.get_viewport().get_texture().get_image().save_png(g.shot_dir + "/lappland_%02d.png" % tick) == OK)
 	saving = false
 
 

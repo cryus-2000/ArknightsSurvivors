@@ -57,17 +57,12 @@ static func draw_nest_auras(wv: W) -> void:
 		var pk: bool = g.t - float(e.get("aura_pulse_t", -1.0)) < 0.15
 		var ea: float = 1.0 if pk else 0.7
 		var rot: float = g.t * 0.4 + e.id
-		var u: float = fmod(g.t * 0.5 + e.id * 0.17, 1.0)
 		if fast:
 			_atb.ring(e.pos, ar, 6.0, Color(0.05, 0.03, 0.09, 0.7 * ea), 1.0, rot, 3, e.id)
 			_atb.ring(e.pos, ar, 4.0, Color(ac.r, ac.g, ac.b, ea), 1.0, rot, 3, e.id)
-			if not wv.fxu:   # 特效统一（docs/451 §1）：范围边界留着，往里收的第二圈不画（同心圈）
-				_atb.ring(e.pos, ar * (1.0 - u * 0.85), 4.0, Color(ac.r, ac.g, ac.b, 0.6 * (1.0 - u)), 1.0, -rot, 2, e.id + 1)
 			continue
 		PxShape.ring(g.wcv, e.pos, ar, 6.0, Color(0.05, 0.03, 0.09, 0.7 * ea), 1.0, rot, 3, e.id)
 		PxShape.ring(g.wcv, e.pos, ar, 4.0, Color(ac.r, ac.g, ac.b, ea), 1.0, rot, 3, e.id)
-		if not wv.fxu:
-			PxShape.ring(g.wcv, e.pos, ar * (1.0 - u * 0.85), 4.0, Color(ac.r, ac.g, ac.b, 0.6 * (1.0 - u)), 1.0, -rot, 2, e.id + 1)
 
 	if fast:
 		_atb.flush(g.wcv)
@@ -109,8 +104,6 @@ static func _burden_ring(wv: W, e: Dictionary) -> void:
 		var fa: float = q * TAU / 44.0 + g.t * 0.08 + 0.05 * sin(g.t * 1.3 + q * 1.7)
 		var fr: float = 2.0 + 1.5 * absf(sin(q * 2.3 + g.t * 0.9))
 		wv.tb_arc(sq.call(Vector2.from_angle(fa) * (r - 3.0 + 4.0 * sin(q * 0.9 + g.t))), fr, 0.0, TAU, 1.0, Color(c.r, c.g, c.b, 0.55 * a), 8)
-	if Bal.v("render/burden_lite", 0.0) > 0.0:
-		return   # docs/139 §8：只留淡底 + 外圈（不画内圈与转动符文）
 	wv.tb_arc(o, r - 14.0, 0.0, TAU, 1.0, Color(c.r, c.g, c.b, 0.3 * a), 72, gy)
 	var rot: float = g.t * (0.35 if inn else 0.15)
 	var rc := Color(c.r * 1.3, c.g * 1.3, c.b * 1.3, a)
@@ -237,14 +230,7 @@ static func draw_beacons(wv: W) -> void:
 				for q in 36:
 					var a1: float = -g.t * 0.1 + q * TAU / 36.0
 					wv.tb_arc(pos, cr, a1, a1 + TAU / 72.0, 2.0, Color(BEACON_COL.r * 1.4, BEACON_COL.g * 1.4, BEACON_COL.b * 1.4, (0.45 if left > 5.0 else 0.45 * absf(sin(g.t * 8.0))) * LateRead2.ring_vis()), 3, wv.ground_y())
-			if wv.fxu:
-				pass   # 特效统一（docs/451 §1）：点亮的灯标脚下不再垫一张亮盘和细环，安全区虚线圈、灯光照地照旧
-			elif LateRead2.on("ground_ring_edge"):
-				# V9：灯标脚下的亮盘改成一圈亮边 + 极淡底（亮盘在暗场里是整片发光的半透明几何）
-				g.wcv.draw_circle(Vector2.ZERO, 46.0, Color(BEACON_COL.r * 1.6, BEACON_COL.g * 1.6, BEACON_COL.b * 1.4, LateRead2.fill_a(0.16)))
-				g.wcv.draw_arc(Vector2.ZERO, 46.0, 0.0, TAU, 40, Color(BEACON_COL.r * 1.6, BEACON_COL.g * 1.6, BEACON_COL.b * 1.4, 0.55 * br9), 2.0)
-			else:
-				g.wcv.draw_circle(Vector2.ZERO, 46.0, Color(BEACON_COL.r * 1.6, BEACON_COL.g * 1.6, BEACON_COL.b * 1.4, (0.16 + 0.06 * pulse) * LateRead2.ring_vis()))
+			pass   # 特效统一（docs/451 §1）：点亮的灯标脚下不再垫一张亮盘和细环，安全区虚线圈、灯光照地照旧
 		g.wcv.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 		wv.tb_flush()
 		# 点燃进度（暖色环；读 prog / need，离开光圈时进度缓慢回退也看得到）

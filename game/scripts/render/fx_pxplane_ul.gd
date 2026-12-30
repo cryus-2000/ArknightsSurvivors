@@ -33,7 +33,6 @@ const WAVE_BACK := [6, 8, 11]     # 浪脚往后拖多长
 const WAVE_BR := 0.78             # 路与路之间的浪有多高（1 = 浪峰）：两条路最多隔 24 度，打不到的缝只有约 13 美术像素
 const WAVE_RISE := 0.1            # 从贴地到立起来的时长
 const WAVE_FADE := 4.0 / 15.0     # 推到头以后散成水沫的时长（4 拍）
-const QI_BREAK := 0.17    # 后期冲击波玩法上消失后，原地碎开的时长（总可见约 0.35 秒）
 const ORCA_LEAP := 0.18   # 虎鲸到落点前跃起的时长（落下那一刻 = 玩法落地重击）
 const ORCA_H := 64.0     # 弧顶离地（世界像素）
 const SLAM_KEEP := 2   # 同一名干员同屏至多两记锚击水冠（最新 + 正在收的）
@@ -327,35 +326,15 @@ static func sort_items(r, o, out: Array) -> void:
 				out.append(oi)
 	if o.vg.is_empty() or not o.vg.has("qi"):
 		return
-	if Bal.v("fx/ul_wave", 1.0) > 0.0:
-		_wave_sort(r, o, out)
-		return
-	for q in o.vg.qi:
-		var p: Vector2 = r._qpos(q)
-		out.append({"ulrt": "qi", "q": q, "gp": p, "skey": p.y + 1.0, "oid": str(o.id), "tier": r.tier(o)})
-		var bk = q.get("_ulb")   # 画面专用键（玩法不读）：这一道冲击波玩法上消失后原地碎开的件
-		if bk == null:
-			bk = {"ulrt": "qib", "t0": r.g.t, "life": 3.0, "ly": "up", "oid": str(o.id), "k": "", "gp": p, "gy": p.y + 1.0, "p": p, "v": q.v, "tier": r.tier(o), "seen": r.g.t, "sd": _h(p.x * 0.31 + p.y)}
-			q["_ulb"] = bk
-			r._push(bk)
-			var R = load("res://scripts/render/fx_recipe.gd").of(r.g)
-			R._light(o, p + Vector2(0, -8), 120.0, 0.55, 0.15, R.pal(o).get("light", C[5]))   # 出手一盏照地光
-		bk.p = p
-		bk.gp = p
-		bk.gy = p.y + 1.0
-		bk.seen = r.g.t
+	_wave_sort(r, o, out)
 
 
 static func draw_rt(r, ci, it: Dictionary) -> void:
 	match str(it.ulrt):
 		"wave":
 			_draw_wave(r, ci, it)
-		"qi":
-			_draw_qi(r, ci, it)
 		"bub":
 			_draw_bub(r, ci, it)
-		"qib":
-			_draw_qib(r, ci, it)
 		"orca":
 			_draw_orca(r, ci, it)
 		"shatter":
@@ -548,7 +527,7 @@ static func _draw_link(r, o, it: Dictionary) -> void:
 		SU._hw_draw_anchor(o, tp + Vector2(0, -6), d, 1.0)
 
 
-## 飞浪（docs/457，用户 12-25 定稿；fx/ul_wave 0 = 换回原来一道一片的 _draw_qi）：一次出手的几道冲击波画成一道连着的薄浪。
+## 飞浪（docs/457，用户 12-25 定稿）：一次出手的几道冲击波画成一道连着的薄浪。
 ## 判定还是那几条窄路（vis_growth.qi），画面只读：浪峰对准打得到的几条路，路与路之间矮一截连着；
 ## 哪一路先打满数量没了，那一段先矮下去；全没了以后原地散成水沫。
 ## 水身取自摊平的浪纹贴图 ul_wave（tools/pxplane_bake_ulpianus.wave_atlas），沿弧线一列一列贴，同一张图、同一批
@@ -792,144 +771,6 @@ static func _wave_drops(nc, it: Dictionary, P: Array, c: Vector2i, R: float, a0:
 		nc.draw_rect(Rect2(p.round() * px, Vector2(px * (1.0 + float(i % 3)), px)), P[5] if t < 0.13 else P[4])
 
 
-## 后期冲击波（锚类）：贴地往前推的一道低浪——浪身厚（沿前进方向 5–7 格）、前脸亮、背坡暗，中间高两头低，浪顶一线白（进发光层），
-## 身后两道白沫拖痕。玩法上这一道只活约 0.18 秒，消失后原地再立 QI_BREAK 秒（_draw_qib：先站着、再塌成水点），总共约 0.35 秒
-static func _draw_qi(r, ci, it: Dictionary) -> void:
-	var q: Dictionary = it.q
-	var d: Vector2 = (q.v as Vector2).normalized()
-	_crest(r, ci, r._snap(it.gp), d, int(it.tier), float(q.t) < 1.0 / 15.0, float(q.get("o0", Vector2.ZERO).x) * 0.13, 1.0, true)
-
-
-## 一道浪约 2300 格、后期常驻三道：同一列同色的格子连着画，合成一个竖条直接交引擎矩形（docs/449；格子、颜色、先后同 _crest_old）
-static func _crest(r, ci, c: Vector2, d: Vector2, tier: int, hot: bool, sd: float, k: float, wake: bool) -> void:
-	var nc: CanvasItem = r._nc(ci)
-	if nc == null:
-		_crest_old(r, ci, c, d, tier, hot, sd, k, wake)
-		return
-	var px: float = r.g.PX
-	var P: Array = r._pal(ci, C)
-	var c1: Color = P[1]
-	var c3: Color = P[3]
-	var c4: Color = P[4]
-	var c5: Color = P[5]
-	var c6: Color = P[6]
-	var c7: Color = P[7]
-	var one := Vector2(px, px)
-	var nv := Vector2(-d.y, d.x * SY).normalized()
-	var half: int = 12 + 3 * tier
-	var H: float = (9.0 + 3.0 * float(tier)) * k
-	var th: int = 5 + tier
-	# 特效统一（fx/unify，docs/451 §1）：格子按远近排先后。原来只有往下推时顺序是对的，其余一半方向远处的浪脚盖在近处的浪身上，成了深色网点和黑块
-	var uni: bool = r.g.world.fxu
-	var s0: int = -half
-	var ss := 1
-	var j0: int = th - 1
-	var js := -1
-	var ns: int = half * 2 + 1
-	if uni:
-		if absf(d.y) < 0.3:
-			_crest_side(r, nc, P, c, d, nv, half, th, hot, sd)
-			ns = 0
-		if nv.y < 0.0:
-			s0 = half
-			ss = -1
-		if d.y < 0.0:
-			j0 = 0
-			js = 1
-	for si in ns:
-		var s: int = s0 + si * ss
-		var u: float = float(s) / float(half)
-		var hh0: float = H * (1.0 - u * u) * (0.75 + 0.5 * _h(float(s) * 0.7 + sd))
-		var cs: Vector2 = c + nv * float(s) * px
-		for ji in th:
-			var j: int = j0 + ji * js
-			var p0: Vector2 = ((cs - d * float(j) * px) / 2.0).round() * 2.0
-			var hh: int = int(round(hh0 * (1.0 - 0.6 * float(j) / float(th))))
-			if hh > 0 or not uni:
-				nc.draw_rect(Rect2(p0, one), c1)
-			if hh <= 0:
-				continue
-			var y1: float = p0.y - float(hh) * px   # 浪顶那一格的上边
-			if j > 0:
-				nc.draw_rect(Rect2(p0.x, y1, px, float(hh) * px), c4 if j < th - 2 else c3)
-				continue
-			var lo: int = maxi(0, hh - 2)   # 顶上两格亮一档
-			if lo > 0:
-				nc.draw_rect(Rect2(p0.x, p0.y - float(lo) * px, px, float(lo) * px), c5)
-			nc.draw_rect(Rect2(p0.x, y1, px, float(hh - lo) * px), c6)
-			var top := Vector2(p0.x, y1 - px)
-			nc.draw_rect(Rect2(top, one), c7)
-			if absi(s) * 2 < half and (hot or (s & 1) == 0):
-				r._glow(top, C[6])
-	if wake:
-		for j in range(th + 1, th + 12):
-			if _h(float(j) + sd) <= 0.25:
-				continue
-			var p: Vector2 = c - d * float(j) * px
-			var w: float = float(half) * (1.0 - float(j - th) / 14.0)
-			var cw: Color = c5 if j < th + 6 else c4
-			nc.draw_rect(Rect2(((p + nv * w * px) / 2.0).round() * 2.0, one), cw)
-			nc.draw_rect(Rect2(((p - nv * w * px) / 2.0).round() * 2.0, one), cw)
-
-
-## 正左、正右推的浪（fx/unify，docs/451 §1）：每一列都往上长、列与列叠在同一条竖线上，看不出浪。这里按行画：前面亮的一面、浪脊一格白沫、
-## 往后两档变暗，后缘参差；两头收窄，中间往前鼓 2 格。颜色还是那几档，矩形约为原来的四分之一
-static func _crest_side(r, nc: CanvasItem, P: Array, c: Vector2, d: Vector2, nv: Vector2, half: int, th: int, hot: bool, sd: float) -> void:
-	var px: float = r.g.PX
-	var f: float = 1.0 if d.x >= 0.0 else -1.0
-	for s in range(-half, half + 1):
-		var u: float = float(s) / float(half)
-		var w: float = 1.0 - u * u
-		var q: Vector2 = ((c + nv * float(s) * px + Vector2(f * 2.0 * w * px, 0.0)) / 2.0).round() * 2.0   # 最前面那一格
-		var face: int = 1 + int(2.6 * w)
-		var back: int = 1 + int(float(th - 1) * sqrt(w) * (0.7 + 0.5 * _h(float(s) * 0.7 + sd)))
-		var mid: int = maxi(1, back * 3 / 5)
-		var top: bool = _h(float(s) * 1.9 + sd) > 0.35
-		_run(nc, q, f, px, 0, face, P[5])
-		_run(nc, q, f, px, face, 1, P[7] if top else P[6])
-		_run(nc, q, f, px, face + 1, mid, P[4])
-		_run(nc, q, f, px, face + 1 + mid, back - mid, P[3])
-		if absi(s) * 2 < half and (hot or (s & 1) == 0):
-			r._glow(q - Vector2(f * float(face) * px, 0.0), C[6])
-
-
-## 从 q 往后（f 的反方向）第 a 格起连着 n 格
-static func _run(nc: CanvasItem, q: Vector2, f: float, px: float, a: int, n: int, col: Color) -> void:
-	if n > 0:
-		nc.draw_rect(Rect2(q.x - float(a + n - 1) * px if f > 0.0 else q.x + float(a) * px, q.y, float(n) * px, px), col)
-
-
-static func _crest_old(r, ci, c: Vector2, d: Vector2, tier: int, hot: bool, sd: float, k: float, wake: bool) -> void:
-	var g = r.g
-	var px: float = g.PX
-	var nv := Vector2(-d.y, d.x * SY).normalized()
-	var half: int = 12 + 3 * tier
-	var H: float = (9.0 + 3.0 * float(tier)) * k
-	var th: int = 5 + tier
-	for s in range(-half, half + 1):
-		var u: float = float(s) / float(half)
-		var hh0: float = H * (1.0 - u * u) * (0.75 + 0.5 * _h(float(s) * 0.7 + sd))
-		for j in range(th - 1, -1, -1):
-			var base: Vector2 = c + nv * float(s) * px - d * float(j) * px
-			var hh: int = int(round(hh0 * (1.0 - 0.6 * float(j) / float(th))))
-			r._px(ci, base, C[1])
-			for z in hh:
-				var col: Color = (C[6] if z >= hh - 2 else C[5]) if j == 0 else (C[4] if j < th - 2 else C[3])
-				r._px(ci, base + Vector2(0, -float(z + 1) * px), col)
-			if j == 0 and hh > 0:
-				var top: Vector2 = base + Vector2(0, -float(hh + 1) * px)
-				r._px(ci, top, C[7])
-				if absi(s) * 2 < half and (hot or (s & 1) == 0):
-					r._glow(top, C[6])
-	if wake:
-		for j in range(th + 1, th + 12):
-			var p: Vector2 = c - d * float(j) * px
-			var w: float = float(half) * (1.0 - float(j - th) / 14.0)
-			if _h(float(j) + sd) > 0.25:
-				r._px(ci, p + nv * w * px, C[5] if j < th + 6 else C[4])
-				r._px(ci, p - nv * w * px, C[5] if j < th + 6 else C[4])
-
-
 ## 锁链环（S2）：沿压扁的圈每 5 格一节，正面链节 = 3×2 实心块（上一排亮、下面一格暗影），侧面链节 = 一竖两格；
 ## rot 按 15 fps 节拍转；tone 0 常驻（暗、低调）/ 1 起手（亮）；精二一节冷光沿圈跑（进发光层）
 static func _ring(r, ci, c: Vector2, R: float, rot: float, tone: int, tier: int) -> void:
@@ -954,46 +795,6 @@ static func _ring(r, ci, c: Vector2, R: float, rot: float, tone: int, tier: int)
 		else:
 			r._px(ci, p, DUST[2])
 			r._px(ci, p + Vector2(0, -px), body)
-
-
-## 后期冲击波玩法上消失后原地碎开（QI_BREAK 秒）：浪顶塌成一排白沫水点往前落，浪脚一摊暗水，照地光一盏
-static func _draw_qib(r, ci, it: Dictionary) -> void:
-	var g = r.g
-	var px: float = g.PX
-	var gone: float = g.t - float(it.seen)
-	if gone < 0.015:   # 这一道还活着（sort_items 每帧更新 seen）
-		return
-	if gone > QI_BREAK + 0.015:
-		it["life"] = 0.0
-		return
-	if not it.get("lit", false):
-		it["lit"] = true
-		var R = load("res://scripts/render/fx_recipe.gd").of(g)
-		var op = r._op(str(it.oid))
-		if op != null:
-			R._light(op, it.p + Vector2(0, -8), 110.0, 0.5, 0.12, R.pal(op).get("light", C[5]))
-	var tier: int = int(it.tier)
-	var d: Vector2 = (it.v as Vector2).normalized()
-	var c: Vector2 = r._snap(it.p)
-	var u: float = gone / QI_BREAK
-	if u < 0.45:   # 先原地站一下（实心浪身，不出拖痕）
-		_crest(r, ci, c, d, tier, false, float(it.sd), 1.0 - u * 0.6, false)
-		return
-	var nv := Vector2(-d.y, d.x * SY).normalized()
-	var half: int = 12 + 3 * tier
-	var v2: float = (u - 0.45) / 0.55   # 再塌成一排白沫水点往前落，浪脚一摊暗水
-	for s in range(-half, half + 1):
-		var w: float = 1.0 - pow(float(s) / float(half), 2.0)
-		var hs: float = _h(float(s) * 1.7 + float(it.sd))
-		var base: Vector2 = c + nv * float(s) * px + d * (v2 * 6.0 * hs) * px
-		r._px(ci, base, C[1] if v2 < 0.6 else C[0])
-		if hs < v2 * 0.8:
-			continue
-		var z: float = (6.0 + 3.0 * float(tier)) * w * (1.0 - v2) * (0.6 + 0.4 * hs)
-		var top: Vector2 = base + Vector2(0, -z * px)
-		r._px(ci, top, C[6] if v2 < 0.5 else C[5])
-		if w > 0.5:
-			r._px(ci, top + Vector2(px, 0), C[5])
 
 
 ## 虎鲸位置（读玩法状态 o.hw.anchor，docs/266 §8）：[地面点, 离地高度（世界像素）, 俯仰（正 = 头朝下）, 前进方向, 是否只画水面以上]。

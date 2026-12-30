@@ -11,7 +11,7 @@ const Bal = preload("res://scripts/core/balance.gd")
 const Wall = preload("res://scripts/core/wall.gd")   # 画面用真实时钟（逐像素对照时按帧数走）
 const Look = preload("res://scripts/render/look.gd")
 const Dc = preload("res://scripts/render/declutter.gd")   # 后期降噪预设（render/declutter）
-const FxU = preload("res://scripts/render/fx_unify.gd")   # 特效统一（docs/451 §1，fx/unify）
+const FxU = preload("res://scripts/render/fx_unify.gd")   # 特效统一（docs/451 §1）
 const LateRead2 = preload("res://scripts/render/late_read2.gd")   # docs/251 V4：帧条特效的伤害档标记（render/light_share）
 const UM = preload("res://scripts/ui_motion.gd")
 const FD = preload("res://scripts/render/frame_dst.gd")   # 精灵取帧 + 落点（docs/101 B4 ②）
@@ -94,7 +94,7 @@ func hit_feel(oid: String) -> String:
 	return f
 
 
-func contact(oid: String, e: Dictionary, origin: Vector2, source := "") -> void:
+func contact(oid: String, e: Dictionary, source := "") -> void:
 	var prev: float = contact_at.get(oid, -99.0)
 	if g.t >= prev and g.t - prev < 0.18:
 		return
@@ -104,12 +104,7 @@ func contact(oid: String, e: Dictionary, origin: Vector2, source := "") -> void:
 	var feel: String = hit_feel(oid)   # hit_feel：干员 json（heavy 重击 / melee 近战）
 	var heavy: bool = feel == "heavy"
 	var melee: bool = feel == "melee"
-	var color := Color(0.72, 0.84, 0.92) if heavy or melee else Color(0.55, 0.65, 0.92)
-	var direction: Vector2 = (e.pos - origin).normalized()
-	# 普通命中火花：用户 10-14 定去掉（受击白闪 + 伤害数字 + 击退已够；满屏淡紫小点和弱点火花混淆）。fx/contact_sparks 1 = 恢复
-	if Bal.vi("fx/contact_sparks", 0) > 0:
-		sparks(e.pos + Vector2(0, -e.r * 0.6), direction, color, 3 if heavy else 2, 120.0 if heavy else 75.0)
-	# Continuous fields and secondary damage retain sparks without a global pause.
+	# Continuous fields and secondary damage never pause the game.
 	if source in ["替身", "血色潮痕", "余震", "殉爆", "钙晶", "碎晶", "急救针剂", "技能·法术", "触手"]:
 		return
 	# Continuous magic and healing never interrupt control with global hitstop.
@@ -728,8 +723,6 @@ var _imm_t := {}   # Boss id → 上次免疫火花的时刻（限频记在这�
 
 
 func immune_spark(e: Dictionary) -> void:
-	if Bal.v("fx/immune_spark", 1.0) <= 0.0:
-		return
 	var id: int = int(e.get("id", -1))
 	if g.t - float(_imm_t.get(id, -9.0)) < 0.2:
 		return
@@ -1236,46 +1229,10 @@ func spr_on(ci: CanvasItem, name: String, frames: int, frame: int, pos: Vector2,
 	FD.blit(ci, tx, FD.src(fw, fh, frames, frame), pos, Vector2(fw, fh) * scale, Vector2(0.5, 0.5), false, Color.WHITE)
 
 
-## Boss 扩展招式只负责外观；伤害和弹幕由 BossPatterns 结算。
-# Purely cosmetic identity; warning geometry and damage stay in BossAI.
-## 出招签名特效；颜色 = Boss 专属色（enemies.json bcol，docs/142b §8.4，协调人 10-25：专属色表写 json）
-const BOSS_STYLE := {
-	"carmen": "fx_muzzle_flash",
-	"iberia": "fx_muzzle_flash",
-	"path": "fx_circle_steel",
-	"bishop": "fx_water_splash",   # 青绿水花和靛蓝不搭：Boss 颗粒开着时不放（同伊祖米克）
-	"archon": "fx_claw_double_green",
-	"immortal": "fx_slash_arc_deep",
-	"paranoia": "fx_circle_ghost",
-	"knight_boss": "fx_knight_impact",
-	"ishar": "fx_water_splash",
-	"izumik": "fx_felspell",   # 绿色邪能，和群青不搭：Boss 颗粒开着时不放（boss_signature），由结算颗粒出专属色
-}
-
 func boss_color(type: String) -> Color:
 	return D.ENEMIES.get(type, {}).get("bcol", Color(1.0, 0.3, 0.65))
 
-## 同招元素 ≤3（docs/429 第 5 项 G1）：签名层缺省不画。r40 细环（连同它迸出的 bfx 颗粒圈）去掉；签名贴图在每招落点都和该招自己的主形
-## （刀光 / 水柱 / 炸点贴图 / 枪口火舌 / 命中冰花）重复，按 429b 逐招建议一并去掉。fx/boss_signature 1 = 恢复旧画法（贴图 + 环）
-func boss_signature(w: Dictionary) -> void:
-	if Bal.v("fx/boss_signature", 0.0) <= 0.0:
-		return
-	var e: Dictionary = w.owner
-	if e.type == "knight_boss" and w.get("skin", "") in ["ice_wave","ice_thrust","ice_field","ice_lance","ice_javelin","ice_wall"]: return
-	if not BOSS_STYLE.has(e.type):
-		return
-	var start := g.fx.size()
-	var pos: Vector2 = w.pos
-	if e.type in ["carmen", "iberia"]:
-		pos = e.pos + Vector2.from_angle(w.get("ang", 0.0)) * 28.0 + Vector2(0, -18)
-	if not (e.type in ["izumik", "bishop"] and BossBeam.grains(g) != null):   # 用户 10-25：伊祖米克那团荧光绿不搭；主教的青绿水花和靛蓝同理
-		fx_sprite(BOSS_STYLE[e.type], pos, 2.0)
-	g.fx.append({"kind": "ring", "pos": pos, "r": 40.0, "life": 0.3, "max": 0.3, "col": boss_color(e.type)})
-	for i in range(start, g.fx.size()):
-		g.fx[i]["enemy"] = true
-
 func boss_pattern(w: Dictionary) -> void:
-	boss_signature(w)
 	var start: int = g.fx.size()
 	var dir := Vector2.from_angle(w.ang)
 	match str(w.act):
@@ -1561,31 +1518,15 @@ func elite_entrance(e: Dictionary) -> void:
 	var k: float = age / 0.9
 	var a: float = 1.0 - k
 	var c := Color(1.0, 0.3, 0.72)
-	if _wv().fxu:   # 特效统一：四段断开的洋红弧往外推 + 五道高低不一的竖光；帧条里的同心圈和放射线不画
-		var gu: float = _wv().ground_y()
-		k = floorf(age * 15.0) / 15.0 / 0.9   # 按每秒 15 拍跳格
-		a = 1.0 - k
-		var ru: float = r * 1.1 + 70.0 * (1.0 - (1.0 - k) * (1.0 - k))
-		FxU.arcs(_wv(), pos + Vector2(0, 2), ru, Color(c.r * 1.5, c.g * 1.2, c.b * 1.5, minf(1.0, a * 1.4)), gu, key)
-		for q in 5:
-			var au: float = TAU * (float(q) + 0.7 * FxU._h(key, 40 + q)) / 5.0
-			var bu: Vector2 = FxU._snap(pos + Vector2(cos(au), sin(au) * gu) * ru)
-			_wv().tb_line(bu, bu + Vector2(0, -2.0 * roundf((10.0 + 20.0 * FxU._h(key, 50 + q)) * a)), Color(c.r * 1.8, c.g * 1.4, c.b * 1.8, 0.8 * minf(1.0, a * 1.6)), 2.0)
-		return
-	if strip("fx_elite_spawn"):
-		# 登场地纹帧条（96×48 × 6，0.9 秒播完）：画成和原程序环最大时一样宽（半径 r×1.1+70），脚下椭圆中心在帧内 (48,24)
-		var spec: Array = Game.V6_FRAMES["fx_elite_spawn"]
-		var fr: int = mini(int(k * spec[0]), spec[0] - 1)
-		var sc: float = (r * 1.1 + 70.0) * 2.0 / 96.0
-		spr_rot("fx_elite_spawn", fr, pos + Vector2(0, 2), 0.0, sc, Color(1.6, 1.3, 1.6, 0.9 * minf(1.0, a * 2.0)), Vector2(48, 24))
-		return
-	var gy: float = _wv().ground_y()
-	_wv().tb_ring(pos + Vector2(0, 2), r * 1.1 + 70.0 * k, 3.0, Color(c.r * 1.6, c.g * 1.2, c.b * 1.6, 0.8 * a), 24)
-	_wv().tb_ring(pos + Vector2(0, 2), (r * 1.1 + 70.0 * k) * 0.6, 1.5, Color(1.8, 1.4, 1.8, 0.5 * a), 18)
-	for q in 8:
-		var dv := Vector2.from_angle(q * TAU / 8.0 + 0.4)
-		var base: Vector2 = pos + Vector2(dv.x, dv.y * gy) * (r * 1.1 + 70.0 * k)
-		_wv().tb_line(base, base + Vector2(0, -(30.0 + 40.0 * a) * a), Color(c.r * 1.8, c.g * 1.4, c.b * 1.8, 0.7 * a), 2.0)
+	var gu: float = _wv().ground_y()
+	k = floorf(age * 15.0) / 15.0 / 0.9   # 按每秒 15 拍跳格
+	a = 1.0 - k
+	var ru: float = r * 1.1 + 70.0 * (1.0 - (1.0 - k) * (1.0 - k))
+	FxU.arcs(_wv(), pos + Vector2(0, 2), ru, Color(c.r * 1.5, c.g * 1.2, c.b * 1.5, minf(1.0, a * 1.4)), gu, key)
+	for q in 5:
+		var au: float = TAU * (float(q) + 0.7 * FxU._h(key, 40 + q)) / 5.0
+		var bu: Vector2 = FxU._snap(pos + Vector2(cos(au), sin(au) * gu) * ru)
+		_wv().tb_line(bu, bu + Vector2(0, -2.0 * roundf((10.0 + 20.0 * FxU._h(key, 50 + q)) * a)), Color(c.r * 1.8, c.g * 1.4, c.b * 1.8, 0.8 * minf(1.0, a * 1.6)), 2.0)
 
 
 ## ⑤ 溟痕光尘（world 溟痕循环里调，无状态：位置 / 相位由 seed 与时间算，不消耗随机数）：每片 1–fx/mire_motes 粒上浮的淡紫光点

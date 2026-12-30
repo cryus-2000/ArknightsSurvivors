@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""硬边雾团小图（docs/451 §1「特效统一」，fx/unify）：game/art/fx/fx_puff.png + 图里的排布表 game/data/fx_puff.json。
+"""硬边雾团小图（docs/451 §1「特效统一」）：game/art/fx/fx_puff.png + 图里的排布表 game/data/fx_puff.json。
 
 维什戴尔的红雾原来是一叠平涂半透明圆片，边缘一圈一圈叠在一起；这里用同样大小的硬边雾团顶上。
 图是白的，只有两级不透明度（外层 / 团芯），交界处用网点过渡，颜色和浓淡由游戏里原来的数乘上去，所以换画法不换色。

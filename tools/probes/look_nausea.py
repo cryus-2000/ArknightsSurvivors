@@ -51,8 +51,7 @@ VARIANTS = {
     "reco": ["--bal=render/nausea_safe=1"],
     "ambdesat": ["--bal=render/ambient_desat=0.5"],
     "ambdesat_nosea": ["--bal=render/ambient_desat=0.5", "--bal=render/optical_sea=0"],
-    # docs/139 §7（10-24）：敌弹描边三档、怪物冲刺各项
-    "eb_outline": ["--bal=render/ebullet_outline=2"],
+    # docs/139 §7（10-24）：敌弹颜色、怪物冲刺各项
     "eb_danger": ["--bal=render/ebullet_recolor=0", "--bal=render/optical_col_ebullet_h=0.95", "--bal=render/optical_col_ebullet_s=0.85"],
     "dash_notell": ["--bal=render/dash_tell=0"],
     "dash_nosparks": ["--bal=render/enemy_dash_sparks=0"],
@@ -67,10 +66,10 @@ VARIANTS = {
     # docs/139 §11 突出队长（带界面录，看得到伤害数字）
     "lead_now": ["--withhud"],
     "leadA": ["--withhud", "--bal=render/lead_hitmark=1", "--bal=render/mate_numbers=1"],
-    "leadB": ["--withhud", "--bal=render/lead_hitmark=1", "--bal=render/mate_numbers=1", "--bal=render/lead_top=1", "--bal=render/lead_dir=1"],
+    "leadB": ["--withhud", "--bal=render/lead_hitmark=1", "--bal=render/mate_numbers=1", "--bal=render/lead_dir=1"],
     "emph1": ["--withhud", "--bal=render/lead_emph=1"],
     "emph2": ["--withhud", "--bal=render/lead_emph=2"],
-    "leadC": ["--withhud", "--bal=render/mate_numbers=1", "--bal=render/lead_top=1", "--bal=render/lead_dir=1"],
+    "leadC": ["--withhud", "--bal=render/mate_numbers=1", "--bal=render/lead_dir=1"],
     "dash_style1": ["--bal=render/dash_tell_style=1"],
     "dash_style2": ["--bal=render/dash_tell_style=2"],
     "dash_calm": ["--bal=render/dash_tell_alpha=0.55", "--bal=render/dash_tell_flow=0", "--bal=render/dash_tell_white=0", "--bal=render/dash_tell_half=6",

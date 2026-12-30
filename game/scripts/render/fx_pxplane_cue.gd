@@ -46,10 +46,10 @@ static func push(r, o, d: Dictionary) -> void:
 		base["cols"] = d.cols
 	if d.has("gap"):    # 可选：断口比例（每 5 格一段按哈希跳过），缺省 0 = 整环
 		base["gap"] = float(d.gap)
-	elif (sh == "ring" or sh == "in") and base.r >= 120.0 and Bal.v("fx/ring_lite", 0.0) > 0.0:   # docs/450：半径 120 以上的提示环（外扩 / 往里收）一律留断口、短一点，不画完整的大椭圆
+	elif (sh == "ring" or sh == "in") and base.r >= 120.0:   # docs/450：半径 120 以上的提示环（外扩 / 往里收）一律留断口、短一点，不画完整的大椭圆
 		base["gap"] = 0.35
 		base["life"] = minf(base.life, 0.28)
-	if (sh == "ring" or sh == "in") and not d.get("zone", false) and r.g.world != null and r.g.world.fxu:   # 特效统一（docs/451 §1）：提示环一律剩三段弧（不是一圈虚线）；缺口只有两种摆法，环身的模板才存得住。
+	if (sh == "ring" or sh == "in") and not d.get("zone", false) and r.g.world != null:   # 特效统一（docs/451 §1）：提示环一律剩三段弧（不是一圈虚线）；缺口只有两种摆法，环身的模板才存得住。
 		# zone = 每跳画一次的伤害区（凯尔希「余焰」）：那是范围，照画整圈
 		base["gap"] = -1.0
 		base["gs"] = int(base.seed) & 1

@@ -3,7 +3,7 @@
 ##   v1 受伤红边按「最近 1 秒承伤占最大生命」驱动（combat.hurt / world 衰减 / hud 红闪）
 ##   s1 小队脚底光池（world._draw_squad_pools）。原有的 1 像素代表色描边 11-05 用户定不要（小队只靠头顶红三角标识），已删
 ##   s2 队长被敌方预警盖住时：1 = 照「被友方特效盖」那套画剪影；2 = 整支小队画到预警填充之上（缺省 2，见 docs/247 §3）
-##   s3 放置物尺寸下限 + 我方色描边 + 0.8 秒呼吸、画到敌人之上（relic_fx 地雷 / 轰隆隆、逻各斯铭文、艾雅法拉熔池……统一 placed()）
+##   s3 干员的地面放置（逻各斯铭文、艾雅法拉熔池……）在敌人之上补一圈我方色描边 + 0.8 秒呼吸，有尺寸下限（world._draw_placed_top → placed_rim()）；藏品的放置物归 render/placeable_draw.gd
 ##   v3 拥挤降噪只压装饰层（火花 / 碎片 / 光点 / 拖尾），我方核心恒为 1
 ##   v7 普通怪受击只 50% 混白（精英 / Boss 照旧整只闪）
 ##   v5 我方核心主形随精英化 + 等级放大：1 + k × (精英化档 + 等级档)，经 fx_int_scale 取整；E1 起再加 1 格加厚
@@ -94,27 +94,6 @@ static func thick_under(ci, tx: Texture2D, src: Rect2, dst: Rect2, pos: Vector2,
 		ci.draw_set_transform(pos + d, ang, sc)
 		ci.draw_texture_rect_region(tx, dst, src, c)
 	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-
-
-## ---------------- S3：放置物统一画法 ----------------
-## 我方放置物（地雷 / 轰隆隆 / 铭文 / 熔池……）：本体半径不小于 r_min（缺省 render/late_read_s3_rmin 14），
-## 深色底 + 我方色 1 格描边 + 0.8 秒呼吸的内芯（只在本体里亮，不往外扩光环）。ph：相位（按位置定，免得一群一起呼吸）。
-## flat：贴地椭圆（y × 0.6）。col：我方色（干员代表色 / 藏品用青白），body：本体底色
-static func placed(ci: CanvasItem, pos: Vector2, r: float, col: Color, body: Color, t: float, ph := 0.0, flat := true, pip := Color(0, 0, 0, 0)) -> void:
-	var rr: float = maxf(r, k("s3_rmin", 14.0))
-	var br: float = 0.5 + 0.5 * sin((t / k("s3_breath", 0.8) + ph) * TAU)
-	var sy: float = 0.6 if flat else 1.0
-	var p: Vector2 = (pos / 2.0).round() * 2.0
-	ci.draw_set_transform(p, 0.0, Vector2(1.0, sy))
-	ci.draw_circle(Vector2.ZERO, rr + 2.0, Color(0.02, 0.03, 0.06, 0.85))   # 深色外沿：压在敌人 / 地面上也分得开
-	ci.draw_circle(Vector2.ZERO, rr, body)
-	var hk: float = k("s3_hdr", 1.6)   # 描边 / 内芯超过 1：暗场（灯火低、深潮）里经光学层照样读得出，只在本体范围内亮
-	ci.draw_arc(Vector2.ZERO, rr - 1.0, 0.0, TAU, 28, Color(col.r * hk, col.g * hk, col.b * hk, 0.8 + 0.2 * br), 3.0)
-	var ck: float = hk * (0.6 + 0.6 * br)
-	ci.draw_circle(Vector2.ZERO, rr * (0.36 + 0.12 * br), Color(col.r * ck, col.g * ck, col.b * ck, 0.6 + 0.4 * br))
-	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-	if pip.a > 0.0:
-		ci.draw_rect(Rect2(p + Vector2(-2, -rr * sy - 4.0), Vector2(4, 4)), pip)
 
 
 ## 大面积地面放置（熔池 / 铭文圈 / 狐火区）：不画填充（填充会盖住敌人），只在敌人之上补一圈我方色 1 格描边 + 呼吸

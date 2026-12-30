@@ -8,7 +8,7 @@ const Look = preload("res://scripts/render/look.gd")
 const Dc = preload("res://scripts/render/declutter.gd")   # 后期降噪预设（render/declutter）
 const Bal = preload("res://scripts/core/balance.gd")
 const FD = preload("res://scripts/render/frame_dst.gd")   # 精灵取帧 + 落点（docs/101 B4 ②）
-const FxU = preload("res://scripts/render/fx_unify.gd")   # 特效统一（docs/451 §1，fx/unify）
+const FxU = preload("res://scripts/render/fx_unify.gd")   # 特效统一（docs/451 §1）
 
 var g                              # Game (Node2D)
 var id := ""
@@ -23,7 +23,6 @@ var big_cache := {}
 var big_clear_c := Vector2.ZERO    # 清空大景物的圆（主题机制换场地时设，例：萨米结局四时光之沙；big_clear_r = 0 = 不清）
 var big_clear_r := 0.0
 var fg_tex: Array = []             # 前景虚化剪影
-var fg_px: Array = []              # 前景像素剪影（光学观感下用，docs/130 A3）：原图第一帧的硬边剪影，整数倍放大、最近邻
 var snow: Array = []
 var ambient := Color(0.16, 0.22, 0.32)
 var tile_size := 32.0
@@ -149,13 +148,10 @@ func load_theme(theme_id: String) -> void:
 		_load(theme.mire.tex)
 	_mire_v2_load()
 	fg_tex.clear()
-	fg_px.clear()
 	for n in theme.get("foreground", {}).get("tex", []):
 		_load(n)
 		if tex[n] != null:
-			var sil := _silhouettes(tex[n], _frames_of(n))
-			fg_tex.append(sil[0])
-			fg_px.append(sil[1])
+			fg_tex.append(_silhouette(tex[n], _frames_of(n)))
 	snow.clear()
 	var sn: Dictionary = theme.get("snow", {})
 	for i in int(sn.get("count", 0)):
@@ -1349,9 +1345,7 @@ func draw_foreground(ci: CanvasItem, vs: Vector2, cp: Vector2) -> void:
 	var fd: Dictionary = theme.get("foreground", {})
 	if fd.is_empty() or fg_tex.is_empty():
 		return
-	# 光学观感下的前景（render/optical_fg_px，docs/130 A3）：1 = 像素剪影、0 = 不画（缺省，用户 10-24「看不出来区别」）、-1 = 原虚化剪影；光学关（低档）照旧虚化
-	var fg_mode: float = Bal.v("render/optical_fg_px", 0.0)
-	if g.optical_on and fg_mode == 0.0:
+	if g.optical_on:   # 光学观感下不画前景（用户 10-24「看不出来区别」，docs/130 A3），只有低画质画
 		return
 	var par: float = float(fd.get("parallax", 1.35))
 	var cell: float = float(fd.get("cell", 520))
@@ -1373,21 +1367,6 @@ func draw_foreground(ci: CanvasItem, vs: Vector2, cp: Vector2) -> void:
 				continue
 			var big := 0.8 + 0.25 * float(h % 3)
 			var sway := sin(g.t * 0.7 + float(h % 10)) * 0.06
-			if g.optical_on and not fg_px.is_empty() and fg_mode > 0.0:
-				# 像素风（docs/130 A3，用户 10-24）：硬边剪影、整数倍放大（每个原图像素 = PX_FG 档里最近的偶数世界像素，落在低分辨率层 2 px 格上），
-				# 不旋转（转了像素会歪），摆动改成按 2 px 步进的横向平移；大小档与虚化版同一套（约 0.8 / 1.05 / 1.3 倍）
-				var pt: Texture2D = fg_px[(0 if h % 3 != 0 else 1) % fg_px.size()]
-				var k: float = 2.0 * roundf(4.0 * big)
-				var ps := Vector2(pt.get_width(), pt.get_height()) * k
-				var sx: float = 2.0 * roundf(sway * ps.y * 0.25)
-				var o := (wp + Vector2(sx - ps.x / 2.0, -ps.y)).snapped(Vector2(2.0, 2.0))
-				if h % 2 == 0:
-					ci.draw_set_transform(o + Vector2(ps.x, 0.0), 0.0, Vector2(-1.0, 1.0))
-					ci.draw_texture_rect(pt, Rect2(Vector2.ZERO, ps), false, Color(col[0], col[1], col[2], a))
-					ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-				else:
-					ci.draw_texture_rect(pt, Rect2(o, ps), false, Color(col[0], col[1], col[2], a))
-				continue
 			var tx: Texture2D = fg_tex[(0 if h % 3 != 0 else 1) % fg_tex.size()]
 			var size := Vector2(tx.get_width(), tx.get_height()) * big
 			ci.draw_set_transform(wp, sway, Vector2(-1.0 if h % 2 == 0 else 1.0, 1.0))
@@ -1395,33 +1374,16 @@ func draw_foreground(ci: CanvasItem, vs: Vector2, cp: Vector2) -> void:
 			ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
-## 前景两种剪影 [虚化, 像素]：同一张原图只算一次（精英化演出每次都新建一局，原来次次重算 5 毫秒，docs/50 §54.19）；网页不留底
-static var _sil_memo := {}   # 原图 → [帧数, 虚化, 像素]
+## 前景的虚化剪影：同一张原图只算一次（精英化演出每次都新建一局，原来次次重算 5 毫秒，docs/50 §54.19）；网页不留底
+static var _sil_memo := {}   # 原图 → [帧数, 剪影]
 
-static func _silhouettes(src: Texture2D, frames: int) -> Array:
+static func _silhouette(src: Texture2D, frames: int) -> Texture2D:
 	var m = _sil_memo.get(src)
 	if m == null or int(m[0]) != frames:
-		m = [frames, _blur_silhouette(src, frames), _px_silhouette(src, frames)]
+		m = [frames, _blur_silhouette(src, frames)]
 		if not OS.has_feature("web"):
 			_sil_memo[src] = m
-	return [m[1], m[2]]
-
-
-## 像素剪影（光学观感用）：取第一帧，alpha > 0.5 的像素填白、其余透明，原尺寸（放大交给绘制时整数倍 + 最近邻）
-static func _px_silhouette(src: Texture2D, frames: int) -> Texture2D:
-	var img := src.get_image()
-	if img.is_compressed():
-		img.decompress()
-	img.convert(Image.FORMAT_RGBA8)
-	var fw := img.get_width() / frames
-	var fh := img.get_height()
-	var out := Image.create(fw, fh, false, Image.FORMAT_RGBA8)
-	out.fill(Color(0, 0, 0, 0))
-	for y in fh:
-		for x in fw:
-			if img.get_pixel(x, y).a > 0.5:
-				out.set_pixel(x, y, Color(1, 1, 1, 1))
-	return ImageTexture.create_from_image(out)
+	return m[1]
 
 
 ## 把像素图变成柔和的剪影（取第一帧 -> 放大 -> 缩小再放大模拟高斯模糊）
@@ -2037,10 +1999,7 @@ func draw_mire(m: Dictionary) -> void:
 	if mire_v2:
 		draw_mire_cells(_mire_disc(m), int(t * 2.0 + m.seed) % 2, Color(ek, ek, ek, a))
 		var rc: Color = Color(0.7, 0.4, 1.2, 0.35 * a) * mire_tint()
-		if g.world.fxu:   # 特效统一（docs/451 §1）：和灯标同款的虚线，压成判定用的椭圆（combat.ground_d）；段间空一半，深一点才看得清
-			FxU.dash(g.world, m.pos, m.r, Color(rc.r, rc.g, rc.b, rc.a * 1.6), g.world.ground_y())
-		else:
-			g.world.tb_ring(m.pos, m.r, 1.5, rc, 36)
+		FxU.dash(g.world, m.pos, m.r, Color(rc.r, rc.g, rc.b, rc.a * 1.6), g.world.ground_y())
 		return
 	var mt: Texture2D = tex.get(mire_cfg().get("tex", "terrain_mire"))
 	if mt != null:

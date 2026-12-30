@@ -564,7 +564,6 @@ const OPT_PARA := 4194304   # 偏执狂二阶段「海嗣滴」弹：两个多�
 const OPT_SKDOM := 8388608   # 浊心斯卡蒂歌域笔触弧（fx_pxplane._sk_arc，docs/287 §3 ②）：角度 cos / sin 与粗细按节拍缓存；置位走旧写法（逐点重算），同时不用 OPT_SKMESH 存好的网格，量到的差里含网格省的那部分。两边都带 OPT_SKMESH | OPT_SKARC 再比才逐位相同（--skdomtest 也要带 OPT_SKARC）
 const OPT_SZAURA := 16777216   # 铃兰狐火光域（fx_pxplane_sz._put_ring，docs/449 §12）：圈平时两拍变一次，存成网格，没变的帧只平移；置位走最早的写法（逐像素 draw_rect），不是改前那版。画面相同
 const OPT_PXSTEP := 33554432   # 转平面条目清理（fx_pxplane._step，docs/287 §3 ⑤）：一帧只跑一次；置位走旧写法（每名干员每层都跑）。画面相同
-const OPT_WDFOG := 67108864   # 维什戴尔红色体积雾（fx_pxplane_wd，fx/wd_fog_v）：置位画 11-05 淡薄雾，供 --optab 同局轮换量雾的帧时净差。只改画面
 const OPT_SKPAT := 134217728   # 浊心斯卡蒂小图案（fx_pxplane._sk_pat：鱼 / 音符 / 上浮箭头，docs/287 §3 ⑧）：逐像素矩形展开成三角形缓存、一次提交；置位走旧写法（逐个 draw_rect）。画面相同
 const OPT_SDPF := 268435456   # 斯卡蒂终结技方向图集预读（run/ult_px_sd._prefetch，docs/287 §3 ⑦）：方向档稳定 3 帧才读、先放旧的；置位走旧写法（每跨一档就读）
 const OPT_PXEVICT := 536870912   # 转平面帧条 60 秒没画就放（fx_pxplane._tex_evict，docs/287 §3 ⑥）；置位不放（旧写法）
@@ -578,7 +577,6 @@ const OPT_BBPART := 274877906944   # Boss 弹第二版粒子（render/boss_bulle
 const OPT_ENMARK := 1099511627776   # docs/430 敌我区分新加的逐帧画面代码（敌方标记：敌弹深色外描边 + 白芯、预警白芯；后期队友第二档）：置位走改前画法。只供 --optab 量净差
 const OPT_CUERING := 4398046511104   # 成长节点提示环（render/fx_pxplane_cue._ring，docs/443 §3）：方向表按格数缓存、同一层相邻两步吸附到同一格时只画一次；置位走旧写法（每步三格照画），同时关掉后期提示减量（late_fx_cue_cap / cue_sparks）。不透明时逐像素相同
 const OPT_SKARC := 8796093022208   # 浊心斯卡蒂笔触弧（fx_pxplane_sk._sk_arc_new，docs/443 §3）：分段减半（每段约 6 美术像素，弦高 < 0.1 像素），粗细起伏按原来的角度取样；置位走原分段，也不用 OPT_SKMESH 存好的网格。画面近似
-const OPT_FARAI := 17592186044416   # 屏幕外普通敌人隔帧决策（run/enemies.gd A 段，balance enemy/far_ai，docs/443 §2）：置位按关处理，供 --optab 同局量净差
 const OPT_GCRACK := 35184372088832   # 地面裂纹（render/ground_crack.draw，docs/443 §3）：长满后三层几何缓存成整组三角形、每帧只填颜色；置位走旧写法（逐段画线）。几何相同、层间叠放次序近似
 const OPT_NESTAURA := 70368744177664   # 巢穴光环像素环（render/world_aura_draw.draw_nest_auras → px_shape.ring_tb，docs/444）：方块写成三角形一批提交、角度表按 (seed, 段数) 缓存；置位走旧写法（逐块 draw_rect）。画面相同
 const OPT_MIREMERGE := 140737488355328   # 溟痕格合并提交（world/map._mire_group_*，docs/444）：互不重叠的相邻几片溟痕的内区 / 围边各合成一次三角形提交（原来每片两次）；置位走旧写法。画面相同
@@ -682,11 +680,9 @@ static func demo_warm_names() -> Array:
 
 
 ## 旧版主角帧条 player_*（12-02 docs/50 §49）：只是博士没有自己帧条时的兜底（world.update_player_anim 先查博士 sprites.idle），
-## 博士 json 有 idle 帧条时一局里画不到，不读（手机网页常驻 1.25 MB）。--bal=render/legacy_player_tex=1 照旧全读
+## 博士 json 有 idle 帧条时一局里画不到，不读（手机网页常驻 1.25 MB）
 static func legacy_player_names() -> Array:
 	var all := ["player_attack_48", "player_idle", "player_run", "player_attack", "player_hurt", "player_death"]
-	if Bal.v("render/legacy_player_tex", 0.0) > 0.0:
-		return all
 	var dj = JSON.parse_string(FileAccess.get_file_as_string(ThemePack.path("doctor")))
 	var di = dj.get("sprites", {}).get("idle", "") if dj is Dictionary else ""
 	return [] if di is String and di != "" and (A.has_override(di) or A._packed_path(di + "@1x") != "") else all
@@ -1994,14 +1990,7 @@ func _mem_guard_apply(used: float, budget: float, elapsed := MG_EVERY) -> void:
 		_mg_trim_cd = MG_TRIM_COOLDOWN
 		_mem_guard_trim_fonts()
 		step = "清缓存"
-	if _mg_stage >= 2 and Cfg.quality != "low" and Bal.v("render/mem_guard_lowq", 0.0) > 0.0:   # 11-07 用户：缺省不再自动降画质（balance render/mem_guard_lowq）
-		Cfg.guard_prev = Cfg.quality
-		Cfg.set_quality("low")
-		Cfg.guard_lowered = true
-		quality_note = "内存紧张，本局已临时降低画质"
-		quality_note_t = 5.0
-		step = "低画质"
-	elif _mg_stage >= 3 and not Cfg.render_scaled and used > MG_RSCALE_MB + (budget - MG_BUDGET_MB):
+	if _mg_stage >= 3 and not Cfg.render_scaled and used > MG_RSCALE_MB + (budget - MG_BUDGET_MB):
 		Cfg.set_render_scale(true)
 		Cfg.guard_lowered = true
 		step = "分辨率缩放"

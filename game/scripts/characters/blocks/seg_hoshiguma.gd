@@ -396,14 +396,8 @@ static func gm_draw(o) -> void:
 		if e.dead:
 			continue
 		var a: float = clampf((float(r.t) - o.g.t) / 0.4, 0.0, 1.0)
-		if o.g.world.fxu:   # 特效统一（docs/451 §1）：脚前一枚像素小盾，不贴半透明多边形
-			load("res://scripts/render/fx_unify.gd").shield(cv, e.pos + Vector2(0, float(e.r) * 0.8 + 10.0), a)
-			continue
-		var c: Vector2 = e.pos + Vector2(0, 6)
-		var w: float = float(e.r) * 0.9 + 6.0
-		var pts := PackedVector2Array([c + Vector2(-w, -w * 0.5), c + Vector2(w, -w * 0.5), c + Vector2(w * 0.8, w * 0.4), c + Vector2(0, w), c + Vector2(-w * 0.8, w * 0.4)])
-		cv.draw_colored_polygon(pts, Color(1.0, 0.82, 0.35, 0.42 * a))
-		cv.draw_polyline(pts + PackedVector2Array([pts[0]]), Color(1.0, 0.9, 0.5, 1.0 * a), 2.0)
+		load("res://scripts/render/fx_unify.gd").shield(cv, e.pos + Vector2(0, float(e.r) * 0.8 + 10.0), a)
+		continue
 	if float(o.gm.get("force_until", 0.0)) > o.g.t and o.g.ppos != Vector2.INF:
 		var k: float = 0.8 * o.ring_flash("force")   # 10-31 TA H1：武装那一瞬亮一下，不常驻
 		cv.draw_set_transform(o.g.ppos + Vector2(0, 4), 0.0, Vector2(1.0, 0.55))

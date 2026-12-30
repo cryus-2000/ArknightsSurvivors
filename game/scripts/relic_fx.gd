@@ -23,7 +23,6 @@
 extends RefCounted
 
 const BossBench = preload("res://scripts/run/boss_bench.gd")   # 录制钩子（docs/170）
-const LateRead = preload("res://scripts/render/late_read.gd")   # 后期可读性第一批（docs/247）
 const D = preload("res://scripts/data.gd")
 const RelicDb = preload("res://scripts/core/relic_db.gd")
 const Loc = preload("res://scripts/core/loc.gd")
@@ -82,7 +81,7 @@ var used := {}             # 一次性触发（args.once）已用：id -> true
 var ingot_floor := 0       # 商店按售价保底（docs/218）：shop.buy 在 gain_relic 前设、后清；「立即获得源石锭」至少给这么多
 var bombs: Array = []      # 轰隆隆：{pos, life, dmg}
 var stakes: Array = []     # 防暴桩：{pos, life}
-## 放置物第二版画法（render/placeable_v2，docs/246）：只画不改玩法
+## 放置物画法（docs/246）：只画不改玩法
 const PlaceDraw = preload("res://scripts/render/placeable_draw.gd")
 const LateRead2 = preload("res://scripts/render/late_read2.gd")   # docs/251 V9：遥乡 / 旗帜地圈只画边
 var pdraw = null
@@ -967,11 +966,7 @@ func _explode_mine(mn: Dictionary) -> void:
 			g.combat.damage(e, Bal.v("relic/mine_dmg", 42.0) * g.dmg_mult * g.combat.enemy_hp_time_mult(), hd)
 			if not e.boss:
 				g.enemies_sys.apply_kb(e, (e.pos - mn.pos).normalized() * 360.0)
-	if PlaceDraw.on():
-		_pd().boom("mine", mn.pos)   # 第二版：暖橙爆点 + 焦痕 + 三团烟 + 地面点光（不加外扩光环）
-	else:
-		g.fx.append({"kind": "explode", "pos": mn.pos, "r": r, "life": 0.4, "max": 0.4, "col": Color(1.0, 0.6, 0.3)})
-		g.vfx.sparks(mn.pos, Vector2.ZERO, Color(1.0, 0.7, 0.4), 14, 260.0)
+	_pd().boom("mine", mn.pos)   # 暖橙爆点 + 焦痕 + 三团烟 + 地面点光（不加外扩光环）
 	g.vfx.shake_screen(0.5)
 	Sfx.play("boom", -6.0, 1.0, 0.05)
 
@@ -1007,7 +1002,6 @@ func _class_pulse(id: String, a: Dictionary) -> void:
 			continue
 		var dmg: float = base * g.combat.enemy_hp_time_mult() * o._dmg_bonus()
 		_area(src, o.pos, r, dmg)
-		_hit_ring({"pos": o.pos, "r": r, "life": 0.35, "max": 0.35, "col": col})
 		if id != "174":
 			g.vfx.sparks(o.pos, Vector2.ZERO, col, 10, 220.0)
 
@@ -1073,11 +1067,7 @@ func _tick_bombs(dt: float) -> void:
 				var e2: Dictionary = g.enemies[j]
 				if not e2.dead and not e2.boss and e2.pos.distance_to(b.pos) < b.r + e2.r:
 					g.enemies_sys.apply_kb(e2, (e2.pos - b.pos).normalized() * 300.0)
-			if PlaceDraw.on():
-				_pd().boom("bomb", b.pos)   # 第二版：薄荷白冷色震荡 + 两道静电折线 + 地面点光
-			else:
-				g.fx.append({"kind": "explode", "pos": b.pos, "r": b.r, "life": 0.4, "max": 0.4, "col": Color(1.0, 0.6, 0.3)})
-				g.vfx.sparks(b.pos, Vector2.ZERO, Color(1.0, 0.7, 0.4), 14, 260.0)
+			_pd().boom("bomb", b.pos)   # 薄荷白冷色震荡 + 两道静电折线 + 地面点光
 			g.vfx.shake_screen(0.5)
 			Sfx.play("boom", -6.0, 1.0, 0.05)
 	bombs = bombs.filter(func(x): return x.life > 0.0)
@@ -1105,15 +1095,6 @@ func on_overheal(v: float) -> void:
 		overheal += v
 
 
-## 藏品范围伤害的命中圈（会反复触发的五种：职业范围伤、食腐、护盾脉冲、击杀爆炸、冰冻扩散）；fx/ring_lite 1 = 不画，
-## 与 10-13「去掉攻击 / 技能命中的装饰扩散环」一致（docs/450 样张；缺省 0 = 照旧）。布置 / 救命类的圈（医疗包、地雷、归处……）不走这里
-func _hit_ring(d: Dictionary) -> void:
-	if Bal.v("fx/ring_lite", 0.0) > 0.0 or g.world.fxu:   # 特效统一（docs/451 §1）也不画
-		return
-	d["kind"] = "ring"
-	g.fx.append(d)
-
-
 ## 食腐者手杖：把累计的溢出回复转成主控身边的法术伤害
 func _scavenge() -> void:
 	var amt := overheal
@@ -1122,7 +1103,6 @@ func _scavenge() -> void:
 	if dmg < 1.0:
 		return
 	_area("食腐", g.ppos, 150.0, dmg)
-	_hit_ring({"pos": g.ppos, "r": 150.0, "life": 0.3, "max": 0.3, "col": Color(0.6, 1.0, 0.55, 0.4)})
 
 
 ## 遥乡之引：区域每 60 秒换一次位置（主控身边 220–360，且在黑潮圈内）；站在里面每秒回复 3% 生命、技力回复 +30%
@@ -1186,23 +1166,13 @@ func _pd():
 	return pdraw
 
 
-## 放置物第二版的敌人之上一遍（world._draw_sorted_entities 之后调用）；开关关着时什么都不画
+## 放置物画在敌人之上的一遍（world._draw_sorted_entities 之后调用）
 func draw_upper() -> void:
-	if PlaceDraw.on():
-		_pd().draw_upper(self)
+	_pd().draw_upper(self)
 
 
 func draw() -> void:
-	var v2 := PlaceDraw.on()
-	if v2:
-		_pd().draw_ground(self)   # 警示虚线圈 / 影子 / 焦痕；装置本体在 draw_upper
-	var lr_top: bool = LateRead.on("s3") and not v2   # docs/247 S3：地雷 / 轰隆隆改在敌人之上由 draw_placed_top 画（放置物第二版开着时由它画，S3 不接管）
-	for mn in (mines if not (v2 or lr_top) else []):
-		var bl: float = 0.5 + 0.5 * sin(g.t * 8.0)
-		g.draw_set_transform(mn.pos, 0.0, Vector2(1.0, 0.6))
-		g.draw_circle(Vector2.ZERO, 9.0, Color(0.25, 0.22, 0.2))
-		g.draw_circle(Vector2.ZERO, 4.0, Color(1.0 + bl, 0.5 + bl * 0.5, 0.3, 0.8))
-		g.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	_pd().draw_ground(self)   # 警示虚线圈 / 影子 / 焦痕；装置本体在 draw_upper
 	# 遥乡：地面上一片淡青色的圈，呼吸光
 	if home_pos != Vector2.INF and has_relic("home_zone"):
 		var bl2: float = 0.5 + 0.5 * sin(g.t * 2.5)
@@ -1211,8 +1181,6 @@ func draw() -> void:
 		g.draw_circle(Vector2.ZERO, HOME_R, Color(0.4, 1.0, 0.85, LateRead2.fill_a(0.07 + 0.05 * bl2 + (0.06 if inside else 0.0))))   # docs/251 V9：填充封顶 0.04（边本来就呼吸）
 		var rv: float = LateRead2.ring_vis()
 		g.draw_arc(Vector2.ZERO, HOME_R, 0.0, TAU, 48, Color(0.55, 1.0, 0.9, (0.45 + 0.25 * bl2) * rv), 2.0)
-		if not g.world.fxu:   # 特效统一（docs/451 §1）：里面往外扩的细圈不画，范围线留着
-			g.draw_arc(Vector2.ZERO, HOME_R * (0.35 + 0.6 * fmod(g.t * 0.4, 1.0)), 0.0, TAU, 40, Color(0.7, 1.0, 0.95, 0.35 * (1.0 - fmod(g.t * 0.4, 1.0)) * rv), 1.5)
 		g.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	# 旗帜：金色地圈 + 旗杆与飘动的三角旗
 	for id in zones:
@@ -1228,26 +1196,6 @@ func draw() -> void:
 		g.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 		g.draw_line(z.pos, z.pos + Vector2(0, -54), Color(0.5, 0.4, 0.3), 2.0)
 		g.draw_colored_polygon(PackedVector2Array([z.pos + Vector2(0, -54), z.pos + Vector2(26 + wv, -46), z.pos + Vector2(0, -38)]), Color(1.0, 0.75, 0.3, 0.9))
-	# 轰隆隆：小圆身子 + 红灯
-	for b in (bombs if not (v2 or lr_top) else []):
-		g.draw_circle(b.pos, 8.0, Color(0.35, 0.35, 0.4))
-		g.draw_circle(b.pos + Vector2(0, -3), 3.0, Color(1.0, 0.3 + 0.4 * (0.5 + 0.5 * sin(g.t * 12.0)), 0.3))
-	# 防暴桩：木桩
-	for s in (stakes if not v2 else []):
-		g.draw_rect(Rect2(s.pos + Vector2(-5, -26), Vector2(10, 30)), Color(0.55, 0.42, 0.3))
-		g.draw_rect(Rect2(s.pos + Vector2(-7, -28), Vector2(14, 5)), Color(0.85, 0.75, 0.3))
-
-
-## 后期可读性 S3（docs/247，render/late_read）：地雷 / 轰隆隆在敌人之上画，尺寸下限 + 我方青白描边 + 0.8 秒呼吸（LateRead.placed）。
-## 地雷贴地扁圆、中心闪灯改成我方青白；轰隆隆立体圆身、头顶一格暖白灯（不用红：红只留给危险）。只画不改状态
-func draw_placed_top(ci: CanvasItem) -> void:
-	if not LateRead.on("s3") or PlaceDraw.on():   # 放置物第二版开着时它自己画在敌人之上
-		return
-	var rmin: float = LateRead.k("s3_rmin", 14.0)
-	for mn in mines:
-		LateRead.placed(ci, mn.pos, rmin, LateRead.ALLY_COL, Color(0.16, 0.2, 0.24), g.t, fmod(mn.pos.x * 0.013, 1.0), true)
-	for b in bombs:
-		LateRead.placed(ci, b.pos + Vector2(0, -4), rmin + 2.0, LateRead.ALLY_COL, Color(0.22, 0.26, 0.32), g.t, fmod(b.pos.y * 0.017, 1.0), false, Color(1.0, 0.95, 0.8, 0.6 + 0.4 * (0.5 + 0.5 * sin(g.t * 12.0))))
 
 
 ## ---------- 动态倍率（每次伤害查询）----------
@@ -1874,7 +1822,6 @@ func on_shield_gain() -> void:
 	var a: Dictionary = _rule_args("shield_pulse")
 	var r: float = float(a.get("r", 120.0))
 	_area("真实", g.ppos, r, Meta.leader_atk(g) * float(a.get("mult", 1.5)))
-	_hit_ring({"pos": g.ppos, "r": r, "life": 0.35, "max": 0.35, "col": Color(0.55, 0.9, 1.0)})
 
 
 func _tick_trim() -> void:
@@ -1906,8 +1853,6 @@ func _tick_trim() -> void:
 						g.combat.damage(e2, float(x[4]), hd)
 						if n > 0:
 							g.fx.append({"kind": "tracer", "a": p, "b": e2.pos, "life": 0.15, "max": 0.15, "col": Color(1.0, 0.85, 0.5), "wid": 4.0})
-				if n < 0:
-					_hit_ring({"pos": p, "r": r, "life": 0.25, "max": 0.25, "col": Color(1.0, 0.75, 0.45) if x.size() < 8 else Color(0.75, 1.0, 0.6)})
 			"thrust":
 				var a0: Vector2 = x[1]
 				var dir: Vector2 = x[2]
@@ -1933,7 +1878,6 @@ func _tick_trim() -> void:
 							continue
 						e4["chain_t"] = g.t + float(x[3]) + 0.2   # 被波及的不再炸开
 					g.enemies_sys.add_cc(e4, float(x[3]))
-				_hit_ring({"pos": c, "r": rr, "life": 0.3, "max": 0.3, "col": Color(0.6, 0.85, 1.0)})
 			"pass":
 				var pp: Vector2 = x[1]
 				var best = null

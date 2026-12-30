@@ -145,7 +145,7 @@ func draw_xp_top(vs: Vector2) -> void:
 	var k: float = 1.0 if full else clampf(g.xp / g.xp_need, 0.0, 1.0)
 	g.hud.draw_rect(Rect2(r.position, Vector2(r.size.x, r.size.y + 1.0)), Color(0.02, 0.025, 0.04, 0.75))
 	var fw: float = r.size.x * k
-	var c := Color(0.55, 1.0, 0.78)   # #8cffc7 淡青绿，同经验结晶（10-29 用户定候选 B，render/gem_style 2）
+	var c := Color(0.55, 1.0, 0.78)   # #8cffc7 淡青绿（10-29 用户定；当时和经验结晶同色，结晶后来改成按经验值分四档）
 	if fw > 0.0:
 		g.hud.draw_rect(Rect2(r.position, Vector2(fw, r.size.y)), c)
 		g.hud.draw_rect(Rect2(r.position, Vector2(fw, 1.0)), Color(0.88, 1.0, 0.94, 0.85))   # 顶部高光
