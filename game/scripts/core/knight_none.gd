@@ -59,7 +59,3 @@ func heal(_v: float) -> void:
 
 func draw(_mask: CanvasItem = null) -> void:
 	pass
-
-
-func draw_hud(_hud: CanvasItem, _c: Vector2) -> void:
-	pass

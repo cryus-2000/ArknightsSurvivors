@@ -96,7 +96,7 @@ func run(check: Callable) -> void:
 	var coma := _e(6, 500.0, "boss")
 	coma["coma"] = true
 	check.call(mate.prio_order([[_e(1, 100.0), 10.0], [coma, 50.0]], 0)[0].id == 1, "prio_order boss: comatose boss is not focused")
-	check.call(not "near" in Squad.PRIO_SHORT and Squad.PRIO_NAMES.size() == 2, "nearest option removed (10-24)")
+	check.call(Squad.PRIO_NAMES.size() == 2, "nearest option removed (10-24)")
 	# 指点（docs/196）：圆盘下半圈 移动 / 肃清 / 集火，6 格各 60°（10-30 用户「移动保留，然后增加肃清区域的选项」）
 	var W = preload("res://scripts/screens/command_wheel.gd")
 	var ids: Array = W._items().map(func(it): return str(it.id))

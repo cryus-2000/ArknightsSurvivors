@@ -297,10 +297,9 @@ func _dodge(vs: Vector2, edge: Vector2, rad: float, m: float, ex := 0.0) -> Vect
 	return edge
 
 
-## 屏外指示收拾（docs/451 §2.4，ui/hud_tidy，缺省 0 = 关；1 / 2 开）：后期磁铁一颗一个圈、互不避让，常常三四个叠在顶部计时上，宝箱指示又压在磁铁上。
-## 开着时：同一方向的磁铁 / 宝箱各并成一个、写「×N」；后画的沿屏幕边让开先画的和界面（计时块、Boss 血条、右上源石锭与按钮、声呐、触屏按键）。
+## 屏外指示收拾（docs/451 §2.4）：后期磁铁一颗一个圈、互不避让，常常三四个叠在顶部计时上，宝箱指示又压在磁铁上。
+## 所以同一方向的磁铁 / 宝箱各并成一个、写「×N」；后画的沿屏幕边让开先画的和界面（计时块、Boss 血条、右上源石锭与按钮、声呐、触屏按键）。
 ## 商人 / Boss / 鸭爵照旧自己找位置，只把占的地方记下来；然后依次排灯标、宝箱、磁铁
-var _tidy := false
 var _placed: Array = []            # 这一帧已经占了的矩形
 var _tidy_at := {}                 # 目标的世界坐标 → [上一帧定的位置, 上一帧画在哪]
 var _tidy_now := {}
@@ -326,15 +325,12 @@ func ptr_begin(vs: Vector2) -> void:
 	_pass_on = false
 	_placed.clear()
 	_ptr_took.clear()
-	_tidy = Bal.vi("ui/hud_tidy", 0) in [1, 2]
 	_pass_lift = _ptr_lift(vs)
 	_pass_obs = _obstacles(vs)
 	_pass_boss = h.bars.hostile_boss_bars()
 	_pass_on = true
 	if UI.Loc.on():
 		_ptr_room = Rect2(0, 0, vs.x, vs.y - _ptr_lift(vs))
-	if not _tidy:
-		return
 	_tidy_at = _tidy_now
 	_tidy_now = {}
 	_bcn_at.clear()
@@ -515,8 +511,7 @@ func draw_merchant_pointer(vs: Vector2, ct: Transform2D) -> void:
 			var c := vs / 2.0
 			var d := (sp - c).normalized()
 			var edge: Vector2 = _edge(vs, sp, 64.0)
-			if _tidy:   # 让开计时块、源石锭、按钮（12-29：商人在上方时圈一直压着源石锭和计时）
-				edge = _tidy_place(vs, ["merchant"], edge, 64.0, 42.0, 42.0, 42.0)
+			edge = _tidy_place(vs, ["merchant"], edge, 64.0, 42.0, 42.0, 42.0)
 			d = (sp - edge).normalized()
 			var pulse := 0.5 + 0.5 * sin(g.t * 6.0)
 			g.hud.draw_circle(edge, 30.0 + 4.0 * pulse + 6.0 * lk, Color(1.0, 0.7, 0.3, 0.12) if not leaving else Color(1.0, 0.4, 0.3, 0.25 * lk))
@@ -562,21 +557,19 @@ func _preview_line(at: Vector2, vs: Vector2, down := false) -> void:
 		for o in _obstacles(vs) + pl.values().filter(func(q): return q is Rect2):
 			if (o as Rect2).intersects(Rect2(fx - 4.0, fy - 16.0, float(f.w) + 8.0, 20.0 + ex)):
 				fx = o.end.x + 8.0 if o.get_center().x < vs.x / 2.0 else o.position.x - 8.0 - float(f.w)
-		if _tidy:
-			_placed.append(Rect2(fx, fy - 16.0, f.w, 20.0 + ex))
+		_placed.append(Rect2(fx, fy - 16.0, f.w, 20.0 + ex))
 		UI.draw_rows(g.hud, g.font, Vector2(fx, fy), f, Color(1.0, 0.9, 0.6), HORIZONTAL_ALIGNMENT_CENTER, f.w, 3)
 		return
 	var w := 320.0
 	var x: float = clampf(at.x - w / 2.0, 8.0, vs.x - w - 8.0)
 	var y: float = clampf(at.y, 24.0, vs.y - 8.0 - _console_lift(vs))
 	var tw: float = g.font.get_string_size(pv, HORIZONTAL_ALIGNMENT_LEFT, -1, UI._ks(g.hud, 13)).x + 16.0   # 占位照字的实际宽度算，不照 320 的排字宽
-	if _tidy:
-		var tr := Rect2(x + (w - tw) / 2.0, y - 16.0, tw, 22.0)
-		for o in _obstacles(vs) + h.v2.plates(vs).values().filter(func(q): return q is Rect2) + [h.v2.rt_box]:
-			if (o as Rect2).intersects(tr):
-				tr.position.x = o.end.x + 6.0 if tr.get_center().x > o.get_center().x and o.end.x + 6.0 + tw < vs.x else o.position.x - 6.0 - tw
-		x = tr.get_center().x - w / 2.0
-		_placed.append(tr)
+	var tr := Rect2(x + (w - tw) / 2.0, y - 16.0, tw, 22.0)
+	for o in _obstacles(vs) + h.v2.plates(vs).values().filter(func(q): return q is Rect2) + [h.v2.rt_box]:
+		if (o as Rect2).intersects(tr):
+			tr.position.x = o.end.x + 6.0 if tr.get_center().x > o.get_center().x and o.end.x + 6.0 + tw < vs.x else o.position.x - 6.0 - tw
+	x = tr.get_center().x - w / 2.0
+	_placed.append(tr)
 	UI.fade_band(g.hud, Rect2(x + (w - tw) / 2.0 - 10.0, y - 15.0, tw + 20.0, 21.0), Color(0.03, 0.035, 0.045, 0.5), 26.0)
 	UI.text(g.hud, g.font, Vector2(x, y), pv, 13, Color(1.0, 0.9, 0.6), HORIZONTAL_ALIGNMENT_CENTER, w, 3)
 
@@ -620,37 +613,22 @@ func draw_chest_pointers(vs: Vector2, ct: Transform2D) -> void:
 		return
 	var tx: Texture2D = g.tex.get("chest")
 	var pulse := 0.5 + 0.5 * sin(g.t * 6.0)
-	if _tidy:
-		_beacons_tidy(vs, ct)   # 灯标最要紧，先占位置；画还在 draw_beacon_pointers
-		var cps: Array = []
-		for it in g.gems:
-			if not it.dead and it.kind == "chest" and not Rect2(Vector2(24, 24), vs - Vector2(48, 48)).has_point(ct * (it.pos as Vector2)):
-				cps.append(it.pos)
-		for q in _tidy_groups(vs, ct, cps, 52.0, 130.0):
-			var up: bool = (q[0] as Vector2).y > vs.y / 2
-			var ed: Vector2 = _tidy_place(vs, q[2], q[0], 52.0, 62.0, 62.0 if up else 40.0, 40.0 if up else 62.0)
-			_chest_ptr(ed, ct * (q[1] as Vector2), tx, pulse)
-			var ctx: String = "宝箱  %dm" % int((q[1] as Vector2).distance_to(g.ppos) / 32.0) + ("  ×%d" % q[2].size() if q[2].size() > 1 else "")
-			if UI.Loc.on():   # 外文比 120 长：贴着屏幕边时往里收
-				var ch: float = g.font.get_string_size(UI.Loc.s(ctx), HORIZONTAL_ALIGNMENT_LEFT, -1, UI.fs(13)).x / 2.0 + 6.0
-				UI.text_w(g.hud, g.font, Vector2(clampf(ed.x, ch, vs.x - ch), ed.y + (-44.0 if up else 56.0)), ctx, 13, CHEST_PTR_COL, 200.0, HORIZONTAL_ALIGNMENT_CENTER, 3)
-			else:
-				UI.text(g.hud, g.font, ed + Vector2(-60.0, -44.0 if up else 56.0), ctx, 13, CHEST_PTR_COL, HORIZONTAL_ALIGNMENT_CENTER, 120, 3)
-		_magnets_tidy(vs, ct, pulse)
-		return
-	var n := 0
+	_beacons_tidy(vs, ct)   # 灯标最要紧，先占位置；画还在 draw_beacon_pointers
+	var cps: Array = []
 	for it in g.gems:
-		if it.dead or it.kind != "chest":
-			continue
-		var sp: Vector2 = ct * (it.pos as Vector2)
-		if Rect2(Vector2(24, 24), vs - Vector2(48, 48)).has_point(sp):
-			continue
-		n += 1
-		if n > 3:
-			break
-		var edge: Vector2 = _dodge(vs, _edge(vs, sp, 52.0), 30.0, 52.0)
-		_chest_ptr(edge, sp, tx, pulse)
-		UI.text(g.hud, g.font, _label_at(vs, edge, 22.0, 120.0), "宝箱  %dm" % int((it.pos as Vector2).distance_to(g.ppos) / 32.0), 13, CHEST_PTR_COL, HORIZONTAL_ALIGNMENT_CENTER, 120, 3)
+		if not it.dead and it.kind == "chest" and not Rect2(Vector2(24, 24), vs - Vector2(48, 48)).has_point(ct * (it.pos as Vector2)):
+			cps.append(it.pos)
+	for q in _tidy_groups(vs, ct, cps, 52.0, 130.0):
+		var up: bool = (q[0] as Vector2).y > vs.y / 2
+		var ed: Vector2 = _tidy_place(vs, q[2], q[0], 52.0, 62.0, 62.0 if up else 40.0, 40.0 if up else 62.0)
+		_chest_ptr(ed, ct * (q[1] as Vector2), tx, pulse)
+		var ctx: String = "宝箱  %dm" % int((q[1] as Vector2).distance_to(g.ppos) / 32.0) + ("  ×%d" % q[2].size() if q[2].size() > 1 else "")
+		if UI.Loc.on():   # 外文比 120 长：贴着屏幕边时往里收
+			var ch: float = g.font.get_string_size(UI.Loc.s(ctx), HORIZONTAL_ALIGNMENT_LEFT, -1, UI.fs(13)).x / 2.0 + 6.0
+			UI.text_w(g.hud, g.font, Vector2(clampf(ed.x, ch, vs.x - ch), ed.y + (-44.0 if up else 56.0)), ctx, 13, CHEST_PTR_COL, 200.0, HORIZONTAL_ALIGNMENT_CENTER, 3)
+		else:
+			UI.text(g.hud, g.font, ed + Vector2(-60.0, -44.0 if up else 56.0), ctx, 13, CHEST_PTR_COL, HORIZONTAL_ALIGNMENT_CENTER, 120, 3)
+	_magnets_tidy(vs, ct, pulse)
 
 
 func _chest_ptr(edge: Vector2, sp: Vector2, tx: Texture2D, pulse: float) -> void:
@@ -669,31 +647,18 @@ func _chest_ptr(edge: Vector2, sp: Vector2, tx: Texture2D, pulse: float) -> void
 
 
 ## 磁铁屏外指示（docs/284 §2 A，11-06 用户「磁铁在地图上要能看见」）：磁铁在画面外时屏幕边缘一枚深色小圈，里面是磁铁贴图，
-## 外侧一枚红 / 蓝双色箭头指向它；画面内不画。render/magnet_v2 关时不画（旧画法没有屏外提示）
-func draw_magnet_pointers(vs: Vector2, ct: Transform2D) -> void:
-	if g.state != Game.S.PLAY or not MagnetDraw.on() or g.pickups.magnets.is_empty():
-		return
-	var mags: Array = g.pickups.magnets
-	for i in range(mags.size() - 1, -1, -1):
-		if mags[i].dead:
-			mags.remove_at(i)
-	if _tidy:
-		return   # 收拾版在宝箱之后画（draw_chest_pointers → _magnets_tidy）：带字的宝箱先占位置
-	var tx: Texture2D = MagnetDraw.tex()
-	var pulse := 0.5 + 0.5 * sin(g.t * 6.0)
-	for m in mags:
-		var sp: Vector2 = ct * (m.pos as Vector2)
-		if Rect2(Vector2(24, 24), vs - Vector2(48, 48)).has_point(sp):
-			continue
-		_magnet_ptr(_edge(vs, sp, 44.0), sp, tx, pulse)
-
-
+## 外侧一枚红 / 蓝双色箭头指向它；画面内不画。render/magnet_v2 关时不画（旧画法没有屏外提示）。
+## 在宝箱之后画（draw_chest_pointers 调）：带字的宝箱先占位置
 func _magnets_tidy(vs: Vector2, ct: Transform2D, pulse: float) -> void:
 	if not MagnetDraw.on():
 		return
+	var mags: Array = g.pickups.magnets
+	for i in range(mags.size() - 1, -1, -1):   # 捡走的从名单里去掉
+		if mags[i].dead:
+			mags.remove_at(i)
 	var ps: Array = []
-	for m in g.pickups.magnets:
-		if not m.dead and not Rect2(Vector2(24, 24), vs - Vector2(48, 48)).has_point(ct * (m.pos as Vector2)):
+	for m in mags:
+		if not Rect2(Vector2(24, 24), vs - Vector2(48, 48)).has_point(ct * (m.pos as Vector2)):
 			ps.append(m.pos)
 	# 只指最近的那一处（12-29）：后期地上常留着三四块，每块一个圈，和灯标、商人的圈挤满屏幕下沿；捡掉一块自然指下一块
 	for q in _tidy_groups(vs, ct, ps, 44.0, 130.0).slice(0, 1):
@@ -816,7 +781,7 @@ func draw_boss_pointers(vs: Vector2, ct: Transform2D) -> void:
 			edge = _dodge(vs, e0, 40.0, 72.0, ex)
 		if not far.is_empty():
 			edge = far.pop_front()
-		elif _tidy:   # 同其他指示圈一起排：连箭头、名字和 Boss 血条都算占位（12-29：红圈正好盖住源石锭的数字）
+		else:   # 同其他指示圈一起排：连箭头、名字和 Boss 血条都算占位（12-29：红圈正好盖住源石锭的数字）
 			edge = _along_place(vs, "boss%d" % placed.size(), e0, 72.0, 82.0, 54.0, 62.0)
 		d = (sp - edge).normalized()
 		placed.append(edge)
@@ -919,8 +884,7 @@ func draw_beacon_pointers(vs: Vector2, ct: Transform2D) -> void:
 		var c := vs / 2.0
 		var d := (sp - c).normalized()
 		var edge: Vector2 = _edge(vs, sp, 64.0)
-		if _tidy:
-			edge = _bcn_at.get(b.get("pos", Vector2.ZERO), edge)
+		edge = _bcn_at.get(b.get("pos", Vector2.ZERO), edge)
 		d = (sp - edge).normalized()
 		var col := Color(1.0, 0.78, 0.42)
 		h._hb.circle(edge, 20.0, Color(0.06, 0.05, 0.03, 0.85), 24)
@@ -1115,36 +1079,33 @@ func draw_notices(vs: Vector2) -> void:
 		y += 26.0
 
 
-## 左侧事件槽（docs/221 H3）：连携 / 羁绊提示与左侧小字通知共用的一列，从状态标签（最多 2 行）和横幅暗带的下面排起，
-## 不再叠到标签上。返回槽顶 y
+## 左侧事件槽（docs/221 H3）：连携 / 羁绊提示与左侧小字通知共用的一列，从横幅暗带的下面排起。返回槽顶 y
 const LINK_TAG_H := 66.0   # 连携提示占的高度（头像 26 半径 + 上下边）
 func lane_y(vs: Vector2) -> float:
-	return maxf(banner_y_top(vs) + 30.0, h.bars.status_bottom + 12.0)
+	return banner_y_top(vs) + 30.0
 
 
-## 横幅高度：默认屏幕 24% 处；有 Boss 血条时从血条块底部往下让（docs/38：横幅高度从 Boss 块实际底部 +16 起算）
+## 横幅高度（docs/222 §20）：在指挥台上方，玩家视线所在；让开开局提示（台子上方 60–100）
 func banner_y(vs: Vector2) -> float:
-	if _console_lift(vs) > 0.0:
-		return vs.y - _console_lift(vs) - 120.0   # 指挥台（docs/222 §20）：横幅在台子上方，玩家视线所在；让开开局提示（台子上方 60–100）
-	return banner_y_top(vs)
+	return vs.y - _console_lift(vs) - 120.0
 
 
-## 原来的横幅高度（屏幕 24% / Boss 血条下）：左侧通知槽按它排
+## 左侧通知槽按它排：屏幕 24% 处；有 Boss 血条时从血条块底部往下让（docs/38：从 Boss 块实际底部 +16 起算）
 func banner_y_top(vs: Vector2) -> float:
 	return maxf(vs.y * 0.24, h.bars.boss_bottom + 16.0 + 30.0) if h.bars.boss_bottom > 0.0 else vs.y * 0.24
 
 
-## 指挥台（docs/222 §18）占着底部中央时，开局提示往上让出整台高度
+## 指挥台（docs/222 §18）占着底部中央：横幅和开局提示往上让出整台高度
 func _console_lift(vs: Vector2) -> float:
-	return h.v3.lift(vs) if h.v3 != null and h.v3.on() else 0.0
+	return h.v3.lift(vs)
 
 
-## 屏外指示的底边让出多高。收拾开着时从队长头像上的等级牌算起：它比指挥台的上沿还高出一截，箭头和「×N」会压在「LV」上
+## 屏外指示的底边让出多高：从队长头像上的等级牌算起，它比指挥台的上沿还高出一截，箭头和「×N」会压在「LV」上
 func _ptr_lift(vs: Vector2) -> float:
 	if _pass_on:
 		return _pass_lift
 	var l: float = _console_lift(vs)
-	if _tidy and l > 0.0 and not h.v3._hov.is_empty():
+	if l > 0.0 and not h.v3._hov.is_empty():
 		l = maxf(l, vs.y - (h.v3._hov[0][0] as Rect2).position.y + 3.0)
 	return l
 
@@ -1194,36 +1155,6 @@ func draw_open_hints(vs: Vector2) -> void:
 			UI.text(g.hud, g.font, Vector2(cx - hw + 16.0 + tkw + 12.0, y + 4), "查看队长与编队的属性", 15, Color(0.85, 0.95, 0.95, ha))
 
 
-func draw_dash_hint(vs: Vector2) -> void:
-	if g.state != Game.S.PLAY or g.touch.active or Pad.touch_ui() or g.demo_op != "":   # 触屏有自己的冲刺 / 瞄准键（touch.gd），不画键盘按键牌（docs/216 D5）
-		return
-	var ready: bool = g.dash_ready()
-	h.batch_begin()   # 色块一批、字最后（性能 9/30）
-	# 暗底 + 按键牌 + 「冲刺」，底边一道青色冷却条（满 = 可冲）
-	# 冲刺牌左边一枚瞄准牌：普攻自动，按住改朝指向（键鼠 按住左键，手柄 右摇杆）
-	var acap: String = PlayKeys.cur("aim", "瞄准键")
-	var akw := UI.cwidth(g.font, acap, 11) + 12.0
-	var aw := 8.0 + akw + 8.0 + 28.0 + 12.0
-	var ar := Rect2(Vector2(vs.x / 2.0 - aw - 70.0 - 8.0, vs.y - 44), Vector2(aw, 28))
-	h._hb.rect(ar, Color(0.03, 0.035, 0.045, 0.74))
-	UI.keycap(g.hud, g.font, ar.position + Vector2(8, 5), acap, Color(1.0, 0.75, 0.45), 11)
-	UI.text(g.hud, g.font, ar.position + Vector2(16 + akw, 19), "瞄准", 13, UI.TEXT)
-	var cap_s: String = PlayKeys.cur("dash", "冲刺键")
-	var kw := UI.cwidth(g.font, cap_s, 11) + 12.0
-	var w := 8.0 + kw + 8.0 + 28.0 + 12.0
-	var r := Rect2(Vector2(vs.x / 2.0 - w / 2.0, vs.y - 44), Vector2(w, 28))
-	h._hb.rect(r, Color(0.03, 0.035, 0.045, 0.74))
-	var k: float = g.dash_frac()
-	UI.keycap(g.hud, g.font, r.position + Vector2(8, 5), cap_s, UI.CYAN if ready else UI.SUB, 11)
-	UI.text(g.hud, g.font, r.position + Vector2(16 + kw, 19), "冲刺" if g.dash_max() <= 1 else "冲刺×%d" % g.dash_left(), 13, UI.TEXT if ready else UI.SUB)
-	h._hb.rect(Rect2(r.position + Vector2(0, r.size.y - 2), Vector2(r.size.x * k, 2)), Color(UI.CYAN.r, UI.CYAN.g, UI.CYAN.b, 0.95 if ready else 0.5))
-	h.batch_end()
-	if not g.dash_used and g.t < 25.0:
-		var a: float = 0.6 + 0.4 * sin(g.t * 4.0)
-		var sp: Vector2 = g.hud_ct() * (g.ppos + Vector2(0, -92))
-		_key_hint(sp - Vector2(36, 0), "按", PlayKeys.cur("dash", "冲刺键"), "冲刺（无敌）", 15, Color(0.85, 1.0, 1.0, a))
-
-
 ## 缩圈：主控在安全区外时的方向提示（EA 1.1，玩法系统的缩圈改动配套；「身处黑潮」大字和紫色边缘光在状态栏那段）。
 ## 主控身边朝安全区圆心方向画三道逐个亮起的人字纹 + 大箭头，主控脚下写掉血倒计时。
 ## 前 ZONE_GRACE 秒不掉血（琥珀色，倒计时「x.x 秒后开始掉血」），之后洋红色「安全区外 · 持续掉血」。
@@ -1266,7 +1197,7 @@ func draw_zone_hint(vs: Vector2) -> void:
 	UI.text(g.hud, g.font, tp - Vector2(zw / 2.0, 0), line2, 15, Color(col.r, col.g, col.b, 0.95), HORIZONTAL_ALIGNMENT_CENTER, zw, 4)
 
 
-## 指挥模式（docs/114）：屏幕外的队友在屏幕边缘画方向标记（小头像 + 职业色外圈 + 方向箭头）；非触屏时右下编队区上方显示当前模式与按键
+## 指挥模式（docs/114）：屏幕外的队友在屏幕边缘画方向标记（小头像 + 职业色外圈 + 方向箭头）
 const CMD_COLS := [UI.CYAN, UI.GOLD, UI.GREEN]   # 随行 / 突击 / 归队
 
 func draw_command(vs: Vector2, ct: Transform2D) -> void:
@@ -1274,10 +1205,10 @@ func draw_command(vs: Vector2, ct: Transform2D) -> void:
 		return
 	var st: int = g.squad.stance
 	var col: Color = CMD_COLS[st]
-	var hs: int = h.allyhp.style()   # 队友血条原型（docs/114 §19）：1–3 时屏外头像外圈画血量 / 复活弧，挤在一起的标记错开
+	var hp: bool = g.squad.hp_on()   # 队友生命开着：屏外头像外圈画血量 / 复活弧（hud_allyhp.edge_ring），箭头往外挪
 	# 标记框：避开顶栏（生命 / 击杀 / 藏品）与底部提示，标记沿「屏幕中心 → 队友」的射线贴到框边
-	# 指挥台开着时底边让到台子以上（12-29：队友在下方时头像圈正压着队长头像和血量）
-	var box := Rect2(Vector2(56, 128), vs - Vector2(112, 128 + maxf(64.0, _ptr_lift(vs) + 44.0 if _tidy else 0.0)))
+	# 底边让到指挥台以上（12-29：队友在下方时头像圈正压着队长头像和血量）
+	var box := Rect2(Vector2(56, 128), vs - Vector2(112, 128 + maxf(64.0, _ptr_lift(vs) + 44.0)))
 	var c: Vector2 = box.get_center()
 	var offs: Array = []
 	var edges: Array = []
@@ -1286,19 +1217,13 @@ func draw_command(vs: Vector2, ct: Transform2D) -> void:
 			continue
 		var sp: Vector2 = ct * (o.pos + Vector2(0, -24))
 		if Rect2(Vector2(8, 8), vs - Vector2(16, 16)).has_point(sp):
-			if hs == 2:
-				h.allyhp.overhead(o, ct)
-			else:
-				_draw_op_hp(o, ct, st)
+			_draw_op_hp(o, ct, st)
 			continue
 		var d := (sp - c).normalized()
 		offs.append([o, d])
 		edges.append(c + d * minf(absf(box.size.x / 2.0 / maxf(absf(d.x), 0.01)), absf(box.size.y / 2.0 / maxf(absf(d.y), 0.01))))
-	if _tidy:
-		for k in edges.size():
-			edges[k] = _tidy_place(vs, [offs[k][0].id], edges[k], 56.0, 30.0, 34.0, 34.0)
-	elif hs >= 1:
-		edges = h.allyhp.spread(edges, box)
+	for k in edges.size():
+		edges[k] = _tidy_place(vs, [offs[k][0].id], edges[k], 56.0, 30.0, 34.0, 34.0)
 	for k in offs.size():
 		var o = offs[k][0]
 		var d: Vector2 = offs[k][1]
@@ -1317,27 +1242,15 @@ func draw_command(vs: Vector2, ct: Transform2D) -> void:
 		else:
 			UI.text(g.hud, g.font, edge + Vector2(-20, 6), o.cls.left(1), 15, oc, HORIZONTAL_ALIGNMENT_CENTER, 40)
 		g.hud.draw_arc(edge, 20.0, 0.0, TAU, 28, oc, 3.0)
-		var ao: float = 6.0 if hs >= 1 else 0.0   # 原型：外圈换成血量弧，箭头往外挪
-		if hs < 1:
+		var ao: float = 6.0 if hp else 0.0
+		if not hp:
 			g.hud.draw_arc(edge, 23.5, 0.0, TAU, 28, Color(col.r, col.g, col.b, 0.5), 1.0)
 		var tip: Vector2 = edge + d * (33.0 + ao)
 		var base: Vector2 = edge + d * (24.0 + ao)
 		var sd := d.orthogonal() * 7.0
 		g.hud.draw_colored_polygon(PackedVector2Array([tip, base + sd, base - sd]), oc)
-		if hs >= 1 and g.squad.hp_on():
+		if hp:
 			h.allyhp.edge_ring(o, edge)
-	if g.touch.active or h.v2.on():
-		return   # 触屏：模式写在「指挥」键上（touch.gd）；编辑式：写在编队块的四格里（hud_v2.squad）
-	var y: float = h.squad.squad_top(vs) - 38.0
-	var key: String = PlayKeys.cur("command")
-	var x: float = vs.x - 16.0
-	var kw: float = g.font.get_string_size(key, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x + 12.0
-	UI.keycap(g.hud, g.font, Vector2(x - kw, y), key, UI.SUB, 11)
-	var v2: bool = g.squad.Tactics.on()   # 指挥 v2：「移动」升级为「部署」，部署时不再写「突击」（docs/209 §1.6）
-	var lab: String = ("指挥 · 部署" if v2 and g.squad.order_kind == "point" else "指挥 · " + g.squad.STANCE_NAMES[st] + ({"point": " · 移动", "clear": " · 肃清", "focus": " · 集火"}.get(g.squad.order_kind, ""))) + ((" · " + g.squad.PRIO_SHORT[g.squad.priority]) if g.squad.priority != g.squad.default_priority() else "")   # 优先级非缺省时跟在后面（圆盘选的，docs/114 §13 / §15）
-	UI.text(g.hud, g.font, Vector2(x - kw - 228.0, y + 14.0), lab, 14, col, HORIZONTAL_ALIGNMENT_RIGHT, 220)
-	# 突击耐力条（全队共用）：标签下方右对齐；突击中金色、耗尽冷却灰色，细刻度 = 可再次突击的线（command/min_start）
-	draw_stamina_bar(Rect2(Vector2(x - 180.0, y + 21.0), Vector2(180.0, 7.0)))
 
 
 ## 队友小血条（docs/114 §7，command/hp 开时）：突击中、受伤后 3 秒、倒地时显示在头顶；倒地时灰条 = 复活倒计时
@@ -1353,19 +1266,6 @@ func _draw_op_hp(o, ct: Transform2D, st: int) -> void:
 		g.hud.draw_rect(Rect2(r.position, Vector2(r.size.x * k, r.size.y)), Color(0.55, 0.57, 0.6))
 		return
 	h.allyhp.draw_living_overhead(r, clampf(o.cmd_hp, 0.0, 1.0), lw)
-
-
-func draw_stamina_bar(r: Rect2) -> void:
-	var sq = g.squad
-	if not sq.stamina_on():
-		return
-	var fc: Color = UI.GOLD if sq.stance == sq.ROAM else (Color(0.5, 0.52, 0.55) if sq.exhausted else UI.CYAN)
-	g.hud.draw_rect(r.grow(1.0), Color(0.02, 0.03, 0.04, 0.8))
-	g.hud.draw_rect(Rect2(r.position, Vector2(r.size.x * clampf(sq.stamina, 0.0, 1.0), r.size.y)), fc)
-	var mx: float = r.position.x + r.size.x * Bal.v("command/min_start", 0.3)
-	g.hud.draw_line(Vector2(mx, r.position.y - 2.0), Vector2(mx, r.end.y + 2.0), Color(1, 1, 1, 0.55), 1.0)
-	UI.text(g.hud, g.font, Vector2(r.position.x - 72.0, r.end.y + 2.0), "作战时限", 10, UI.SUB, HORIZONTAL_ALIGNMENT_RIGHT, 66)   # 玩家可见名（10-22 定，内部仍叫耐力 stamina）
-
 
 
 ## 头像帧条第 0 帧里头部的方框（帧条像素）：第一行不透明像素往下取约 26 美术像素见方，横向按这几行的不透明范围居中。

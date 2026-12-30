@@ -1,6 +1,6 @@
 extends RefCounted
-## 界面 · HUD 左侧与顶部（2026-10-10 从 hud.gd 拆出，docs/55 §6）：左上面板（等级圆 / 生命 / 灯火 / 侵蚀）与灯火状态条、
-## 顶部中央（击杀 / 时间 / 楼层 / 威胁）、Boss 大血条、人物状态栏、声呐小地图。触屏分支原样保留。
+## 界面 · HUD 顶部与小地图（2026-10-10 从 hud.gd 拆出，docs/55 §6）：经验通栏细条、顶部中央（击杀 / 时间 / 楼层 / 威胁）、
+## Boss 大血条、声呐小地图；人物状态的内容也在这里收集（status_items，画在指挥台 hud_v3）。队长生命 / 灯火在指挥台上。
 const D = preload("res://scripts/data.gd")
 const UI = preload("res://scripts/ui.gd")
 const Bal = preload("res://scripts/core/balance.gd")
@@ -9,9 +9,7 @@ const Game = preload("res://scripts/game.gd")   # 带类型：g.xxx 能推断类
 const Tris = preload("res://scripts/screens/hud_tris.gd")
 const TriBatch = preload("res://scripts/render/tri_batch.gd")
 const PlayClock = preload("res://scripts/run/play_clock.gd")
-const HudUltV = preload("res://scripts/screens/hud_ult_v.gd")
 const TT = preload("res://scripts/core/theme_text.gd")   # 主题文案覆盖（docs/412）
-const HudV2 = preload("res://scripts/screens/hud_v2.gd")   # 编辑式 HUD（docs/222，ui/hud_v2）   # 终结技并进左上的原型开关（ui/hud_ult_v）
 var g: Game
 ## The HUD owns its sections; the return link must not retain it after a run.
 var _owner_ref: WeakRef
@@ -27,105 +25,10 @@ func _init(hud) -> void:
 	g = hud.g
 
 
-## 经验回收提示（经验来源方案 A，架构 00dccbb）：等级圆正下方一行青色小字「回收 +N」。
-## 读 g.pickups.recall_hud_n / recall_hud_t；离上一笔不到 1 秒的回收累加成一个数，最后一笔之后显示 1.5 秒（末 0.5 秒淡出）。
-## 在左上面板的合批段里画（字延后），不加绘制调用
-var _rc_sum := 0.0
-var _rc_first := -INF
-var _rc_last := -INF
-
-
-## 左上面板的缓存签名（hud._layer）：draw_top_left 读到的全部状态。条 / 环的长度按 1/8 像素量化，
-## 有动画（升级 / 经验闪光、受击抖动、低血 / 低灯火闪烁、侵蚀斜纹、回收提示淡出）时带上 g.t 逐帧重画
-func top_left_sig(vs: Vector2) -> Array:
-	var p = g.get("pickups")
-	var rt: float = float(p.recall_hud_t) if p != null and "recall_hud_t" in p else -INF
-	var rec: bool = g.t - rt >= 0.0 and g.t - rt <= 1.5
-	var low: bool = g.hp / g.max_hp < 0.3
-	var anim: bool = g.hud_lv_flash > 0.0 or g.hp_shake > 0.0 or low or g.lamp < 30.0 or g.vfx.lit_k > 0.0 and g.vfx.lit_k < 1.0 or g.corrode_pool > 0.0 or rec
-	return [vs, g.level, int(g.hp), int(g.max_hp), g.shield, g.shield_max, int(g.lamp), int(g.lamp_cap), g.nerve > 1.0, g.corrode_pool > 0.5, rt,
-		h.qpx(150.0 * g.hp / g.max_hp), h.qpx(150.0 * g.hp_trail / g.max_hp), h.qpx(1.2 * g.lamp),
-		h.qpx(1.5 * g.nerve), g.t if anim else 0.0, g.hp_shake]   # hp_shake 按真实时间走，定格 / 慢放时 g.t 不动，要单独记
-
-
-## 左上面板：等级圆 + 生命 / 灯火 / 神经 / 侵蚀（原 _draw_body 第一段）。在 hud 的 top_left 缓存层里画（签名见 top_left_sig）
-func draw_top_left(vs: Vector2) -> void:
-	# 左上（方案 A · 原作顶栏）：等级圆（外圈 = 经验）+「生命值」「灯火」彩色小标签头 + 数值 + 细条；
-	# 名字与编队人数移到右下编队卡；下面一条灯火状态标签条在后面画（和状态效果一起）
-	var o := Vector2(16, 12) + Vector2(float(Cfg.hud_ins()[0]), float(Cfg.hud_ins()[1]))   # 触屏让开刘海 / 灵动岛（桌面为 0）
-	var lf := g.hud_lv_flash
-	var bc := UI.CYAN.lerp(UI.GOLD, lf)
-	var lc0 := o + Vector2(26, 30)
-	if HudV2.on() and HudUltV.ver() == 2:
-		h.v2.top_left()   # 编辑式（docs/222）：等级在 B′ 徽记上（不改），这里只画读数
-		return
-	h.batch_begin()   # 左上面板：色块一批、字最后（性能 9/30）
-	if HudUltV.ver() != 2:   # B′ 徽记环（ui/hud_ult_v 2，10-31 缺省）：等级圆换成队长头像 + 能量环 + 等级牌（hud_ult_v.gd），触屏也是
-		UI.ring(g.hud, lc0, 22.0 + 3.0 * lf, 0.0, bc, lf > 0.2)   # 只显示等级数字；经验进度在屏幕最上沿的通栏细条（draw_xp_top，10-28 用户）
-		UI.ctext(g.hud, g.font, lc0 + Vector2(-20, -6), "LV", 9, UI.SUB, HORIZONTAL_ALIGNMENT_CENTER, 40)
-		UI.ctext(g.hud, g.font, lc0 + Vector2(-26, 13), str(g.level), int(20 * (1.0 + 0.3 * lf)), Color(1, 1, 1).lerp(UI.GOLD, lf), HORIZONTAL_ALIGNMENT_CENTER, 52)
-	draw_recall(lc0)
-	# 生命值
-	var hs := Vector2(sin(g.t * 90.0), cos(g.t * 70.0)) * 3.0 * g.hp_shake / 0.35
-	var low := g.hp / g.max_hp < 0.3
-	var hx := o.x + 64.0
-	var tw0 := UI.tab(g.hud, g.font, Vector2(hx, o.y), "生命值", UI.RED if low else UI.TAB_HP)
-	# 护盾层：小标签头右边一排小菱形
-	for q in g.shield_max:
-		UI.diamond(g.hud, Vector2(hx + tw0 + 10 + q * 11, o.y + 8.5), 4.0, Color(0.5, 0.85, 1.0) if q < g.shield else Color(1, 1, 1, 0.12), Color(0.6, 0.9, 1.0, 0.8))
-	var hpc: Color = UI.RED.lerp(Color(1, 0.8, 0.85), 0.5 + 0.5 * sin(g.t * 10.0)) if low else UI.CYAN
-	var hps := "%d" % int(g.hp)
-	UI.ctext(g.hud, g.font, Vector2(hx, o.y + 40) + hs, hps, 21, UI.RED if low else UI.TEXT)
-	UI.ctext(g.hud, g.font, Vector2(hx + UI.cwidth(g.font, hps, 21) + 4, o.y + 40) + hs, "/ %d" % int(g.max_hp), 13, UI.SUB)
-	UI.gbar(g.hud, Rect2(Vector2(hx, o.y + 47) + hs, Vector2(150, 4)), g.hp / g.max_hp, hpc, 0, g.hp_trail / g.max_hp)
-	h.corrode_seg(Rect2(Vector2(hx, o.y + 47) + hs, Vector2(150, 4)), 1.0)
-	if g.has_lamp:   # 没有灯火机制的主题（萨米）整块不画（docs/412 B10）
-		# 灯火：30 / 70 两道刻度
-		var lx := hx + 172.0
-		var lamp_low := g.lamp < 30.0
-		# 三档颜色（docs/222）：通明亮金（随 vfx.lit_k 过渡）、摇曳原金色、暗淡暗红慢闪（寂灭同色、闪得快些）
-		var lc := UI.GOLD.lerp(Color(1.0, 0.9, 0.5), g.vfx.lit_k) if not lamp_low else Color(0.55, 0.08, 0.1).lerp(Color(0.95, 0.3, 0.25), 0.5 + 0.5 * sin(g.t * (5.0 if g.lamp <= 0.0 else 2.4)))
-		UI.tab(g.hud, g.font, Vector2(lx, o.y), "灯火", UI.TAB_LAMP if not lamp_low else UI.RED)
-		var lps := "%d" % int(g.lamp)
-		UI.ctext(g.hud, g.font, Vector2(lx, o.y + 40), lps, 21, lc if lamp_low else UI.TEXT)
-		UI.ctext(g.hud, g.font, Vector2(lx + UI.cwidth(g.font, lps, 21) + 4, o.y + 40), "/ %d" % int(g.lamp_cap), 13, UI.SUB)
-		var lbr := Rect2(Vector2(lx, o.y + 47), Vector2(120, 4))
-		UI.gbar(g.hud, lbr, g.lamp / 100.0, lc)
-		for tv in [30.0, 70.0]:
-			var tx: float = lbr.position.x + lbr.size.x * tv / 100.0
-			h._hb.rect(Rect2(tx, lbr.position.y - 2, 1, lbr.size.y + 4), Color(1, 1, 1, 0.7))
-	# 神经损伤 / 侵蚀：生命条下方一道洋红细条
-	if g.nerve > 1.0:
-		var ny: float = o.y + 54 + HudUltV.top_add(g.touch.active)   # 终结技原型 A / C 在生命条下多一层，神经细条跟着下移
-		UI.gbar(g.hud, Rect2(Vector2(hx, ny), Vector2(150, 2)), g.nerve / 100.0, Color(1.0, 0.45, 0.85))
-		UI.en(g.hud, g.font, Vector2(hx + 156, ny + 4), "NERVE", 8, Color(1.0, 0.5, 0.9), 1.0)
-	if g.corrode_pool > 0.5:
-		UI.text(g.hud, g.font, Vector2(hx + 190, o.y + 60), "蚀", 11, Color(0.8, 0.5, 1.0))
-	h.batch_end()
-
-
-func draw_recall(lc0: Vector2) -> void:
-	var p = g.get("pickups")
-	if p == null or not ("recall_hud_t" in p):
-		return
-	var t: float = float(p.recall_hud_t)
-	if t > _rc_last:
-		if t - _rc_first > 1.0:
-			_rc_sum = 0.0
-			_rc_first = t
-		_rc_sum += float(p.recall_hud_n)
-		_rc_last = t
-	var age: float = g.t - _rc_last
-	if age < 0.0 or age > 1.5 or _rc_sum < 1.0:
-		return
-	var a: float = clampf((1.5 - age) / 0.5, 0.0, 1.0)
-	UI.ctext(g.hud, g.font, lc0 + Vector2(-40, 35), "回收 +%d" % int(round(_rc_sum)), 11, Color(UI.CYAN.r, UI.CYAN.g, UI.CYAN.b, a), HORIZONTAL_ALIGNMENT_CENTER, 80)
-
-
 ## 经验通栏细条（10-28 用户「学习别的肉鸽，把升级进度条放在最上面，一个细条来记录进度」）：屏幕最上沿全宽 5 像素，
 ## 触屏避开安全区（左右刘海、顶部胶囊）。柠檬黄（10-28 用户「经验换成黄色」；比灯火的琥珀金 UI.GOLD 更亮更偏绿，与队长生命青、队友绿 / 金 / 红区分）；
 ## 吃到经验（g.xp_flash）时条头亮、一道流光扫过已填部分；升级（g.hud_lv_flash，pickups 置 1）时先满条白闪约 0.3 秒再清零回到新进度。
-## 等级数字只在左上等级圆里（不重复）。每帧画在 hud 的 front 块
+## 等级数字在指挥台队长头像上（不重复）。每帧画在 hud 的 front 块
 const XP_H := 5.0
 var _xp_t := -9.0
 
@@ -161,43 +64,6 @@ func draw_xp_top(vs: Vector2) -> void:
 		g.hud.draw_rect(Rect2(r.position, Vector2(r.size.x, r.size.y + 2.0)), Color(1, 1, 1, clampf((lf - 0.7) / 0.3, 0.0, 1.0) * 0.85))
 
 
-## 灯火状态标签条（左上面板下方）
-func draw_lamp_strip(vs: Vector2) -> void:
-	if not g.has_lamp:
-		return   # 没有灯火机制的主题不画（docs/412 B11）
-	if HudV2.on():
-		return   # 编辑式：灯火档并进状态行最前面（hud_v2.lamp_item）
-	var o := Vector2(16, 12) + Vector2(float(Cfg.hud_ins()[0]), float(Cfg.hud_ins()[1]))   # 触屏让开刘海 / 灵动岛（桌面为 0）
-	var st_txt := ""
-	var st_en := "LIGHT"
-	var st_col := UI.GOLD
-	if g.lamp <= 0.0:
-		st_txt = "灯火寂灭 · 持续受伤"
-		st_en = "OUT"
-		st_col = UI.RED
-	elif g.lamp < 30.0:
-		st_txt = "灯火暗淡 · 敌人移速与伤害 +%d%% · 受到的伤害 +%d%% · 拾取 -30%%" % [int(round((Bal.v("lamp/dark_enemy", 1.1) - 1.0) * 100.0)), int(round((Bal.v("lamp/dark_taken", 1.05) - 1.0) * 100.0))]
-		st_en = "DARK"
-		st_col = Color(1, 0.5, 0.5)
-	elif g.lamp >= 70.0:
-		st_txt = "灯火通明 · 照亮范围内敌人受伤 +%d%% · 技力回复 +30%% · 拾取 +20%%" % int(round(Bal.v("lamp/lit_bonus_hi", 0.40) * 100.0))
-	else:
-		st_txt = "灯火摇曳 · 照亮范围内敌人受伤 +%d%%" % int(round(Bal.v("lamp/lit_bonus", 0.25) * 100.0))
-		st_en = "LIT"
-		st_col = Color(1.0, 0.85, 0.6)
-	if h.panel_over_top():
-		return   # 触屏选卡：这一行会被卡片压住截断，不画
-	if Cfg.phone_ui():
-		# 手机（10-27 用户嫌左上胶囊太多）：灯火正常时不常驻（顶上的灯火条已经看得出），只在寂灭时写；
-		# 暗淡由状态胶囊「灯火暗淡」提示，这里不重复
-		if g.lamp > 0.0:
-			return
-		st_txt = st_txt.get_slice(" · ", 0)
-	h.batch_begin()
-	UI.strip(g.hud, g.font, o + Vector2(2, 66 + h.allyhp.top_shift()), st_en, st_txt, st_col, st_col.lerp(UI.TEXT, 0.45))   # 队友血条在队长血条下（hud_allyhp 样式 4）时整行下移
-	h.batch_end()
-
-
 ## 顶部块（顶部中央 + 右上暂停 / 倍速键 + 结局走向，hud 的 top 缓存块）的签名：两段读到的全部状态；威胁进度条按 1/8 像素量化
 func top_sig(vs: Vector2) -> Array:
 	var display_time: float = maxf(0.0, g.t - g.trial.started_at) if g.trial.active else g.t
@@ -206,7 +72,7 @@ func top_sig(vs: Vector2) -> Array:
 		tfrac = clampf((g.t - D.THREAT[g.threat].t) / (D.THREAT[g.threat + 1].t - D.THREAT[g.threat].t), 0.0, 1.0)
 	return [vs, h.panel_over_top(), int(display_time), g.kills, g.threat, h.qpx(140.0 * tfrac), g.trial.active, g.tier, g.touch.active, g.state,
 		h.relics.top_hover(vs), PlayClock.current_label(), g.ending, Cfg.endings_cleared.size(), g.endg.cur, g.relics.size(),
-		g.ingots if HudV2.on() else 0, g.relics.slice(-3) if HudV2.on() else []]
+		g.ingots, g.relics.slice(-3)]
 
 
 ## 顶部中央：击杀 / 时间 / 楼层 / 威胁进度（原 _draw_body「顶部中央」段）。
@@ -214,44 +80,10 @@ func top_sig(vs: Vector2) -> Array:
 func draw_top_center(vs: Vector2) -> void:
 	# 顶部中央（方案 A · 明日方舟战斗顶栏）：[敌人] 击杀 | [时钟] 时间；
 	# 下面一行「◆ 楼层 + 英文」（背后淡金四叶环，原作地图顶部楼层名的样子）、威胁进度细线、威胁 / 难度
-	var display_time: float = maxf(0.0, g.t - g.trial.started_at) if g.trial.active else g.t
-	var mm := int(display_time) / 60
-	var ss := int(display_time) % 60
-	var cx0 := vs.x / 2.0
 	h.batch_begin()   # 顶部中央 + 右上暂停键：色块一批、字最后（性能 9/30）
 	if h.panel_over_top():
 		return   # 触屏选卡时面板标题占这里；合批段照常由 draw_right_top 收
-	if HudV2.on():
-		h.v2.top_center(vs)
-		return
-	UI.fade_band(g.hud, Rect2(cx0 - 160, 8, 320, 40), Color(0.03, 0.035, 0.045, 0.8), 56.0)
-	var ks := str(g.kills)
-	var kw := UI.cwidth(g.font, ks, 23)
-	var lx0 := cx0 - 16.0 - (20.0 + 6.0 + kw + 4.0 + 24.0)
-	UI.icon(g.hud, "enemy", Vector2(lx0 + 10, 28), 20.0, Color.WHITE)
-	UI.ctext(g.hud, g.font, Vector2(lx0 + 26, 37), ks, 23, UI.TEXT)
-	UI.text(g.hud, g.font, Vector2(lx0 + 30 + kw, 36), "击杀", 11, UI.SUB)
-	h._hb.rect(Rect2(cx0 - 0.5, 18, 1, 20), Color(1, 1, 1, 0.28))
-	UI.icon(g.hud, "clock", Vector2(cx0 + 25, 28), 18.0, Color.WHITE)
-	UI.ctext(g.hud, g.font, Vector2(cx0 + 38, 38), "%02d:%02d" % [mm, ss], 25, UI.TEXT)
-	var tr: Dictionary = D.THREAT[g.threat]
-	var tfrac: float = 1.0
-	if g.threat < D.THREAT.size() - 1:
-		tfrac = clampf((g.t - tr.t) / (D.THREAT[g.threat + 1].t - tr.t), 0.0, 1.0)
-	var tcol := Color(0.9, 0.45, 1.0).lerp(UI.RED, float(g.threat) / (D.THREAT.size() - 1))
-	var fname: String = "Boss 演练" if g.trial.active else tr.name
-	var fen: String = "TRIAL" if g.trial.active else String(tr.get("en", ""))
-	var fw0 := g.font.get_string_size(fname, HORIZONTAL_ALIGNMENT_LEFT, -1, UI.fs(14)).x
-	var few := UI.en_width(g.font, fen, 10, 3.0)
-	var fx0 := cx0 - (14.0 + fw0 + 10.0 + few) / 2.0
-	# 四叶饰只衬在海域名字后面（docs/213 P3：原来 r 34、0.28 横穿英文名和击杀 / 计时底条）
-	UI.quatrefoil(g.hud, Vector2(fx0 + 14 + fw0 / 2.0, 61), 22.0, Color(UI.GOLD.r, UI.GOLD.g, UI.GOLD.b, 0.14), 1.4)
-	UI.diamond(g.hud, Vector2(fx0 + 4, 61), 3.5, UI.GOLD)
-	UI.text(g.hud, g.font, Vector2(fx0 + 14, 66), fname, 14, UI.TEXT, HORIZONTAL_ALIGNMENT_LEFT, -1, 2)
-	UI.en(g.hud, g.font, Vector2(fx0 + 24 + fw0, 65), fen, 10, UI.SUB, 3.0)
-	UI.gbar(g.hud, Rect2(cx0 - 70, 73, 140, 2), tfrac, tcol)
-	var threat_label := "不记录通关进度" if g.trial.active else ("威胁 %s" % ["Ⅰ", "Ⅱ", "Ⅲ", "Ⅳ", "Ⅴ", "Ⅵ"][g.threat]) + (("  ·  %s" % D.tier_name(g.tier)) if g.tier > 0 else "")
-	UI.text(g.hud, g.font, Vector2(cx0 - 150, 90), threat_label, 14 if g.touch.active else 11, UI.SUB, HORIZONTAL_ALIGNMENT_CENTER, 300, 2)
+	h.v2.top_center(vs)
 
 
 ## Boss 血条块的实际底部（没有血条时 0）；横幅（hud_banners.banner_y）与 Boss 登场名片从这里往下让
@@ -560,14 +392,6 @@ func boss_bars() -> Array:
 	return out
 
 
-## 状态条缓存块（hud 的 status）的签名：本帧的标签片列表（文字 / 颜色 / 进度条长度按 1/8 像素量化）+ 换行宽度
-func status_sig(vs: Vector2, items: Array) -> Array:
-	var sig: Array = [vs, boss_bars().is_empty(), g.touch.active, h.allyhp.top_shift(), h.v2.lamp_item()[0] if HudV2.on() else ""]
-	for it in items:
-		sig.append([it[0], it[1], h.qpx(100.0 * float(it[2])) if float(it[2]) >= 0.0 else -1])
-	return sig
-
-
 ## 状态条的标签片：[文字, 颜色, 进度 0..1 或 -1]；开场 / 介绍 / 演出时为空
 func status_items() -> Array:
 	if g.state == Game.S.OPENING or g.state == Game.S.INTRO or g.state == Game.S.SHOW:
@@ -638,88 +462,6 @@ func status_items() -> Array:
 	for m in g.mechs:
 		mi.append_array(m.status_items())   # 主题机制状态（萨米国度 C4 样片：站在国度里），缺省空；排最前，免得有 Boss 血条时被收成「+N」
 	return mi + items if not mi.is_empty() else items
-
-
-## 状态标签片排版：[[标签片, 位置], …]；顺带记下最后一行的下沿（status_bottom，左侧事件槽从它下面排）。
-## 桌面最多 2 行（docs/221 H3：以前会长到 3 行、行尾被切掉），放不下的收成「+N」（全部在属性面板里看）
-const STATUS_FS := 12   # 手机局内经 UI.fs 放大到约 14（docs/37 下限之上）
-const STATUS_ROWS := 2
-var status_bottom := 0.0
-func status_layout(vs: Vector2, items: Array) -> Array:
-	var ph: bool = Cfg.phone_ui()
-	var x0 := 18.0
-	var y: float = (80.0 if ph and g.lamp > 0.0 else 104.0) + h.allyhp.top_shift()   # 手机：灯火行不常驻，胶囊上移补位；队友血条在队长血条下时下移
-	status_bottom = y
-	if items.is_empty():
-		return []
-	var fs := STATUS_FS
-	# 换行宽度（§1.15）：min(360, Boss 细血条左边 − 8)，有 Boss 血条时不钻到血条下面
-	var wrap_x := 360.0
-	if not boss_bars().is_empty():
-		wrap_x = minf(360.0, g.hud.size.x / 2.0 - minf(BB_W_MAX, g.hud.size.x * 0.5) / 2.0 - 8.0)
-	# 手机：最多 3 枚，其余收成「+N」（全部在属性面板里看；10-27 用户嫌左上胶囊太大太多）
-	if ph and items.size() > 3:
-		var more: int = items.size() - 2
-		items = items.slice(0, 2) + [["+%d" % more, Color(0.8, 0.84, 0.88), -1.0]]
-	var cw_of := func(s: String) -> float: return g.font.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, UI.fs(fs)).x + 16.0   # 与 UI.chip 的宽度算法一致
-	var out: Array = []
-	var x := x0
-	var row := 0
-	for i in items.size():
-		var it: Array = items[i]
-		var cw: float = cw_of.call(it[0])
-		if x + cw > wrap_x and x > x0:
-			if row + 1 >= STATUS_ROWS:
-				# 最后一行放不下了：把这一枚和后面的收成「+N」，必要时再让出前一枚的位置
-				var more := items.size() - i
-				var mw: float = cw_of.call("+%d" % (more + 1))
-				while not out.is_empty() and x + mw > wrap_x and (out[-1][1] as Vector2).y == y:
-					x = (out[-1][1] as Vector2).x
-					out.pop_back()
-					more += 1
-				out.append([["+%d" % more, Color(0.8, 0.84, 0.88), -1.0], Vector2(x, y)])
-				break
-			x = x0
-			y += fs + 14.0
-			row += 1
-		out.append([it, Vector2(x, y)])
-		x += g.font.get_string_size(it[0], HORIZONTAL_ALIGNMENT_LEFT, -1, UI._ks(g.hud, fs)).x + 16.0 + 6.0   # 同 _chip_b 的实画宽度
-	status_bottom = y + UI.fs(fs) + 10.0
-	return out
-
-
-func draw_status(vs: Vector2, items: Array) -> void:
-	if HudV2.on():
-		status_bottom = h.v2.status(vs, items, 84.0 + h.allyhp.top_shift())
-		return
-	var lay: Array = status_layout(vs, items)
-	if lay.is_empty():
-		return
-	var fs := STATUS_FS
-	# 合批（docs/50 §13）：标签片的底 / 色条 / 进度细条一批，字（同字体同字号）一批；各片互不重叠，字画在最后与原来相同
-	var tb := TriBatch.new()
-	var tx: Array = []
-	for e in lay:
-		var it: Array = e[0]
-		var p: Vector2 = e[1]
-		var w: float = _chip_b(tb, tx, p, it[0], it[1], UI._ks(g.hud, fs))
-		if it[2] >= 0.0:
-			tb.rect(Rect2(p.x, p.y + fs + 8.0, w * it[2], 2), it[1])
-	tb.flush(g.hud)
-	for f in tx:
-		f.call()
-
-
-## 同 UI._chip（暗底 + 左侧色条 + 字），色块进 tb、字进 tx（同一字体字号，连着画）
-func _chip_b(tb: TriBatch, tx: Array, pos: Vector2, s: String, col: Color, size: int) -> float:
-	var w := g.font.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x + 16.0
-	tb.rect(Rect2(pos, Vector2(w, size + 8)), Color(0.03, 0.035, 0.045, 0.8 * col.a))
-	tb.rect(Rect2(pos, Vector2(3, size + 8)), col)
-	var tc: Color = Color(col.r, col.g, col.b, col.a).lerp(Color(UI.TEXT.r, UI.TEXT.g, UI.TEXT.b, col.a), 0.3)
-	var ci: CanvasItem = g.hud
-	var fnt: Font = g.font
-	tx.append(func(): ci.draw_string(fnt, pos + Vector2(9, size + 2), UI.Loc.s(s), HORIZONTAL_ALIGNMENT_LEFT, -1, size, tc))
-	return w
 
 
 ## 小地图（左下）：以水月为中心，显示约 1100 范围内的敌人、精英、Boss、宝箱、道具与商人

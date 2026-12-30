@@ -48,12 +48,14 @@ func _ready() -> void:
 			await get_tree().process_frame
 		await RenderingServer.frame_post_draw
 		get_viewport().get_texture().get_image().save_png(out.path_join("ev_%s.png" % id))
-		if sel >= 0 and sel < g.choices.size():   # --sel=<几>：再截一张选中那一条的
-			g.panel_ui.choose(sel)
+		if sel >= 0 and sel < g.choices.size():   # --sel=<几>：再截一张焦点停在那一条上的
+			g.nav_sel = sel
+			g.kb_nav = true
+			g.panel_ui._sel_redraw()
 			await _wait(0.3)
 			await RenderingServer.frame_post_draw
 			get_viewport().get_texture().get_image().save_png(out.path_join("ev_%s_sel.png" % id))
-			g.panel_ui.sel_i = -1
+			g.kb_nav = false
 		print("EVENT SHOT ", id, " panel=", g.panel.size, " ins=", Cfg.safe_insets(), " form=", Cfg.ui_form())
 		g.panel.visible = false
 		g.state = g.S.PLAY

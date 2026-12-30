@@ -80,7 +80,7 @@ var title_low := 0.0     # 标题的基线：外文的「自动暂停」那句�
 const G2_STEP := 60.0   # 手机暂停两行按钮的行距（按钮 46 高 + 点击区上下各外扩 7）
 
 
-## 暂停表盘：一圈细表盘描出、12 道刻度依次出现；洋红秒针飞转减速，越过 12 点一点再弹回停住，停住时外扩一圈细环
+## 暂停表盘：刻度环描出；秒针飞转减速，越过 12 点一点再弹回停住，停住时外扩一圈细环
 func _draw_dial(c: Vector2, rad: float) -> void:
 	var t := _mt()
 	var ci: CanvasItem = g.hud
@@ -96,34 +96,14 @@ func _draw_dial(c: Vector2, rad: float) -> void:
 		_dial_hand(ci, c, rad, -720.0 * (1.0 - UM.out_back(hk, 1.6)), 1.0)
 	var st := (t - HAND0 - HAND) / 0.3
 	if st > 0.0 and st < 1.0:
-		var rc: Color = Color(1, 1, 1) if _dial_v3() else UI.CYAN
-		ci.draw_arc(c, rad + 26.0 * UM.out_cubic(st), 0.0, TAU, 48, Color(rc.r, rc.g, rc.b, 0.6 * (1.0 - st)), 1.5)
+		ci.draw_arc(c, rad + 26.0 * UM.out_cubic(st), 0.0, TAU, 48, Color(1, 1, 1, 0.6 * (1.0 - st)), 1.5)
 
 
-## 指挥台统一（docs/222 §20，用户 11-05「时钟是不是也可以再画一下」）
-func _dial_v3() -> bool:
-	return g.hud_view.v3 != null and g.hud_view.v3.on()
-
-
+## 表盘（docs/222 §20，用户 11-05「时钟是不是也可以再画一下」）：外圈 60 格刻度环（整点长，同指挥台头像的终结技环），按 ak 顺时针画出；内圈 6 段威胁环（已过的白、当前段按进度填、
+## 未到的暗），表下一行「威胁 Ⅰ · 浅滩」。不用青（不可操作）、不用洋红（不是危险）
 func _dial_face(ci: CanvasItem, c: Vector2, rad: float, ak: float, a: float) -> void:
 	if ak <= 0.0:
 		return
-	if _dial_v3():
-		_dial_face_v3(ci, c, rad, ak, a)
-		return
-	ci.draw_circle(c, rad, Color(0.02, 0.05, 0.07, 0.55 * a))
-	ci.draw_arc(c, rad, -PI / 2.0, -PI / 2.0 + TAU * ak, 48, Color(UI.CYAN.r, UI.CYAN.g, UI.CYAN.b, 0.8 * a), 1.5)
-	for i in 12:
-		if float(i) / 12.0 > ak:
-			break
-		var d := Vector2.from_angle(deg_to_rad(i * 30.0 - 90.0))
-		var r0 := rad - (11.0 if i % 3 == 0 else 6.0)
-		ci.draw_line(c + d * r0, c + d * (rad - 2.0), Color(1, 1, 1, (0.75 if i % 3 == 0 else 0.45) * a), 2.0 if i % 3 == 0 else 1.0)
-
-
-## v3 表盘：外圈 60 格刻度环（整点长，同指挥台头像的终结技环），按 ak 顺时针画出；内圈 6 段威胁环（已过的白、当前段按进度填、
-## 未到的暗），表下一行「威胁 Ⅰ · 浅滩」。不用青（不可操作）、不用洋红（不是危险）
-func _dial_face_v3(ci: CanvasItem, c: Vector2, rad: float, ak: float, a: float) -> void:
 	ci.draw_circle(c, rad, Color(0.01, 0.015, 0.02, 0.6 * a))
 	for i in 60:
 		if float(i) / 60.0 > ak:
@@ -155,17 +135,12 @@ func _dial_face_v3(ci: CanvasItem, c: Vector2, rad: float, ak: float, a: float) 
 		UI.text(ci, g.font, Vector2(c.x - 100.0, c.y + rad + 26.0), lab, 13, Color(0.6, 0.63, 0.66, a), HORIZONTAL_ALIGNMENT_CENTER, 200)
 
 
-## deg：秒针相对 12 点的角度（顺时针为正）
+## 白色细针 + 针尾短配重 + 中心白点（不用洋红）。deg：秒针相对 12 点的角度（顺时针为正）
 func _dial_hand(ci: CanvasItem, c: Vector2, rad: float, deg: float, a: float) -> void:
 	var d := Vector2.from_angle(deg_to_rad(deg - 90.0))
-	if _dial_v3():   # 白色细针 + 针尾短配重 + 中心白点（不用洋红）
-		ci.draw_line(c - d * rad * 0.18, c + d * (rad - 12.0), Color(0.93, 0.935, 0.94, a), 1.5)
-		ci.draw_circle(c + d * (rad - 12.0), 2.0, Color(0.93, 0.935, 0.94, a))
-		ci.draw_circle(c, 3.0, Color(0.93, 0.935, 0.94, a))
-		return
-	var red := Color(UI.RED.r, UI.RED.g, UI.RED.b, a)
-	ci.draw_line(c - d * rad * 0.2, c + d * (rad - 14.0), red, 2.0)
-	ci.draw_circle(c, 3.5, Color(1, 1, 1, a))
+	ci.draw_line(c - d * rad * 0.18, c + d * (rad - 12.0), Color(0.93, 0.935, 0.94, a), 1.5)
+	ci.draw_circle(c + d * (rad - 12.0), 2.0, Color(0.93, 0.935, 0.94, a))
+	ci.draw_circle(c, 3.0, Color(0.93, 0.935, 0.94, a))
 
 
 ## UI.heading 的带透明度版（失败结算标题行对焦时用；终态仍调 UI.heading，像素不变）
@@ -229,8 +204,8 @@ func draw(vs: Vector2, title: String, en_title: String, col: Color, opts: Array,
 		UI.text(g.hud, g.font, Vector2(gc.x - 90, gc.y + 124), "结局 %s" % ["Ⅰ", "Ⅱ", "Ⅲ", "Ⅳ"][maxi(idx, 0)], 14, Color(col.r, col.g, col.b, 0.8), HORIZONTAL_ALIGNMENT_CENTER, 180)
 		UI.text(g.hud, g.font, Vector2(gc.x - 110, gc.y + 144), "已达成 %d / 4" % Cfg.endings_cleared.size(), 12, UI.SUB, HORIZONTAL_ALIGNMENT_CENTER, 220)
 	# 暂停 · 指挥台统一（docs/222 §20）：不画面板框和水纹，只留一片暗底 + 对角两枚直角刻度；按钮去钢蓝底，悬停 / 手柄选中才是青
-	var v3p: bool = g.state == Game.S.PAUSE and g.hud_view.v3 != null and g.hud_view.v3.on()
-	if v3p:
+	var paused: bool = g.state == Game.S.PAUSE
+	if paused:
 		g.hud.draw_rect(r, Color(0.01, 0.015, 0.02, 0.55 * dim))
 		var tk := Color(1, 1, 1, 0.5 * dim)
 		g.hud.draw_polyline(PackedVector2Array([r.position + Vector2(0, 14), r.position, r.position + Vector2(14, 0)]), tk, 1.0)
@@ -330,7 +305,7 @@ func draw(vs: Vector2, title: String, en_title: String, col: Color, opts: Array,
 		if bm[1] <= 0.0:
 			continue
 		br.position.x += bm[0]
-		if v3p and not hov:
+		if paused and not hov:
 			g.hud.draw_rect(br, _fa(Color(1, 1, 1, 0.04), bm[1]))
 			g.hud.draw_rect(br, _fa(Color(1, 1, 1, 0.28), bm[1]), false, 1.0)
 		else:

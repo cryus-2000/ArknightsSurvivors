@@ -1,8 +1,8 @@
 extends Node
 ## 手机「详情」框里的点击（docs/276 §16.7，12-26 审查）：外文把框放宽到至少 240，会盖住旁边的卡，框自己又不接点击。
 ## 界面 110%（网页版缺省）：100% 时选卡页的框只比卡宽一点，盖不到邻卡。
-## 商店：选中 A → 开 B 的「详情」→ 点框里落在 A 上的地方 → 只收起说明，没扣锭、没买、选中的还是 A；框外再点 A 照旧买下；
-## 点框里落在 B 自己身上的地方也只收起。选卡页（五选一藏品）同样。中文：框不出自己那张卡，点在框里照旧算点这张卡。
+## 商店：开 B 的「详情」→ 点框里落在 A 上的地方 → 只收起说明，没扣锭、没买；落在 B 自己身上、落在两张卡中间也一样；框外点 A 照常买下。
+## 选卡页（五选一藏品）同样，手柄按确认照旧选焦点那张。中文：框不出自己那张卡，点在框里照旧算点这张卡。
 ## 全程走 Input.parse_input_event 的真实触点（缺省会跟着补一个模拟鼠标键，卡片按钮认的是它）
 var failures := 0
 var game: Node
@@ -57,10 +57,9 @@ func open_detail(i: int) -> void:
 	check(game.panel_ui.detail_i == i, "点「详情」键应展开第 %d 张的说明（现在 %d）" % [i, game.panel_ui.detail_i])
 
 
-## 卡底部的操作条：说明框盖不到的地方
-func foot(i: int) -> Vector2:
-	var r: Rect2 = cards()[i].get_global_rect()
-	return Vector2(r.get_center().x, r.end.y - 16.0 * r.size.y / cards()[i].size.y)
+## 已经卖出的是第几件
+func sold() -> Array:
+	return range(game.shop_items.size()).filter(func(k): return game.shop_items[k].get("sold", false))
 
 
 ## 第 a 张卡上没被说明框盖住、也不在「详情」键上的一点（从下往上找）
@@ -125,7 +124,7 @@ func shop(lang: String) -> void:
 			await open_detail(i)
 			check(not box().has_area(), "中文不记说明框")
 			await tap(cards()[i].get_global_rect().get_center())
-			check(U.detail_i == -1 and U.sel_i == i, "中文：点在框里照旧选中这张卡（选中 %d，要 %d）" % [U.sel_i, i])
+			check(U.detail_i == -1 and game.shop_items[i].get("sold", false), "中文：点在框里照旧买下这张卡（第 %d 件，卖出 %s）" % [i, sold()])
 		await shut()
 		return
 	var ab: Array = await pair()
@@ -134,27 +133,24 @@ func shop(lang: String) -> void:
 		return
 	var a: int = ab[0]
 	var b: int = ab[1]
-	await tap(foot(a))
-	check(U.sel_i == a, "%s：点操作条选中第 %d 张（现在 %d）" % [lang, a, U.sel_i])
 	var gold: int = game.ingots
 	await open_detail(b)
 	var p: Vector2 = cards()[a].get_global_rect().intersection(box()).get_center()
 	await tap(p)
 	check(U.detail_i == -1, "%s：点在框里应收起说明" % lang)
-	check(game.ingots == gold and not game.shop_items[a].get("sold", false), "%s：点在框里不能买下旁边那件（锭 %d → %d）" % [lang, gold, game.ingots])
-	check(U.sel_i == a, "%s：选中的不变（%d → %d）" % [lang, a, U.sel_i])
+	check(game.ingots == gold and sold().is_empty(), "%s：点在框里不能买下旁边那件（锭 %d → %d，卖出 %s）" % [lang, gold, game.ingots, sold()])
 	await open_detail(b)
 	await tap(cards()[b].get_global_rect().intersection(box()).get_center())
-	check(U.detail_i == -1 and U.sel_i == a and game.ingots == gold, "%s：点在框里落在自己那张卡上也只收起（选中 %d）" % [lang, U.sel_i])
+	check(U.detail_i == -1 and sold().is_empty() and game.ingots == gold, "%s：点在框里落在自己那张卡上也只收起（卖出 %s）" % [lang, sold()])
 	var ga: Rect2 = cards()[a].get_global_rect()
 	var gb: Rect2 = cards()[b].get_global_rect()
 	await open_detail(b)
 	await tap(Vector2((minf(ga.end.x, gb.end.x) + maxf(ga.position.x, gb.position.x)) / 2.0, box().get_center().y))
-	check(U.detail_i == -1 and U.sel_i == a and game.ingots == gold, "%s：点在框里、两张卡中间的空处也收起（说明 %d）" % [lang, U.detail_i])
+	check(U.detail_i == -1 and sold().is_empty() and game.ingots == gold, "%s：点在框里、两张卡中间的空处也收起（说明 %d，卖出 %s）" % [lang, U.detail_i, sold()])
 	await open_detail(b)
 	check(bare(a) != Vector2.INF, "%s：第 %d 张应有露在框外的地方" % [lang, a])
 	await tap(bare(a))
-	check(game.shop_items[a].get("sold", false), "%s：框外再点选中的那张，照旧买下（锭 %d → %d）" % [lang, gold, game.ingots])   # 有的藏品自己给锭，不看锭数
+	check(sold() == [a], "%s：点框外露出来的地方，照常买下那一件（要第 %d 件，卖出 %s）" % [lang, a, sold()])   # 有的藏品自己给锭，不看锭数
 	await shut()
 
 
@@ -169,17 +165,19 @@ func choice(lang: String) -> void:
 	check(not ab.is_empty(), "%s：五选一时应有一张卡的说明框盖住邻卡" % lang)
 	if ab.is_empty():
 		return
-	await tap(foot(ab[0]))
-	check(U.sel_i == ab[0], "%s：选中第 %d 张（现在 %d）" % [lang, ab[0], U.sel_i])
+	var had: int = game.relics.size()
 	await open_detail(ab[1])
 	await tap(cards()[ab[0]].get_global_rect().intersection(box()).get_center())
-	check(U.detail_i == -1 and U.sel_i == ab[0] and game.state == game.S.CHOICE, "%s：选卡页点在框里只收起说明（选中 %d，状态 %d）" % [lang, U.sel_i, game.state])
+	check(U.detail_i == -1 and game.relics.size() == had and game.state == game.S.CHOICE, "%s：选卡页点在框里只收起说明（藏品 %d → %d，状态 %d）" % [lang, had, game.relics.size(), game.state])
 	var c: int = range(cards().size()).filter(func(k): return not ab.has(k)).front()
 	await open_detail(ab[1])
 	Pad._set_using(true)
 	cards()[c].pressed.emit()
 	Pad._set_using(false)
-	check(U.sel_i == c, "%s：手柄按确认照旧选中焦点那张（选中 %d，要 %d）" % [lang, U.sel_i, c])
+	check(game.relics.has(opts[c].id) and not game.relics.has(opts[ab[0]].id) and not game.relics.has(opts[ab[1]].id), "%s：手柄按确认照旧选焦点那张（要 %s，到手 %s）" % [lang, opts[c].id, game.relics])
+	for id in opts.map(func(o): return o.id):   # 下一种语言还用这五件
+		game.relics.erase(id)
+		game.rfx.lv.erase(id)
 	game.panel.visible = false
 	game.choices.clear()
 

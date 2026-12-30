@@ -38,7 +38,6 @@ func _process(_d: float) -> void:
 	if not Bal._data.has("build"):
 		Bal._data["build"] = {}
 	Bal._data["build"]["merchant_preview"] = 1
-	Bal._data["build"]["affinity_ui"] = 1
 	test_recruit_query()
 	test_first_merchant()
 	test_refresh_and_leave()

@@ -198,10 +198,11 @@ func in_game() -> void:
 	Cfg.touch_layout = {"dash": TL.encode(dash_c, vs, 1.3), "speed": TL.encode(sp_c, vs, 1.2), "stick": TL.encode(st_c, vs, 1.2)}
 	var L: Dictionary = game.touch.layout(vs)
 	check(L.dash.c.is_equal_approx(dash_c) and is_equal_approx(L.dash.s, 1.3), "冲刺键应在自定义位置 %s" % L.dash.c)
-	check(game.touch.speed_rect(vs).get_center().is_equal_approx(sp_c), "倍速键应在自定义位置")
+	var sp_r: Rect2 = game.hud_view.v2.plates(vs).speed   # 倍速 / 暂停 / 属性是右上三块小牌，挪过的照布局位置
+	check(sp_r.get_center().is_equal_approx(sp_c), "倍速键应在自定义位置（现在 %s）" % sp_r.get_center())
 	check(is_equal_approx(game.touch.stick_r(), TL.RADIUS * 1.2), "摇杆行程应按缩放（%.1f）" % game.touch.stick_r())
 	# 点冲刺键（按 btn_rects；无头下 HUD 不画，手动按布局补一份）
-	game.touch.btn_rects = [[Rect2(dash_c - Vector2(30, 30), Vector2(60, 60)), "dash"], [game.touch.speed_rect(vs), "speed"]]
+	game.touch.btn_rects = [[Rect2(dash_c - Vector2(30, 30), Vector2(60, 60)), "dash"], [sp_r, "speed"]]
 	var sp0: float = Cfg.play_speed
 	await tap(1, win(sp_c))
 	await frames(2)

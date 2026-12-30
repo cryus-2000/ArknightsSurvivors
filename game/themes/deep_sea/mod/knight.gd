@@ -470,32 +470,3 @@ func draw(mask: CanvasItem = null) -> void:
 
 
 const RIM := Color(0.85, 1.6, 2.1, 0.22)   # 我方的一圈淡青边
-
-
-## HUD：援护栏右侧的骑士格（不占 3 个援护位）
-## 已入潮（submerged）：格子不删，整格变灰，标「已入潮」——结局二仍按「骑士在」判定
-## HUD 圆头像：待机第 0 帧里头和肩那一块（枪很长，整只塞进圈里人就看不清了）
-func _hud_src(at: Texture2D) -> Rect2:
-	var fw: float = float(at.get_width()) / A.enemy_frames(BODY, 8)
-	var h: float = minf(at.get_height(), fw) * 0.5
-	var x: float = fw * A.enemy_pixel_anchor(BODY, Vector2(0.45, 0.94)).x
-	return Rect2(roundf(x - h * 0.5), 0.0, h, h)
-
-
-func draw_hud(hud: CanvasItem, c: Vector2) -> void:
-	if not alive and not submerged:
-		return
-	var font: Font = g.font
-	var grey := Color(0.45, 0.5, 0.56)
-	var acol := grey if submerged else Color(0.6, 0.85, 1.0)
-	UI.ring(hud, c, 21.0, 1.0 if submerged else clampf(hp / maxhp, 0.0, 1.0), acol, false, submerged)
-	var at: Texture2D = g.tex.get(BODY)
-	if at != null:
-		var src: Rect2 = _hud_src(at)
-		var mod := Color(0.4, 0.42, 0.46, 0.75) if submerged else Color.WHITE
-		hud.draw_texture_rect_region(at, Rect2((c - Vector2(15, 15)).round(), Vector2(30, 30)), src, mod)
-	UI.text(hud, font, c + Vector2(-30, 36), "骑士", 11, grey if submerged else UI.TEXT, HORIZONTAL_ALIGNMENT_CENTER, 60, 2)
-	if submerged:
-		UI.text(hud, font, c + Vector2(-30, -40), "已入潮", 10, grey, HORIZONTAL_ALIGNMENT_CENTER, 60, 2)
-	elif state == "retreat":
-		UI.text(hud, font, c + Vector2(-30, -40), "撤退", 10, Color(1.0, 0.7, 0.5), HORIZONTAL_ALIGNMENT_CENTER, 60, 2)

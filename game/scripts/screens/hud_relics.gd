@@ -1,13 +1,8 @@
 extends RefCounted
-## 界面 · HUD 右上（2026-10-10 从 hud.gd 拆出，docs/55 §6）：暂停键（触屏有自己的）、倍速键、藏品栏（缓存层）与悬停说明、当前结局走向。
-const Bal = preload("res://scripts/core/balance.gd")
-const PlayClock = preload("res://scripts/run/play_clock.gd")
+## 界面 · HUD 右上（2026-10-10 从 hud.gd 拆出，docs/55 §6）：暂停键 / 倍速键的点击区域、藏品悬停说明；画面在 hud_v2.right_top。
 const UI = preload("res://scripts/ui.gd")
 const PlayKeys = preload("res://scripts/core/play_keys.gd")   # 局内键名按当前绑定（可改键）
 const Game = preload("res://scripts/game.gd")   # 带类型：g.xxx 能推断类型，成员名拼错在加载时就报错
-const Tris = preload("res://scripts/screens/hud_tris.gd")
-const HudV2 = preload("res://scripts/screens/hud_v2.gd")   # 编辑式 HUD（docs/222，ui/hud_v2）
-const TriBatch = preload("res://scripts/render/tri_batch.gd")
 var g: Game
 ## The HUD owns its sections; the return link must not retain it after a run.
 var _owner_ref: WeakRef
@@ -26,13 +21,9 @@ func _init(hud) -> void:
 ## 暂停 / 倍速键的点击区域（g.pause_btn / g.speed_btn）：hud 登记时每帧算，与 draw_right_top / draw_speed_button 画的位置相同
 ## （顶部块缓存时不重画，点击区域不能靠绘制时写）
 func update_buttons(vs: Vector2) -> void:
-	if HudV2.on():
-		var P: Dictionary = h.v2.plates(vs)
-		g.pause_btn = P.pause if not g.touch.active and g.state == Game.S.PLAY else Rect2()
-		g.speed_btn = P.speed if g.state == Game.S.PLAY and not g.touch.active else Rect2()
-		return
-	g.pause_btn = Rect2(vs.x - 56, 12, 40, 40) if not g.touch.active and g.state == Game.S.PLAY else Rect2()
-	g.speed_btn = _speed_rect(vs) if g.state == Game.S.PLAY and not g.touch.active else Rect2()
+	var P: Dictionary = h.v2.plates(vs)
+	g.pause_btn = P.pause if not g.touch.active and g.state == Game.S.PLAY else Rect2()
+	g.speed_btn = P.speed if g.state == Game.S.PLAY and not g.touch.active else Rect2()
 
 
 ## 顶部块签名用：鼠标悬停在暂停键 / 倍速键上（只在 PLAY、非触屏时有悬停效果）
@@ -40,84 +31,16 @@ func top_hover(vs: Vector2) -> Array:
 	if g.touch.active or g.state != Game.S.PLAY:
 		return [false, false]
 	var mp := g.hud.get_local_mouse_position()
-	if HudV2.on():
-		var P: Dictionary = h.v2.plates(vs)
-		return [(P.pause as Rect2).has_point(mp), (P.speed as Rect2).has_point(mp), g.tray_cells.any(func(c): return (c[0] as Rect2).has_point(mp))]
-	return [Rect2(vs.x - 56, 12, 40, 40).has_point(mp), _speed_rect(vs).has_point(mp)]
+	var P: Dictionary = h.v2.plates(vs)
+	return [(P.pause as Rect2).has_point(mp), (P.speed as Rect2).has_point(mp), g.tray_cells.any(func(c): return (c[0] as Rect2).has_point(mp))]
 
 
-func _speed_rect(vs: Vector2) -> Rect2:
-	return g.touch.speed_rect(vs) if g.touch.active else Rect2(vs.x - 72.0, 76.0, 56.0, 34.0)
-
-
-## 藏品栏缓存块（hud 的 relics）登记：藏品 / 等级 / 悬停格变了才重画（原在 draw_right_top 里登记）
-func register_tray(vs: Vector2) -> void:
-	if HudV2.on():
-		return   # 编辑式：藏品收成右上一条（hud_v2.right_top，在顶部块里画）
-	var trp := Vector2(vs.x - 80.0, 12)
-	var hov := -1
-	var mouse := g.hud.get_local_mouse_position()
-	for ci in g.tray_cells.size():
-		if (g.tray_cells[ci][0] as Rect2).has_point(mouse):
-			hov = ci
-	var lvs: Array = g.relics.map(func(r): return g.rfx.lv.get(r, 1))
-	h._layer("relics", [g.relics.duplicate(), lvs, hov, trp], func(): draw_relic_tray(trp))
-
-
-## 右上：暂停按钮 + 倍速 + 结局走向（原 _draw_body「右上」段；藏品栏缓存块由 register_tray 登记）。
-## 注意：暂停按钮画在 hud_bars.draw_top_center 开的合批段里（h._hb），本函数负责 h.batch_end；两块在 hud._draw_body 里必须相邻
+## 右上：藏品 + 源石锭 + 暂停 / 倍速 + 结局走向（原 _draw_body「右上」段）。
+## 注意：hud_bars.draw_top_center 开的合批段（h.batch_begin）由本函数收（h.batch_end），两块在 hud._draw_body 里必须相邻
 func draw_right_top(vs: Vector2) -> void:
-	# 右上：暂停按钮（鼠标可点；触屏有自己的按钮）+ 收藏品栏 + 当前结局走向
-	if HudV2.on():
-		h.batch_end()
-		h.v2.right_top(vs)
-		update_buttons(vs)
-		return
-	var tray_x := vs.x - 80.0
-	g.pause_btn = Rect2()
-	if not g.touch.active:
-		var pr := Rect2(vs.x - 56, 12, 40, 40)
-		var ph: bool = g.state == Game.S.PLAY and pr.has_point(g.hud.get_local_mouse_position())
-		h._hb.rect(pr, Color(0.03, 0.035, 0.045, 0.78))
-		h._hb.frame(pr, UI.CYAN if g.state == Game.S.PAUSE else Color(1, 1, 1, 0.55 if ph else 0.22), 1.0)
-		UI.icon(g.hud, "pause", pr.get_center(), 20.0, UI.TEXT)
-		UI.ctext(g.hud, g.font, pr.position + Vector2(0, 52), "ESC", 9, UI.SUB, HORIZONTAL_ALIGNMENT_CENTER, 40)
-		if g.state == Game.S.PLAY:
-			g.pause_btn = pr
 	h.batch_end()
-	draw_speed_button(vs)
-	if not g.trial.active and (g.ending != "standard" or Cfg.endings_cleared.size() > 0):
-		UI.text(g.hud, g.font, Vector2(tray_x - 220, 12.0 + tray_layout(g.relics.size()).h + 18.0), g.endg.cur_name(), 12, g.endg.cur_col(), HORIZONTAL_ALIGNMENT_RIGHT, 220, 2)
-
-
-func draw_speed_button(vs: Vector2) -> void:
-	var rect := Rect2(vs.x - 72.0, 76.0, 56.0, 34.0)
-	if g.touch.active:
-		rect = g.touch.speed_rect(vs)   # 触屏：位置 / 大小按触屏按键布局（touch_layout.gd），点击由 touch.gd 处理
-	var enabled: bool = g.state == Game.S.PLAY
-	var hovered: bool = enabled and not g.touch.active and rect.has_point(g.hud.get_local_mouse_position())
-	var fs: int = int(round(16.0 * clampf(rect.size.y / 34.0, 0.85, 1.3)))
-	# 合批（docs/50 §13）：同 UI.button 的 outline / off 两种画法，底与边框一批（引擎同款几何），两行字按字号成组
-	var bk: String = "outline" if enabled else "off"
-	var bs: int = UI._ks(g.hud, fs)
-	var fg := Color(1, 1, 1)
-	var tb := TriBatch.new()
-	if bk == "outline":
-		tb.rect(rect, Color(0.03, 0.04, 0.05, 0.8))
-		_rect_line(tb, rect, Color(1, 1, 1, 0.6 if hovered else 0.3))
-	else:
-		tb.rect(rect, Color(0.2, 0.22, 0.25, 0.5))
-		fg = Color(UI.SUB.r, UI.SUB.g, UI.SUB.b, 0.7)
-	if hovered and bk != "off":
-		_rect_line(tb, rect.grow(2.0), Color(UI.CYAN.r, UI.CYAN.g, UI.CYAN.b, 0.35))
-	tb.flush(g.hud)
-	var lab: String = PlayClock.current_label()
-	var ci: CanvasItem = g.hud
-	var fnt: Font = g.font
-	h.text_flush([func(): ci.draw_string(fnt, Vector2(rect.position.x, rect.position.y + rect.size.y / 2.0 + bs * 0.36), UI.Loc.s(lab), HORIZONTAL_ALIGNMENT_CENTER, rect.size.x, bs, fg),
-		func(): UI.text(g.hud, g.font, rect.position + Vector2(0, rect.size.y + 14.0), "倍速" if g.touch.active else "倍速 V", 13 if g.touch.active else 10, UI.SUB, HORIZONTAL_ALIGNMENT_CENTER, rect.size.x)])
-	if enabled and not g.touch.active:
-		g.speed_btn = rect
+	h.v2.right_top(vs)
+	update_buttons(vs)
 
 
 ## 藏品栏排布（藏品不设上限后，10-12）：≤ 16 件 38 像素格、一行 8 个；更多时紧凑格 22 像素、一行 14 个，最多 3 行（42 格）。
@@ -138,106 +61,6 @@ func tray_layout(n: int) -> Dictionary:
 	var w: float = maxf(mini(shown, per_row) * cell + 12.0, 132.0)
 	return {"compact": compact, "per_row": per_row, "cell": cell, "icon": 16.0 if compact else (26.0 if ph else 32.0), "rows": rows,
 		"w": w, "h": rows * cell + 30.0, "more": more, "first": n - shown + (1 if more > 0 else 0)}
-
-
-func draw_relic_tray(tr: Vector2) -> void:
-	var n := g.relics.size()
-	var L: Dictionary = tray_layout(n)
-	var compact: bool = L.compact
-	var per_row: int = L.per_row
-	var cell: float = L.cell
-	var icon_sz: float = L.icon
-	var w: float = L.w
-	var o := tr + Vector2(-w, 0)
-	var r := Rect2(o, Vector2(w, L.h))
-	var under := TriBatch.new()
-	var over := Tris.new()
-	var icons: Array = []   # [贴图, 目标矩形]
-	var texts: Array[Callable] = []
-	under.rect(r, Color(0.03, 0.035, 0.045, 0.74))
-	under.rect(Rect2(o, Vector2(w, 1)), Color(1, 1, 1, 0.14))
-	# UI.icon "box"：draw_rect(空心 1.4) + 两条 1.2 的线
-	var bc := o + Vector2(15, 14)
-	var bh := 7.0
-	var bcol := Color(0.81, 0.84, 0.86)
-	var br := Rect2(bc - Vector2(bh - 1, bh * 0.4), Vector2(14.0 - 2, bh * 1.4 - 1))
-	under.polyline(PackedVector2Array([br.position, br.position + Vector2(br.size.x, 0), br.end, br.position + Vector2(0, br.size.y), br.position]), bcol, 1.4)
-	under.line(Vector2(br.position.x, bc.y), Vector2(br.end.x, bc.y), bcol, 1.2)
-	under.line(Vector2(bc.x, bc.y), Vector2(bc.x, bc.y + bh * 0.3), bcol, 1.2)
-	texts.append(func(): UI.text(g.hud, g.font, o + Vector2(28, 19), "藏品", 12, Color(0.81, 0.84, 0.86)))
-	if w >= 220.0:
-		texts.append(func(): UI.en(g.hud, g.font, o + Vector2(70, 18), "RELICS", 9, UI.SUB, 2.0))
-	var cap: int = g.progression.relic_cap()
-	texts.append(func(): UI.ctext(g.hud, g.font, o + Vector2(w - 70, 20), str(n) if cap < 0 else "%d / %d" % [n, cap], 15, UI.GOLD if cap >= 0 and n >= cap else UI.TEXT, HORIZONTAL_ALIGNMENT_RIGHT, 60))
-	g.tray_cells.clear()
-	var mouse := g.hud.get_local_mouse_position()
-	var slot := 0
-	if L.more > 0:
-		var c0 := o + Vector2(6 + cell / 2, 26 + cell / 2)
-		var r0 := Rect2(c0 - Vector2(cell / 2.0 - 2.0, cell / 2.0 - 2.0), Vector2(cell - 4.0, cell - 4.0))
-		g.tray_cells.append([r0, ""])
-		var hov0: bool = r0.has_point(mouse)
-		under.rect(r0, Color(1, 1, 1, 0.10) if not hov0 else Color(UI.CYAN.r, UI.CYAN.g, UI.CYAN.b, 0.22))
-		_frame(under, r0, Color(1, 1, 1, 0.22) if not hov0 else UI.CYAN)
-		var mt: String = "+%d" % L.more
-		texts.append(func(): UI.text(g.hud, g.font, c0 + Vector2(-cell / 2.0, 5), mt, 14 if Cfg.phone_ui() else 9, UI.TEXT, HORIZONTAL_ALIGNMENT_CENTER, cell))
-		slot = 1
-	for i in range(L.first, n):
-		var rd: Dictionary = g.RL[g.relics[i]]
-		var col: Color = UI.CAT_COL.get(rd.lane_name, UI.GOLD)
-		var c := o + Vector2(6 + (slot % per_row) * cell + cell / 2, 26 + (slot / per_row) * cell + cell / 2)
-		slot += 1
-		var cellr := Rect2(c - Vector2(cell / 2.0 - 2.0, cell / 2.0 - 2.0), Vector2(cell - 4.0, cell - 4.0))
-		g.tray_cells.append([cellr, g.relics[i]])
-		var hov: bool = cellr.has_point(mouse)
-		under.rect(cellr, Color(1, 1, 1, 0.05) if not hov else Color(col.r, col.g, col.b, 0.22))
-		_frame(under, cellr, Color(1, 1, 1, 0.13) if not hov else col)
-		under.rect(Rect2(cellr.position, Vector2(8 if not compact else 5, 2)), Color(col.r, col.g, col.b, 0.85))
-		var ic: Texture2D = g.tex.get("relic_" + g.relics[i])
-		if ic != null:
-			icons.append([ic, Rect2(c - Vector2(icon_sz, icon_sz) / 2.0, Vector2(icon_sz, icon_sz))])
-		else:
-			# Tris.diamond 同款（菱形 + 1px 边：四条 Tris.line）
-			var dr: float = icon_sz * 0.34
-			var dp := PackedVector2Array([c + Vector2(0, -dr), c + Vector2(dr, 0), c + Vector2(0, dr), c + Vector2(-dr, 0)])
-			_diamond(under, dp, Color(0.03, 0.08, 0.1), col)
-			var ch: String = UI.Loc.s(str(rd.name)).substr(0, 1)
-			texts.append(func(): UI.text(g.hud, g.font, c + Vector2(-15, 5), ch, 12 if not compact else 9, col, HORIZONTAL_ALIGNMENT_CENTER, 30))
-		var rl: int = g.rfx.lv.get(g.relics[i], 1)
-		if rl > 1:
-			var pip: float = 6.0 if not compact else 3.0
-			for q in rl:
-				over.rect(Rect2(c + Vector2(-icon_sz / 2.0 + q * pip, icon_sz / 2.0 - 4.0), Vector2(pip - 2.0, 2 if compact else 3)), Color(col.r * 1.5, col.g * 1.5, col.b * 1.5))
-	under.flush(g.hud)
-	h.icons_draw(icons)
-	h.text_flush(texts)
-	over.flush(g.hud)
-
-
-## 同 draw_rect(r, col, false, 1.0)（线宽小于边长：闭合折线）
-func _rect_line(tb: TriBatch, r: Rect2, col: Color) -> void:
-	tb.rect_line(r, col, 1.0)
-
-
-## 同 Tris.frame（四条矩形）
-func _frame(tb: TriBatch, r: Rect2, col: Color, w := 1.0) -> void:
-	var o := r.grow(w * 0.5)
-	tb.rect(Rect2(o.position, Vector2(o.size.x, w)), col)
-	tb.rect(Rect2(Vector2(o.position.x, o.end.y - w), Vector2(o.size.x, w)), col)
-	tb.rect(Rect2(Vector2(o.position.x, o.position.y + w), Vector2(w, o.size.y - w * 2.0)), col)
-	tb.rect(Rect2(Vector2(o.end.x - w, o.position.y + w), Vector2(w, o.size.y - w * 2.0)), col)
-
-
-## 同 Tris.diamond（扇形三角化的菱形 + 四条 1px Tris.line）
-func _diamond(tb: TriBatch, p: PackedVector2Array, fill: Color, border: Color) -> void:
-	tb.pts.append_array([p[0], p[1], p[2], p[0], p[2], p[3]])
-	tb.cols.append_array([fill, fill, fill, fill, fill, fill])
-	for q in 4:
-		var a: Vector2 = p[q]
-		var b: Vector2 = p[(q + 1) % 4]
-		var nn := (b - a).normalized().orthogonal() * 0.5
-		tb.pts.append_array([a + nn, b + nn, b - nn, a + nn, b - nn, a - nn])
-		tb.cols.append_array([border, border, border, border, border, border])
 
 
 ## 藏品栏悬停提示（游戏中 / 暂停）

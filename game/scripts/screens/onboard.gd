@@ -30,7 +30,7 @@ const LinkV2 = preload("res://scripts/run/link_v2.gd")
 const PlayKeys = preload("res://scripts/core/play_keys.gd")
 const RunReload = preload("res://scripts/core/run_reload.gd")
 
-## 指挥台开着时（v3）卡片 / 问题框按属性面板画（11-07 用户「开局指南卡要不要改成面板风格 要的」，docs/301）：
+## 卡片 / 问题框按属性面板画（11-07 用户「开局指南卡要不要改成面板风格 要的」，docs/301）：
 ## 深底 + 白直角刻度、标题（Heavy）+ 灰英文小签 + 细分隔线与白短条、细线进度条、灰字小按钮；可操作的仍是青
 const W3 := Color(0.925, 0.933, 0.941)
 const G3 := Color(0.588, 0.612, 0.643)
@@ -905,7 +905,6 @@ func _draw_end(vs: Vector2) -> void:
 	var c := card("drill_end")
 	var touch: bool = g.touch != null and g.touch.active
 	var e: float = Demos._e(clampf(end_t / 0.3, 0.0, 1.0))
-	var v3on: bool = g.hud_view.v3 != null and g.hud_view.v3.on()
 	hud.draw_rect(Rect2(Vector2.ZERO, vs), Color(0.008, 0.012, 0.018, 0.6 * e))
 	var w: float = minf(vs.x - 32.0, 520.0 if touch else 480.0)   # 触屏多一行设置路径，放宽到一行放得下
 	var fsz: int = 16
@@ -916,14 +915,9 @@ func _draw_end(vs: Vector2) -> void:
 	var subt: PackedStringArray = UI.wrap_lines(font, str(c.get("sub_touch", "")), 13, w - 64.0) if touch and str(c.get("sub_touch", "")) != "" else PackedStringArray()
 	var h: float = 92.0 + lines.size() * lh + 30.0 + subt.size() * 20.0 + bh + 28.0
 	var pr := Rect2(Vector2((vs.x - w) / 2.0, (vs.y - h) / 2.0 + (1.0 - e) * 24.0), Vector2(w, h))
-	if v3on:
-		hud.draw_rect(pr, Color(0.008, 0.012, 0.018, 0.96 * e))
-		_brackets(pr, e)
-		_head_v3(pr.position + Vector2(32, 52), w - 64.0, str(c.get("title", "")), "TUTORIAL  ·  " + str(c.get("en", "")), 24 if touch else 22, 7.5 if touch else 6.5, e)
-	else:
-		UI.panel(hud, pr, Color(UI.BG2.r, UI.BG2.g, UI.BG2.b, 0.97 * e), Color(1, 1, 1, 0.16 * e), 14.0, Color(UI.CYAN.r, UI.CYAN.g, UI.CYAN.b, e))
-		UI.en(hud, font, pr.position + Vector2(32, 30), "TUTORIAL  ·  " + str(c.get("en", "")), 11, _ca(UI.CYAN, e), 3.0)
-		UI.text(hud, font, pr.position + Vector2(32, 62), str(c.get("title", "")), 24, _ca(UI.TEXT, e))
+	hud.draw_rect(pr, Color(0.008, 0.012, 0.018, 0.96 * e))
+	_brackets(pr, e)
+	_head_v3(pr.position + Vector2(32, 52), w - 64.0, str(c.get("title", "")), "TUTORIAL  ·  " + str(c.get("en", "")), 24 if touch else 22, 7.5 if touch else 6.5, e)
 	var asc: float = font.get_ascent(UI.fs(fsz))
 	var y: float = pr.position.y + 84.0
 	for i in lines.size():
@@ -1248,88 +1242,10 @@ func draw(vs: Vector2) -> void:
 	if a <= 0.01:
 		return
 	var touch: bool = g.touch != null and g.touch.active
-	var v3on: bool = g.hud_view.v3 != null and g.hud_view.v3.on()
-	var w: float = minf(vs.x - 24.0, (400.0 if touch else 380.0) if v3on else (540.0 if touch else 500.0))   # v3 卡收小（11-07 用户「新手引导的格子能不能小一点」440 / 470；再次「不要挡视野」→ 380 / 400）
+	var w: float = minf(vs.x - 24.0, 400.0 if touch else 380.0)   # 卡收小（11-07 用户「新手引导的格子能不能小一点」440 / 470；再次「不要挡视野」→ 380 / 400）
 	var pos := Vector2(16.0, 72.0) if touch else Vector2(16.0, 112.0)   # 触屏也放左上（生命 / 灯火条下方）：顶部居中会盖住屏幕中央的队长
 	pos.x -= slide * 50.0
-	_card(vs, id, Rect2(pos, Vector2(w, 0.0)), now, a, done_k, cur != "", touch, false)
-
-
-## 一张卡：左演示、右文字（窄屏上下排）。big = 演示图鉴里的大卡。返回卡片矩形
-func _card(vs: Vector2, id: String, frame: Rect2, t: float, a: float, done_k: float, live: bool, touch: bool, big: bool) -> Rect2:
-	if g.hud_view.v3 != null and g.hud_view.v3.on():
-		return _card_v3(id, frame, t, a, done_k, live, touch, big)
-	var hud: CanvasItem = g.hud
-	var font: Font = g.font
-	var c := card(id)
-	var w: float = frame.size.x
-	var stacked: bool = w < 440.0
-	var pad: float = 14.0 if not big else 22.0
-	var dw: float = (w - pad * 2.0) if stacked else (w * 0.44)
-	var dh: float = dw * 0.6
-	var tx_w: float = (w - pad * 2.0) if stacked else (w - dw - pad * 3.0)
-	var fsz: int = 15 if not big else 18
-	var lines: PackedStringArray = UI.wrap_lines(font, text_of(id, touch), fsz, tx_w)
-	var lh: float = font.get_height(UI.fs(fsz)) + 3.0
-	var text_h: float = 52.0 + lines.size() * lh + 30.0
-	var h: float = (pad + dh + 10.0 + text_h) if stacked else maxf(dh + pad * 2.0, text_h + pad)
-	var pr := Rect2(frame.position, Vector2(w, h))
-	var gold := Color(UI.GOLD.r, UI.GOLD.g, UI.GOLD.b, a)
-	var v3: bool = g.hud_view.v3 != null and g.hud_view.v3.on()   # 指挥台统一（docs/222 §20）：金边 / 金竖条换成白，英文小签换灰；做完条件仍是青（可操作）
-	if v3:
-		gold = Color(0.925, 0.933, 0.941, a)
-		hud.draw_rect(pr, Color(0.02, 0.03, 0.04, 0.9 * a))
-		hud.draw_polyline(PackedVector2Array([pr.position + Vector2(0, 12), pr.position, pr.position + Vector2(12, 0)]), Color(1, 1, 1, 0.55 * a), 1.0)
-		hud.draw_polyline(PackedVector2Array([pr.end - Vector2(0, 12), pr.end, pr.end - Vector2(12, 0)]), Color(1, 1, 1, 0.55 * a), 1.0)
-		hud.draw_rect(Rect2(pr.position + Vector2(0, 10), Vector2(2, h - 20)), gold)
-	else:
-		UI.panel(hud, pr, Color(UI.BG2.r, UI.BG2.g, UI.BG2.b, 0.95 * a), Color(1, 1, 1, 0.16 * a), 10.0, gold)
-		hud.draw_rect(Rect2(pr.position + Vector2(0, 10), Vector2(4, h - 20)), gold)
-	var dr := Rect2(pr.position + Vector2(pad, pad), Vector2(dw, dh))
-	if a > 0.6:
-		Demos.draw(hud, id, dr, t, _ctx())
-	var tp: Vector2 = (dr.position + Vector2(0, dh + 12.0)) if stacked else Vector2(dr.end.x + pad, pr.position.y + pad - 2.0)
-	var basic: Array = drill_ids()
-	var en: String = ("TUTORIAL  %d / %d" % [basic.find(id) + 1, basic.size()]) if (drill and basic.has(id) and not big) else (("TUTORIAL  ·  %s" % c.get("en", "")) if id == "drill_end" else ("NEW  ·  %s" % c.get("en", "")))
-	UI.en(hud, font, tp + Vector2(0, 14), en, 10, Color(0.6, 0.63, 0.66, a) if v3 else gold, 2.5)
-	UI.text(hud, font, tp + Vector2(0, 40), str(c.get("title", "")), 20 if not big else 24, Color(UI.TEXT.r, UI.TEXT.g, UI.TEXT.b, a))
-	var asc: float = font.get_ascent(UI.fs(fsz))
-	for i in lines.size():
-		hud.draw_string(font, Vector2(tp.x, tp.y + 52.0 + asc + i * lh), UI.Loc.s(lines[i]), HORIZONTAL_ALIGNMENT_LEFT, -1, UI.fs(fsz), Color(0.85, 0.93, 0.95, a))
-	# 做完条件 / 进度
-	var hy: float = tp.y + 52.0 + lines.size() * lh + 10.0
-	var hint: String = _hint_of(id)
-	if live and not big:
-		if hint != "":
-			var pulse: float = 0.6 + 0.4 * sin(t * 5.0)
-			hud.draw_circle(Vector2(tp.x + 4.0, hy + 7.0), 3.5, Color(UI.CYAN.r, UI.CYAN.g, UI.CYAN.b, pulse * a))
-			UI.text(hud, font, Vector2(tp.x + 14.0, hy + 13.0), hint, 13, Color(UI.CYAN.r, UI.CYAN.g, UI.CYAN.b, a))
-			if id == "move":
-				var bw: float = minf(120.0, tx_w - 110.0)
-				var br := Rect2(Vector2(tp.x + tx_w - bw, hy + 4.0), Vector2(bw, 5.0))
-				hud.draw_rect(br, Color(1, 1, 1, 0.12 * a))
-				hud.draw_rect(Rect2(br.position, Vector2(br.size.x * clampf(moved / MOVE_NEED, 0.0, 1.0), br.size.y)), Color(UI.CYAN.r, UI.CYAN.g, UI.CYAN.b, a))
-		else:
-			var left: float = clampf(1.0 - cur_t / INFO_SECS, 0.0, 1.0)
-			hud.draw_rect(Rect2(Vector2(tp.x, hy + 6.0), Vector2(tx_w * left, 2.0)), Color(1, 1, 1, 0.3 * a))
-		# 跳过（只跳这一张）；第一次进游戏的演示局不给
-		if forced and drill:
-			return pr
-		var skip_s: String = "跳过演示" if drill else "跳过"
-		var sw: float = (58.0 if touch else 46.0) + (28.0 if drill else 0.0)
-		var sh: float = 30.0 if touch else 22.0
-		skip_rect = Rect2(Vector2(pr.end.x - sw - 10.0, pr.position.y + 8.0), Vector2(sw, sh))
-		hud.draw_rect(skip_rect, Color(0.03, 0.04, 0.05, 0.8 * a))
-		hud.draw_rect(skip_rect, Color(1, 1, 1, 0.3 * a), false, 1.0)
-		var stw: float = font.get_string_size(skip_s, HORIZONTAL_ALIGNMENT_LEFT, -1, UI.fs(12)).x
-		hud.draw_string(font, skip_rect.get_center() + Vector2(-stw / 2.0, UI.fs(12) * 0.36), UI.Loc.s(skip_s), HORIZONTAL_ALIGNMENT_LEFT, -1, UI.fs(12), Color(UI.SUB.r, UI.SUB.g, UI.SUB.b, a))
-	# 做完：打勾
-	if done_k > 0.0:
-		var cc: Vector2 = pr.position + Vector2(pr.size.x - 30.0, 26.0)
-		var k: float = Demos._e(done_k)
-		hud.draw_circle(cc, 13.0 * k, Color(UI.CYAN.r, UI.CYAN.g, UI.CYAN.b, a))
-		hud.draw_polyline(PackedVector2Array([cc + Vector2(-6, 0) * k, cc + Vector2(-1.5, 5) * k, cc + Vector2(7, -5) * k]), Color(0.04, 0.07, 0.09, a), 2.5)
-	return pr
+	_card(id, Rect2(pos, Vector2(w, 0.0)), now, a, done_k, cur != "", touch, false)
 
 
 static func _ca(c: Color, a: float) -> Color:
@@ -1393,8 +1309,8 @@ func _hair_v3(x: float, y: float, w: float, frac: float, col: Color, a: float) -
 	g.hud.draw_rect(Rect2(x, y - 0.8, w * clampf(frac, 0.0, 1.0), 3.2), _ca(col, a))
 
 
-## v3 卡片：几何与行为同 _card（左演示、右文字，窄屏上下排；做完条件 / 进度 / 跳过 / 打勾），只换画法
-func _card_v3(id: String, frame: Rect2, t: float, a: float, done_k: float, live: bool, touch: bool, big: bool) -> Rect2:
+## 一张卡：左演示、右文字（窄屏上下排），下面是做完条件 / 进度 / 跳过 / 打勾。big = 演示图鉴里的大卡。返回卡片矩形
+func _card(id: String, frame: Rect2, t: float, a: float, done_k: float, live: bool, touch: bool, big: bool) -> Rect2:
 	var hud: CanvasItem = g.hud
 	var font: Font = g.font
 	var v2 = g.hud_view.v2
@@ -1505,8 +1421,8 @@ func _card_v3(id: String, frame: Rect2, t: float, a: float, done_k: float, live:
 	return pr
 
 
-## v3 问题框：几何同 _draw_ask，只换画法
-func _draw_ask_v3(vs: Vector2) -> void:
+## 问题框（进局前问一次的几个选项）
+func _draw_ask(vs: Vector2) -> void:
 	var hud: CanvasItem = g.hud
 	var font: Font = g.font
 	var ask: Dictionary = _ask_data()
@@ -1566,42 +1482,6 @@ func draw_modal(vs: Vector2) -> void:
 		_draw_view(vs)
 
 
-func _draw_ask(vs: Vector2) -> void:
-	if g.hud_view.v3 != null and g.hud_view.v3.on():
-		_draw_ask_v3(vs)
-		return
-	var hud: CanvasItem = g.hud
-	var font: Font = g.font
-	var ask: Dictionary = _ask_data()
-	var opts: Array = _ask_opts()
-	var e: float = Demos._e(clampf(ask_t / 0.3, 0.0, 1.0))
-	var touch: bool = g.touch != null and g.touch.active
-	hud.draw_rect(Rect2(Vector2.ZERO, vs), Color(0.0, 0.02, 0.04, 0.72 * e))
-	var w: float = minf(vs.x - 32.0, 560.0)
-	var oh: float = 64.0 if touch else 56.0
-	var h: float = 150.0 + opts.size() * (oh + 10.0) + 20.0
-	var pr := Rect2(Vector2((vs.x - w) / 2.0, (vs.y - h) / 2.0 + (1.0 - e) * 24.0), Vector2(w, h))
-	UI.panel(hud, pr, Color(UI.BG2.r, UI.BG2.g, UI.BG2.b, 0.97 * e), Color(1, 1, 1, 0.16 * e), 14.0, Color(UI.CYAN.r, UI.CYAN.g, UI.CYAN.b, e))
-	hud.draw_rect(Rect2(pr.position + Vector2(0, 14), Vector2(4, h - 28)), Color(UI.CYAN.r, UI.CYAN.g, UI.CYAN.b, e))
-	UI.en(hud, font, pr.position + Vector2(32, 38), str(ask.get("en", "")), 11, Color(UI.CYAN.r, UI.CYAN.g, UI.CYAN.b, e), 3.0)
-	UI.text(hud, font, pr.position + Vector2(32, 72), str(ask.get("title", "")), 24, Color(UI.TEXT.r, UI.TEXT.g, UI.TEXT.b, e))
-	UI.text(hud, font, pr.position + Vector2(32, 112), str(ask.get("q", "")), 17, Color(0.85, 0.93, 0.95, e))
-	ask_rects = []
-	for i in opts.size():
-		var r := Rect2(pr.position + Vector2(32, 134 + i * (oh + 10.0)), Vector2(w - 64.0, oh))
-		ask_rects.append(r)
-		var hot: bool = i == ask_sel
-		hud.draw_rect(r, Color(UI.CYAN.r, UI.CYAN.g, UI.CYAN.b, (0.95 if hot else 0.0) * e) if hot else Color(0.03, 0.04, 0.05, 0.8 * e))
-		hud.draw_rect(r, Color(1, 1, 1, (0.0 if hot else 0.28) * e), false, 1.0)
-		var fg := Color(0.04, 0.07, 0.09, e) if hot else Color(UI.TEXT.r, UI.TEXT.g, UI.TEXT.b, e)
-		var sub := Color(0.04, 0.07, 0.09, 0.75 * e) if hot else Color(UI.SUB.r, UI.SUB.g, UI.SUB.b, e)
-		if not touch:
-			UI.keycap(hud, font, r.position + Vector2(14, oh / 2.0 - 18.0), str(i + 1), fg, 11)   # 与标题行居中对齐
-		var x0: float = 50.0 if not touch else 18.0
-		UI.text(hud, font, r.position + Vector2(x0, oh / 2.0 - 3.0), str(opts[i][0]), 18, fg)
-		UI.text(hud, font, r.position + Vector2(x0, oh / 2.0 + 17.0), str(opts[i][1]), 12, sub)
-
-
 func _draw_view(vs: Vector2) -> void:
 	var hud: CanvasItem = g.hud
 	var font: Font = g.font
@@ -1610,7 +1490,7 @@ func _draw_view(vs: Vector2) -> void:
 	var ids: Array = all_ids()
 	var id: String = ids[clampi(view_i, 0, ids.size() - 1)]
 	var w: float = minf(vs.x - 48.0, 860.0)
-	var pr: Rect2 = _card(vs, id, Rect2(Vector2((vs.x - w) / 2.0, view_top(vs)), Vector2(w, 0.0)), view_t, 1.0, 0.0, false, touch, true)
+	var pr: Rect2 = _card(id, Rect2(Vector2((vs.x - w) / 2.0, view_top(vs)), Vector2(w, 0.0)), view_t, 1.0, 0.0, false, touch, true)
 	_view_h = pr.size.y
 	view_rects = {}
 	var by: float = pr.end.y + 18.0

@@ -1,10 +1,7 @@
 extends RefCounted
-
-const PlayKeys = preload("res://scripts/core/play_keys.gd")   # 按键提示查局内按键表
-## 界面 · 终结技 / 连携技 HUD（docs/198 §2.3 / §2.4 / §2.5 / §7.1 / §7.2 / §7.3；原型 claude/ult-proto，10-29）。g.ult 为 null（balance ult/on = 0）时 hud.gd 不调本文件。
-## 桌面（底部中央、冲刺提示上方）：左边连携亮起的队友头像（队首带从亮到暗的倒计时环、后面排队的静止亮着），中间终结技徽记（队长头像），
-## 右边终结技能量条（满条呼吸光、不弹字）+ 协同格（ult/cells）+ 按键提示；Q 升级态（能量满 + 协同满）= 金色描边 + 全队头像环。
-## 触屏：右下大圆「终结技」键（外圈能量、上方协同格弧）与它左上的小圆「连携」键，位置 / 点按在 touch.gd（ult_btn / combo_btn），这里只画。
+## 界面 · 终结技 / 连携技 HUD（docs/198 §2.3 / §2.4 / §2.5 / §7.1 / §7.2 / §7.3）。g.ult 为 null（balance ult/on = 0）时 hud.gd 不调本文件。
+## 桌面的能量画在正下方指挥台的队长头像环上（hud_v3），触屏画在右下「终结技」键上（hud_ult_v，位置 / 点按在 touch.gd 的 ult_btn）。
+## 本文件管：立绘切入、连携演出的左侧标识、小像素圆头像（没有高清帧时用）、界面自测 --ulthud=demo。
 ## 立绘切入（draw_cutins）：屏边斜切条带宽 1/3 屏、底色干员色、只写干员名，立绘用图鉴同款待机帧 @2x（A.tex_hi）；队长在左半屏从右边切入；
 ## 连携终结技多条按 i 叠成阶梯；按界面时钟 UM.now() − t0 与 dur 滑入 → 停留 → 滑出；Boss 战透明度 × 0.7。每帧重画（签名 null）。
 ## 合批：色块 / 圆 / 环进 Tris，头像是贴图多边形（圆形裁切，每个一次绘制，最多十来个），字最后按字号成组（hud.text_flush）
@@ -14,7 +11,7 @@ const Game = preload("res://scripts/game.gd")
 const Tris = preload("res://scripts/screens/hud_tris.gd")
 const Bal = preload("res://scripts/core/balance.gd")
 const UM = preload("res://scripts/ui_motion.gd")
-const HudUltV = preload("res://scripts/screens/hud_ult_v.gd")   # 并进左上生命块的三个原型（ui/hud_ult_v 1–3，10-30）
+const HudUltV = preload("res://scripts/screens/hud_ult_v.gd")   # 就绪提醒、触屏终结技键、高清圆头像
 var g: Game
 ## The HUD owns its sections; the return link must not retain it after a run.
 var _owner_ref: WeakRef
@@ -24,9 +21,6 @@ var h:
 	set(value):
 		_owner_ref = weakref(value) if value != null else null
 var v: HudUltV
-
-const DARK := Color(0.03, 0.035, 0.045, 0.82)
-
 
 func _init(hud) -> void:
 	h = hud
@@ -149,247 +143,13 @@ func _boss_on() -> bool:
 	return (g.final_boss != null and not g.final_boss.dead) or not g.bosses.is_empty()
 
 
-## 开局提示（hud_banners.draw_open_hints）占着底部中央时，桌面版让开
-func _hint_busy() -> bool:
-	return g.t < 6.0 or (g.t < 16.0 and not g.tab_used) or g.tab_hint > 0.0
-
-
 # ================================================================ HUD 本体
 
 func draw(vs: Vector2) -> void:
 	if not _on():
 		return
-	if HudUltV.ver() > 0 or HudUltV.link_cue() > 0:
-		if g.state == Game.S.PLAY or g.state == Game.S.PAUSE or (g.touch.active and g.hud_live()):
-			v.draw(vs)
-		if HudUltV.ver() > 0:
-			return
-	if g.touch.active:
-		if g.hud_live():
-			_draw_touch(vs)
-		return
-	if g.state != Game.S.PLAY and g.state != Game.S.PAUSE:
-		return
-	if _hint_busy():
-		return
-	_draw_desk(vs)
-
-
-## 桌面：底部中央（冲刺提示 vs.y − 44 之上）
-func _draw_desk(vs: Vector2) -> void:
-	var u = g.ult
-	var ld = g.squad.leader()
-	var bg := Tris.new()
-	var fg := Tris.new()
-	var txt: Array[Callable] = []
-	var cx: float = vs.x / 2.0
-	var cy: float = vs.y - 86.0
-	var full: bool = u.full()
-	var up: bool = _up()
-	var pulse: float = 0.5 + 0.5 * sin(g.t * 4.0)
-	var acc: Color = UI.GOLD if up else UI.CYAN
-	# ---- 徽记：队长头像 + 外圈
-	var ec := Vector2(cx - 64.0, cy)
-	var er := 25.0
-	bg.circle(ec, er + 2.0, DARK, 28)
-	# ---- 能量条 + 协同格 + 标题 / 按键
-	var x0: float = cx - 30.0
-	var bw := 190.0
-	var bar := Rect2(x0, vs.y - 96.0, bw, 8.0)
-	bg.rect(Rect2(x0 - 6.0, vs.y - 120.0, bw + 12.0, 46.0), Color(0.03, 0.035, 0.045, 0.6))
-	bg.rect(bar, Color(0.1, 0.12, 0.14, 0.95))
-	var ek: float = clampf(u.energy / 100.0, 0.0, 1.0)
-	var ecol: Color = acc if full else Color(0.55, 0.85, 0.9)
-	bg.rect(Rect2(bar.position, Vector2(bw * ek, bar.size.y)), ecol)
-	if full:
-		# 满条呼吸光（不弹字）：条外一圈随呼吸亮暗的光晕
-		for k in 3:
-			fg.frame(bar.grow(1.5 + k * 2.0), Color(acc.r, acc.g, acc.b, (0.38 - k * 0.11) * (0.35 + 0.65 * pulse)), 2.0)
-	var cw: float = (bw - float(_n() - 1) * 4.0) / float(_n())
-	for i in _n():
-		var cr := Rect2(x0 + i * (cw + 4.0), vs.y - 82.0, cw, 5.0)
-		bg.rect(cr, UI.GOLD if i < _cells() else Color(0.16, 0.18, 0.2, 0.95))
-	var title: String = "连携终结技" if up else "终结技"
-	var key: String = Pad.hint(PlayKeys.hint("ult", true, false), PlayKeys.hint("ult", true, true))
-	var tcol: Color = (UI.GOLD if up else UI.TEXT) if full else UI.SUB
-	txt.append(func():
-		UI.text(g.hud, g.font, Vector2(x0, vs.y - 103.0), title, 12, tcol)
-		UI.text(g.hud, g.font, Vector2(x0, vs.y - 103.0), key, 12, UI.TEXT if full else UI.SUB, HORIZONTAL_ALIGNMENT_RIGHT, bw))
-	# ---- 连携排队（徽记左边）
-	# 连携亮起（10-29 用户「根本看不出来」）：队首大头像弹在底部中间、能量条上方（半径 34），后面排队的小头像往左排
-	var heads: Array = _queue_slots(Vector2(cx + 30.0, vs.y - 174.0), 34.0, 16.0, -1.0)
-	bg.flush(g.hud)
-	# 贴图：队长头像、排队头像、Q 升级态的全队头像环
-	if ld != null:
-		_avatar(ld, ec, er - 3.0, Color.WHITE if full else Color(0.55, 0.58, 0.62))
-	_queue_avatars(heads)
-	if up:
-		_squad_ring(ec, er + 15.0, 8.0)
-	# ---- 徽记外圈
-	if full:
-		fg.arc(ec, er + 1.0, 0.0, TAU, 2.5 if not up else 3.0, Color(acc.r, acc.g, acc.b, 0.95), 32)
-		fg.arc(ec, er + 5.0 + 2.0 * pulse, 0.0, TAU, 2.0, Color(acc.r, acc.g, acc.b, 0.25 + 0.45 * pulse), 32)
-		if up:
-			fg.arc(ec, er + 4.0, 0.0, TAU, 1.5, Color(1.0, 0.95, 0.75, 0.9), 32)   # 金色双描边
-	else:
-		fg.arc(ec, er + 1.0, 0.0, TAU, 1.5, Color(1, 1, 1, 0.18), 32)
-		fg.arc(ec, er + 1.0, -PI / 2.0, -PI / 2.0 + TAU * ek, 2.5, Color(0.55, 0.85, 0.9, 0.85), 32)
-	_queue_rings(fg, txt, heads, Pad.hint(PlayKeys.hint("combo", true, false), PlayKeys.hint("combo", true, true)))
-	fg.flush(g.hud)
-	h.text_flush(txt)
-
-
-## 排队头像的位置：队首在 c0（半径 r0），其后依次往 dir 方向（-1 = 左）排开（半径 r1）；返回 [{"q", "c", "r", "head"}]
-func _queue_slots(c0: Vector2, r0: float, r1: float, dir: float) -> Array:
-	var out: Array = []
-	var x: float = c0.x
-	for i in _q().size():
-		var q: Dictionary = _q()[i]
-		if q.o == null:
-			continue
-		var r: float = r0 if i == 0 else r1
-		if i == 0 and q.info.has("link"):
-			r *= 1.15   # 技能连携：就绪提示略大一号（10-29 返工：要轻）
-		if i == 0:
-			var pk: float = clampf((_lit_t() - float(q.left)) / 0.15, 0.0, 1.0)
-			r *= 0.55 + 0.45 * (1.0 - (1.0 - pk) * (1.0 - pk))   # 弹出：0.15 秒从 55% 放大到整
-		if i > 0:
-			x += dir * ((r0 if i == 1 else r1) + r1 + 8.0)
-		var c := Vector2(x, c0.y)
-		if i == 0:
-			# 亮起时头像轻跳一次（§7.2）：亮起后 0.25 秒内上下一跳
-			var since: float = _lit_t() - float(q.left)
-			c.y -= 5.0 * sin(PI * clampf(since / 0.25, 0.0, 1.0))
-		out.append({"q": q, "c": c, "r": r, "head": i == 0})
-		if out.size() >= 4:
-			break
-	return out
-
-
-func _queue_avatars(slots: Array) -> void:
-	for s in slots:
-		var cc: Color = s.q.o.col()
-		g.hud.draw_circle(s.c, s.r + 1.0, Color(cc.r * 0.3, cc.g * 0.3, cc.b * 0.3, 0.9))
-		_avatar(s.q.o, s.c, s.r - 2.0)
-
-
-## 倒计时环：队首从亮到暗（弧长 = 剩余 / 2.5 秒，颜色随剩余变暗）；后面排队的整圈静止亮着
-func _queue_rings(fg: Tris, txt: Array[Callable], slots: Array, key: String) -> void:
-	for s in slots:
-		var cc: Color = s.q.o.col().lerp(Color.WHITE, 0.35)
-		if s.head:
-			var k: float = clampf(float(s.q.left) / _lit_t(), 0.0, 1.0)
-			fg.arc(s.c, s.r + 3.0, 0.0, TAU, 3.0, Color(0.02, 0.03, 0.04, 0.7), 32)
-			fg.arc(s.c, s.r + 3.0, -PI / 2.0, -PI / 2.0 + TAU * k, 3.0, Color(cc.r, cc.g, cc.b, 0.35 + 0.65 * k), 32)
-			var kc: Vector2 = s.c + Vector2(0, -s.r - 16.0)
-			if s.q.info.has("link"):
-				var lc: Vector2 = s.c + Vector2(0, s.r + 18.0)
-				txt.append(func(): UI.text(g.hud, g.font, lc + Vector2(-80.0, 6.0), "技能连携", 16, Color(1.0, 0.8, 0.45), HORIZONTAL_ALIGNMENT_CENTER, 160.0, 4))
-			if key != "":
-				var kw: float = g.font.get_string_size(key, HORIZONTAL_ALIGNMENT_LEFT, -1, UI.fs(11)).x + 10.0
-				fg.rect(Rect2(kc - Vector2(kw / 2.0, 8.0), Vector2(kw, 16.0)), Color(0.03, 0.035, 0.045, 0.85))
-				fg.frame(Rect2(kc - Vector2(kw / 2.0, 8.0), Vector2(kw, 16.0)), Color(cc.r, cc.g, cc.b, 0.8), 1.0)
-				txt.append(func(): UI.text(g.hud, g.font, kc + Vector2(-30.0, 4.0), key, 11, UI.TEXT, HORIZONTAL_ALIGNMENT_CENTER, 60.0))
-		else:
-			fg.arc(s.c, s.r + 2.0, 0.0, TAU, 2.0, Color(cc.r, cc.g, cc.b, 0.85), 24)
-
-
-## Q 升级态的全队头像环：在场干员的小头像沿 c 外圈从正上方排开
-func _squad_ring(c: Vector2, rr: float, ar: float) -> void:
-	var ops: Array = []
-	for o in g.squad.ops:
-		if o.pos != Vector2.INF:
-			ops.append(o)
-	var n: int = ops.size()
-	if n == 0:
-		return
-	var span: float = minf(TAU, n * (ar * 2.4) / rr)
-	for i in n:
-		var a: float = -PI / 2.0 - span / 2.0 + span * (i + 0.5) / n
-		var p: Vector2 = c + Vector2.from_angle(a) * rr
-		g.hud.draw_circle(p, ar + 1.5, UI.GOLD)
-		_avatar(ops[i], p, ar)
-
-
-## 触屏：终结技大圆键 + 连携小圆键（位置同 touch.ult_btn / combo_btn）
-func _draw_touch(vs: Vector2) -> void:
-	var u = g.ult
-	var ld = g.squad.leader()
-	var ub: Dictionary = g.touch.ult_btn(vs)
-	var cb: Dictionary = g.touch.combo_btn(vs)
-	var c: Vector2 = ub.c
-	var r: float = ub.r
-	var full: bool = u.full()
-	var up: bool = _up()
-	var held: bool = g.touch.skill_id >= 0 or g.touch.flash.get("skill", 0.0) > 0.0
-	var pulse: float = 0.5 + 0.5 * sin(g.t * 4.0)
-	var acc: Color = UI.GOLD if up else UI.CYAN
-	var ek: float = clampf(u.energy / 100.0, 0.0, 1.0)
-	var bg := Tris.new()
-	var fg := Tris.new()
-	var txt: Array[Callable] = []
-	bg.circle(c, r, Color(0.05, 0.12, 0.16, 0.82 if full or held else 0.55), 32)
-	var cc: Vector2 = cb.c
-	var cr: float = cb.r
-	var qn: int = _q().size()
-	var clit: bool = qn > 0
-	var v2: bool = Bal.vi("link/v2", 1) > 0   # 连携 v2：没有连携键
-	if not v2:
-		bg.circle(cc, cr, Color(0.05, 0.12, 0.16, 0.82 if clit else 0.5), 24)
-	# 后面排队的：连携键左边一列小头像（静止亮着）
-	var rest: Array = []
-	for i in range(1, mini(qn, 4)):
-		rest.append({"q": _q()[i], "c": cc + Vector2(-cr - 14.0 - (i - 1) * 24.0, 0.0), "r": 9.0, "head": false})
-	bg.flush(g.hud)
-	if ld != null:
-		v._avatar_hi(ld, c, r - 5.0, Color.WHITE if full else Color(0.5, 0.53, 0.57))   # docs/213 P5：高清头像按眼睛对齐
-	if clit:
-		var q: Dictionary = _q()[0]
-		var since: float = _lit_t() - float(q.left)
-		_avatar(q.o, cc + Vector2(0, -4.0 * sin(PI * clampf(since / 0.25, 0.0, 1.0))), cr - 3.0)
-	_queue_avatars(rest)
-	if up:
-		_squad_ring(c, r + 17.0, 9.0)
-	# ---- 终结技键：外圈能量 / 满了呼吸光；协同格弧（键上方）；升级态金色描边
-	fg.arc(c, r + 4.0, 0.0, TAU, 4.0, Color(0.02, 0.03, 0.04, 0.6), 40)
-	fg.arc(c, r + 4.0, -PI / 2.0, -PI / 2.0 + TAU * ek, 4.0, Color(acc.r, acc.g, acc.b, 0.95) if full else Color(0.55, 0.85, 0.9, 0.8), 40)
-	if full:
-		fg.arc(c, r + 9.0 + 2.0 * pulse, 0.0, TAU, 2.0, Color(acc.r, acc.g, acc.b, 0.25 + 0.45 * pulse), 40)
-	if up:
-		fg.arc(c, r, 0.0, TAU, 2.5, Color(1.0, 0.95, 0.75, 0.95), 40)
-	elif _cells() > 0 or full:
-		var a0: float = -PI / 2.0 - 1.15
-		var seg: float = 2.3 / float(_n())
-		for i in _n():
-			var sa: float = a0 + i * seg + 0.03
-			fg.arc(c, r + 11.0, sa, sa + seg - 0.06, 3.0, UI.GOLD if i < _cells() else Color(0.2, 0.22, 0.25, 0.8), 4)
-	# 按住拖动：键上画小摇杆（同手动技能键）
-	if g.touch.skill_id >= 0 and u.phase == "aim" and u.aim_kind != "none":
-		var reach: float = r + 30.0
-		fg.arc(c, reach, 0.0, TAU, 1.5, Color(acc.r, acc.g, acc.b, 0.35), 40)
-		var kn: Vector2 = g.touch.skill_aim.limit_length(reach)
-		fg.circle(c + kn, 13.0, Color(acc.r, acc.g, acc.b, 0.45), 16)
-		fg.arc(c + kn, 13.0, 0.0, TAU, 2.0, Color(1, 1, 1, 0.9), 20)
-	var lab: String = "连携终结技" if up else "终结技"
-	var lcol: Color = (UI.GOLD if up else UI.TEXT) if full else UI.SUB
-	txt.append(func(): UI.text(g.hud, g.font, c + Vector2(-50.0, r + 19.0), lab, 13, lcol, HORIZONTAL_ALIGNMENT_CENTER, 100.0))
-	# ---- 连携键
-	if v2:
-		pass
-	elif clit:
-		var q: Dictionary = _q()[0]
-		var oc: Color = q.o.col().lerp(Color.WHITE, 0.35)
-		var k: float = clampf(float(q.left) / _lit_t(), 0.0, 1.0)
-		fg.arc(cc, cr + 3.0, 0.0, TAU, 3.0, Color(0.02, 0.03, 0.04, 0.7), 32)
-		fg.arc(cc, cr + 3.0, -PI / 2.0, -PI / 2.0 + TAU * k, 3.0, Color(oc.r, oc.g, oc.b, 0.35 + 0.65 * k), 32)
-	else:
-		fg.arc(cc, cr, 0.0, TAU, 1.5, Color(UI.CYAN.r, UI.CYAN.g, UI.CYAN.b, 0.35), 24)
-		txt.append(func(): UI.text(g.hud, g.font, cc + Vector2(-30.0, 5.0), "连携", 13, Color(1, 1, 1, 0.45), HORIZONTAL_ALIGNMENT_CENTER, 60.0))
-	if g.touch.flash.get("combo", 0.0) > 0.0 and not v2:
-		fg.arc(cc, cr + 6.0, 0.0, TAU, 2.0, Color(1, 1, 1, 0.6), 24)
-	_queue_rings(fg, txt, rest, "")
-	fg.flush(g.hud)
-	h.text_flush(txt)
+	if g.state == Game.S.PLAY or g.state == Game.S.PAUSE or (g.touch.active and g.hud_live()):
+		v.draw(vs)
 
 
 # ================================================================ 立绘切入（§7.1 / §7.3）
@@ -613,7 +373,7 @@ func _strip_art(o, e: float, sg: float, sx: float, y: float, hh: float, box: Rec
 	return push
 
 
-## 连携轻量演出的标识（link/flash，用户 10-31）：左侧闪出接手队友的小头像 + 连携名，0.08 秒淡入、link/tag_t（0.6）秒淡出；
+## 连携轻量演出的标识（用户 10-31）：左侧闪出接手队友的小头像 + 连携名，0.08 秒淡入、link/tag_t（0.6）秒淡出；
 ## 防疲劳（只打聚光）的那几次不出；不做斜带切入。Boss 战透明度 × 0.7
 ## 演出排队（docs/221 H1）：Boss 登场卡在场时连携提示先不出，卡片收起后再闪。只挪界面上的起点（_tag_rt），
 ## 不动 ult.lf_rt（它还管压暗 / 慢放）
@@ -633,7 +393,7 @@ func _tag_t() -> float:
 
 func link_tag_on() -> bool:
 	var u = g.ult
-	if not u.lf_on() or not u.lf_full or u.lf_op == null:
+	if not u.lf_full or u.lf_op == null:
 		return false
 	var t: float = _tag_t()
 	return t >= 0.0 and t <= Bal.v("link/tag_t", 0.6)
@@ -641,7 +401,7 @@ func link_tag_on() -> bool:
 
 func _draw_link_tag(vs: Vector2) -> void:
 	var u = g.ult
-	if not u.lf_on() or not u.lf_full or u.lf_op == null:
+	if not u.lf_full or u.lf_op == null:
 		return
 	var t: float = _tag_t()
 	var T: float = Bal.v("link/tag_t", 0.6)

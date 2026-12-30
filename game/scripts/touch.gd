@@ -119,7 +119,7 @@ func handle(event: InputEvent) -> bool:
 				_do(hit_b[1])
 				flash[hit_b[1]] = 0.2
 				return true
-			# 手机编队卡收起（docs/221 P1）：点编队区展开 / 收回
+			# 手机：点右下原来编队卡的位置（docs/221 P1，点一下展开 / 收回；卡收进指挥台后这里已经不画东西）
 			if g.state == g.S.PLAY and g.hud_view.squad.tap(p):
 				return true
 			# 属性面板：点图标 = 看效果（不消费，触摸模拟的鼠标移过去，悬停提示照常出）；点别处关闭
@@ -265,13 +265,6 @@ func layout(vs: Vector2) -> Dictionary:
 			if ce.c.y < need:
 				ce.c = Vector2(ce.c.x, need)
 	return _lay
-
-
-## 倍速键的矩形（hud_relics.draw_speed_button 画，这里管点击）
-func speed_rect(vs: Vector2) -> Rect2:
-	var sp: Dictionary = layout(vs).speed
-	var sz: Vector2 = Vector2(56.0, 34.0) * float(sp.s)
-	return Rect2(sp.c - sz / 2.0, sz)
 
 
 ## 原始触点 index → 槽位：按下分配（同一原始 index 重复按下沿用旧槽），松手返回槽位并释放，拖动只查表。
@@ -442,9 +435,7 @@ func _draw_hud_body(hud: CanvasItem, font: Font, vs: Vector2) -> void:
 			ka = 0.0
 		_arc(c, 40.0 * sk, 0.0, TAU, 32, Color(UI.CYAN.r, UI.CYAN.g, UI.CYAN.b, ka), 1.5)
 		_circ(c, 10.0 * sk, Color(UI.CYAN.r, UI.CYAN.g, UI.CYAN.b, ka))
-	# 冲刺按钮：缺省在右下角编队区（源石锭框 + 「编队 n / m」）正上方；技能键 / 瞄准键缺省跟着冲刺键（touch_layout.default_center）
-	# 手机（界面层放大后逻辑高约 481，手机端 UI 优化 r2）：右侧竖列只放暂停 / 属性，冲刺键左移到 vs.x − 134
-	var ph: bool = vs.y < 520.0 or Cfg.phone_ui()
+	# 各键的缺省位置和玩家自己挪的位置都在 touch_layout（技能键 / 瞄准键缺省跟着冲刺键）
 	if g.hud_live():
 		var ds: float = L.dash.s
 		var dc: Vector2 = L.dash.c
@@ -452,17 +443,9 @@ func _draw_hud_body(hud: CanvasItem, font: Font, vs: Vector2) -> void:
 		var dr0 := Rect2(dc - Vector2(dr, dr), Vector2(dr * 2.0, dr * 2.0))
 		btn_rects.append([dr0, "dash"])
 		var ready: bool = g.dash_ready()
-		if g.hud_view.v2.on():
-			_v2_dash(hud, dc, dr, ready)
-		else:
-			_circ(dc, dr, Color(0.05, 0.12, 0.16, 0.7 if ready else 0.45))
-			_arc(dc, dr, -PI / 2.0, -PI / 2.0 + TAU * g.dash_frac(), 40, Color(UI.CYAN.r, UI.CYAN.g, UI.CYAN.b, 0.9 if ready else 0.5), 3.0)
-			var dfs: int = int(round(18.0 * clampf(ds, 0.85, 1.3)))
-			_tx(func(): UI.text(hud, font, dc + Vector2(-40, dfs * 0.45), "冲刺", dfs, Color(1, 1, 1, 0.9 if ready else 0.5), HORIZONTAL_ALIGNMENT_CENTER, 80))
-			if g.dash_max() > 1:   # 连冲：剩余次数
-				_tx(func(): UI.text(hud, font, dc + Vector2(-40, dfs * 0.45 + 18.0 * clampf(ds, 0.85, 1.3)), "×%d" % g.dash_left(), int(round(12.0 * clampf(ds, 0.85, 1.3))), Color(1, 1, 1, 0.8), HORIZONTAL_ALIGNMENT_CENTER, 80))
+		_v2_dash(hud, dc, dr, ready)
 		if not TouchLayout.atk_hidden(Cfg.touch_layout):
-			_draw_atk_button(hud, font, L.atk.c, L.atk.s)
+			_draw_atk_button(hud, L.atk.c, L.atk.s)
 		else:
 			atk_rect = Rect2()
 		if g.ult != null:
@@ -473,7 +456,7 @@ func _draw_hud_body(hud: CanvasItem, font: Font, vs: Vector2) -> void:
 			combo_rect = Rect2()   # 连携键 11-05 收回（连携全自动）
 		else:
 			_draw_skill_button(hud, font, L.skill.c, L.skill.s)
-		btn_rects.append([g.hud_view.v2.plates(vs).speed if g.hud_view.v2.on() else speed_rect(vs), "speed"])   # 编辑式：倍速在右上小牌
+		btn_rects.append([g.hud_view.v2.plates(vs).speed, "speed"])   # 倍速在右上小牌
 	else:
 		skill_rect = Rect2()
 		atk_rect = Rect2()
@@ -485,35 +468,11 @@ func _draw_hud_body(hud: CanvasItem, font: Font, vs: Vector2) -> void:
 		var cc: Vector2 = ce.c
 		var cr: float = BTN / 2.0 * float(ce.s)
 		btn_rects.append([Rect2(cc - Vector2(cr, cr), Vector2(cr * 2.0, cr * 2.0)), "cmd"])
-		var st: int = g.squad.stance
-		var scol: Color = [UI.CYAN, UI.GOLD, UI.GREEN][st]
-		var lit: bool = flash.get("cmd", 0.0) > 0.0 or st != 0
-		if g.hud_view.v2.on():
-			_v2_cmd(hud, cc, cr, st)
-		else:
-			_draw_cmd_old(hud, font, cc, cr, ce, st, scol, lit, ph)
-	_draw_side_buttons(hud, font, vs, L, ph)
+		_v2_cmd(hud, cc, cr, g.squad.stance)
+	_side_buttons(vs)
 	_draw_mech_buttons(hud, vs)
 
 
-## 指挥键旧画法（ui/hud_v2 0）
-func _draw_cmd_old(hud: CanvasItem, font: Font, cc: Vector2, cr: float, ce: Dictionary, st: int, scol: Color, lit: bool, ph: bool) -> void:
-	if true:
-		hud.draw_circle(cc, cr, Color(0.05, 0.12, 0.16, 0.75 if lit else 0.55))
-		hud.draw_arc(cc, cr, 0.0, TAU, 32, Color(scol.r, scol.g, scol.b, 0.95 if lit else 0.6), 2.0 if st == 0 else 3.0)
-		# 突击耐力：键外一圈（从正上方顺时针，突击中金色、耗尽冷却灰色）
-		var sq = g.squad
-		var fc: Color = UI.GOLD if st == sq.ROAM else (Color(0.5, 0.52, 0.55) if sq.exhausted else UI.CYAN)
-		if sq.stamina_on():
-			hud.draw_arc(cc, cr + 5.0, 0.0, TAU, 32, Color(0.02, 0.03, 0.04, 0.6), 4.0)
-		if sq.stamina_on() and sq.stamina > 0.0:
-			hud.draw_arc(cc, cr + 5.0, -PI / 2.0, -PI / 2.0 + TAU * clampf(sq.stamina, 0.0, 1.0), 32, fc, 4.0)
-		var cfs: int = int(round(14.0 * clampf(float(ce.s), 0.8, 1.3)))
-		UI.text(hud, font, cc + Vector2(-30, cfs * 0.38), "部署" if g.squad.Tactics.on() and g.squad.order_kind == "point" else g.squad.STANCE_NAMES[st], cfs, Color(scol.r, scol.g, scol.b, 1.0), HORIZONTAL_ALIGNMENT_CENTER, 60)
-		UI.text(hud, font, cc + Vector2(-30, cr + 15), "指挥" if g.squad.priority == g.squad.default_priority() else g.squad.PRIO_SHORT[g.squad.priority], 13 if ph else 12, UI.SUB if g.squad.priority == g.squad.default_priority() else UI.GOLD, HORIZONTAL_ALIGNMENT_CENTER, 60)
-
-
-## 暂停 / 属性键。编辑式（docs/222 §15）：并到右上，和倍速三块小牌并排（hud_v2.right_top 画），这里只登记点击区
 ## 主题机制按钮（萨米密文板「密文」，docs/411）：放在终结技键左上（原连携键位置，11-05 起空着）；没有这类机制的主题不画
 func _draw_mech_buttons(hud: CanvasItem, vs: Vector2) -> void:
 	for m in g.mechs:
@@ -527,32 +486,12 @@ func _draw_mech_buttons(hud: CanvasItem, vs: Vector2) -> void:
 		_v2_btn(hud, cb.c, r, flash.get(act, 0.0) > 0.0, cn, "TOTEM")
 
 
-func _draw_side_buttons(hud: CanvasItem, font: Font, vs: Vector2, L: Dictionary, ph: bool) -> void:
-	if (g.state == g.S.PLAY or g.state == g.S.PAUSE or g.state == g.S.STATS) and g.hud_view.v2.on():
+## 暂停 / 属性键（docs/222 §15）：和倍速三块小牌并排在右上（hud_v2.right_top 画），这里只登记点击区
+func _side_buttons(vs: Vector2) -> void:
+	if g.state == g.S.PLAY or g.state == g.S.PAUSE or g.state == g.S.STATS:
 		var P: Dictionary = g.hud_view.v2.plates(vs)
 		btn_rects.append([P.pause, "pause"])
 		btn_rects.append([P.stats, "stats"])
-		return
-	# 按钮：右侧中部纵向两个（暂停 / 属性）
-	if g.state == g.S.PLAY or g.state == g.S.PAUSE or g.state == g.S.STATS:
-		var items := [["Ⅱ", "pause", "暂停"], ["≡", "stats", "属性"]]
-		for i in items.size():
-			var e: Dictionary = L[items[i][1]]
-			var c: Vector2 = e.c
-			var br: float = BTN / 2.0 * float(e.s)
-			var r := Rect2(c - Vector2(br, br), Vector2(br * 2.0, br * 2.0))
-			btn_rects.append([r, items[i][1]])
-			var lit: bool = flash.get(items[i][1], 0.0) > 0.0 or (items[i][1] == "pause" and g.state == g.S.PAUSE) or (items[i][1] == "stats" and g.state == g.S.STATS)
-			_circ(c, br, Color(0.05, 0.12, 0.16, 0.75 if lit else 0.55))
-			_arc(c, br, 0.0, TAU, 32, Color(UI.CYAN.r, UI.CYAN.g, UI.CYAN.b, 0.9 if lit else 0.5), 2.0)
-			var ifs: int = int(round(20.0 * clampf(float(e.s), 0.8, 1.3)))
-			_tx(func(): UI.text(hud, font, c + Vector2(-20, ifs * 0.35), items[i][0], ifs, Color(1, 1, 1, 0.95 if lit else 0.8), HORIZONTAL_ALIGNMENT_CENTER, 40))
-			_tx(func(): UI.text(hud, font, c + Vector2(-30, br + 15), items[i][2], 13 if ph else 12, UI.SUB, HORIZONTAL_ALIGNMENT_CENTER, 60))
-			# 开局「点「属性」查看……」提示期间，属性键跟着呼吸（提示条件同 hud.gd）
-			if items[i][1] == "stats" and g.state == g.S.PLAY and (((g.t >= 6.0 and g.t < 16.0) and not g.tab_used) or g.tab_hint > 0.0):
-				_seal(hud)   # 呼吸外圈压在「属性」字上（原顺序）
-				var pulse: float = 0.5 + 0.5 * sin(g.t * 5.0)
-				_arc(c, br + 4.0 + 2.0 * pulse, 0.0, TAU, 32, Color(UI.CYAN.r, UI.CYAN.g, UI.CYAN.b, 0.3 + 0.5 * pulse), 2.0)
 
 
 ## 编辑式按键（docs/222 §14）：暗底圆 + 1 像素发丝圈；中文粗体 + 下一行字距拉开的小英文；按住时圈变青、底稍亮
@@ -592,37 +531,19 @@ func _v2_cmd(hud: CanvasItem, c: Vector2, r: float, st: int) -> void:
 
 
 ## 瞄准键：圆底 + 准星图标；按住时亮、拖动时按钮上画小摇杆（同技能键），拖过死区 = 按住瞄准
-func _draw_atk_button(hud: CanvasItem, font: Font, c: Vector2, sc := 1.0) -> void:
+func _draw_atk_button(hud: CanvasItem, c: Vector2, sc := 1.0) -> void:
 	var r := BTN * 0.62 * sc
 	atk_rect = Rect2(c - Vector2(r, r), Vector2(r * 2.0, r * 2.0))
 	var held: bool = atk_id >= 0 or flash.get("atk", 0.0) > 0.0
-	if g.hud_view.v2.on():
-		_v2_btn(hud, c, r, held, "瞄准", "AIM")
-		if atk_id >= 0:
-			_seal(hud)   # 拖动小摇杆压在按钮字上
-			var reach0 := r + 30.0
-			_arc(c, reach0, 0.0, TAU, 40, Color(UI.CYAN.r, UI.CYAN.g, UI.CYAN.b, 0.35), 1.5)
-			_arc(c, AIM_DEAD, 0.0, TAU, 24, Color(1, 1, 1, 0.25), 1.0)
-			var k0: Vector2 = atk_drag.limit_length(reach0)
-			_circ(c + k0, 12.0, Color(UI.CYAN.r, UI.CYAN.g, UI.CYAN.b, 0.45 if atk_drag.length() >= AIM_DEAD else 0.25))
-			_arc(c + k0, 12.0, 0.0, TAU, 20, Color(0.85, 1.0, 1.0, 0.9), 2.0)
-		return
-	var ac := Color(1.0, 0.72, 0.4)
-	_circ(c, r, Color(0.14, 0.08, 0.04, 0.8 if held else 0.55))
-	_arc(c, r, 0.0, TAU, 40, Color(ac.r, ac.g, ac.b, 0.95 if held else 0.6), 3.0 if held else 2.0)
-	var wc := Color(1, 1, 1, 0.95 if held else 0.75)
-	_arc(c, 9.0 * sc, 0.0, TAU, 24, wc, 2.0)
-	for d in [Vector2.RIGHT, Vector2.LEFT, Vector2.UP, Vector2.DOWN]:
-		_ln(c + d * 5.0 * sc, c + d * 15.0 * sc, wc, 2.5)
-	_circ(c, 2.0 * sc, Color(ac.r, ac.g, ac.b, 0.95))
+	_v2_btn(hud, c, r, held, "瞄准", "AIM")
 	if atk_id >= 0:
-		_seal(hud)   # 拖动小摇杆压在按钮字上（原顺序）
-		var reach := r + 30.0
-		_arc(c, reach, 0.0, TAU, 40, Color(ac.r, ac.g, ac.b, 0.35), 1.5)
+		_seal(hud)   # 拖动小摇杆压在按钮字上
+		var reach0 := r + 30.0
+		_arc(c, reach0, 0.0, TAU, 40, Color(UI.CYAN.r, UI.CYAN.g, UI.CYAN.b, 0.35), 1.5)
 		_arc(c, AIM_DEAD, 0.0, TAU, 24, Color(1, 1, 1, 0.25), 1.0)
-		var k: Vector2 = atk_drag.limit_length(reach)
-		_circ(c + k, 12.0, Color(ac.r, ac.g, ac.b, 0.45 if atk_drag.length() >= AIM_DEAD else 0.25))
-		_arc(c + k, 12.0, 0.0, TAU, 20, Color(1.0, 0.9, 0.75, 0.9), 2.0)
+		var k0: Vector2 = atk_drag.limit_length(reach0)
+		_circ(c + k0, 12.0, Color(UI.CYAN.r, UI.CYAN.g, UI.CYAN.b, 0.45 if atk_drag.length() >= AIM_DEAD else 0.25))
+		_arc(c + k0, 12.0, 0.0, TAU, 20, Color(0.85, 1.0, 1.0, 0.9), 2.0)
 
 
 ## 手动技能键：圆底 + 技能图标 + 外圈充能；就绪时青色呼吸外圈。只在主控有已解锁的手动技能时画（干员契约 v2.3：手动只对主控）
@@ -682,10 +603,6 @@ func _circ(c: Vector2, r: float, col: Color) -> void:
 
 func _arc(c: Vector2, r: float, a0: float, a1: float, n: int, col: Color, w: float) -> void:
 	_tb.arc(c, r, a0, a1, n, col, w)
-
-
-func _ln(a: Vector2, b: Vector2, col: Color, w: float) -> void:
-	_tb.line(a, b, col, w)
 
 
 func _icon(tx: Texture2D, r: Rect2, col: Color) -> void:

@@ -141,10 +141,7 @@ func _count_xp(src: String, v: float) -> void:
 ## 再外扩 pickup/recall_margin）之外累计满 pickup/recall_after 秒就直接入账并移除；回到视野内重新计时。
 ## 每 pickup/recall_tick 秒批量判定一次。只回收 kind == "xp"；recall_after = 0 关闭（走旧的溢出逻辑）。
 ## 逻辑视野用固定的项目分辨率、不读实际窗口和镜头震动，同 seed 在任何机器上结果一致。
-## HUD（界面与美术）读 recall_hud_n / recall_hud_t：最近一次判定回收的经验量与时刻（按判定间隔自然聚合）
 var recall_acc := 0.0
-var recall_hud_n := 0.0
-var recall_hud_t := -INF
 
 func _recall_tick(dt: float) -> void:
 	var after: float = Bal.v("pickup/recall_after", 6.0)
@@ -178,8 +175,6 @@ func _recall_tick(dt: float) -> void:
 		recall_n += 1
 		_count_xp("recall", got)
 		gain_xp(got)
-		recall_hud_n = got
-		recall_hud_t = g.t
 		g.xp_flash = 0.3
 
 

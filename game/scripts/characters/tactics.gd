@@ -184,4 +184,3 @@ static func tick_medic(sq, dt: float) -> void:
 				best = o
 		if best != null:
 			best.cmd_hp = minf(1.0, best.cmd_hp + Bal.v("command/medic_heal", 0.06) * dt)
-			best.cmd_heal_t = sq.g.t

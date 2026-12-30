@@ -285,7 +285,7 @@ func full() -> bool:
 	return energy >= FULL
 
 
-## 就绪提醒的声音（用户 11-01「终结技就绪提醒做得更明显」，ult/ready_cue 缺省 1；画面在 hud_ult_v）：能量充满那一刻只响一次——
+## 就绪提醒的声音（用户 11-01「终结技就绪提醒做得更明显」；画面在 hud_ult_v）：能量充满那一刻只响一次——
 ## 轻提示音 ult_ready（比超必杀那声轻、短、柔）+ 队长就绪台词（data/ult_audio.json 的 ready_voice，语音页 picks 里选；没填就不放）
 var _rdy_was := false
 ## 满了没放的重复提醒（11-04 用户「只注意到了两次提醒」）：满 ult/remind_first 秒后再提醒一次（徽记闪 + 就绪音，不出字），之后每 ult/remind_every 秒重复。
@@ -308,7 +308,7 @@ func _ready_tick(dt := 0.0) -> void:
 				rsfx.play("ult_ready", Bal.v("ult/ready_cue_db", 0.0) + Bal.v("ult/remind_db", -3.0), 1.0, 0.0)
 	elif not f:
 		_remind_n = 0
-	if f and not _rdy_was and phase == "" and Bal.v("ult/ready_cue", 1.0) > 0.0:
+	if f and not _rdy_was and phase == "":
 		var sfx: Node = g.get_node_or_null("/root/Sfx") if g.is_inside_tree() else null
 		var ld = g.squad.leader()
 		if sfx != null and ld != null:
@@ -855,10 +855,9 @@ func _fire_head(auto: bool) -> void:
 		if q.info.has("v2"):
 			link_landed(o)   # v2：每次连携 +1 协同格（喂连携终结技）+ 能量
 			LinkV2.spread_start(self, o, q.info)
-		if lf_on():
-			link_flash(o, _link_label(o, str(q.info.link)) if not q.info.has("bond") else Bond.bond_name(str(q.info.bond)))
-			if q.info.has("bond"):
-				lf_op2 = q.info.from   # 羁绊：标识里并排出两个人的头像
+		link_flash(o, _link_label(o, str(q.info.link)) if not q.info.has("bond") else Bond.bond_name(str(q.info.bond)))
+		if q.info.has("bond"):
+			lf_op2 = q.info.from   # 羁绊：标识里并排出两个人的头像
 		var tc: Color = _col(o)
 		shape({"kind": "line", "a": o.pos, "b": q.info.pos, "w": 5.0, "col": tc, "life": 0.2})   # 技能连携：只留一道干员色残影（不出条带、不慢放）
 		return
@@ -1499,7 +1498,7 @@ func time_scale() -> float:
 			s = minf(1.0, s * Bal.v("ult/slow_t", 0.5) / maxf(0.05, Bal.v("ult/sf_slow_t", 0.3)))
 	s = minf(s, _imp_scale())
 	if lf_slow_on():
-		s = minf(s, Bal.v("link/slow", 0.3))   # 连携轻量演出：0.3 倍 0.2 真实秒后弹回（link/flash）
+		s = minf(s, Bal.v("link/slow", 0.3))   # 连携轻量演出：0.3 倍 0.2 真实秒后弹回
 	if UM.now() - _cmb_rt < Bal.v("ult/combo_slow_t", 0.3):
 		s = minf(s, Bal.v("ult/combo_slow", 0.5))
 	if UM.now() - _link_rt < Bal.v("ult/link_slow_t", 0.12):
@@ -1526,7 +1525,7 @@ func draw_world(w) -> void:
 	UltDraw._draw_stage(self, w)   # 舞台：压暗 + 放大的出手队友（在本层图形之前画，特效亮在上面）
 	UltDraw._draw_windup(self, w)   # 起手慢放：蓄力粒子往身上收 + 脚下光圈收紧
 	UltDraw._draw_sf(self, w)   # 超必杀暂停：压暗到约 30% + 队长轮廓光 + 手部闪光 + 干员色放射速度线
-	UltDraw._draw_lf(self, w)   # 连携轻量演出：压暗到约 60% + 接手队友原亮度（link/flash）
+	UltDraw._draw_lf(self, w)   # 连携轻量演出：压暗到约 60% + 接手队友原亮度
 	for s in shapes:
 		if s.age < 0.0:
 			continue
@@ -2047,19 +2046,7 @@ func _combo_fx(o, info: Dictionary, pair_id := "") -> void:
 	shape({"kind": "line", "a": o.pos, "b": tp, "w": 8.0, "col": c.lerp(Color.WHITE, 0.25), "life": 0.35})
 	for k in 4:
 		shape({"kind": "circle", "c": o.pos.lerp(tp, 0.25 * k), "r": 16.0 - 2.0 * k, "col": c, "fill": 0.55 - 0.1 * k, "life": 0.25 + 0.06 * k})
-	if lf_on():   # 连携轻量演出代替小条带 + 0.5 倍慢放
-		link_flash(o, o.display_name() if pair_id == "" else "%s × %s" % [g.squad.get_op(pair_id).display_name() if g.squad.get_op(pair_id) != null else "", o.display_name()])
-		return
-	_cmb_rt = UM.now()
-	var ci := {"id": str(o.id), "name": o.display_name(), "col": c, "t0": _cmb_rt, "dur": 0.8, "i": 0, "cult": false, "small": true}
-	if pair_id != "":
-		var po = g.squad.get_op(pair_id)
-		if po != null:
-			ci["id2"] = pair_id
-			ci["name"] = "%s × %s" % [po.display_name(), o.display_name()]
-	cutins.append(ci)
-	while cutins.size() > 8:
-		cutins.pop_front()
+	link_flash(o, o.display_name() if pair_id == "" else "%s × %s" % [g.squad.get_op(pair_id).display_name() if g.squad.get_op(pair_id) != null else "", o.display_name()])
 
 
 ## 连携命中（combo_landed 里调）：顿帧 0.05 + 大号冲击环（比普攻明显大一号）
@@ -2199,7 +2186,6 @@ var _sf_wcache := {}
 
 
 # ================================================================ 连携轻量演出（用户 10-31 批准；协调人：在超必杀那套上加、比终结技低一档）
-## 开关 link/flash（缺省 1；0 = 原来的：技能连携舞台压暗 25% + 队友放大残影 + 出手瞬间 0.6 倍、普通连携小条带 + 0.5 倍）。
 ## 连携出手（技能连携 Link.fire / 普通连携 Combo.fire，E 或自动）那一刻：
 ##   压暗：背景压到约 60%（link/dim 0.4 的黑），link/dim_in（0.06）秒淡入、停到 link/dim_t（0.25）秒、再 link/dim_out（0.15）秒淡出；
 ##     接手队友原大小原亮度画在压暗层之上；连携自己的特效（前景层 u.shape / u.strip，含 link_fx_common 的接力光与光柱）本来就画在压暗层之后，保持原亮度；
@@ -2231,7 +2217,7 @@ var _lf_g := -INF         # 上一次演出的游戏时刻
 
 
 func lf_on() -> bool:
-	return Bal.vi("link/flash", 1) > 0
+	return true
 
 
 func link_flash(p, nm: String) -> void:

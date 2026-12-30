@@ -37,13 +37,11 @@ func _blocks() -> bool:
 	return (g.mode == g.Mode.PLAY or g.playclock_test) and g.demo_op == ""
 
 
-var _held := false   # 等 Boss 名片收掉再播（ui/hud_tidy 1 / 3）
+var _held := false   # 等 Boss 名片收掉再播
 
 
-## 两块大字不叠在一起（ui/hud_tidy 1 / 3，docs/451）：Boss 登场名片（≤ 1.5 秒）、终结技立绘切入条（0.5 秒，和横幅同一高度，12-29）还在场就先等它收掉
+## 两块大字不叠在一起（docs/451）：Boss 登场名片（≤ 1.5 秒）、终结技立绘切入条（0.5 秒，和横幅同一高度，12-29）还在场就先等它收掉
 func _wait_card() -> bool:
-	if not (Bal.vi("ui/hud_tidy", 0) in [1, 3]):
-		return false
 	var bi = g.get("_lz_boss_intro")
 	return (bi != null and bi.active()) or (g.get("ult") != null and g.ult.cutin_on())
 

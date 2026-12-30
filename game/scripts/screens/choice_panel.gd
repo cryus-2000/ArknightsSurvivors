@@ -15,8 +15,6 @@ const NodeIcons = preload("res://scripts/screens/node_icons.gd")
 const ThemePack = preload("res://scripts/core/theme_pack.gd")   # 节点卡图标（docs/154）
 const NodeCardsUI = preload("res://scripts/screens/node_cards_ui.gd")   # 翻节点卡卡面与演出（docs/154）
 const UM = preload("res://scripts/ui_motion.gd")
-const Bal = preload("res://scripts/core/balance.gd")
-const HudSquad = preload("res://scripts/screens/hud_squad.gd")   # 选中余光飞向编队卡：用它的排法常量
 
 const Game = preload("res://scripts/game.gd")   # 带类型：g.xxx 能推断类型，成员名拼错在加载时就报错
 var g: Game
@@ -83,14 +81,11 @@ const CARD_SCALE_PHONE := 0.82
 const BRIEF_SIZES_PHONE := [15, 14, 13]
 ## 手机：正在看完整说明的那张卡（-1 = 没有）；点「详情」开 / 关，换一批卡、选中时清掉
 var detail_i := -1
-## 选中再确定（11-20 B站玩家反馈：电脑端选升级卡时按攻击键常随手选中一张）：凡是一点就生效的选项（升级 / 藏品 / 招募 / 婉拒 / 事件 /
-## 翻节点卡 / 商人货品）都分两步——第一次点卡、按数字键或方向键只选中（卡片高亮、底部操作条变「确定」），再点同一张、点「确定」
-## 或按确认键（Enter / 手柄 Ⓐ）才生效；面板弹出后 CONFIRM_LOCK 秒内不接受确定。攻击 / 技能键不选不确定（game.gd _pick_key_blocked）。
-## 入口统一走 choose(i) / confirm_key()（选卡与商人共用）；批跑 / 机器人直接调 progression.pick / shop_sys.buy，不受影响。
-## 开关 ui/pick_confirm：12-28 起为 0 = 点一下就生效（用户「点击两次才确认…第一下没有任何反馈」），误触由 _tap_ok 挡；1 = 上面说的选中再确定
-const CONFIRM_LOCK := 0.3
-var sel_i := -1          # 已选中、等确定的那一项（-1 = 还没选）
-var sel_t0 := -10.0      # 面板弹出（或商人开张 / 刷新）的界面时刻：之后 CONFIRM_LOCK 秒内不确定
+## 升级 / 藏品 / 招募 / 婉拒 / 事件 / 翻节点卡 / 商人货品：点一下就生效（用户 12-28「点击两次才确认…第一下没有任何反馈」），误触由 _tap_ok 挡；
+## 攻击 / 技能键在这里什么都不做（11-20 B站玩家反馈：按攻击键随手选中一张；game.gd _pick_key_blocked）。
+## 入口统一走 choose(i) / confirm_key()（选卡与商人共用）；批跑 / 机器人直接调 progression.pick / shop_sys.buy，不受影响
+const CONFIRM_LOCK := 0.3   # 面板弹出后这么多秒内的点击不算
+var sel_t0 := -10.0      # 面板弹出（或商人开张 / 刷新）的界面时刻
 ## 选中余光（10-26 用户「优化动效」：以前一选卡片就凭空消失）：选中那一刻记下这张卡的屏幕矩形，
 ## 面板照旧马上关、游戏马上继续，HUD 上画 PICK_GLOW 秒「整卡缩成光点飞向编队卡 / 藏品栏」（11-01 docs/215 D1；原为原位外扩青框）。几个矩形 + 圆，手机 30 帧无负担
 const PICK_GLOW := 0.3
@@ -261,40 +256,20 @@ func _init(game: Game) -> void:
 	motion = CardMotion.new(game)
 
 
-## 卡片是否"被选中"：用手柄 / 方向键时看焦点，否则看鼠标悬停
+## 卡片画不画强高亮：用手柄 / 方向键时看焦点，否则看鼠标悬停
 func card_hot(card: Button, i: int) -> bool:
 	if Pad.using or g.kb_nav:
 		return i == g.nav_sel
 	return card.is_hovered()
 
 
-static func confirm_on() -> bool:
-	return Bal.v("ui/pick_confirm", 1.0) > 0.0
+## 换一批选项（弹出面板 / 商人开张、刷新）：重新开始 CONFIRM_LOCK 计时
+func sel_reset() -> void:
+	sel_t0 = UM.now()
+	_tap_until = -10.0
 
 
-## 卡片画成「选中」的强高亮：开了确定步骤时只看 sel_i（悬停只给细边，card_hover_only），关了照旧看悬停 / 焦点
-func card_on(card: Button, i: int) -> bool:
-	return i == sel_i if confirm_on() else card_hot(card, i)
-
-
-## 只是鼠标悬停 / 键盘焦点、还没选中：画一道细青边提示「可以点」
-func card_hover_only(card: Button, i: int) -> bool:
-	return confirm_on() and i != sel_i and card_hot(card, i)
-
-
-## 换一批选项（弹出面板 / 商人开张、刷新）：清掉选中，重新开始 CONFIRM_LOCK 计时
-func sel_reset(lock := true) -> void:
-	sel_i = -1
-	if lock:
-		sel_t0 = UM.now()
-		_tap_until = -10.0
-
-
-func _sel_ready() -> bool:
-	return UM.now() - sel_t0 >= CONFIRM_LOCK
-
-
-## 点一下就生效时的防误触（12-28 用户「点击两次才确认…第一下没有任何反馈」）：面板弹出 CONFIRM_LOCK 秒内的点击不算；
+## 防误触：面板弹出 CONFIRM_LOCK 秒内的点击不算；
 ## 打架时连点攻击撞上弹出的，每多点一下再往后锁 TAP_GAP 秒，最多锁到弹出后 TAP_MAX 秒——停手再点就是真的要选
 const TAP_GAP := 0.28
 const TAP_MAX := 1.1
@@ -329,48 +304,24 @@ func _sel_redraw() -> void:
 	g.panel_fg.queue_redraw()
 
 
-## 只选中第 i 项（不生效）：点卡 / 数字键 / 方向键
-func select(i: int) -> void:
-	if i < 0 or i >= _sel_count():
-		return
-	g.nav_sel = i
-	if i != sel_i:
-		sel_i = i
-		Sfx.play("ui_move", -4.0)
-	_sel_redraw()
-
-
-## 点卡 / 数字键：没开确定步骤就直接生效；已选中同一项（且过了弹出锁）= 确定；否则只选中
+## 点卡 / 数字键：直接生效；还在防误触的锁里就只把高亮移过去
 func choose(i: int) -> void:
 	if i < 0 or i >= _sel_count():
 		return
-	if not confirm_on():
-		if _tap_ok():
-			_commit(i)
-		else:
-			g.nav_sel = i   # 还锁着：只把高亮移过去
-			_sel_redraw()
-		return
-	if i == sel_i and _sel_ready():
+	if _tap_ok():
 		_commit(i)
-		return
-	select(i)
+	else:
+		g.nav_sel = i
+		_sel_redraw()
 
 
-## 确认键（Enter / 手柄 Ⓐ）/「确定」：有选中的就生效（过了弹出锁）；还没选中就先选中当前焦点
+## 确认键（Enter / 手柄 Ⓐ）：当前焦点那一项生效（同样过防误触的锁）
 func confirm_key() -> void:
 	var n := _sel_count()
 	if n <= 0:
 		return
-	if not confirm_on():
-		if _tap_ok():
-			_commit(clampi(g.nav_sel, 0, n - 1))
-		return
-	if sel_i < 0 or sel_i >= n:
-		select(clampi(g.nav_sel, 0, n - 1))
-		return
-	if _sel_ready():
-		_commit(sel_i)
+	if _tap_ok():
+		_commit(clampi(g.nav_sel, 0, n - 1))
 
 
 ## 面板底部的按钮（商店：刷新 / 离开）：A 风格暗底细边；可带线性图标、源石锭价格、备注、按键牌。鼠标与触屏都能点
@@ -710,11 +661,6 @@ func draw_bg() -> void:
 				var hint := "←→ 选择 · Ⓐ 确认" if Pad.using else ("点击卡片选择" if Pad.touch else "点击卡片，或按 1–%d 选择" % g.choices.size())
 				if g.choice_kind == "cross":
 					hint = "←→ 选择 · Ⓐ 翻开" if Pad.using else ("点击卡片翻开" if Pad.touch else "点击卡片翻开，或按 1–%d" % g.choices.size())
-				if confirm_on():   # 选中再确定（choose）
-					if g.choice_kind == "cross":
-						hint = "←→ 选中 · Ⓐ 翻开" if Pad.using else ("点击卡片选中，再点一次翻开" if Pad.touch else "点击或按 1–%d 选中，再点一次或按 Enter 翻开" % g.choices.size())
-					else:
-						hint = "←→ 选中 · Ⓐ 确定" if Pad.using else ("点击卡片选中，再点一次确定" if Pad.touch else "点击或按 1–%d 选中，再点一次或按 Enter 确定" % g.choices.size())
 				var hint_y: float = CARDS_TOP + CARD_H * row_k + 26
 				if sq:   # 排在「婉拒」键 / 结局名下面
 					hint_y = page_y + page_k * (hint_y + page_under)
@@ -734,7 +680,7 @@ func draw_bg() -> void:
 					if not (cd is Button) or bi >= rects.size() or bi >= g.choices.size():
 						continue
 					var ne: Array = _known_ends(g.choices[bi])
-					var on: bool = g.endg.flipped < 0 and not ne.is_empty() and (card_hot(cd as Button, bi) or card_on(cd as Button, bi))
+					var on: bool = g.endg.flipped < 0 and not ne.is_empty() and card_hot(cd as Button, bi)
 					var al: float = _ease_meta(cd, "names_a", 1.0 if on else 0.0, 0.16)
 					if sq:   # 紧贴卡底写，和卡片一起缩（_under_h 留了行）
 						g.panel_fg.draw_set_transform(ko, 0.0, Vector2(page_k, page_k))
@@ -955,8 +901,6 @@ func _event_caption(art: Dictionary, p0: Vector2, cx: float) -> void:
 	UI.en(g.panel_fg, g.font, Vector2(cx + 20, col_top - (46.0 if sq else 54.0) + tt), "EVENT  ·  CHOOSE ONE", 12, Color(0.6, 0.59, 0.56), 4.0)
 	g.panel_fg.draw_string(serif, Vector2(cx + 20, col_top - 18.0 + tt), UI.Loc.s("选择一项"), HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color(0.925, 0.91, 0.882))
 	var hint := "←→ 选择 · Ⓐ 确认" if Pad.using else ("点击选项" if Pad.touch else "点击选项，或按 1–%d" % g.choices.size())
-	if confirm_on():   # 选中再确定（choose）
-		hint = "←→ 选中 · Ⓐ 确定" if Pad.using else ("点击选项选中，再点一次确定" if Pad.touch else "点击或按 1–%d 选中，再点一次或按 Enter 确定" % g.choices.size())
 	var hy: float = col_top + minf(ev_bars_h, g.panel_scroll.size.y) + (20.0 if touch else 6.0)   # 触屏：基线落在选项列下方，不压最后一条
 	if (Loc.on() or sq) and not touch:   # 外文提示长，放选项列下面会压到底栏的指挥读数：写在「选择一项」右边（docs/276 §16.7）；中文界面放大时同
 		var hx: float = cx + 20.0 + serif.get_string_size(Loc.s("选择一项"), HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x + 24.0
@@ -1044,8 +988,6 @@ func show_choices(title: String, opts: Array, kind: String, sub := "", quiet := 
 	for a in Cfg.dev_args():   # --carddetail=<n>（截图验收）：打开时直接展开第 n 张卡的详情
 		if a.begins_with("--carddetail="):
 			detail_i = int(a.substr(13))
-		elif a.begins_with("--cardsel="):   # 截图验收：打开时直接选中第 n 张（选中再确定的画法）
-			sel_i = int(a.substr(10))
 	var briefs: bool = L.phone and kind != "event" and kind != "cross"   # 手机：卡上只写一句核心效果
 	var row_cards: bool = kind != "event" and kind != "cross"
 	if L.phone and kind != "event":
@@ -1139,7 +1081,7 @@ func show_choices(title: String, opts: Array, kind: String, sub := "", quiet := 
 		# 说明文字：创建时按宽度排好版（放不下先缩字号）。选卡卡片三行还放不下就切紧凑布局——
 		# 图标缩小、名字上移，把位置让给说明；事件选项条则按行数加高
 		if ev:
-			var dw_i: float = ev_dw if ev_skin() == null else ev_skin().text_w(g, o, _ev_vis(ev_w), ev_dw)   # 萨米的条右边有图标和「确定这么做？」
+			var dw_i: float = ev_dw if ev_skin() == null else ev_skin().text_w(g, o, _ev_vis(ev_w), ev_dw)   # 萨米的条右边有图标
 			var fe := UI.fit(g.font, display_desc, dw_i, 4.0 * g.font.get_height(UI.fs(int(ev_sizes[0]))), ev_sizes)
 			if Loc.on() and not fe.fit:   # 外文四行还放不下：多给几行写全，条跟着加高（docs/276 §16.7）
 				fe = UI.fit(g.font, display_desc, dw_i, 8.0 * g.font.get_height(UI.fs(int(ev_sizes[0]))), [ev_sizes[-1]])
@@ -1183,7 +1125,7 @@ func show_choices(title: String, opts: Array, kind: String, sub := "", quiet := 
 			var chips: Array = [] if kind == "cross" else Affects.chips(g, o)
 			if o.kind == "recruit" and not o.get("swap", false):
 				var nl: int = g.progression.affinity.recruit_link_count(str(o.id))
-				var syn: Array = g.progression.affinity.synergy_names(str(o.id)) if g.progression.affinity.ui_on() else []
+				var syn: Array = g.progression.affinity.synergy_names(str(o.id))
 				if not syn.is_empty():   # 连携技（docs/160；12-04 docs/434 §对比 2）：卡面直接写出能和谁连携，悬停列连携名
 					chips = [["与%s连携" % Loc.list(syn), UI.CYAN]] + chips
 				if nl > 0:
@@ -1617,20 +1559,16 @@ func mark_pick(i: int) -> void:
 	picked_to = "relic" if str(o.get("kind", "")) == "relic" else ("op:" + (str(o.id) if str(o.get("kind", "")) == "recruit" else str(o.get("op", ""))) if is_op_card(o) else "op:")
 
 
-## 余光终点（HUD 设计坐标）：编队卡 = hud_squad 的排法（右下角往左每张 SQ_COL_W，卡底贴 vs.y - 16）的卡上 1/3；藏品栏 = 右上藏品框中部
+## 余光终点（HUD 设计坐标）：编队卡 = hud_v2.card_rect（右下角原来编队卡的位置，卡收进指挥台以后这里没跟着挪）；藏品栏 = 右上藏品框中部
 func _pick_target(vs: Vector2) -> Vector2:
 	if picked_to == "relic":
 		return Vector2(vs.x - 150.0, 34.0)
 	var oid: String = picked_to.substr(3)
-	var n: int = maxi(1, g.squad.size())
 	var idx := 0
 	for j in g.squad.ops.size():
 		if str(g.squad.ops[j].id) == oid:
 			idx = j
-	if g.hud_view.v2.on():
-		return g.hud_view.v2.card_rect(Vector2(vs.x - 16.0, vs.y - 16.0), idx).get_center()
-	var x: float = vs.x - 16.0 - (n - idx) * HudSquad.SQ_COL_W + (HudSquad.SQ_COL_W - HudSquad.SQ_CARD.x) + HudSquad.SQ_CARD.x / 2.0
-	return Vector2(x, vs.y - 16.0 - g.hud_view.squad.card_size().y * 0.66)
+	return g.hud_view.v2.card_rect(Vector2(vs.x - 16.0, vs.y - 16.0), idx).get_center()
 
 
 ## 选中余光（docs/215 D1，11-01 改）：整卡缩成一颗光点飞向编队栏对应头像 / 藏品栏，PICK_GLOW 秒；
@@ -1866,7 +1804,7 @@ func _chevron(ci: CanvasItem, c: Vector2, dir: float, a: float) -> void:
 ## 强制招募画面加「婉拒」（用户 11-05「加上」）：选项末尾多一项（数字键 / 方向键 / 手柄都能走到），画成招募卡下方次一级的小按钮
 var decline_btn: Button
 const DECLINE := "婉拒 · 改为一次成长三选一"
-const DECLINE_ON := "确定婉拒 · 改为一次成长三选一"
+const DECLINE_ON := "确定婉拒 · 改为一次成长三选一"   # 现在不写这句了；外文版按键的宽度仍按两句里长的那句留，去掉它按键会变窄
 ## 对局离树时释放：「婉拒」按钮平时不挂在树上（只在强制招募时才加进面板），没人 free 就每开一局漏一个孤儿 Button（docs/335）
 func release() -> void:
 	if decline_btn != null and is_instance_valid(decline_btn) and decline_btn.get_parent() == null:
@@ -1876,7 +1814,7 @@ func release() -> void:
 
 ## 电脑上 y 这一行碰到底部的指挥台了没有（界面 110% / 120% 时会）；只有外文改排法用它，中文恒为 false（docs/276 §16.7）
 func _on_console(vs: Vector2, y: float, touch := false) -> bool:
-	return Loc.on() and (touch or not lay().touch) and g.hud_view.v3.on() and y > g.hud_view.v3.rect(vs).position.y + 8.0
+	return Loc.on() and (touch or not lay().touch) and y > g.hud_view.v3.rect(vs).position.y + 8.0
 
 
 ## 卡片下面那行操作提示压到指挥台的血量、头像时，挪到指挥台右边的空地折行画；返回画没画。中文界面放大时（squeezed）同
@@ -1934,17 +1872,14 @@ func add_recruit_decline() -> void:
 func _draw_decline() -> void:
 	var i: int = int(decline_btn.get_meta("i", -1))
 	var hot: bool = (i == g.nav_sel) if (Pad.using or g.kb_nav) else decline_btn.is_hovered()
-	var on: bool = confirm_on() and i == sel_i   # 已选中：青边 +「确定」，再点一次生效
 	var r := Rect2(Vector2.ZERO, decline_btn.size)
 	nudge_draw(decline_btn)
 	if _on_console(g.panel.size, decline_btn.position.y + r.size.y):   # 垫实，指挥台的头像和字不从键里透出来
 		decline_btn.draw_rect(r, Color(0.03, 0.035, 0.05, 0.9))
-	decline_btn.draw_rect(r, Color(0.05, 0.06, 0.08, 0.72 if (hot or on) else 0.5))
-	decline_btn.draw_rect(r, UI.CYAN if on else Color(0.55, 0.54, 0.52, 0.9 if hot else 0.45), false, 1.0)
+	decline_btn.draw_rect(r, Color(0.05, 0.06, 0.08, 0.72 if hot else 0.5))
+	decline_btn.draw_rect(r, Color(0.55, 0.54, 0.52, 0.9 if hot else 0.45), false, 1.0)
 	var key: String = "" if Pad.touch_ui() else ("Ⓐ" if Pad.using else str(i + 1))
-	var txt: String = DECLINE_ON if on else DECLINE
-	hot = hot or on
-	UI.ctext(decline_btn, g.font, Vector2(0, r.size.y / 2.0 + 6.0), txt + ("   [%s]" % key if key != "" and not Pad.using else ""), 15, Color(0.86, 0.85, 0.82) if hot else Color(0.62, 0.61, 0.58), HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
+	UI.ctext(decline_btn, g.font, Vector2(0, r.size.y / 2.0 + 6.0), DECLINE + ("   [%s]" % key if key != "" and not Pad.using else ""), 15, Color(0.86, 0.85, 0.82) if hot else Color(0.62, 0.61, 0.58), HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
 
 
 ## 每帧：按面板种类推进入场动效（card_motion.update）；悬停抬起各种类共用
@@ -2003,7 +1938,7 @@ func draw_card(card: Button, o: Dictionary, i: int) -> void:
 	nudge_draw(card)
 	if motion.begin(card, i):
 		return   # 升级选卡翻面前：这一帧画的是卡背
-	var hov := card_on(card, i)   # 强高亮 = 已选中（确定步骤关掉时 = 悬停 / 焦点）
+	var hov := card_hot(card, i)
 	var r := Rect2(Vector2(0, card.get_meta("oy", 0.0)), card.size)
 	if hov:
 		for k in 3:
@@ -2013,8 +1948,6 @@ func draw_card(card: Button, o: Dictionary, i: int) -> void:
 	card.draw_polygon(PackedVector2Array([r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)]), PackedColorArray([top, top, bot, bot]))
 	card.draw_rect(Rect2(r.position, Vector2(r.size.x, 1)), Color(1, 1, 1, 0.14))
 	card.draw_rect(r, UI.CYAN if hov else Color(1, 1, 1, 0.11), false, 1.0)
-	if card_hover_only(card, i):
-		card.draw_rect(r.grow(1.0), Color(UI.CYAN.r, UI.CYAN.g, UI.CYAN.b, 0.6), false, 1.0)   # 悬停 / 焦点未选中：只一道细青边
 	var tag := card_tag(o)
 	var tsz := 12
 	var iy: float = ((84.0 if card.get_meta("phone", false) else 100.0) if card.get_meta("compact", false) else 124.0) - float(card.get_meta("name_up", 0.0))   # 图标中心离卡顶多远
@@ -2137,7 +2070,7 @@ func draw_card(card: Button, o: Dictionary, i: int) -> void:
 	card.draw_rect(ab, UI.CYAN if hov else Color(UI.STEEL.r, UI.STEEL.g, UI.STEEL.b, 0.4))
 	var ink := Color(0.04, 0.07, 0.09) if hov else Color.WHITE
 	var sfs := 17 if ph else 14   # 10-31 TA H7：操作条只写「选择」，序号只在右上角（桌面）
-	var act := "确定" if hov and confirm_on() else "选择"   # 选中后操作条就是「确定」键：再点这张卡生效
+	var act := "选择"
 	var w1 := g.font.get_string_size(UI.Loc.s(act), HORIZONTAL_ALIGNMENT_LEFT, -1, UI.fs(sfs)).x
 	var sx := ab.get_center().x - w1 / 2.0
 	if ph and card.has_meta("brief"):
@@ -2198,19 +2131,17 @@ func draw_icon_fit(ci: CanvasItem, tx: Texture2D, c: Vector2, target: float, mod
 
 
 ## 外文事件选项条露在屏幕里的宽度（电脑）：界面大小 110 / 120% 时选项列（中线 + 12 起、宽 596）右端伸出屏幕，
-## 确定键、序号、提示都收到这以内（docs/276 §16.7）；中文和触屏恒为整条宽
+## 序号、提示都收到这以内（docs/276 §16.7）；中文和触屏恒为整条宽
 func _ev_vis(w: float) -> float:
 	return w if lay().touch or not Loc.on() else minf(w, g.panel.size.x / 2.0 - 12.0)
 
 
-## 外文选项条的名字 + 小牌（docs/276 §16.7）：都让开右上角的「确定」键。名字不小于 18 号、和全部小牌排得进一行就一行；
+## 外文选项条的名字 + 小牌（docs/276 §16.7）。名字不小于 18 号、和全部小牌排得进一行就一行；
 ## 不然小牌另起一行，名字 22 → 17 号，还放不下折两行。返回 {fs, names, nw, tags, two, y1（首行基线）, cy（小牌顶）, dy（说明顶）, extra（条多高多少）}
 func _ev_lay(o: Dictionary, w: float) -> Dictionary:
 	var nm := UI.Loc.s(str(o.name))
 	var tx0 := 112.0
 	var room: float = w - tx0 - 14.0 - 10.0
-	if confirm_on():
-		room -= g.font.get_string_size(UI.Loc.s("确定"), HORIZONTAL_ALIGNMENT_LEFT, -1, UI.fs(14)).x + 16.0
 	var chips: Array = o.get("chips", [])
 	var tags: Array = chips.map(func(c): return UI.Loc.s(str(c[0])))
 	var wid := func(a: Array) -> float:
@@ -2293,15 +2224,14 @@ func _ev_row(nm: String, chips: Array, room: float) -> Array:
 
 
 ## 事件选项条（C 版式）：左端撕边的暗条 + 墨圈里的图标 + 衬线标题 + 效果小牌 + 说明（Label）+ 右侧序号；
-## 选中：浅色底 + 左侧蓝色竖条 + 蓝色序号
+## 悬停 / 焦点：浅色底 + 左侧蓝色竖条 + 蓝色序号
 func draw_event_bar(card: Button, o: Dictionary, i: int) -> void:
 	var sk = ev_skin()
 	if sk != null:
 		sk.draw_bar(self, card, o, i)
 		return
 	nudge_draw(card)
-	var hov: bool = card_on(card, i) and not o.get("disabled", false)   # 强高亮 = 已选中（确定步骤关掉时 = 悬停 / 焦点）
-	var hint_hov: bool = card_hover_only(card, i) and not o.get("disabled", false)
+	var hov: bool = card_hot(card, i) and not o.get("disabled", false)
 	card.self_modulate.a = 0.45 if o.get("disabled", false) else 1.0   # 买不起的选项（深蓝之心的房间）整条压暗
 	var art := event_art(g.panel_title_text)
 	var ox: float = card.get_meta("ox", 0.0)
@@ -2313,9 +2243,9 @@ func draw_event_bar(card: Button, o: Dictionary, i: int) -> void:
 	var sp := PackedVector2Array()
 	for q in shape:
 		sp.append(base + Vector2(q.x * w / 596.0, q.y * card.size.y / 100.0))
-	if (hov or hint_hov) and _on_console(g.panel.size, card.get_global_rect().end.y):   # 选中的条是半透明的：落在指挥台上时先垫一层，说明不和头像混在一起
+	if hov and _on_console(g.panel.size, card.get_global_rect().end.y):   # 选中的条是半透明的：落在指挥台上时先垫一层，说明不和头像混在一起
 		UI.fill_poly(card, sp, Color(0.07, 0.07, 0.075, 0.9))
-	UI.fill_poly(card, sp, Color(0.925, 0.91, 0.882, 0.14) if hov else (Color(0.925, 0.91, 0.882, 0.07) if hint_hov else Color(0.07, 0.07, 0.075, 0.9)))
+	UI.fill_poly(card, sp, Color(0.925, 0.91, 0.882, 0.14) if hov else Color(0.07, 0.07, 0.075, 0.9))
 	var en_ring: PackedVector2Array = art.ensos[i % art.ensos.size()]
 	var er := PackedVector2Array()
 	for q in en_ring:
@@ -2350,18 +2280,12 @@ func draw_event_bar(card: Button, o: Dictionary, i: int) -> void:
 	var fb: Dictionary = card.get_meta("fit", {})
 	if not fb.is_empty():
 		UI.draw_fit(card, g.font, base + Vector2(tx0, (40.0 if ph else 50.0) if evl.is_empty() else float(evl.dy)), fb, Color(0.81, 0.79, 0.76))
-	if hov and confirm_on():
-		# 已选中：右上角画「确定」小键、序号不画（再点这一条生效）；触屏同样画
-		var cw2: float = g.font.get_string_size(UI.Loc.s("确定"), HORIZONTAL_ALIGNMENT_LEFT, -1, UI.fs(14)).x + 16.0
-		var cb := Rect2(base + Vector2(_ev_vis(w) - 14.0 - cw2, 10.0), Vector2(cw2, 26))   # 右上角（名字行右端），不压说明
-		card.draw_rect(cb, Color(0.18, 0.72, 1.0))
-		UI.text(card, g.font, cb.position + Vector2(0, 18), "确定", 14, Color(0.04, 0.07, 0.09), HORIZONTAL_ALIGNMENT_CENTER, cb.size.x)
-	elif not Pad.touch_ui():   # 序号 = 数字键，触屏不画（10-31 TA H7）
+	if not Pad.touch_ui():   # 序号 = 数字键，触屏不画（10-31 TA H7）
 		var nw := 40.0 if (Loc.on() or ev_squeezed()) and i > 8 else 24.0   # 两位数宽 29，24 的格子只画得出第一位（中文界面 100% 时还是，docs/276 §16.7）
 		var nx: float = w - 34.0
 		if _ev_vis(w) < w:
 			nx = minf(nx, _ev_vis(w) - 6.0 - UI.cwidth(g.font, str(i + 1), 24) / 2.0)
-		UI.ctext(card, g.font, base + Vector2(nx - nw / 2.0, card.size.y / 2.0 + 10.0), str(i + 1), 24, Color(0.18, 0.72, 1.0) if (hov or hint_hov) else Color(0.37, 0.36, 0.35), HORIZONTAL_ALIGNMENT_CENTER, nw)
+		UI.ctext(card, g.font, base + Vector2(nx - nw / 2.0, card.size.y / 2.0 + 10.0), str(i + 1), 24, Color(0.18, 0.72, 1.0) if hov else Color(0.37, 0.36, 0.35), HORIZONTAL_ALIGNMENT_CENTER, nw)
 	if hov:
 		card.draw_rect(Rect2(base + Vector2(8, 20), Vector2(8, card.size.y - 40.0)), Color(0.18, 0.72, 1.0, 0.25))
 		card.draw_rect(Rect2(base + Vector2(10, 22), Vector2(4, card.size.y - 44.0)), Color(0.18, 0.72, 1.0))
@@ -2372,9 +2296,9 @@ func draw_event_bar(card: Button, o: Dictionary, i: int) -> void:
 func draw_node_card(card: Button, o: Dictionary, i: int) -> void:
 	var c: Dictionary = o.get("node", {})
 	var ends: Array = (c.get("ends", []) as Array).filter(func(e): return Cfg.endings_cleared.has(e))
-	var hot: bool = (card_hot(card, i) or card_on(card, i)) and g.endg.flipped < 0
+	var hot: bool = card_hot(card, i) and g.endg.flipped < 0
 	var st := {
-		"i": i, "n": g.choices.size(), "low": squeezed(), "nudge": nudge(), "hot": hot, "sel": confirm_on() and i == sel_i and g.endg.flipped < 0, "flipped": g.endg.flipped,
+		"i": i, "n": g.choices.size(), "low": squeezed(), "nudge": nudge(), "hot": hot, "flipped": g.endg.flipped,
 		"deal_t": motion.t0, "flip_t": g.endg.flip_t, "ends": ends, "ends_cols": ends.map(func(e): return g.endg.ending_col(e)),
 		"center_x": (card.get_global_transform().affine_inverse() * g.panel_box.get_global_rect().get_center()).x,
 		"hover_k": _ease_meta(card, "hover_k", 1.0 if hot else 0.0, 0.14),

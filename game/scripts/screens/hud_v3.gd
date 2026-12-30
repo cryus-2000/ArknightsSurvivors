@@ -1,10 +1,9 @@
 extends RefCounted
 ## 界面 · 局内指挥台（docs/222 §18，11-05 用户定稿「指挥台定稿了，先这样做吧」；示意图 Claude outputs/hud_console_1105/r6）。
 ## 用户 11-05：「玩的时候视觉基本上能注意到的只有正下的区域」——把队长生命 / 灯火 / 终结技 / 冲刺、队友头像与血量、小队指令
-## 收进正下方一台，左右对称、头像在屏幕正中；左上生命块、右下编队卡、底部「左键 瞄准 / SPACE 冲刺」提示条在 on() 时不画。
+## 收进正下方一台，左右对称、头像在屏幕正中；原来的左上生命块、右下编队卡、底部「左键 瞄准 / SPACE 冲刺」提示条都不再画。
 ## 造型（终末地 × NieR 减法版）：不画底板，只垫一道底部渐变；常态黑白灰，青只表示「能按」（终结技满、冲刺格可用），
 ## 洋红只表示危险，金只给灯火；装饰只留一对直角刻度。闲时整台降到 ui/console_idle 不透明，有变化时提亮。
-## 总开关 balance.json ui/hud_v3：1 = 指挥台（缺省），0 = 回到 HUD v2（编辑式四角）。
 const UI = preload("res://scripts/ui.gd")
 const Bal = preload("res://scripts/core/balance.gd")
 const Game = preload("res://scripts/game.gd")
@@ -56,16 +55,6 @@ func _init(hud) -> void:
 			_hover_op = int(a.substr(10))
 
 
-static func on() -> bool:
-	return Bal.vi("ui/hud_v3", 1) > 0
-
-
-## 技能细格（docs/290，用户 11-06 定 A 常驻、队长那行放等级旁）：头像下一个技能一段。2 = 队长细格在等级牌右边（缺省，不抬高）；
-## 1 = 队长细格在终结技环下方（环整体上抬一行，备选）；0 = 不画。队友都画在头像血量线下方
-static func skills_mode() -> int:
-	return Bal.vi("ui/console_skills", 2)
-
-
 ## 悬停提示（桌面）：鼠标停在队长头像 / 队友头像上，浮出三招的名字与状态。本帧各头像的区域：[矩形, 干员]
 var _hov: Array = []
 var _hover_op := -1
@@ -95,7 +84,7 @@ func _key(action: String) -> String:
 	return Pad.hint(PlayKeys.hint(action, true, false), PlayKeys.hint(action, true, true))
 
 
-## 主题自己的机制区（清单 ui.hud_slot 给脚本；开关 ui/hud_slot，0 = 走原画法）：没有灯火的主题（萨米）用它顶掉马灯、
+## 主题自己的机制区（清单 ui.hud_slot 给脚本）：没有灯火的主题（萨米）用它顶掉马灯、
 ## 灯火一行和状态行里的灯火档（docs/397 §11 坍缩值）。清单没写（水月）恒为 null = 走原画法
 var _slot = null
 var _slot_done := false
@@ -104,7 +93,7 @@ func slot():
 	if not _slot_done:
 		_slot_done = true
 		var sp := str((ThemePack.manifest().get("ui", {}) as Dictionary).get("hud_slot", ""))
-		if sp != "" and Bal.vi("ui/hud_slot", 0) > 0 and ResourceLoader.exists(sp):
+		if sp != "" and ResourceLoader.exists(sp):
 			_slot = load(sp).new(g)
 			if _slot.cm == null:   # 这一局没有这套机制（演示台等）：走原画法
 				_slot = null
@@ -142,7 +131,7 @@ func _tick() -> void:
 	_alpha = move_toward(_alpha, want, 0.05 if want < _alpha else 0.25)   # 变淡慢（约 1 秒）、提亮快
 
 
-# ================================================================ 入口（hud._draw_body 在 on() 时调）
+# ================================================================ 入口（hud._draw_body 调）
 
 func draw(vs: Vector2) -> void:
 	if g.state == Game.S.OPENING or g.state == Game.S.INTRO or g.state == Game.S.SHOW:
@@ -166,7 +155,7 @@ func _console(vs: Vector2) -> void:
 		base -= maxf(0.0, 0.3 * float(UI._ks(g.hud, int(round(8.5 * s)))) - 2.0)
 	var r: float = 25.0 * s
 	var RR: float = r + 5.0 * s
-	var by: float = base - r - 7.0 * s - _ring_lift(s)   # 布局一：环上抬一行，给环下的技能细格让位
+	var by: float = base - r - 7.0 * s
 	var md: int = _mode()
 	# 右翼宽度先算（左翼按它对称）
 	var sq: float = 34.0 * s
@@ -192,7 +181,7 @@ func _console(vs: Vector2) -> void:
 	_pxf = g.hud.get_viewport_transform()
 	var bright: bool = h.bright_ground()
 	# 各块共用：版式、画面状态（从暂停 / 设置回来重画）、字号缩放、语言
-	var com: Array = [vs, s, cx, base, g.state, g.touch.active, Cfg.phone_ui(), UI.fk, UI.Loc.lang, Cfg.reduce_motion, _pxf, skills_mode(), lw, ext, slots]
+	var com: Array = [vs, s, cx, base, g.state, g.touch.active, Cfg.phone_ui(), UI.fk, UI.Loc.lang, Cfg.reduce_motion, _pxf, lw, ext, slots]
 	if com != _com:
 		_com = com
 		_ver += 1
@@ -302,14 +291,11 @@ func _leader_sig(ld, ek: float, lk: bool, full: bool) -> Array:
 
 func _leader_text_sig(ld, ek: float, full: bool, cx: float, s: float) -> Array:
 	return [_ver, ld.id if ld != null else "", g.ult != null, int(ek * 100.0), full, _key("ult"), g.level, g.hud_lv_flash,
-		_lead_segs(ld, cx, s) if ld != null and skills_mode() > 0 else [], g.t if ld != null and M3.present(ld) != null else 0.0]
+		_lead_segs(ld, cx, s) if ld != null else [], g.t if ld != null and M3.present(ld) != null else 0.0]
 
 
-## 队长细格的横向位置跟着等级牌走（布局二）；布局一在环下居中
+## 队长细格的横向位置跟着等级牌走
 func _lead_segs(ld, cx: float, s: float) -> Array:
-	if skills_mode() == 1:
-		var w1: float = 2.0 * 25.0 * s * 0.9
-		return _segs_sig(ld, cx - w1 / 2.0, w1, s)
 	var lw: float = UI.cwidth(g.font, "LV %d" % g.level, int(round(7.0 * s))) + 10.0
 	return _segs_sig(ld, cx - lw / 2.0 + lw + 4.0 * s, 30.0 * s, s)
 
@@ -354,8 +340,7 @@ func _right_sig(ms: Array, qx: float, sq: float, gap: float, s: float) -> Array:
 			out.append(g.t)
 		var hp: float = clampf(o.cmd_hp, 0.0, 1.0)
 		out.append_array([o.id, _px(x + sq * hp), hp < 0.35])
-		if skills_mode() > 0:
-			out.append_array(_segs_sig(o, x, sq, s))
+		out.append_array(_segs_sig(o, x, sq, s))
 	return out
 
 
@@ -421,12 +406,6 @@ func _leader_text(c: Vector2, r: float, RR: float, base: float, s: float, ek: fl
 			UI.text(g.hud, g.font, Vector2(kr.position.x, ly - 1.0 * s), key, int(round(6.5 * s)), Color(0.04, 0.06, 0.07) if full else WHITE, HORIZONTAL_ALIGNMENT_CENTER, kw)
 			x0 += kw + 4.0
 		h.v2.txt(Vector2(x0, ly), lab, fs, UI.CYAN if full else Color(WHITE.r, WHITE.g, WHITE.b, 0.88))
-	if skills_mode() == 1 and ld != null:   # 布局一：环与「终结技 64%」之间一行
-		var w1: float = 2.0 * r * 0.9
-		var hh1: float = maxf(2.0, 2.4 * s)
-		var y1: float = _ult_label_top(base, s) - 2.0 - hh1   # 贴着「终结技 64%」字顶往上（手机字号有下限，字比 s 算的高）
-		var act1: Array = _skill_segs(ld, c.x - w1 / 2.0, y1, w1, hh1, s)
-		_skill_secs(act1, Vector2(c.x + w1 / 2.0 + 4.0 * s, y1 + hh1 + 3.0 * s), s)
 	# 等级：头像顶上一枚小牌（同 B′ 徽记的等级牌，缩小）
 	var lf: float = g.hud_lv_flash
 	var lvs: String = "LV %d" % g.level
@@ -436,27 +415,13 @@ func _leader_text(c: Vector2, r: float, RR: float, base: float, s: float, ek: fl
 	g.hud.draw_rect(lr, Color(0.02, 0.03, 0.05, 0.9))
 	g.hud.draw_rect(lr, Color(1, 1, 1, 0.35).lerp(UI.GOLD, lf), false, 1.0)
 	UI.ctext(g.hud, g.font, Vector2(lr.position.x, lr.end.y - 3.0), lvs, lfs, WHITE.lerp(UI.GOLD, lf), HORIZONTAL_ALIGNMENT_CENTER, lw)
-	if skills_mode() == 2 and ld != null:   # 布局二：等级牌右边一行，不抬高
+	if ld != null:   # 技能细格：等级牌右边一行
 		var w2: float = 30.0 * s
 		var hh2: float = maxf(2.0, 2.4 * s)
 		var act2: Array = _skill_segs(ld, lr.end.x + 4.0 * s, lr.get_center().y - hh2 / 2.0, w2, hh2, s)
 		_skill_secs(act2, Vector2(lr.end.x + 4.0 * s + w2 + 4.0 * s, lr.get_center().y + 3.0 * s), s)
 	if ld != null:   # 凯尔希当队长：Mon3tr 小牌挂在环外——桌面左下（150°，环下「终结技 64%」一行较宽）；触屏右下（30°，环下只写「64%」，左边紧挨灯火数字）
 		_m3_badge(ld, c + Vector2.from_angle(PI / 6.0 if g.touch.active else PI * 5.0 / 6.0) * (RR + 11.0 * s), 18.0 * s, s)
-
-
-## 头像下「终结技 64%」一行的字顶 y
-func _ult_label_top(base: float, s: float) -> float:
-	return base + 9.0 * s - 0.85 * float(UI._ks(g.hud, int(round(8.5 * s))))
-
-
-## 布局一环上抬多少：细格一行 + 上下空隙，按实际字高算（手机字号有下限时多抬一点）
-func _ring_lift(s: float) -> float:
-	if skills_mode() != 1:
-		return 0.0
-	var ring_bottom: float = 3.2 * s   # 原来环外圈刻度底（相对 base）：base - r - 7s + RR + 5.2s
-	var need: float = maxf(2.0, 2.4 * s) + 4.0   # 细格 + 上下各 2
-	return maxf(0.0, ring_bottom + need - (_ult_label_top(0.0, s)))
 
 
 ## 一名干员的三段技能细格（x, y 左上，w 三段总宽）：没解锁 = 空框；充能中 = 灰色随技力填满；生效中 = 白色，剩余时长从满往下退；
@@ -664,11 +629,7 @@ func _dash_row(xr: float, ly: float, s: float) -> void:
 		else:
 			g.hud.draw_colored_polygon(pts, Color(1, 1, 1, 0.15))
 			if j == n and nxt < 1.0:
-				if dash_trace():   # 沿图标轮廓走一圈（docs/290，用户 11-06「沿着图标加载而不是笔直往上」）：同终结技环，从正上方起、顺时针
-					_trace(pts, nxt, Color(UI.CYAN.r, UI.CYAN.g, UI.CYAN.b, 0.9), maxf(1.0, 1.2 * s))
-				else:   # 正在充能的那格：底下一截青色回填
-					var fh: float = chh * nxt
-					g.hud.draw_rect(Rect2(x0 + cw * 0.15, cy + chh / 2.0 - fh, cw * 0.55, fh), Color(UI.CYAN.r, UI.CYAN.g, UI.CYAN.b, 0.55))
+				_trace(pts, nxt, Color(UI.CYAN.r, UI.CYAN.g, UI.CYAN.b, 0.9), maxf(1.0, 1.2 * s))
 		x = x0 - 2.5 * s
 	if g.t - _dash_t < 0.3 and not Cfg.reduce_motion:
 		var a: float = 1.0 - (g.t - _dash_t) / 0.3
@@ -687,11 +648,6 @@ func key_box(p: Vector2, key: String, s: float) -> float:
 	g.hud.draw_rect(kr, Color(1, 1, 1, 0.6), false, 1.0)
 	UI.text(g.hud, g.font, Vector2(kr.position.x, p.y - 1.0 * s), key, ks, WHITE, HORIZONTAL_ALIGNMENT_CENTER, kw)
 	return kw
-
-
-## 冲刺格充能画法（docs/290，用户 11-06 定）：1 = 沿图标轮廓走一圈（缺省）；0 = 原来的竖直回填
-static func dash_trace() -> bool:
-	return Bal.vi("ui/console_dash_trace", 1) > 0
 
 
 ## 沿闭合多边形轮廓画一道亮边（frac = 已走比例）。起点是第一条边（图标上沿）的中点，按 pts 顺序走（冲刺图标的点序在屏幕上是顺时针）
@@ -752,10 +708,9 @@ func _right(qx: float, base: float, sq: float, gap: float, s: float, slots: int)
 		g.hud.draw_rect(Rect2(x, y, sq, sq), Color(1, 1, 1, 0.2), false, 1.0)
 		var hp: float = clampf(o.cmd_hp, 0.0, 1.0)
 		var low: bool = hp < 0.35 and not down
-		if skills_mode() > 0:   # 技能细格：血量线下方一行；生效中的段下面写剩余秒数
-			for a in _skill_segs(o, x, base + 2.0 * s, sq, maxf(2.0, 2.4 * s), s):
-				var ar: Rect2 = a[0]
-				h.v2.big(Vector2(ar.get_center().x, ar.end.y + maxf(8.0, 7.5 * s)), "%d" % int(ceil(a[1])), maxf(7.0, 6.5 * s), WHITE, 1)
+		for a in _skill_segs(o, x, base + 2.0 * s, sq, maxf(2.0, 2.4 * s), s):
+			var ar: Rect2 = a[0]
+			h.v2.big(Vector2(ar.get_center().x, ar.end.y + maxf(8.0, 7.5 * s)), "%d" % int(ceil(a[1])), maxf(7.0, 6.5 * s), WHITE, 1)
 		g.hud.draw_rect(Rect2(x, base - 1.5 * s, sq, 1.6), DIM)
 		if not down:
 			g.hud.draw_rect(Rect2(x, base - 1.5 * s - 0.8, sq * hp, 3.2), UI.RED if low else WHITE)

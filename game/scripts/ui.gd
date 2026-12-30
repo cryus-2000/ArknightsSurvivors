@@ -39,7 +39,6 @@ const CAT_EN := {"灯火": "LIGHT", "战斗": "COMBAT", "生存": "SURVIVAL", "�
 ## 局内 HUD 编辑式（docs/222 §10–12，用户 11-02 定加）：纸白 = 反白名牌（队长名牌、倍速 ≠ 1 的提醒）；橙 = 只用于步骤指示与指南卡的做完条件标记，不表意（危险仍是 RED）
 const PAPER := Color("#e9e7e1")
 const ORANGE := Color("#f08030")
-const EDGE := Color(1.0, 1.0, 1.0, 0.24)
 const EDGE_DIM := Color(1.0, 1.0, 1.0, 0.12)
 const GLOW := CYAN
 
@@ -1035,19 +1034,6 @@ static func heading(ci: CanvasItem, font: Font, center: Vector2, s: String, size
 ## 水波光带（旧深海风装饰；A 风格不画）
 static func caustic(_ci: CanvasItem, _r: Rect2, _t: float, _col: Color) -> void:
 	pass
-
-
-## 四叶环（原作节点地图背景的四瓣环线），楼层名背后的淡徽记
-static func quatrefoil(ci: CanvasItem, c: Vector2, s: float, col: Color, w := 1.5) -> void:
-	var rp := s * 0.42
-	var d := s * 0.5
-	for k in 4:
-		var th := k * PI / 2.0 - PI / 4.0
-		var pc := c + Vector2.from_angle(th) * d
-		if sink != null:
-			sink.arc(pc, rp, th - deg_to_rad(140.0), th + deg_to_rad(140.0), w, col, 20)
-		else:
-			ci.draw_arc(pc, rp, th - deg_to_rad(140.0), th + deg_to_rad(140.0), 20, col, w)
 
 
 ## 线性图标（白色细线）：enemy / clock / box / ingot / pause / refresh / exit

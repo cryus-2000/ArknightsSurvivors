@@ -1,7 +1,7 @@
 """终结技提示音三件（用户 11-01，docs/205 §4.9）：全部录音素材（Sonniss GDC 2026 免版税可商用 + Freesound CC0），不用合成音。
 1. 超必杀提示音 ult_super_<n>（按 Q 进入超必杀暂停那一刻，20 人共用，叠在各人 sf 前面；ult/super_cue 选哪一版，0 = 不放）：
    格斗游戏超必杀那种短促、亮的「锵」——不用 MUGEN / 卡普空 / SNK 的音效，只按特征从录音里叠
-2. 就绪提示音 ult_ready（能量充满那一刻一次，ult/ready_cue）：比超必杀那声轻、短、柔，一听就分得开
+2. 就绪提示音 ult_ready（能量充满那一刻一次，ult.gd _ready_tick）：比超必杀那声轻、短、柔，一听就分得开
 （逻各斯时停加时钟的 LC1 / LC2 候选已被第五轮「世界」时停声取代，见 gen_sfx_ult_seg_1030.py logos 与 docs/205 §4.10）
 运行：python game/tools/gen_sfx_ult_cue_1101.py            → 候选进 build/ult_sfx/CUE/
       python game/tools/gen_sfx_ult_cue_1101.py --apply    → 选定的 ult_super_<--variant>（缺省 5）/ ult_ready 写进 game/audio/sfx/

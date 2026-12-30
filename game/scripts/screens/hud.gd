@@ -1,6 +1,7 @@
 extends RefCounted
 ## 界面 · 局内 HUD（hud 画布节点的 draw 信号）：按 state 分派到各界面（intro / elite_show / stats_panel / result），HUD 本体按块分派到
-## hud_bars（左上 / 顶栏 / Boss 血条 / 状态栏 / 声呐）、hud_relics（右上）、hud_squad（右下编队与手动技能）、hud_banners（提示 / 指示 / 横幅）；
+## hud_v3（正下方指挥台：队长 / 队友 / 指令 / 状态行）、hud_bars（经验条 / 顶栏 / Boss 血条 / 声呐）、hud_v2 + hud_relics（顶部中央与右上）、
+## hud_squad（手动技能提示与瞄准）、hud_banners（提示 / 指示 / 横幅）、hud_allyhp（队友生命的共用件）、hud_ult（终结技 / 连携）；
 ## 本文件留：合批段与分层缓存、底层子画布（飘字 / 暗角）、倒下过渡、共用助手。界面层约定（docs/39 §3）。2026-09-26 从 game.gd 拆出，2026-10-10 拆分（docs/55 §6）。
 
 const D = preload("res://scripts/data.gd")
@@ -16,14 +17,12 @@ const HudBars = preload("res://scripts/screens/hud_bars.gd")
 const HudRelics = preload("res://scripts/screens/hud_relics.gd")
 const HudSquad = preload("res://scripts/screens/hud_squad.gd")
 const HudBanners = preload("res://scripts/screens/hud_banners.gd")
-const HudAllyHp = preload("res://scripts/screens/hud_allyhp.gd")   # 队友血条原型（docs/114 §19）
-const HudIcons = preload("res://scripts/screens/hud_icons.gd")
-const HudV2 = preload("res://scripts/screens/hud_v2.gd")   # 局内 HUD 编辑式（docs/222，ui/hud_v2）
-const HudV3 = preload("res://scripts/screens/hud_v3.gd")   # 局内指挥台（docs/222 §18，ui/hud_v3）：正下方一台收拢队长 / 队友 / 指令
+const HudAllyHp = preload("res://scripts/screens/hud_allyhp.gd")   # 队友生命的共用件（docs/114 §19）
+const HudV2 = preload("res://scripts/screens/hud_v2.gd")   # 编辑式画法 + 顶部中央 / 右上（docs/222）
+const HudV3 = preload("res://scripts/screens/hud_v3.gd")   # 局内指挥台（docs/222 §18）：正下方一台收拢队长 / 队友 / 指令
 const HudUlt = preload("res://scripts/screens/hud_ult.gd")   # 终结技 / 连携技 HUD 与立绘切入（docs/198；g.ult 为 null 时不调）
 const TextQ = preload("res://scripts/screens/hud_textq.gd")
 const TriBatch = preload("res://scripts/render/tri_batch.gd")
-var icons := HudIcons.new()   # HUD 图标图集（藏品 / 立绘 / 技能图标 / 源石锭，docs/50 §13）
 var bars: HudBars
 var relics: HudRelics
 var squad: HudSquad
@@ -78,35 +77,6 @@ func _tq_get() -> TextQ:
 	return _tqs.pop_back() if not _tqs.is_empty() else TextQ.new()
 
 
-## 画一组图标 [贴图, 目标矩形(, 源矩形, 调制色)]：合批时从图标图集取区域连着画（放不下的照旧画原贴图，按原顺序）
-func icons_draw(list: Array) -> void:
-	if list.is_empty():
-		return
-	var regs: Array = []
-	for it in list:
-		var t: Texture2D = it[0]
-		var full := Rect2(Vector2.ZERO, t.get_size())
-		var src: Rect2 = it[2] if it.size() > 2 else full
-		regs.append(icons.region(t, src, "" if src == full else str(src)))
-	icons.commit()
-	for i in list.size():
-		var it: Array = list[i]
-		var mod: Color = it[3] if it.size() > 3 else Color.WHITE
-		if regs[i].has_area() and icons.tex != null:
-			g.hud.draw_texture_rect_region(icons.tex, it[1], regs[i], mod)
-		else:
-			_icon_raw(it)
-
-
-func _icon_raw(it: Array) -> void:
-	var t: Texture2D = it[0]
-	var mod: Color = it[3] if it.size() > 3 else Color.WHITE
-	if it.size() > 2 and it[2] != Rect2(Vector2.ZERO, t.get_size()):
-		g.hud.draw_texture_rect_region(t, it[1], it[2], mod)
-	else:
-		g.hud.draw_texture_rect(t, it[1], false, mod)
-
-
 ## mid：色块之后、文字之前要画的贴图（同贴图连续画才合批）
 func batch_end(mid: Array = []) -> void:
 	var q = UI.tq
@@ -132,8 +102,8 @@ func batch_end(mid: Array = []) -> void:
 ## 加一块：在 LAYER_ORDER 里按层次插一个键，在 _draw_body 里调 _layer；缺省（签名 null）最安全。要缓存时签名必须写全这块读到的状态，
 ## 连续量按像素量化（qpx），动画进行中把 g.t 放进签名；绘制时顺手写的状态（点击区域等）要挪到登记时算（例：relics.update_buttons）。
 ## --hudnocache：所有块每帧画（验收新界面时对照用：开 / 关画面应当一样）
-const LAYER_ORDER := ["under", "top_left", "v3_lead", "v3_ring", "v3_leadt", "v3_left", "v3_lampr", "v3_dash", "v3_lamp", "v3_right", "v3_cmd", "v3_cmdt", "v3_tip", "minimap_bg", "minimap", "relics", "squad",
-	"pointers", "mid", "top", "boss", "squad_fr", "ult", "front", "status", "tail", "ult_cut"]
+const LAYER_ORDER := ["under", "top_left", "v3_lead", "v3_ring", "v3_leadt", "v3_left", "v3_lampr", "v3_dash", "v3_lamp", "v3_right", "v3_cmd", "v3_cmdt", "v3_tip", "minimap_bg", "minimap",
+	"pointers", "mid", "top", "boss", "ult", "front", "tail", "ult_cut"]
 var _layers := {}
 static var _nocache: int = -1
 
@@ -252,7 +222,7 @@ func _warm_glyphs() -> void:
 			if not done.has(sz):
 				done[sz] = true
 				UI.text(ci, fnt, far, spec[0], sz, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, -1, spec[2])
-	# 左上等级数字（hud_bars.draw_top_left）：int(20 × (1 + 0.3 × 闪光))
+	# 压缩字的数字 20–26 号：选卡序号 24、商店价格 21、源石锭 26
 	for sz in range(20, 27):
 		UI.ctext(ci, fnt, far, "0123456789", sz, Color.WHITE)
 	UI.tq = keep
@@ -283,21 +253,16 @@ func _draw_body() -> void:
 		return
 	# 各块的层次见 LAYER_ORDER（与 10-22 拆块前的实际层次相同：原缓存层在下，原主画布各段按原顺序在上）；块内的先后照旧，别调换。
 	# 绘制回调按登记先后执行：boss 块写的 bars.boss_bottom 在 front / tail 读之前更新
-	var console: bool = HudV3.on()   # 指挥台（docs/222 §18）：左上生命块、右下编队卡、状态行、队友血条行、底部冲刺 / 瞄准提示都收进正下方一台
-	if console:
-		if not (panel_over_top() and g.choice_kind == "event"):
-			v3.draw(vs)   # 画在 top_left 层（每帧画；闲时整层降透明度）
-	elif not (panel_over_top() and g.choice_kind == "event"):
-		# 触屏事件（节点卡的不期而遇）的标题与剧情行占左上角，生命 / 灯火条不画（10-13 手机实测压字）
-		_layer("top_left", bars.top_left_sig(vs), func(): bars.draw_top_left(vs))
+	# 指挥台（docs/222 §18）：队长生命 / 灯火 / 终结技 / 冲刺、编队、状态行都在正下方一台
+	if not (panel_over_top() and g.choice_kind == "event"):
+		v3.draw(vs)   # 画在 top_left 层（每帧画；闲时整层降透明度）
 	_layer("pointers", null, func():
 		banners.ptr_begin(vs)
 		banners.draw_leader_hints(ct)
 		banners.draw_merchant_pointer(vs, ct)
 		banners.draw_boss_pointers(vs, ct)
 		banners.draw_duck_pointer(vs, ct)
-		banners.draw_magnet_pointers(vs, ct)
-		banners.draw_chest_pointers(vs, ct)
+		banners.draw_chest_pointers(vs, ct)   # 连同磁铁的屏外指示
 		banners.draw_offscreen_edges(vs, ct)   # 镜头拉近（战斗画面缩放 > 100%）时屏外近处敌人的边缘红边
 		banners.draw_field_wave(vs)
 		banners.draw_beacon_pointers(vs, ct)
@@ -307,26 +272,18 @@ func _draw_body() -> void:
 		# 小地图每 3 帧重画一次（20 次 / 秒；红点 300 个时逐个画是 HUD 里最贵的一块）
 		_layer("minimap_bg", bars.minimap_bg_sig(vs), func(): bars.draw_minimap_bg(vs))   # 圆底、环、虚线、标签：不动的只画一次
 		_layer("minimap", [Engine.get_process_frames() / 3, vs], func(): bars.draw_minimap(vs))
-	_layer("mid", null, func():
-		bars.draw_lamp_strip(vs)
-		banners.draw_zone_warning(vs))
+	_layer("mid", null, func(): banners.draw_zone_warning(vs))
 	relics.update_buttons(vs)   # 暂停 / 倍速键的点击区域：每帧算（顶部块缓存时不重画）
 	_layer("top", bars.top_sig(vs), func():
 		bars.draw_top_center(vs)   # 开合批段（顶部中央 + 右上暂停键共用一批）
 		relics.draw_right_top(vs))   # 收合批段：这两行必须相邻
-	if not pq:
-		relics.register_tray(vs)   # 藏品栏缓存层（藏品 / 等级 / 悬停格变了才重画）
 	_layer("boss", null, func():
 		bars.draw_boss_bars(vs)
 		bars.draw_final_limit(vs))
-	if not pq and not console:
-		squad.draw(vs)   # 登记编队栏静态层（squad）与每帧层（squad_fr）
 	if g.ult != null:
 		_layer("ult", null, func(): ult.draw(vs))   # 终结技能量 / 协同 / 连携排队（触屏：终结技键与连携键）
 	_layer("front", null, func():
 		bars.draw_xp_top(vs)   # 经验通栏细条（屏幕最上沿）
-		if not console:
-			allyhp.draw(vs)   # 队友血条原型（command/hpbar_style 1 / 3；0 = 编队卡缓存层里的原版）
 		banners.draw_command(vs, ct)   # 指挥模式：屏外队友方向标记 + 当前模式（docs/114）；压在顶栏 / 编队栏之上
 		banners.draw_banner(vs)
 		banners.draw_notices(vs)
@@ -334,12 +291,7 @@ func _draw_body() -> void:
 		relics.draw_relic_tooltip(vs)
 		g.panel_ui.draw_pick_glow(g.hud)   # 选卡后的选中余光
 		g.touch.draw_hud(vs))
-	if not overlay_left() and not pq and not console:
-		var sitems: Array = bars.status_items()
-		_layer("status", bars.status_sig(vs, sitems), func(): bars.draw_status(vs, sitems))
 	_layer("tail", null, func():
-		if not console:
-			banners.draw_dash_hint(vs)
 		banners.draw_zone_hint(vs)
 		squad.draw_manual_aim()
 		squad.draw_manual_hint()
@@ -362,7 +314,7 @@ func _draw_body() -> void:
 		Game.S.STATS:
 			g.stats_screen.draw(vs)
 		Game.S.PAUSE:
-			g.result_screen.draw(vs, "暂停", "PAUSED", Color(0.925, 0.933, 0.941) if HudV3.on() else UI.CYAN, [["继续", "Esc", "resume"], ["指南", "G", "guide"], ["演示", "H", "demos"], ["设置", "O", "settings"], ["重新开始", "R", "restart"], (["回到标题", "T", "title"] if g.trial.active else [("确认放弃？" if Time.get_ticks_msec() - g.abandon_arm_ms <= 3000 else "放弃探索"), "T", "abandon"])])   # 放弃探索：按倒下进结算（11-15 用户），Boss 演练仍直接回标题
+			g.result_screen.draw(vs, "暂停", "PAUSED", Color(0.925, 0.933, 0.941), [["继续", "Esc", "resume"], ["指南", "G", "guide"], ["演示", "H", "demos"], ["设置", "O", "settings"], ["重新开始", "R", "restart"], (["回到标题", "T", "title"] if g.trial.active else [("确认放弃？" if Time.get_ticks_msec() - g.abandon_arm_ms <= 3000 else "放弃探索"), "T", "abandon"])])   # 放弃探索：按倒下进结算（11-15 用户），Boss 演练仍直接回标题
 			g.web_focus.draw_pause(vs)   # 失焦自动暂停：「点击继续」（docs/317）
 			g.web_fs.draw_pause(vs)   # 网页版桌面：P 键说明 + 「返回全屏」（docs/299）
 		Game.S.DEAD:
@@ -402,15 +354,10 @@ func _draw_body() -> void:
 		g.headhunt.draw(vs)
 
 
-## 亮地面（萨米雪地）上界面要不要加底衬（docs/451 §2.4，ui/hud_tidy 1 / 3；缺省 0 = 关）：指挥台闲时降到 45% 不透明是照着暗海床调的，
-## 雪地上灰白字压在灰白地上，生命、灯火、技能格都看不清。开着时闲时停在 ui/console_idle_bright，三块底衬加深并把硬边渐隐掉
+## 亮地面（萨米雪地）上界面要不要加底衬（docs/451 §2.4）：指挥台闲时降到 45% 不透明是照着暗海床调的，
+## 雪地上灰白字压在灰白地上，生命、灯火、技能格都看不清。所以闲时停在 ui/console_idle_bright，三块底衬加深并把硬边渐隐掉
 func bright_ground() -> bool:
-	return g.map.ground_tone.a > 0.0 and g.map.ground_tone.get_luminance() > 0.4 and readable()
-
-
-## ui/hud_tidy 的「读得清」那一半开着没有（1 或 3）
-func readable() -> bool:
-	return Bal.vi("ui/hud_tidy", 0) in [1, 3]
+	return g.map.ground_tone.a > 0.0 and g.map.ground_tone.get_luminance() > 0.4
 
 
 ## 世界里的提示字按屏幕分辨率画（docs/451 §2.3；world.wtext 记的）。选卡 / 商店开着时不画，免得亮在压暗层上面
@@ -947,12 +894,7 @@ func blocks_click(mp: Vector2) -> bool:
 			return true
 	if mp.y < 104.0 and (mp.x < 400.0 or mp.x > vs.x - 260.0 or absf(mp.x - vs.x * 0.5) < 190.0):
 		return true
-	if HudV3.on():
-		if v3.rect(vs).has_point(mp):
-			return true
-	else:
-		var sw: float = (v2.squad_size(g.squad.size()).x + 36.0) if HudV2.on() else maxf(maxi(1, g.squad.size()) * HudSquad.SQ_COL_W, 250.0) + 16.0
-		if mp.x > vs.x - sw and mp.y > squad.squad_top(vs) - 44.0:
-			return true
+	if v3.rect(vs).has_point(mp):
+		return true
 	var rad: float = 58.0 if Cfg.phone_ui() else 78.0   # 同 hud_bars.draw_minimap
 	return mp.distance_to(bars.minimap_center(vs, rad)) < rad + 14.0

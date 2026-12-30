@@ -3,7 +3,7 @@ extends RefCounted
 ## 把事件底（draw_bg）和选项条（draw_bar）交给这里；版式几何（选项列位置、条宽 596、说明排版 fit、点击区）不动，只换画法：
 ## - 整屏插画（有事件图就铺满并压冷色，没有就用萨米的载入画面压暗），事件名在左上、正文压在左下；
 ## - 选项条 = 上面一条撕边墨条（标题居中，冰霜白点、斜刮痕）+ 下面右实左渐隐的黑色说明块，最右大号线描图标；
-## - 选中（确定步骤）：说明块变浅钢灰霜面，右侧「确定这么做？」+ 圆形对勾。
+## - 悬停 / 焦点：墨条拉满、标题转白。原作选中后还有一步「确定这么做？」，本作 12-28 起点一下就生效，不画那一步。
 ## 图标：给藏品的选项 = 那件藏品；离开 = 原作跑出门小人、涉及密文板的选项 = 原作萨米结纹（都从原作截图裁出，ui/icon_*.png；其余选项原作图标未查全，不画）。
 ## 水月清单里没有 ui.event_skin = 走 choice_panel 原来的画法（theme_parity 零差异）。
 
@@ -20,7 +20,6 @@ const BACK := "res://themes/sami/ui/loading_bg.png"   # 没有插画的事件：
 const BACK_DIM := Color(0.6, 0.63, 0.68)
 const TX0 := 112.0   # 说明左边（choice_panel 同值）
 const ICON := 64.0
-const CHECK := Color(0.24, 0.43, 0.63)
 
 var _strip_cache := {}
 var _back: Texture2D
@@ -72,25 +71,18 @@ func draw_strip(ci: CanvasItem, r: Rect2, i: int, hot: bool) -> void:
 		ci.draw_line(r.position + Vector2(x2, 0), r.position + Vector2(x2 + rng.randf_range(6, 14), r.size.y), Color(0.82, 0.86, 0.9, 0.16), 1.0)
 
 
-## 说明块：右端实黑、向左渐隐；选中 = 浅钢灰霜面
-func draw_body(ci: CanvasItem, r: Rect2, sel: bool) -> void:
+## 说明块：右端实黑、向左渐隐
+func draw_body(ci: CanvasItem, r: Rect2) -> void:
 	var a := r.position
 	var b := r.position + Vector2(r.size.x, 0)
 	var c := r.end
 	var d := r.position + Vector2(0, r.size.y)
 	var m := r.position + Vector2(r.size.x * 0.42, 0)
 	var md := r.position + Vector2(r.size.x * 0.42, r.size.y)
-	if sel:
-		var s0 := Color(0.46, 0.52, 0.56, 0.0)
-		var s1 := Color(0.46, 0.52, 0.56, 0.88)
-		var s2 := Color(0.33, 0.38, 0.42, 0.92)
-		ci.draw_polygon(PackedVector2Array([a, m, md, d]), PackedColorArray([s0, s1, s2, s0]))
-		ci.draw_polygon(PackedVector2Array([m, b, c, md]), PackedColorArray([s1, s1, s2, s2]))
-	else:
-		var k0 := Color(0.015, 0.02, 0.025, 0.0)
-		var k1 := Color(0.015, 0.02, 0.025, 0.9)
-		ci.draw_polygon(PackedVector2Array([a, m, md, d]), PackedColorArray([k0, k1, k1, k0]))
-		ci.draw_polygon(PackedVector2Array([m, b, c, md]), PackedColorArray([k1, k1, k1, k1]))
+	var k0 := Color(0.015, 0.02, 0.025, 0.0)
+	var k1 := Color(0.015, 0.02, 0.025, 0.9)
+	ci.draw_polygon(PackedVector2Array([a, m, md, d]), PackedColorArray([k0, k1, k1, k0]))
+	ci.draw_polygon(PackedVector2Array([m, b, c, md]), PackedColorArray([k1, k1, k1, k1]))
 
 
 func _icon_for(g, o: Dictionary) -> Texture2D:
@@ -104,7 +96,7 @@ func _icon_for(g, o: Dictionary) -> Texture2D:
 	return null
 
 
-## 说明最多排多宽（choice_panel 排版时问）：右边让开图标和选中后的「确定这么做？」，不压字
+## 说明最多排多宽（choice_panel 排版时问）：右边让开图标，至少让出「确定这么做？」那几个字的宽（那一步没了，留宽照旧，说明的折行不变）
 func text_w(g, o: Dictionary, w: float, dw: float) -> float:
 	var itx := _icon_for(g, o)
 	var iw: float = ICON * itx.get_width() / float(itx.get_height()) if itx != null else 0.0
@@ -116,25 +108,22 @@ func text_w(g, o: Dictionary, w: float, dw: float) -> float:
 func draw_bar(cp, card: Button, o: Dictionary, i: int) -> void:
 	var g = cp.g
 	var dis: bool = o.get("disabled", false)
-	var hov: bool = cp.card_on(card, i) and not dis
-	var hint_hov: bool = cp.card_hover_only(card, i) and not dis
+	var hot: bool = cp.card_hot(card, i) and not dis
 	card.self_modulate.a = 0.45 if dis else 1.0
 	var ox: float = card.get_meta("ox", 0.0)
 	var w := card.size.x
 	var h := card.size.y
 	var base := Vector2(ox, 0)
 	var tx0 := TX0
-	var sel: bool = hov and cp.confirm_on()
-	draw_body(card, Rect2(base + Vector2(0, 30), Vector2(w, h - 32)), sel)
-	# 标题条：未悬停短一截靠右，悬停 / 选中拉满
-	var hot: bool = hov or hint_hov
+	draw_body(card, Rect2(base + Vector2(0, 30), Vector2(w, h - 32)))
+	# 标题条：未悬停短一截靠右，悬停 / 焦点拉满
 	var sx: float = 8.0 if hot else 40.0
 	var sr := Rect2(base + Vector2(sx, 0), Vector2(w - sx - 12.0, 40))
 	draw_strip(card, sr, i, hot)
 	var title: String = UI.Loc.s(o.name)
 	var tw: float = cp.serif.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x
 	var tcx: float = sr.position.x + sr.size.x / 2.0
-	card.draw_string(cp.serif, Vector2(tcx - tw / 2.0, 29), title, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color.WHITE if hov else INK)
+	card.draw_string(cp.serif, Vector2(tcx - tw / 2.0, 29), title, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color.WHITE if hot else INK)
 	var x := tcx + tw / 2.0 + 12.0
 	for chp in o.get("chips", []):
 		var cw: float = g.font.get_string_size(UI.Loc.s(chp[0]), HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x + 12.0
@@ -144,23 +133,14 @@ func draw_bar(cp, card: Button, o: Dictionary, i: int) -> void:
 		x += cw + 6.0
 	var fb: Dictionary = card.get_meta("fit", {})
 	if not fb.is_empty():
-		UI.draw_fit(card, g.font, base + Vector2(tx0, 50.0), fb, INK if sel else SUBC)
-	if sel:
-		# 原作：右侧「确定这么做？」+ 圆形对勾（再点这一条生效）
-		var qw: float = g.font.get_string_size("确定这么做？", HORIZONTAL_ALIGNMENT_LEFT, -1, UI.fs(15)).x
-		UI.text(card, g.font, base + Vector2(w - 16.0 - qw, 60.0), "确定这么做？", 15, INK)
-		var cc := base + Vector2(w - 44.0, maxf(80.0, h - 28.0))
-		card.draw_circle(cc, 17.0, Color(0.91, 0.93, 0.95, 0.97))
-		card.draw_arc(cc, 21.0, 0, TAU, 40, Color(1, 1, 1, 0.25), 1.0)
-		card.draw_polyline(PackedVector2Array([cc + Vector2(-7, 0), cc + Vector2(-2, 6), cc + Vector2(8, -6)]), CHECK, 3.0)
-	else:
-		var itx := _icon_for(g, o)
-		if itx != null and itx != ICON_LEAVE and itx != ICON_TOTEM:   # 藏品图标：整数倍放大
-			cp.draw_icon_fit(card, itx, base + Vector2(w - 18.0 - ICON / 2.0, 32.0 + (h - 34.0) / 2.0), ICON)
-		elif itx != null:
-			var ih: float = minf(h - 44.0, ICON)
-			var iw: float = ih * itx.get_width() / float(itx.get_height())
-			card.draw_texture_rect(itx, Rect2(base + Vector2(w - 18.0 - iw, 36.0 + (h - 40.0 - ih) / 2.0), Vector2(iw, ih)), false, Color(1, 1, 1, 0.9 if hot else 0.75))
+		UI.draw_fit(card, g.font, base + Vector2(tx0, 50.0), fb, SUBC)
+	var itx := _icon_for(g, o)
+	if itx != null and itx != ICON_LEAVE and itx != ICON_TOTEM:   # 藏品图标：整数倍放大
+		cp.draw_icon_fit(card, itx, base + Vector2(w - 18.0 - ICON / 2.0, 32.0 + (h - 34.0) / 2.0), ICON)
+	elif itx != null:
+		var ih: float = minf(h - 44.0, ICON)
+		var iw: float = ih * itx.get_width() / float(itx.get_height())
+		card.draw_texture_rect(itx, Rect2(base + Vector2(w - 18.0 - iw, 36.0 + (h - 40.0 - ih) / 2.0), Vector2(iw, ih)), false, Color(1, 1, 1, 0.9 if hot else 0.75))
 	# 序号（数字键）：原作没有，小字放在说明块左侧；触屏不画
 	if not Pad.touch_ui():
 		UI.ctext(card, g.font, base + Vector2(56.0, 50.0 + 26.0), str(i + 1), 22, Color(0.82, 0.86, 0.9) if hot else Color(0.45, 0.5, 0.54), HORIZONTAL_ALIGNMENT_CENTER, 24)
@@ -210,8 +190,6 @@ func draw_bg(cp, vs: Vector2) -> void:
 	var col_top: float = cp.EV_COL_TOP if touch else g.panel_scroll.offset_top
 	var L: Dictionary = cp.lay()
 	var hint := "←→ 选择 · Ⓐ 确认" if Pad.using else ("点击选项" if Pad.touch else "点击选项，或按 1–%d" % g.choices.size())
-	if cp.confirm_on():
-		hint = "←→ 选中 · Ⓐ 确定" if Pad.using else ("点击选项选中，再点一次确定" if Pad.touch else "点击或按 1–%d 选中，再点一次或按 Enter 确定" % g.choices.size())
 	var hy: float = col_top + minf(cp.ev_bars_h, g.panel_scroll.size.y) + (20.0 if touch else 6.0)
 	UI.text(ci, g.font, Vector2(cx + 20, hy), hint, int(L.ev_hint_fs), Color(0.7, 0.75, 0.78))
 	ci.draw_set_transform_matrix(Transform2D.IDENTITY)

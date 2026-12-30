@@ -73,12 +73,11 @@ func _ready() -> void:
 	game.max_hp = 153.0
 	game.hp = 80.0
 	game.hp_trail = 80.0
-	for f in [view.v3._left_sig.bind(600.0, 200.0), view.bars.top_left_sig.bind(Vector2(1280, 720))]:
-		game.hp_shake = 0.3
-		var s0: Array = f.call()
-		check(s0 == f.call(), "%s: unchanged state keeps the signature" % f.get_method())
-		game.hp_shake = 0.2
-		check(s0 != f.call(), "%s: hit shake repaints while game time is frozen" % f.get_method())
+	game.hp_shake = 0.3
+	var s0: Array = view.v3._left_sig(600.0, 200.0)
+	check(s0 == view.v3._left_sig(600.0, 200.0), "console left wing: unchanged state keeps the signature")
+	game.hp_shake = 0.2
+	check(s0 != view.v3._left_sig(600.0, 200.0), "console left wing: hit shake repaints while game time is frozen")
 	view = null
 	game.free()
 	check(view_ref.get_ref() == null, "HUD cached draw callable released with canvas")

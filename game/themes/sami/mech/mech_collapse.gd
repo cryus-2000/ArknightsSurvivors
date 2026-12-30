@@ -8,7 +8,6 @@ extends "res://scripts/core/theme_mechanic.gd"
 
 const Game = preload("res://scripts/game.gd")
 const D = preload("res://scripts/data.gd")
-const Bal = preload("res://scripts/core/balance.gd")
 const MJ := "res://themes/sami/data/mechanics.json"
 const POOL := ["chaos_3", "chaos_4", "chaos_6", "chaos_9"]   # 第 1 条固定 chaos_2，之后从这里等概率抽
 
@@ -195,15 +194,3 @@ func _apply() -> void:
 	var km = g.mech("kingdom")
 	if km != null:
 		km.on_paradigm()
-
-
-## 坍缩值 / 等级 / 范式的占位显示：队长脚下一行小字。指挥台上的坍缩值区打开时（ui/hud_slot，docs/397 §11）不再画
-func draw_ground(_w) -> void:
-	if (level <= 0 and value < 1.0) or Bal.vi("ui/hud_slot", 0) > 0:
-		return
-	var names: Array = []
-	for id in slots:
-		names.append(str(P.get(id, {}).get("deep" if int(slots[id]) >= 2 else "name", id)))
-	var s: String = "坍缩 %d · %d 级  %s" % [int(value), level, " / ".join(names)]
-	var f: Font = ThemeDB.fallback_font
-	g.wcv.draw_string(f, g.ppos + Vector2(-90, 46), s, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(0.85, 0.8, 1.0, 0.8))

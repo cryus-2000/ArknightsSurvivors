@@ -25,7 +25,6 @@ func _process(_d: float) -> void:
 	af = game.progression.affinity
 	if not Bal._data.has("build"):
 		Bal._data["build"] = {}
-	Bal._data["build"]["affinity_ui"] = 1
 	Bal._data["build"]["force_recruit_match"] = 1
 	dump_profiles()
 	test_chains()
@@ -120,10 +119,6 @@ func test_lines() -> void:
 	var sw3: String = af.swap_lines(sk, "angelina")
 	ok(sw3.begins_with("继承后：精英零，技能 秘杖·速充模式") and sw3.contains("新增受益：凯旋号角、悬丝傀儡") and not sw3.contains("失去受益"), "精零斯卡蒂换安洁莉娜：新增控场引爆（%s）" % sw3)
 	sk.prog = old_prog
-	# 开关关：全部为空
-	Bal._data["build"]["affinity_ui"] = 0
-	ok(af.recruit_lines("wisadel") == "" and af.relic_lines("97") == "" and af.swap_lines(sk, "angelina") == "", "affinity_ui = 0：三种说明行都为空")
-	Bal._data["build"]["affinity_ui"] = 1
 
 
 ## 只持有凯旋号角（控场引爆）：六名候选里只有艾丽妮归控场引爆（docs/181），其余五名不是

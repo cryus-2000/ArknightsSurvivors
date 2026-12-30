@@ -131,10 +131,6 @@
 "干员积木"
 ],
 [
-"res://scripts/render/declutter.gd",
-"战场渲染"
-],
-[
 "res://scripts/characters/blocks/responses.gd",
 "干员积木"
 ],
@@ -418,6 +414,10 @@
 ],
 [
 "res://scripts/render/px_cells.gd",
+"战场渲染"
+],
+[
+"res://scripts/render/declutter.gd",
 "战场渲染"
 ],
 [

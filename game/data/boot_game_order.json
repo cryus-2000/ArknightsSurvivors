@@ -202,14 +202,6 @@
 "界面"
 ],
 [
-"res://scripts/screens/hud_v2.gd",
-"界面"
-],
-[
-"res://scripts/screens/hud_squad.gd",
-"界面"
-],
-[
 "res://scripts/screens/choice_panel.gd",
 "界面"
 ],
@@ -230,6 +222,10 @@
 "界面"
 ],
 [
+"res://scripts/screens/hud_squad.gd",
+"界面"
+],
+[
 "res://scripts/render/magnet_draw.gd",
 "战场渲染"
 ],
@@ -242,7 +238,7 @@
 "界面"
 ],
 [
-"res://scripts/screens/hud_icons.gd",
+"res://scripts/screens/hud_v2.gd",
 "界面"
 ],
 [

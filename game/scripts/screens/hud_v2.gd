@@ -1,17 +1,12 @@
 extends RefCounted
 ## 界面 · 局内 HUD 编辑式（docs/222，11-02 用户定：PRTS 终端 × 莱茵生命「编辑式」，少框多留白）。
-## 总开关 balance.json ui/hud_v2：1 = 编辑式（缺省），0 = 回到旧 HUD（各块原画法一行不动，只在入口按开关分流）。
 ## 语言：几何粗体大字（Montserrat，UI.latin）+ 极小的字距拉开的大写标签；条一律是一根细线 + 线头一颗点；面板只留一片很淡的暗带托字。
-## 本文件只放画法与各块的编辑式版本；各块入口（hud_bars / hud_relics / hud_squad / hud_allyhp / touch）开头判 on() 后转过来。
-## 等级牌（B′ 徽记顶上的「LV n」）照旧不改（用户 11-02「等级框先保持现状」）。
+## 本文件放共用画法（小标签 / 大字 / 细线条 / 暗带）、顶部中央、右上小牌与藏品读数，以及右下编队区的尺寸；
+## 队长、队友、指令那几块在正下方指挥台（hud_v3）。
 const UI = preload("res://scripts/ui.gd")
-const PlayKeys = preload("res://scripts/core/play_keys.gd")   # 局内键名按当前绑定（可改键）
-const Bal = preload("res://scripts/core/balance.gd")
 const Game = preload("res://scripts/game.gd")
 const PlayClock = preload("res://scripts/run/play_clock.gd")
 const D = preload("res://scripts/data.gd")
-const LinkBond = preload("res://scripts/run/link_bond.gd")
-const Character = preload("res://scripts/characters/character.gd")
 var g: Game
 ## The HUD owns its sections; the return link must not retain it after a run.
 var _owner_ref: WeakRef
@@ -21,9 +16,7 @@ var h:
 	set(value):
 		_owner_ref = weakref(value) if value != null else null
 
-const HP_COL := Color(0.275, 0.882, 0.941)      # 生命细线（青，同旧条）
 const LINE := Color(1, 1, 1, 0.28)
-const LINE_DIM := Color(1, 1, 1, 0.14)
 const SHADOW := Color(0.0, 0.024, 0.047, 0.55)
 const SEG_NAMES := ["随行", "突击", "部署", "集火"]
 
@@ -31,10 +24,6 @@ const SEG_NAMES := ["随行", "突击", "部署", "集火"]
 func _init(hud) -> void:
 	h = hud
 	g = hud.g
-
-
-static func on() -> bool:
-	return Bal.vi("ui/hud_v2", 1) > 0
 
 
 # ================================================================ 画法
@@ -82,32 +71,25 @@ func twidth(s: String, size: int) -> float:
 	return g.font.get_string_size(UI.Loc.s(s), HORIZONTAL_ALIGNMENT_LEFT, -1, UI._ks(g.hud, size)).x   # 按译文量（docs/276 §12）
 
 
-## 一根细线做条：暗线打底，亮线填到 frac，线头一颗点；marks = 刻度位置（0..1）
-func line_bar(x: float, y: float, w: float, frac: float, col: Color, hh := 2.0, marks: Array = [], trail := -1.0) -> void:
+## 一根细线做条：暗线打底，亮线填到 frac，线头一颗点
+func line_bar(x: float, y: float, w: float, frac: float, col: Color, hh := 2.0) -> void:
 	var f: float = clampf(frac, 0.0, 1.0)
 	g.hud.draw_rect(Rect2(x, y, w, hh), Color(1, 1, 1, 0.16))
-	if trail > f:
-		g.hud.draw_rect(Rect2(x + w * f, y, w * (clampf(trail, 0.0, 1.0) - f), hh), Color(1, 1, 1, 0.55))
 	if f > 0.0:
 		g.hud.draw_rect(Rect2(x, y, w * f, hh), col)
 		g.hud.draw_circle(Vector2(x + w * f, y + hh / 2.0), hh + 0.6, col)
-	for t in marks:
-		g.hud.draw_rect(Rect2(x + w * float(t) - 0.5, y - 3.0, 1.0, hh + 6.0), col)
 
 
 ## 一片很淡的暗带（不是面板）：只为在亮特效上托住浮字
 func shade(r: Rect2, a := 0.32) -> void:
-	if h.readable():
-		# 直接画，不进合批段：顶部中央这一块在 h.batch_begin 里，进了合批段要到 batch_end 才画，压在已经画好的字上面（击杀 / 计时因此一直暗 26%）
-		if h.bright_ground():
-			_shade_soft(r.grow_individual(20, 4, 20, 16), Color(0.03, 0.06, 0.1, minf(0.72, a * 2.1)))
-		else:
-			var sk = UI.sink
-			UI.sink = null
-			UI.fade_band(g.hud, r, Color(0.008, 0.03, 0.055, a), minf(40.0, r.size.x * 0.25))
-			UI.sink = sk
-		return
-	UI.fade_band(g.hud, r, Color(0.008, 0.03, 0.055, a), minf(40.0, r.size.x * 0.25))
+	# 直接画，不进合批段：顶部中央这一块在 h.batch_begin 里，进了合批段要到 batch_end 才画，压在已经画好的字上面（击杀 / 计时因此一直暗 26%）
+	if h.bright_ground():
+		_shade_soft(r.grow_individual(20, 4, 20, 16), Color(0.03, 0.06, 0.1, minf(0.72, a * 2.1)))
+	else:
+		var sk = UI.sink
+		UI.sink = null
+		UI.fade_band(g.hud, r, Color(0.008, 0.03, 0.055, a), minf(40.0, r.size.x * 0.25))
+		UI.sink = sk
 
 
 ## 四周渐隐的底衬（亮地面用）：左右各 60、下沿 26 像素渐到透明，看不出方块边
@@ -127,109 +109,7 @@ func soft_box(x0: float, x1: float, x2: float, x3: float, y0: float, y1: float, 
 		g.hud.draw_polygon(PackedVector2Array([Vector2(q[0], q[2]), Vector2(q[1], q[2]), Vector2(q[1], q[3]), Vector2(q[0], q[3])]), PackedColorArray([q[4], q[5], q[6], q[7]]))
 
 
-func plate(r: Rect2, col: Color) -> void:
-	g.hud.draw_rect(r, col)
-
-
-# ================================================================ 左上：队长读数
-
-const HX := 80.0   # 读数列左边（B′ 徽记在 16..68）
-
-func top_left() -> void:
-	var o := Vector2(16, 12) + Vector2(float(Cfg.hud_ins()[0]), float(Cfg.hud_ins()[1]))   # 触屏让开刘海 / 灵动岛（桌面为 0）
-	var low: bool = g.hp / g.max_hp < 0.3
-	var hs := Vector2(sin(g.t * 90.0), cos(g.t * 70.0)) * 3.0 * g.hp_shake / 0.35
-	shade(Rect2(8, 4, 260, 78))
-	var x := HX
-	# HP：小标签 + 粗体大数字 + 小字上限；护盾菱形跟在小标签后
-	var cw: float = cap(Vector2(x, o.y + 9), "HP", 7, UI.RED if low else UI.SUB)
-	for q in g.shield_max:
-		UI.diamond(g.hud, Vector2(x + cw + 9 + q * 9, o.y + 6), 3.0, Color(0.5, 0.85, 1.0) if q < g.shield else Color(1, 1, 1, 0.14), Color(0.6, 0.9, 1.0, 0.8))
-	var hpc: Color = UI.RED.lerp(Color(1, 0.8, 0.85), 0.5 + 0.5 * sin(g.t * 10.0)) if low else UI.TEXT
-	var w: float = big(Vector2(x, o.y + 36) + hs, "%d" % int(g.hp), 26, hpc)
-	cap(Vector2(x + w + 5, o.y + 35) + hs, "/ %d" % int(g.max_hp), 8)
-	line_bar(x, o.y + 43 + hs.y, 150, g.hp / g.max_hp, UI.RED if low else HP_COL, 2.0, [], g.hp_trail / g.max_hp)
-	h.corrode_seg(Rect2(Vector2(x, o.y + 43) + hs, Vector2(150, 2)), 1.0)
-	# LAMP：小标签 + 数字 + 金线（30 / 70 刻度）
-	var lamp_low: bool = g.lamp < 30.0
-	var lc: Color = UI.GOLD if not lamp_low else UI.RED.lerp(UI.GOLD, 0.5 + 0.5 * sin(g.t * 8.0))
-	cap(Vector2(x, o.y + 59), "LAMP", 7, lc)
-	big(Vector2(x + 34, o.y + 60), "%d" % int(g.lamp), 11, lc)
-	line_bar(x + 60, o.y + 55, 90, g.lamp / 100.0, lc, 2.0, [0.3, 0.7])
-	# 神经损伤 / 侵蚀：生命线下方一道洋红细线
-	if g.nerve > 1.0:
-		line_bar(x + 160, o.y + 43, 46, g.nerve / 100.0, Color(1.0, 0.45, 0.85), 2.0)
-		cap(Vector2(x + 160, o.y + 38), "NERVE", 6, Color(1.0, 0.5, 0.9))
-	if g.corrode_pool > 0.5:
-		txt(Vector2(x + 160, o.y + 62), "蚀", 11, Color(0.8, 0.5, 1.0))
-	h.bars.draw_recall(o + Vector2(26, 30))
-
-
-# ================================================================ 左上：队友生命（突击时常显，其余模式有人受伤 / 倒地才显示）
-
-const MATE_Y := 82.0
-const MATE_ROW := 15.0
-
-
-## 手机局内正文放大（UI.fk），队友行往下让、行距加大，免得压灯火行
-func _my() -> float:
-	return MATE_Y + (14.0 if Cfg.phone_ui() else 0.0)
-
-
-func _mrow() -> float:
-	return MATE_ROW + (4.0 if Cfg.phone_ui() else 0.0)
-
-func mates_shown(ms: Array) -> bool:
-	if ms.is_empty():
-		return false
-	if g.squad.stance == g.squad.ROAM:
-		return true
-	return ms.any(func(o): return o.cmd_down > 0.0 or o.cmd_hp < 0.999)
-
-
-## 队友生命占的高度（状态行跟着下移）；不显示时 0
-func mates_h(ms: Array) -> float:
-	return (_my() - MATE_Y) + 12.0 + ms.size() * _mrow() + 4.0 if mates_shown(ms) else 0.0
-
-
-func mates(ms: Array) -> void:
-	if not mates_shown(ms):
-		return
-	var roam: bool = g.squad.stance == g.squad.ROAM
-	var x := HX
-	var y: float = _my()
-	var row: float = _mrow()
-	g.hud.draw_rect(Rect2(x - 8, y - 4, 1, ms.size() * row + 12), LINE_DIM)
-	var lw: float = cap(Vector2(x, y + 4), "SQUAD HP", 5.5, UI.CYAN if roam else UI.SUB, 1.2)
-	if roam:
-		txt(Vector2(x + lw + 6, y + 5), "突击中", 8, UI.CYAN)
-	var bm: Dictionary = LinkBond.members(LinkBond.formed_now(g))
-	var bx: float = x + (70.0 if Cfg.phone_ui() else 52.0)   # 手机名字放大，条往右让
-	var bw: float = 74.0 if not Cfg.phone_ui() else 60.0
-	for i in ms.size():
-		var o = ms[i]
-		var yy: float = y + 16.0 + i * row
-		var down: bool = o.cmd_down > 0.0
-		var hp: float = clampf(o.cmd_hp, 0.0, 1.0)
-		var col: Color = HP_COL if hp > 0.5 else (UI.GOLD if hp > 0.25 else UI.RED)
-		var oc: Color = Character.CLASS_COL.get(o.cls, UI.CYAN)
-		g.hud.draw_rect(Rect2(x, yy - 8, 2, 9), oc)
-		if bm.has(str(o.id)):
-			UI.diamond(g.hud, Vector2(x - 4, yy - 4), 2.4, UI.GOLD)
-		txt(Vector2(x + 6, yy), o.display_name().substr(0, 4), 9, Color(0.85, 0.88, 0.89) if not down else Color(0.6, 0.62, 0.65))
-		if down:
-			var k: float = 1.0 - clampf(o.cmd_down / maxf(0.1, Bal.v("command/revive_secs", 25.0)), 0.0, 1.0)
-			line_bar(bx, yy - 4, bw, k, Color(0.55, 0.57, 0.6), 2.0)
-			txt(Vector2(bx + bw + 6, yy), "倒地 %d" % int(ceil(o.cmd_down)), 9, UI.GOLD if h.allyhp.boosted(o) else UI.RED)
-		else:
-			var lag: float = h.allyhp.lag_of(o)
-			line_bar(bx, yy - 4, bw, hp, col, 2.0, [], lag)
-			big(Vector2(bx + bw + 6, yy), "%d" % int(round(hp * 100.0)), 8.5, col)
-			if h.allyhp.low(o):
-				g.hud.draw_rect(Rect2(bx - 2, yy - 7, bw + 4, 8), Color(UI.RED.r, UI.RED.g, UI.RED.b, 0.25 * h.allyhp.pulse()), false, 1.0)
-
-
-# ================================================================ 左上：状态行
+# ================================================================ 状态行里的灯火档（指挥台和属性面板都用）
 
 ## 灯火档一句短话（原「灯火状态条」并进状态行最前面）
 func lamp_item() -> Array:
@@ -240,41 +120,6 @@ func lamp_item() -> Array:
 	if g.lamp >= 70.0:
 		return ["灯火通明", UI.GOLD, -1.0]
 	return ["灯火摇曳", Color(1.0, 0.85, 0.6), -1.0]
-
-
-## 状态行：「STATUS」小标签 + 用「/」隔开的一行字（状态色压淡），最多两行，放不下收成「+N」
-func status(vs: Vector2, items: Array, y0: float) -> float:
-	var all: Array = ([lamp_item()] if g.has_lamp else []) + items   # 无灯火主题（萨米）不放灯火档（docs/412 B12）
-	if Cfg.phone_ui() and all.size() > 3:
-		all = all.slice(0, 2) + [["+%d" % (all.size() - 2), UI.SUB, -1.0]]
-	var x0 := 18.0 + float(Cfg.hud_ins()[0])   # 触屏让开左侧刘海 / 灵动岛（桌面为 0）
-	var wrap_x: float = 380.0
-	if not h.bars.boss_bars().is_empty():
-		wrap_x = minf(380.0, vs.x / 2.0 - minf(h.bars.BB_W_MAX, vs.x * 0.5) / 2.0 - 8.0)
-	var y: float = y0 + 10.0
-	shade(Rect2(6, y0 - 4, wrap_x, 22))
-	var x: float = x0 + cap(Vector2(x0, y), "STATUS", 6, UI.SUB, 1.3) + 14.0
-	var row := 0
-	for i in all.size():
-		var it: Array = all[i]
-		var s: String = it[0]
-		var col: Color = (it[1] as Color).lerp(UI.TEXT, 0.45)
-		var w: float = twidth(s, 10)
-		if x + w > wrap_x and x > x0 + 60.0:
-			if row >= 1:
-				txt(Vector2(x, y), "+%d" % (all.size() - i), 10, UI.SUB)
-				break
-			row += 1
-			x = x0 + 52.0
-			y += 17.0
-		txt(Vector2(x, y), s, 10, col)
-		if float(it[2]) >= 0.0:
-			g.hud.draw_rect(Rect2(x, y + 3, w * float(it[2]), 1), Color(it[1].r, it[1].g, it[1].b, 0.8))
-		x += w
-		if i < all.size() - 1:
-			txt(Vector2(x + 4, y), "/", 10, Color(1, 1, 1, 0.3))
-			x += 14.0
-	return y + 10.0
 
 
 # ================================================================ 顶部中央
@@ -458,12 +303,12 @@ func right_top(vs: Vector2) -> void:
 		txt(Vector2(vs.x - 236 - float(Cfg.hud_ins()[2]), RY + (72 if g.touch.active else 62)), g.endg.cur_name(), 11, g.endg.cur_col(), HORIZONTAL_ALIGNMENT_RIGHT, 220)
 
 
-# ================================================================ 右下：编队（四格指挥 + 全身立绘卡）
+# ================================================================ 右下编队区的尺寸（卡现在画在指挥台上；选卡余光的终点和开局指引的框还按它算）
 
-const CARD := Vector2(55.0, 68.0)   # 立绘窗（@2x 待机帧裁 79×102 → 设计单位 ×2/3）
+const CARD := Vector2(55.0, 68.0)
 const NAME_H := 11.0
 const GAP := 6.0
-const SEG_H := 22.0   # 11-04 18 → 22：四格字号 10 → 13（用户「看不清指挥模式」）
+const SEG_H := 22.0
 
 func squad_size(n: int) -> Vector2:
 	return Vector2(maxf(4, n) * (CARD.x + GAP) - GAP, 12.0 + SEG_H + 8.0 + CARD.y + NAME_H)
@@ -489,90 +334,3 @@ func seg_index() -> int:
 	if sq.order_kind == "focus":
 		return 3
 	return 1 if sq.stance == sq.ROAM else 0
-
-
-func squad(br: Vector2) -> void:
-	var n: int = g.squad.size()
-	if n <= 0:
-		return
-	var sz: Vector2 = squad_size(n)
-	var o: Vector2 = br - sz
-	shade(Rect2(o - Vector2(10, 8), sz + Vector2(20, 14)), 0.34)
-	var cmd: bool = g.squad.cmd_on()
-	# 小标签行：COMMAND · F / BOND n / SQUAD n/m
-	if cmd:
-		cap(o + Vector2(0, 8), "COMMAND" + ("" if g.touch.active else "  ·  " + PlayKeys.cur("command")), 6.5)
-	var sq_s := "SQUAD %d/%d" % [n, g.squad.cap()]
-	var sw: float = cap(Vector2(br.x, o.y + 8), sq_s, 6.5, UI.SUB, 1.6, 2)
-	var nb: int = LinkBond.formed_now(g).size()
-	if nb > 0:
-		cap(Vector2(br.x - sw - 12, o.y + 8), "BOND %d" % nb, 6.5, UI.GOLD, 1.6, 2)
-	# 四格分段：只显示当前模式（切换照旧用 F 圆盘 / 触屏指挥键；用户 11-02「不要点格子」）
-	var sr := Rect2(o + Vector2(0, 12), Vector2(sz.x, SEG_H))
-	if cmd:
-		g.hud.draw_rect(sr, Color(0.04, 0.047, 0.055, 0.86))
-		g.hud.draw_rect(sr, Color(1, 1, 1, 0.24), false, 1.0)
-		var cur: int = seg_index()
-		var cw: float = sr.size.x / 4.0
-		for k in 4:
-			var cr := Rect2(sr.position + Vector2(k * cw, 0), Vector2(cw, SEG_H))
-			# 11-04 用户「看不清指挥模式」：当前格青底 + 白框 + 左侧三角标记、字加大；其余三格字用正文色（原来是暗灰 SUB）
-			if k == cur:
-				g.hud.draw_rect(cr, UI.CYAN)
-				g.hud.draw_rect(cr.grow(1.0), Color(1, 1, 1, 0.9), false, 1.5)
-				var ty: float = cr.get_center().y
-				g.hud.draw_colored_polygon(PackedVector2Array([Vector2(cr.position.x + 5, ty - 4), Vector2(cr.position.x + 10, ty), Vector2(cr.position.x + 5, ty + 4)]), Color(0.055, 0.063, 0.07))
-			elif k > 0 and k != cur + 1:
-				g.hud.draw_rect(Rect2(cr.position.x, cr.position.y + 4, 1, SEG_H - 8), Color(1, 1, 1, 0.28))
-			var c: Color = Color(0.055, 0.063, 0.07) if k == cur else Color(UI.TEXT.r, UI.TEXT.g, UI.TEXT.b, 0.82)
-			g.hud.draw_string(g.font, Vector2(cr.position.x, cr.position.y + SEG_H - 6), UI.Loc.s(SEG_NAMES[k]), HORIZONTAL_ALIGNMENT_CENTER, cw, UI._ks(g.hud, 13), c)
-		# 突击耐力（全队共用）：分段下沿一根细线
-		var sqd = g.squad
-		if sqd.stamina_on():
-			var fc: Color = UI.GOLD if sqd.stance == sqd.ROAM else (Color(0.5, 0.52, 0.55) if sqd.exhausted else UI.CYAN)
-			g.hud.draw_rect(Rect2(sr.position.x, sr.end.y + 2, sr.size.x * clampf(sqd.stamina, 0.0, 1.0), 1.5), fc)
-	# 卡
-	var bm: Dictionary = LinkBond.members(LinkBond.formed_now(g))
-	for i in n:
-		var op = g.squad.ops[i]
-		var r: Rect2 = card_rect(br, i)
-		g.hud.draw_rect(r, Color(0.04, 0.047, 0.055, 0.82))
-		_portrait(op, r)
-		var oc: Color = Character.CLASS_COL.get(op.cls, UI.CYAN)
-		g.hud.draw_rect(Rect2(r.position, Vector2(r.size.x, 1.5)), oc)   # 职业色顶线
-		if bm.has(str(op.id)):
-			UI.diamond(g.hud, r.position + Vector2(r.size.x - 5, 6), 2.6, UI.GOLD)
-		var lead: bool = op == g.ch
-		var nr := Rect2(Vector2(r.position.x, r.end.y), Vector2(r.size.x, NAME_H))
-		g.hud.draw_rect(nr, UI.PAPER if lead else Color(0.055, 0.063, 0.07, 0.95))
-		if not Cfg.phone_ui():
-			g.hud.draw_string(g.font, Vector2(nr.position.x, nr.end.y - 2), UI.Loc.s(op.display_name().substr(0, 5)), HORIZONTAL_ALIGNMENT_CENTER, nr.size.x, UI._ks(g.hud, 8), Color(0.06, 0.07, 0.08) if lead else UI.TEXT)
-		if lead:
-			var sub_on: bool = op.has_method("away") and op.away()
-			var tr := Rect2(r.position + Vector2(0, -10), Vector2(30, 10))
-			g.hud.draw_rect(tr, Color(0.055, 0.063, 0.07, 0.95))
-			cap(tr.position + Vector2(3, 7.5), "SUB" if sub_on else "LEADER", 4.8, UI.TEXT, 0.8)
-		# 倒地：暗幕 + 读秒；残血：红框慢闪；技能生效：青色细框
-		if not op.is_leader and op.cmd_down > 0.0:
-			g.hud.draw_rect(r, Color(0, 0, 0, 0.55))
-			g.hud.draw_string(g.font, Vector2(r.position.x, r.get_center().y), UI.Loc.s("倒地"), HORIZONTAL_ALIGNMENT_CENTER, r.size.x, UI._ks(g.hud, 10), UI.RED)
-			big(Vector2(r.get_center().x, r.get_center().y + 16), str(int(ceil(op.cmd_down))), 14, UI.TEXT, 1)
-		elif not op.is_leader and h.allyhp.low(op):
-			var p: float = h.allyhp.pulse()
-			g.hud.draw_rect(r.grow(1.0), Color(UI.RED.r, UI.RED.g, UI.RED.b, 0.35 + 0.6 * p), false, 1.5)
-		elif op.skill_active():
-			g.hud.draw_rect(r, Color(UI.CYAN.r, UI.CYAN.g, UI.CYAN.b, 0.8), false, 1.0)
-
-
-## @2x 待机帧全身（四人同一裁切窗：帧内第 24–126 行 × 79 宽，按身体中心取；docs/222 §15.3），整数比例最近邻，裁在卡里
-func _portrait(op, r: Rect2) -> void:
-	var art: Dictionary = h.ult._art_of(op)
-	if art.is_empty():
-		return
-	var t: Texture2D = art.tex
-	var bb: Rect2 = art.bb
-	var fh: float = float(t.get_height())
-	var k: float = fh / 128.0
-	var src := Rect2(bb.get_center().x - 39.5 * k, 24.0 * k, 79.0 * k, 102.0 * k)
-	src.position.x = clampf(src.position.x, 0.0, maxf(0.0, fh - src.size.x))   # 帧是 fh×fh 的正方形，帧 0 在最左
-	g.hud.draw_texture_rect_region(t, r, src)

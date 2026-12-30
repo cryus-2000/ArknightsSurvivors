@@ -1684,10 +1684,8 @@ var cmd_down := 0.0
 var cmd_down_age := 0.0
 var cmd_inv := 0.0
 var cmd_show := 0.0
-var cmd_hit_t := -9.0   # 上次突击中被碰到掉血的时刻（g.t）：编队卡血条受击闪（hud_squad）
 var cmd_retreat := false   # 指挥 v2：残血撤回中（squad._tick_retreat；算随行，不受伤、回血，docs/209 §1.1）
 var cmd_blk: Array = []    # 指挥 v2：部署时挡住的敌人（tactics.tick_block）
-var cmd_heal_t := -9.0     # 指挥 v2：上次被医疗回血的时刻（画面）
 var cmd_low := false    # 残血提醒中（squad._tick_low：跌破 command/low_hp 进、回到 command/low_hp_off 以上出；倒地时清掉）
 
 ## 只在队长活动圈里选目标；按指挥优先级挑（op_api.prio_order，与攻击选敌同一套口径：Boss 优先 / 清杂优先）。

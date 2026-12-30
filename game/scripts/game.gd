@@ -2525,7 +2525,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		_do_action("restart")
 	elif state == S.SHOP:
 		if k >= KEY_1 and k <= KEY_5:
-			panel_ui.choose(k - KEY_1)   # 选中再确定（choice_panel.choose）：第一次只选中
+			panel_ui.choose(k - KEY_1)
 		elif k == KEY_F:
 			shop_sys.refresh()
 		elif k == KEY_ESCAPE or k == KEY_E:
@@ -2534,10 +2534,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		# 数字键 1..n 对应第 n 张卡（藏品 / Boss 奖励可能多于 3 张，docs/38 B0 第 10 项）
 		var i: int = k - KEY_1
 		if i < choices.size():
-			panel_ui.choose(i)   # 选中再确定：第一次只选中，再按同一个数字 / Enter 才生效
+			panel_ui.choose(i)
 
 
-## 选卡 / 商人里攻击、技能类按键不选不确定（11-20 玩家反馈：选升级卡时按攻击键随手选中一张）：缺省绑定不会撞上确认键 / 数字键 / 方向键，
+## 选卡 / 商人里攻击、技能类按键不生效（11-20 玩家反馈：选升级卡时按攻击键随手选中一张）：缺省绑定不会撞上确认键 / 数字键 / 方向键，
 ## 但可改键——玩家把终结技、冲刺等绑到 Enter 或数字键上时，这个键在选卡界面里什么都不做。移动键（方向键）照常当导航
 const PICK_BLOCK_ACTS := ["ult", "dash", "aim", "command"]
 
@@ -2615,14 +2615,11 @@ func _nav_key(k: int) -> bool:
 		if dx != 0:
 			nav_sel = (nav_sel + dx + n) % n
 			kb_nav = true
-			if panel_ui.confirm_on():
-				panel_ui.select(nav_sel)   # 方向键 = 选中（不生效），Enter / Ⓐ 再确定
-			else:
-				Sfx.play("ui_move")
+			Sfx.play("ui_move")
 			return true
 		if enter:
 			nav_sel = clampi(nav_sel, 0, n - 1)
-			panel_ui.confirm_key()   # 选中再确定：还没选中时这一下只选中焦点那张
+			panel_ui.confirm_key()
 			return true
 	elif state == S.PAUSE or state == S.DEAD or state == S.WIN:
 		var m: int = result_btns.size()
@@ -2750,7 +2747,6 @@ func _try_dash() -> bool:
 	dash_t = DASH_TIME
 	dash_cd += dash_cd_full()
 	rfx.on_dash(ppos, dash_dir, dash_dist())   # 舞者手链（docs/203）：冲刺后闪避 + 路线伤害
-	dash_used = true
 	telemetry.dashes += 1   # 作战记录（docs/77）
 	combat.on_dash_break()   # 控制遥测：正在冻结就记一次冲刺挣脱
 	root_t = 0.0   # 冲刺挣脱冻结 / 束缚
@@ -3189,16 +3185,6 @@ func _draw() -> void:
 	var t0 := Time.get_ticks_usec()
 	world.draw_world()
 	prof["draw_world"] = int(prof.get("draw_world", 0)) + Time.get_ticks_usec() - t0   # --prof：世界绘制单独计（它也算在下一帧的 engine 里）
-
-
-
-
-
-
-## 冲刺提示（用户要求：不提示就不知道有冲刺）：
-## ① 屏幕底部中间常驻一枚按键牌「空格 冲刺」，冷却时底色按进度走满，可冲时描边亮起；
-## ② 开局前 25 秒（直到第一次冲刺为止）主控头顶浮一行「按 空格 冲刺」。触屏有自己的冲刺按钮，不画这两样
-var dash_used := false
 
 
 func _check_pending() -> void:

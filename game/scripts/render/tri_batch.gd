@@ -104,28 +104,6 @@ static func half(c: Color) -> Color:
 	return Color(_hbuf.decode_half(0), _hbuf.decode_half(2), _hbuf.decode_half(4), _hbuf.decode_half(6))
 
 
-## draw_rect(r, col, false, w)（空心）：线宽不小于边长时是外扩的实心矩形，否则是闭合折线（斜接三角带）；折线几何按矩形缓存
-static var _rl_cache := {}
-
-func rect_line(r: Rect2, col: Color, w: float, xf := Transform2D.IDENTITY) -> void:
-	var ra := r.abs()
-	if w >= ra.size.x or w >= ra.size.y:
-		rect(ra.grow(0.5 * w), col, xf)
-		return
-	var byw = _rl_cache.get(w)
-	if byw == null:
-		byw = {}
-		_rl_cache[w] = byw
-	var q = byw.get(ra)
-	if q == null:
-		if byw.size() > 256:
-			byw.clear()
-		q = strip_tris(PackedVector2Array([ra.position, ra.position + Vector2(ra.size.x, 0), ra.end, ra.position + Vector2(0, ra.size.y), ra.position]), w)
-		byw[ra] = q
-	pts.append_array(q if xf == Transform2D.IDENTITY else xf * q)
-	_fill(q.size(), col)
-
-
 ## draw_colored_polygon(p, col)：引擎先三角化（Geometry2D.triangulate_polygon），这里同样三角化
 func polygon(p: PackedVector2Array, col: Color, xf := Transform2D.IDENTITY) -> void:
 	var idx: PackedInt32Array = Geometry2D.triangulate_polygon(p)

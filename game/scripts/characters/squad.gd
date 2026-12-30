@@ -26,12 +26,10 @@ var pfx_peak := 0              # 全队干员粒子同屏峰值（--pfxstat 量�
 var side := 1.0                # 编队站位的左右（-1..1），主控转身时约 0.8 秒平滑换边（2026-09-27 跑步审查）
 ## 指挥模式（docs/114）：全队站位。一个键循环 随行 → 突击 → 归队；归队归位完自动回随行（下一次按键进突击）
 enum { GUARD, ROAM, RECALL }
-const STANCE_NAMES := ["随行", "突击", "归队"]
 ## 索敌优先级（指挥圆盘，docs/114 §13）：0 Boss 优先 / 1 清杂优先；只影响队友（op_api.prio_mode），队长恒为 0。
 ## 缺省 = command/priority_default（10-27 用户定改为 1 清杂优先，机器人也跟缺省；Boss 优先只在玩家圆盘里主动选时生效 = 全队集火，docs/114 §15）
 ## （10-24 用户定：去掉「就近」——它和 Boss 优先在有 Boss 时几乎一样）
 const PRIO_NAMES := ["Boss 优先", "清杂优先"]
-const PRIO_SHORT := ["Boss", "清杂"]
 var priority: int = default_priority()
 static func default_priority() -> int:
 	return clampi(int(Bal.v("command/priority_default", 1.0)), 0, 1)
@@ -993,7 +991,6 @@ func op_hurt(o, amount: float) -> void:
 		return
 	o.cmd_hp -= amount / op_maxhp(o)
 	o.cmd_show = 3.0
-	o.cmd_hit_t = g.t
 	if o.cmd_hp <= 0.0:
 		o.cmd_hp = 0.0
 		o.cmd_down = Bal.v("command/revive_secs", 25.0)

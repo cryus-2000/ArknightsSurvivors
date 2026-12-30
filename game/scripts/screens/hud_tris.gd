@@ -21,10 +21,6 @@ func quad4(p: Array, c: Array) -> void:
 func rect(r: Rect2, col: Color) -> void:
 	quad4([r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)], [col, col, col, col])
 
-## 上下渐变（顶色 / 底色）
-func grad(r: Rect2, ct: Color, cb: Color) -> void:
-	quad4([r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)], [ct, ct, cb, cb])
-
 ## 边框：同 draw_rect(filled = false, w)，线宽骑在边上
 func frame(r: Rect2, col: Color, w := 1.0) -> void:
 	var o := r.grow(w * 0.5)

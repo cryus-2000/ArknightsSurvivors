@@ -38,11 +38,6 @@ func _init(game) -> void:
 	g = game
 
 
-## 开关：balance.json build 段（缺省开；关掉时卡面不加说明行、强制招募与商人按原规则，随机数消耗与改前相同）
-static func ui_on() -> bool:
-	return Bal.vi("build/affinity_ui", 1) != 0
-
-
 ## 藏品所属流派（7 条之一）；职业 / 通用 / 生存 / 经济件返回 ""
 static func chain_of(rid: String) -> String:
 	var ln: String = str(_lane_of(rid))
@@ -130,8 +125,6 @@ func candidate_interaction(cid: String) -> int:
 
 ## 招募卡：入队后会受益的已持有流派藏品；没有互动返回 ""
 func recruit_lines(cid: String) -> String:
-	if not ui_on():
-		return ""
 	var now: Array = []
 	for rid in owned_chain_relics():
 		var m := match_at(cid, str(rid), 0)
@@ -152,8 +145,6 @@ func recruit_lines(cid: String) -> String:
 ## 招募卡的联动数（10-23 用户：正文不再写「入队即生效 / 培养后生效」，标签行只放「联动 N」，悬停提示列 recruit_lines）：
 ## 能被这名干员激活的已持有藏品件数 + 同队专属联动人数
 func recruit_link_count(cid: String) -> int:
-	if not ui_on():
-		return 0
 	var n := 0
 	for rid in owned_chain_relics():
 		var m := match_at(cid, str(rid), 0)
@@ -265,8 +256,6 @@ static func _combo_list(ps: Array) -> String:
 
 ## 换人卡（换下 old_op、换上 new_cid）：继承后的阶段与技能、新增 / 失去的藏品受益
 func swap_lines(old_op, new_cid: String) -> String:
-	if not ui_on():
-		return ""
 	var prog := inherit_prog(old_op, new_cid)
 	var p := profile(new_cid)
 	var nd: Dictionary = Character.def_of(new_cid)
@@ -306,7 +295,7 @@ func swap_lines(old_op, new_cid: String) -> String:
 ## 藏品卡 / 商品卡：触发条件与已持有相近藏品的关系（一行）；非流派藏品或没有补充时返回 ""。
 ## 受益人不在这里写：卡底「影响」标签（run/affects.gd）已按流派列出在队成员 / 「编队无 X 干员」，docs/197 §4 只留这一处
 func relic_lines(rid: String, compact := false) -> String:
-	if not ui_on() or chain_of(rid) == "":
+	if chain_of(rid) == "":
 		return ""
 	if compact and g.relics.has(rid):
 		return ""

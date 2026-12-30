@@ -5,6 +5,7 @@ extends Node
 ## 110% 时各页画到屏幕上不小于 1 倍：小于 1 倍，1 像素的边线会整条落空、小字会少一行像素；要么正好 1 倍，要么大出不少，不留 1.002 这种零头。
 ## 最后换回 100%：各页和一开始的 100% 位置一样（放大时挪过的都放得回去）
 const Loc = preload("res://scripts/core/loc.gd")
+const UM = preload("res://scripts/ui_motion.gd")
 const CONSOLE := 107.5   # 指挥台最高处（队长头上的等级牌）离画面底边（hud_v3._leader）
 var game: Node
 var failures := 0
@@ -60,6 +61,15 @@ func click(p: Vector2) -> void:
 		e.pressed = pressed
 		Input.parse_input_event(e)
 		await frames(2)
+
+
+## 点一下，返回点到的是第几项（一项也没点到 = -1）。面板刚弹出时有防误触的锁（choice_panel._tap_ok），锁里点中只移高亮、不生效：
+## 把锁拉长，借它看点到了谁，页面不变
+func aim(p: Vector2) -> int:
+	game.nav_sel = -1
+	game.panel_ui.sel_t0 = UM.now() + 5.0
+	await click(p)
+	return game.nav_sel
 
 
 ## below：卡片下面还要写字的高（设计像素，跟着卡片一起缩）
@@ -148,8 +158,7 @@ func pages(pct: int) -> void:
 		await frames()
 		await measure("招募 %d 张" % n, pct)
 	if pct == 110:
-		await click(keys()[0].get_center())
-		check(game.panel_ui.sel_i == 6, "点「婉拒」应选中它（现在选中的是 %d）" % game.panel_ui.sel_i)
+		check(await aim(keys()[0].get_center()) == 6, "点「婉拒」应点到它（现在点到的是 %d）" % game.nav_sel)
 	var ids: Array = game.RL.keys()
 	var ro: Array = ids.slice(0, 5).map(func(id): return {"kind": "relic", "id": id, "name": game.rfx.display_name(id), "desc": game.rfx.display_desc(id), "cat": "藏品"})
 	show_cards("升级！", ro.slice(0, 3), "level", "选择一项强化")
@@ -173,8 +182,7 @@ func pages(pct: int) -> void:
 	check(game.shop_items.size() == 5 and keys().size() == 2, "商店应是 5 件货、2 个按键（现在 %d、%d）" % [game.shop_items.size(), keys().size()])
 	await measure("商店 5 件", pct)
 	if pct == 110:
-		await click(cards()[4].get_center())
-		check(game.panel_ui.sel_i == 4, "点第五件货应选中它（现在选中的是 %d）" % game.panel_ui.sel_i)
+		check(await aim(cards()[4].get_center()) == 4, "点第五件货应点到它（现在点到的是 %d）" % game.nav_sel)
 	game.shop_items.insert(1, game.shop_items[1].duplicate())
 	game.shop_ui.build(true)
 	await frames()

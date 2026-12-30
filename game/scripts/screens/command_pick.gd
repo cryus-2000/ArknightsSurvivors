@@ -652,8 +652,7 @@ func _draw_boss_marks(hud: CanvasItem, ct: Transform2D) -> void:
 	var tgt = g.squad.order_target if g.squad.order_kind == "focus" else null
 	var v3 = g.hud_view.v3
 	var hide: Array = [Rect2(hud.size.x / 2.0 - 170.0, 0.0, 340.0, 64.0 if Cfg.phone_ui() else 82.0), g.hud_view.v2.rt_box]   # 顶部计时块、右上源石锭和藏品
-	if v3 != null and v3.on():
-		hide.append(v3.rect(hud.size))
+	hide.append(v3.rect(hud.size))
 	for b in g.bosses:
 		if b.dead or b.get("friendly", false) or b.get("part", false) or is_same(b, tgt):
 			continue
