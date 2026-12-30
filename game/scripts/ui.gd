@@ -892,41 +892,6 @@ static func button(ci: CanvasItem, font: Font, r: Rect2, s: String, kind := "nor
 
 
 # ---------------------------------------------------------------- 条 / 环 / 光环
-## 细条：暗槽 + 实色填充 + 顶部高光
-static func bar(ci: CanvasItem, r: Rect2, frac: float, col: Color, segments := 0) -> void:
-	gbar(ci, r, frac, col, segments)
-
-
-## 进度条：暗槽 + 实色填充 + 顶部高光 + 淡外晕；trail 为残影比例（掉血用）
-static func gbar(ci: CanvasItem, r: Rect2, frac: float, col: Color, segments := 0, trail := -1.0) -> void:
-	frac = clampf(frac, 0.0, 1.0)
-	if sink != null:
-		sink.rect(r, Color(1, 1, 1, 0.12 * col.a))
-		if trail > frac:
-			sink.rect(Rect2(r.position, Vector2(r.size.x * clampf(trail, 0.0, 1.0), r.size.y)), Color(1, 1, 1, 0.6 * col.a))
-		var sfw := r.size.x * frac
-		if sfw > 0.0:
-			sink.rect(Rect2(r.position - Vector2(0, 1), Vector2(sfw, r.size.y + 2)), Color(col.r, col.g, col.b, 0.2 * col.a))
-			sink.rect(Rect2(r.position, Vector2(sfw, r.size.y)), col)
-			sink.rect(Rect2(r.position, Vector2(sfw, 1)), Color(col.lightened(0.45).r, col.lightened(0.45).g, col.lightened(0.45).b, col.a))
-		if segments > 1:
-			for i in range(1, segments):
-				sink.rect(Rect2(Vector2(r.position.x + r.size.x * i / segments, r.position.y), Vector2(1, r.size.y)), Color(0, 0, 0, 0.45 * col.a))
-		return
-	ci.draw_rect(r, Color(1, 1, 1, 0.12 * col.a))
-	if trail > frac:
-		ci.draw_rect(Rect2(r.position, Vector2(r.size.x * clampf(trail, 0.0, 1.0), r.size.y)), Color(1, 1, 1, 0.6 * col.a))
-	var fw := r.size.x * frac
-	if fw > 0.0:
-		ci.draw_rect(Rect2(r.position - Vector2(0, 1), Vector2(fw, r.size.y + 2)), Color(col.r, col.g, col.b, 0.2 * col.a))
-		ci.draw_rect(Rect2(r.position, Vector2(fw, r.size.y)), col)
-		ci.draw_rect(Rect2(r.position, Vector2(fw, 1)), Color(col.lightened(0.45).r, col.lightened(0.45).g, col.lightened(0.45).b, col.a))
-	if segments > 1:
-		for i in range(1, segments):
-			var x := r.position.x + r.size.x * i / segments
-			ci.draw_rect(Rect2(Vector2(x, r.position.y), Vector2(1, r.size.y)), Color(0, 0, 0, 0.45 * col.a))
-
-
 ## 圆形进度环：暗底 + 外圈细轨 + 进度弧；active 时整环发光
 static func ring(ci: CanvasItem, c: Vector2, rad: float, frac: float, col: Color, active := false, dim := false) -> void:
 	if sink != null:

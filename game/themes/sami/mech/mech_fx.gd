@@ -612,13 +612,12 @@ func _gouge(w, a: Vector2, b: Vector2, l: Vector2, r: Vector2, fade: float, n: V
 func draw_front(w) -> void:
 	var cv = g.wcv
 	var now: float = g.t
-	_ab_tick()
 	var pf: bool = g.prof_on   # --prof 细分（docs/50 §37）：只在测量时打点
 	var t0: int = Time.get_ticks_usec() if pf else 0
 	_tick_rush(now)
 	bul.tick()
 	_own_bullets(cv, now)
-	if pf: t0 = g.prof_add(_pk("fx_own_bul"), t0)
+	if pf: t0 = g.prof_add("fx_own_bul", t0)
 	puffs = _draw_puffs(cv, puffs, now)
 	if pf: t0 = g.prof_add("fx_puffs", t0)
 	_blade_front(w, now)
@@ -1572,13 +1571,13 @@ func _blade_ground(w, now: float) -> void:
 	var pf: bool = g.prof_on
 	var t0: int = Time.get_ticks_usec() if pf else 0
 	gpuffs = _draw_puffs(cv, gpuffs, now)
-	if pf: t0 = g.prof_add(_pk("fxg_puffs"), t0)
+	if pf: t0 = g.prof_add("fxg_puffs", t0)
 	_draw_bscars(w, cv, now)
 	_draw_furrows(cv, now)
 	_ensure_blobs()   # 后面的预警填色（_wblob）要用墨团贴图
 	_draw_fimps(w, now)
 	_draw_barcs(w, now)
-	if pf: t0 = g.prof_add(_pk("fxg_scars"), t0)
+	if pf: t0 = g.prof_add("fxg_scars", t0)
 	# 预警（通用画法已关：blade.gd 给这些预警挂 skin sami_blade，telegraph_draw.quiet 跳过）：裂缝 + 黑雾先渗出 + 刃尖先冒头，不画描边圈 / 半透明填充
 	if pf:
 		for t in g.warns:   # --prof：同屏萨米预警按形状 / 名字计数（找预警段耗时来源）
@@ -1705,7 +1704,7 @@ func _blade_ground(w, now: float) -> void:
 					_tip(w, t.pos + Vector2(4, 2), 16.0 * (k - 0.6) / 0.4)
 	rings.flush(w, cv)
 	w.tb_flush()
-	if pf: t0 = g.prof_add(_pk("fxg_warns"), t0)
+	if pf: t0 = g.prof_add("fxg_warns", t0)
 	for id in blade_list.keys():
 		var it: Array = blade_list[id]
 		var e: Dictionary = it[0]
@@ -2021,7 +2020,7 @@ func kingdom_draw(km) -> void:
 				ccanon.strip(self, g.world, k, g.t)   # 苗圃带（12-22 docs/448 C2：克雷松裂隙裂过的地方留 3 秒）
 			else:
 				ccanon.nursery(self, g.wcv, g.world, k, g.t, g.combat.GROUND_Y)   # 苗圃吞地（11-28，fm_c3）
-	if pf: g.prof_add(_pk("fx_kingdom"), t0)
+	if pf: g.prof_add("fx_kingdom", t0)
 
 const KC_W := 32.0          # 国度格（判定无关，只是铺设单位）
 
@@ -3777,8 +3776,6 @@ func _gold_beat(w, poly: PackedVector2Array, c: Vector2, now: float) -> void:
 
 
 func _will_lightpass(w, cv, now: float) -> void:
-	if sfx_flat:
-		return
 	for id in fin_list.keys():
 		var e: Dictionary = fin_list[id][0]
 		if e.dead or str(e.type) != "will":
@@ -3800,8 +3797,7 @@ var wchunks := {}
 
 
 ## 打光（用户 11-27：新东西没有打光和阴影，和画面割裂）：贴图用重打光版 *_lit（左上主光、深冷色描边、背光面冷暗），
-## 立在地上的东西画接地影子（同干员 / 怪物的 shadow 贴图与比例），子弹在雪地上投一小团冷色柔光。--sfx_flat = 旧画法（对照用）
-var sfx_flat: bool = (OS.get_cmdline_user_args() if OS.is_debug_build() else PackedStringArray()).has("--sfx_flat")
+## 立在地上的东西画接地影子（同干员 / 怪物的 shadow 贴图与比例），子弹在雪地上投一小团冷色柔光。
 
 ## --fxtl（只开发版）：逐帧时间轴日志 FXTL <t> <事件> …（预警出现 / 结算 / 命中 / 压力层出现），tools/sami_fx_timeline.py 画时间轴图
 var fx_tl: bool = (OS.get_cmdline_user_args() if OS.is_debug_build() else PackedStringArray()).has("--fxtl")
@@ -3815,7 +3811,7 @@ func _tl(ev: String, info: String) -> void:
 
 
 func _wt(nm: String) -> Texture2D:
-	var key: String = nm if sfx_flat else nm + "_lit"
+	var key: String = nm + "_lit"
 	if not wtex.has(key):
 		wtex[key] = load("res://themes/sami/fx/will/%s.png" % key)
 	return wtex[key]
@@ -3823,8 +3819,6 @@ func _wt(nm: String) -> Texture2D:
 
 ## 接地影子：同 world._draw_shadows（shadow 贴图，缩放 = PX × 半宽 / 10）
 func _ground_shadow(p: Vector2, half_w: float, al := 1.0) -> void:
-	if sfx_flat:
-		return
 	if g.map.shadow_fine_now():   # docs/451 §2.1：按大小取一档，不把小图拉大两三倍
 		g.map.shadow_blit(g.wcv, p, half_w, al)
 		return
@@ -3853,8 +3847,6 @@ func _glow_tex() -> Texture2D:
 
 
 func _bullet_glows(cv) -> void:
-	if sfx_flat:
-		return
 	var tx: Texture2D = _glow_tex()
 	if _bb_on():
 		return   # 12-03：意志弹并回水月弹，地面光由 boss_bullet_draw 画
@@ -6584,29 +6576,6 @@ const SHADE_FLIP := 1.0   # 精灵缺省朝向（1 = 原图朝右）
 
 func _trect(w, r: Rect2, col: Color) -> void:
 	w.tb_quad(r.position, r.position + Vector2(r.size.x, 0), r.end, r.position + Vector2(0, r.size.y), col)
-
-## 国度（11-30 利刃 v1 意见：黑烟团铺地读成满地黑棉花、淹没同行者）：地面压暗——外圈 / 内圈两档色带（和刑道 / 斩击预警同一套深蓝灰，
-## 但只压一半，比预警浅，招式预警在上面仍然更深），边缘宽窄起伏；里面几缕黑烟丝（2 px 竖丝，底浓顶淡、轻轻摆）。黑毯 / 连片 = 同色压暗带
-## 减负同局对照（--sfxab=N：每 N 帧在新 / 旧写法间轮换，--prof 分段名后缀 _a 新 / _b 旧；不碰 g.perf_alt，那个会连带切别的系统）
-var _ab_n := -1
-
-var _ab_alt := false
-
-
-func _ab_tick() -> void:
-	if _ab_n < 0:
-		_ab_n = 0
-		var ml = Engine.get_main_loop()
-		var cfg = ml.root.get_node_or_null("Cfg") if ml is SceneTree else null   # 别直接引用自动加载（-s 契约测试编译不过）
-		for a in (cfg.dev_args() if cfg != null else []):
-			if a.begins_with("--sfxab="):
-				_ab_n = int(a.substr(8))
-	if _ab_n > 0:
-		_ab_alt = (Engine.get_process_frames() / _ab_n) % 2 == 1
-
-
-func _pk(k: String) -> String:
-	return k + ("_b" if _ab_alt else "_a") if _ab_n > 0 else k
 
 ## 长冬冰柱（木裂）：深青冰柱（六棱，两面明暗 + 冰白棱线），顶上积雪
 func _ice_pillar(w, p: Vector2, h: float, wd: float, indigo := false) -> void:

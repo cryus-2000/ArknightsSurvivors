@@ -1,6 +1,6 @@
 extends RefCounted
-## 结算改版原型的公共件（10-28 用户「结算页设计的不太好看，重新设计一下」，三个方向待挑）：
-## 只读 settlement_screen 的 model / rows / art，画在 1280×720 版面单位里（调用方已 draw_set_transform 到 s.origin + s.scale）。
+## 结算样式的公共件（10-28 用户「结算页设计的不太好看，重新设计一下」，选定方向 A，见 settle_report.gd）：
+## 只读 settlement_screen 的 model / rows，画在 1280×720 版面单位里（调用方已 draw_set_transform 到 s.origin + s.scale）。
 ## 子类实现 draw()、buttons()、end_t()；入场时间轴按胜利写，失败乘 loss_k 拉长。
 const HH = preload("res://scripts/screens/hh_style.gd")
 const UM = preload("res://scripts/ui_motion.gd")

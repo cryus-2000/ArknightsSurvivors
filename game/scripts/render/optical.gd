@@ -240,22 +240,12 @@ func _dyn_lights(xf: Transform2D, k: float) -> void:
 ## 候选格式 [强度, 位置, 半径, 颜色, 阵营 0 我方 / 1 敌方, 伤害档 0 无 / 1 普攻 / 2 重击 / 3 终结技]（入选后补第 7 位「我方份额」）。
 ## 总盏数仍是 optical_dl_max（GPU 开销不变）：
 ##   ① 我方保底 = round(nmax × light_share_ally)（缺省 0.5 → 12 盏里 6 盏）；
-##   ② 份额内先给外部来源（share_source 登记的，每个来源至多 quota 盏，按自己的强度取），再按「档 × 10 + 强度」取我方候选——终结技 > 重击 > 普攻；
+##   ② 份额内按「档 × 10 + 强度」取我方候选——终结技 > 重击 > 普攻；
 ##   ③ 剩下的盏数照旧在所有没入选的候选（我方 + 敌方）里按强度取。我方候选少时，空出的保底盏数自然让给敌方 / 其余。
-## 外部来源（通用接口，「我方份额内再分配」）：share_source(名字, Callable(vr: Rect2, n: int) -> Array 候选, quota)，
-##   候选同上格式（前 4 位必填，阵营 / 档缺省按我方普攻）；fx_recipe 合并时把 FxRecipe.lights_for 登记成 "recipe"、quota = fx/recipe_dl（见 docs/251 §5）
 var sea_life := true   # 海里才有的荧光：普通怪身上的发光器官、漂浮孢子、地面荧光斑、死后喷的体液。萨米的地图 optical.sea_life = 0 关掉（docs/454 §3.2）；render/sea_life_all = 1 全开（对照用）
-var share_sources := {}   # 名字 → [Callable, quota]
 var hit_lights: Array = []   # 我方命中（vfx.hit_react）登记的短命照地光：[pos, r, col, t0, life, tier]；只在 light_share 开时登记
 const HIT_LIGHT_MAX := 24
-var dl_stat := {"n": 0, "ally": 0, "foe": 0, "hit": 0, "ult": 0, "heavy": 0, "ext": 0, "cand_ally": 0, "cand_foe": 0}   # 量测（--clutterlog 写进 shot_*.json）
-
-
-func share_source(name: String, fn: Callable, quota: int) -> void:
-	if fn.is_valid() and quota > 0:
-		share_sources[name] = [fn, quota]
-	else:
-		share_sources.erase(name)
+var dl_stat := {"n": 0, "ally": 0, "foe": 0, "hit": 0, "ult": 0, "heavy": 0, "cand_ally": 0, "cand_foe": 0}   # 量测（--clutterlog 写进 shot_*.json）
 
 
 ## vfx.hit_react 调：我方每一下非持续伤害命中在命中点挂一盏 0.12 秒的照地光（只留最近 HIT_LIGHT_MAX 盏）；
@@ -278,22 +268,6 @@ func _share_pick(cand: Array, nmax: int, vr: Rect2) -> Array:
 			cand.append([[0.0, 0.4, 0.6, 0.8][clampi(int(L[5]), 0, 3)] * (0.5 + 0.5 * lf), L[0], float(L[1]), L[2], 0, int(L[5]), false, true])
 	var na: int = clampi(roundi(float(nmax) * LateRead2.k("light_share_ally", 0.5)), 0, nmax)
 	var picked: Array = []
-	var ext := 0
-	for nm in share_sources:
-		var src: Array = share_sources[nm]
-		if na - picked.size() <= 0:
-			break
-		var got: Array = (src[0] as Callable).call(vr, mini(int(src[1]), na - picked.size()))
-		for c in got:
-			if picked.size() >= na:
-				break
-			var cc: Array = c.duplicate()
-			while cc.size() < 6:
-				cc.append(0 if cc.size() == 4 else 1)
-			cc.resize(8)
-			cc[6] = true
-			picked.append(cc)
-			ext += 1
 	var ally: Array = []
 	var rest: Array = []
 	for i in cand.size():
@@ -319,7 +293,6 @@ func _share_pick(cand: Array, nmax: int, vr: Rect2) -> Array:
 	var left: int = nmax - picked.size()
 	if left > 0:
 		picked.append_array(_top_n(rest, left) if rest.size() > left else rest)
-	dl_stat.ext = ext
 	return picked
 
 

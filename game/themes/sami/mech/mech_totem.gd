@@ -13,8 +13,6 @@ const D = preload("res://scripts/data.gd")
 const MJ := "res://themes/sami/data/mechanics.json"
 const WARM_SCRIPTS := ["res://themes/sami/ui/totem_panel.gd"]   # 开局后由后台线程先读（run/click_warm.gd）：原来第一次捡到密文板那一帧现读现编，80 毫秒
 const COLS := {"RED": Color(0.95, 0.42, 0.38), "GREEN": Color(0.45, 0.88, 0.5), "BLUE": Color(0.42, 0.66, 1.0), "ALL": Color(0.95, 0.85, 0.5), "NONE": Color(0.75, 0.75, 0.8)}
-const CN_COL := {"RED": "红", "GREEN": "绿", "BLUE": "蓝", "ALL": "全色", "NONE": "无色"}
-const CN_RAR := {"NORMAL": "普通", "RARE": "稀有", "SUPER_RARE": "超稀有"}
 const PICK_DEFAULT := ["now45", "next_elite", "next_boss", "next_cross_card"]
 const TIMING_CN := {"now45": "立刻 45 秒", "next_elite": "下一场精英", "next_boss": "下一个 Boss", "next_cross_card": "下一个路口的 1 张卡"}
 
@@ -26,7 +24,6 @@ var wins: Array = []             # 进行中 / 等待中的时机
 var rng := RandomNumberGenerator.new()
 var _seeded := false
 var _started := false
-var _ui: Dictionary = {}         # 面板进行中：{step, li, ei, picks}
 var _seen_elites: Dictionary = {}
 var _prev_warn := 0.0
 var _prev_threat := -1
@@ -926,18 +923,6 @@ func _bot_picks(lid: String, eid := "") -> Array:
 	return out
 
 
-## 面板里机器人（autotest 非批跑、录像）选哪项：布局 → 第一对能配的；本因 → 协语优先；自选 → 第一个；取消排最后
-func choice_bot() -> int:
-	if g.bosses.any(func(b): return not b.dead):
-		for i in g.choices.size():
-			if str(g.choices[i].get("id", "")) == "P:next_boss":
-				return i
-	for i in g.choices.size():
-		if not g.choices[i].get("disabled", false) and str(g.choices[i].get("id", "")) != "back":
-			return i
-	return 0
-
-
 # ---------- 面板（玩家） ----------
 
 ## 自动玩家（run/auto_play.gd）：手里有能配的一对就照玩家那样打开面板；选哪对走机器人策略（choice_pick 的 "auto"）
@@ -1027,30 +1012,20 @@ func on_touch_btn() -> void:
 		open_panel()
 
 
-const PAGE := 2   # 面板一行最多 4 张卡：不超过 3 块全放 +「取消」；超过 3 块每页 2 块 +「下一页」+「取消」
-
-
 var _pn = null   # 密文宣告面板（themes/sami/ui/totem_panel.gd，docs/397 §8 方向 A 精修 v2，用户 11-25 认可）
 
 
+## 没有布局也能打开（看前路和进行中的宣告）
 func open_panel() -> void:
-	if not Cfg.dev_args().has("--totemcards"):   # --totemcards：退回旧的三选一卡片面板（对照用）；自绘面板没有布局也能打开（看前路和进行中的宣告）
-		_open_overlay()
-		return
-	if layouts().is_empty():
-		g.vfx.show_banner("手里没有布局密文板")
-		return
-	_ui = {"step": "L", "picks": [], "page": 0}
-	_show_layouts()
+	_open_overlay()
 
 
-## 自绘面板：暂停沿用选卡状态；g.choices 只放一项 "auto"（机器人 / 自动模式按 choice_bot → choice_pick 走自动宣告），玩家输入全在面板里
+## 自绘面板：暂停沿用选卡状态；g.choices 只放一项 "auto"（机器人 / 自动模式选中它就由 choice_pick 走自动宣告），玩家输入全在面板里
 func _open_overlay() -> void:
 	if _pn == null or not is_instance_valid(_pn):
 		_pn = load("res://themes/sami/ui/totem_panel.gd").new(self)
 		g.panel.get_parent().add_child(_pn)
 	_pn.get_parent().move_child(_pn, -1)
-	_ui = {"step": "A"}
 	g.choices = [{"kind": "mech", "mech": id, "id": "auto", "name": "自动宣告", "desc": "", "icon": "e_event", "chips": []}]
 	g.choice_kind = "mech"
 	g.panel.visible = false
@@ -1072,127 +1047,20 @@ func _grouped(ids: Array, ok_fn: Callable) -> Array:
 	return (good + bad).map(func(b): return [b, int(seen[b])])
 
 
-func _page(items: Array, opts_fn: Callable) -> Array:
-	var n: int = items.size()
-	var per: int = n if n <= PAGE + 1 else PAGE
-	var pages: int = maxi(1, int(ceil(n / float(maxi(1, per)))))
-	var p: int = int(_ui.get("page", 0)) % pages
-	_ui.page = p
-	var opts: Array = []
-	for it in items.slice(p * per, p * per + per):
-		opts.append(opts_fn.call(it))
-	if pages > 1:
-		opts.append({"kind": "mech", "mech": id, "id": "next", "name": "下一页", "desc": "第 %d / %d 页" % [p + 1, pages], "icon": "e_event", "chips": [], "cat": "翻页  MORE", "col": Color(0.6, 0.7, 0.8)})
-	opts.append(_cancel())
-	return opts
-
-
-func _show_layouts() -> void:
-	_ui.step = "L"
-	var items: Array = _grouped(layouts(), func(lid): return effects().any(func(e): return why_not(lid, e) == ""))
-	var opts: Array = _page(items, func(it):
-		var lid: String = it[0]
-		var b: Dictionary = boards[lid]
-		var ok: bool = effects().any(func(e): return why_not(lid, e) == "")
-		var o := {"kind": "mech", "mech": id, "id": "L:" + lid, "name": str(b.name) + (" ×%d" % int(it[1]) if int(it[1]) > 1 else ""), "desc": "时机：" + timing_text(lid) + ("" if ok else "（手里没有能配的本因）"),
-			"icon": "e_event", "cat": "布局 · %s · %s  LAYOUT" % [CN_COL.get(str(b.color), ""), CN_RAR.get(str(b.rarity), "")], "chips": [], "col": COLS.get(str(b.color), Color.WHITE)}
-		if not ok:
-			o.disabled = true
-		return o)
-	g.panel_ui.show_choices("宣告密文板 · 选布局", opts, "mech", "布局决定何时生效 · 本因 %d 块 · 宣告后坍缩值 −1" % effects().size(), int(_ui.get("shown", 0)) > 0)
-	_ui.shown = 1
-
-
-func _cancel() -> Dictionary:
-	return {"kind": "mech", "mech": id, "id": "back", "name": "取消", "desc": "回到战斗，不消耗密文板", "icon": "exit", "chips": [], "cat": "取消  CANCEL", "col": Color(0.6, 0.6, 0.65)}
-
-
-func _effects_panel(lid: String) -> void:
-	if str(_ui.get("step", "")) != "E":
-		_ui.page = 0
-	_ui.step = "E"
-	_ui.lid = lid
-	var items: Array = _grouped(effects(), func(eid): return why_not(lid, eid) == "")
-	var opts: Array = _page(items, func(it):
-		var eid: String = it[0]
-		var b: Dictionary = boards[eid]
-		var why := why_not(lid, eid)
-		var syn: bool = why == "" and synergy(lid, eid)
-		var txt: String = effect_text(eid, syn)
-		if syn and str(b.get("synergy", {}).get("ally", "")) == "operator":
-			txt = effect_text(eid, false) + "（协语效果暂未开放）"
-		var chips: Array = []
-		if syn:
-			chips.append(["柯瓦狄协语", Color(1.0, 0.85, 0.45)])
-		var o := {"kind": "mech", "mech": id, "id": "E:" + eid, "name": str(b.name) + (" ×%d" % int(it[1]) if int(it[1]) > 1 else ""), "desc": txt if why == "" else "%s（%s）" % [txt, why], "icon": "e_event", "chips": chips, "cat": "本因 · %s · %s  CAUSE" % [CN_COL.get(str(b.color), ""), CN_RAR.get(str(b.rarity), "")], "col": COLS.get(str(b.color), Color.WHITE)}
-		if why != "":
-			o.disabled = true
-		return o)
-	g.panel_ui.show_choices("宣告「%s」· 选本因" % boards[lid].name, opts, "mech", "时机：" + timing_text(lid), true)
-
-
-func _pick_panel(of: Array) -> void:
-	_ui.step = "P"
-	var opts: Array = []
-	for t in of:
-		opts.append({"kind": "mech", "mech": id, "id": "P:" + str(t), "name": TIMING_CN.get(str(t), str(t)), "desc": "这一份在%s生效" % TIMING_CN.get(str(t), str(t)), "icon": "e_event", "chips": [], "cat": "时机  TIMING", "col": Color(0.42, 0.66, 1.0)})
-	opts.append(_cancel())
-	g.panel_ui.show_choices("宣告「%s · %s」· 自选时机" % [boards[_ui.lid].name, boards[_ui.eid].name], opts, "mech", "这块布局要你选一次在什么时候生效", true)
-
-
 ## progression.pick 在 choice_kind == "mech" 时转到这里
-func choice_pick(i: int) -> void:
-	var o: Dictionary = g.choices[i]
-	var oid: String = str(o.get("id", ""))
-	if oid == "auto":   # 自绘面板开着时机器人选「自动宣告」：关面板，按机器人策略宣告
-		if _demo_done and _pn != null and is_instance_valid(_pn) and _pn.visible and _pn._ready_to_declare():
-			_pn._declare()   # 演示录像（--totemdemo）：按面板里已选的组合宣告，放宣告演出（演出结束面板自己关）
-			return
-		if _pn != null and is_instance_valid(_pn):
-			_pn.visible = false
-		_end_panel()
-		_bot_t = 0.0
-		_bot_tick(0.0)
+## 自绘面板开着时机器人选「自动宣告」：关面板，按机器人策略宣告
+func choice_pick(_i: int) -> void:
+	if _demo_done and _pn != null and is_instance_valid(_pn) and _pn.visible and _pn._ready_to_declare():
+		_pn._declare()   # 演示录像（--totemdemo）：按面板里已选的组合宣告，放宣告演出（演出结束面板自己关）
 		return
-	if oid == "back":
-		_end_panel()
-		return
-	if o.get("disabled", false):
-		Sfx.play("ui_move", -6.0, 0.7)
-		return
-	Sfx.play("ui_ok", -6.0)
-	if oid == "next":
-		_ui.page = int(_ui.get("page", 0)) + 1
-		if str(_ui.step) == "E":
-			_effects_panel(str(_ui.lid))
-		else:
-			_show_layouts()
-		return
-	if oid.begins_with("L:"):
-		_effects_panel(oid.substr(2))
-	elif oid.begins_with("E:"):
-		_ui.eid = oid.substr(2)
-		_ui.specs = pick_specs(str(_ui.lid))
-		_next_pick()
-	elif oid.begins_with("P:"):
-		_ui.picks.append(oid.substr(2))
-		_next_pick()
-
-
-func _next_pick() -> void:
-	var done: int = (_ui.picks as Array).size()
-	if done < (_ui.specs as Array).size():
-		_pick_panel(_ui.specs[done])
-		return
-	var lid: String = _ui.lid
-	var eid: String = _ui.eid
-	var picks: Array = _ui.picks
+	if _pn != null and is_instance_valid(_pn):
+		_pn.visible = false
 	_end_panel()
-	declare(lid, eid, picks)
+	_bot_t = 0.0
+	_bot_tick(0.0)
 
 
 func _end_panel() -> void:
-	_ui = {}
 	g.panel.visible = false
 	g.state = g.S.PLAY
 	g.check_pending()

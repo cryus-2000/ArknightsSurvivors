@@ -25,7 +25,7 @@ const SEQ := [
 	[10, "mouse", "title", "鼠标悬停"], [26, "mouse", "meta", "鼠标悬停"], [42, "mouse", "hunt", "鼠标悬停"],
 	[58, "click", "hunt", "鼠标点击"], [74, "mouse", "", "移开"],
 	[84, "key", KEY_DOWN, "键盘 / 手柄：↓ 进底栏"], [98, "key", KEY_LEFT, "键盘 / 手柄：← 换按钮"], [112, "key", KEY_LEFT, "键盘 / 手柄：← 换按钮"],
-	[126, "key", KEY_ENTER, "键盘 / 手柄：确认"], [142, "key", KEY_UP, "键盘 / 手柄：↑ 回编队"],
+	[126, "key", KEY_ENTER, "键盘 / 手柄：确认"], [142, "key", KEY_UP, "键盘 / 手柄：↑ 离开底栏"],
 	[156, "touch", "meta", "触屏按下"], [176, "end", "", ""],
 ]
 ## --share：分享卡（悬停 → 点「分享」→ 停 2.5 秒 → Enter 保存图片（写到 --shotdir 的 share_card/）→ 停 2 秒 → Esc 关）

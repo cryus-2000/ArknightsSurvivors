@@ -13,7 +13,6 @@ func ok(value: bool, label: String) -> void:
 		fails += 1
 		printerr("FAIL ",label)
 func _ready() -> void:
-	ProjectSettings.set_setting("ui/settle_style", 0)   # 这里测旧样回退的编队滚动 / 评级（缺省作战报告另由录像核对）
 	game = load("res://game.tscn").instantiate()
 	add_child(game)
 	await get_tree().process_frame
@@ -30,27 +29,11 @@ func _ready() -> void:
 	s.tick(1.0)
 	ok(s.rows.size()==7,"all seven historic operators")
 	ok(s.rows[0].leader,"leader first")
-	var saved_tex: Dictionary = game.tex.duplicate()
-	for texture_key in game.tex:
-		if game.tex[texture_key] is Texture2D and not game.tex[texture_key] is CanvasTexture:
-			var wrapped := CanvasTexture.new()
-			wrapped.diffuse_texture=game.tex[texture_key]
-			game.tex[texture_key]=wrapped
-	s.set_model(m)
-	ok(s.art.size()==7,"normal-map CanvasTexture supplies all seven portraits")
-	game.tex=saved_tex
 	var rng_state = game.rng.state
-	s.select(6)
-	ok(s.selected==6 and s.offset>600,"last operator reachable")
-	s.scroll(10000)
-	ok(s.offset==s.max_offset(),"right clamp")
-	s.scroll(-100)
-	ok(s.offset==0,"left clamp")
 	s.skip()
 	s._pointer(Vector2(700,400),true)
-	s._drag(Vector2(200,400))
-	s._pointer(Vector2(200,400),false)
-	ok(s.offset==500 and not s.dragging,"drag scroll releases")
+	s._pointer(Vector2(700,400),false)
+	ok(s.press_id=="","a press on the page body triggers nothing")
 	ok(game.rng.state==rng_state,"visual navigation preserves RNG")
 	var probe := Probe.new(game)
 	probe.set_model(m)
@@ -72,30 +55,23 @@ func _ready() -> void:
 	down.keycode=KEY_DOWN
 	probe.input(down)
 	ok(probe.focus==probe._buttons().size() - 1,"down moves keyboard / pad focus into the footer")
-	key.keycode=KEY_END
-	s.input(key)
-	ok(s.selected==6,"public keyboard selects final operator")
-	s.select(0)
+	# 触屏按下按结算页的缩放换算到版面；同一下的模拟鼠标不再按第二次
 	var touch := InputEventScreenTouch.new()
-	touch.position=(s.origin+Vector2(700,400)*s.scale)*Cfg.ui_k
+	touch.position=(s.origin+s._btn_rect(s._buttons()[0]).get_center()*s.scale)*Cfg.ui_k
 	touch.pressed=true
 	s.input(touch)
-	var drag := InputEventScreenDrag.new()
-	drag.position=(s.origin+Vector2(200,400)*s.scale)*Cfg.ui_k
-	s.input(drag)
-	touch.pressed=false
-	touch.position=drag.position
-	s.input(touch)
-	ok(s.offset>=499,"public touch drag scales to viewport")
+	ok(s.press_id==str(s._buttons()[0][0]),"public touch press scales to viewport")
+	s.press_id=""
+	s._pending=""
 	var emulated := InputEventMouseButton.new()
 	emulated.device=InputEvent.DEVICE_ID_EMULATION
 	emulated.pressed=true
 	emulated.button_index=MOUSE_BUTTON_LEFT
 	emulated.position=touch.position
 	s.input(emulated)
-	ok(not s.dragging,"emulated mouse cannot restart touch gesture")
+	ok(s.press_id=="","emulated mouse cannot repeat the touch press")
 	s._records()
-	ok(game.run_stats.open and not s.squad_canvas.visible,"records hide scrolling foreground immediately")
+	ok(game.run_stats.open,"records opens the run stats")
 	game.run_stats.close()
 
 	var fast := m.duplicate(true)
@@ -122,13 +98,10 @@ func _ready() -> void:
 	# Screenshot mode uses the actual result draw path, offscreen and silent via runner.
 	s.cells=28
 	s.vouchers=4
-	s.select(0)
 	for arg in OS.get_cmdline_user_args():
 		if arg == "--settlement-dead":
 			game.state=game.S.DEAD
 			s.model.result="dead"
-		if arg == "--settlement-last":
-			s.select(6)
 	s.tick(1.0)
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--settlement-shot="):

@@ -40,7 +40,7 @@ func _ready() -> void:
 	hud = null
 	check(owner.get_ref() == null, "retained ultimate view does not retain HUD")
 	check(surviving.u == null, "expired ultimate backref is null")
-	# The settlement screen owns its presentation style and cached run artwork.
+	# The settlement screen owns its presentation style and run model.
 	for cycle in 3:
 		var screen = Settlement.new(null)
 		var screen_ref: WeakRef = weakref(screen)
@@ -48,12 +48,12 @@ func _ready() -> void:
 		check(screen.sty.s == screen, "live settlement style backref")
 		var resource = Resource.new()
 		var cached: WeakRef = weakref(resource)
-		screen.art["sentinel"] = resource
+		screen.model["sentinel"] = resource
 		resource = null
 		screen = null
 		check(screen_ref.get_ref() == null, "settlement screen released %d" % cycle)
 		check(style_ref.get_ref() == null, "settlement style released %d" % cycle)
-		check(cached.get_ref() == null, "settlement artwork released %d" % cycle)
+		check(cached.get_ref() == null, "settlement model released %d" % cycle)
 	var screen = Settlement.new(null)
 	var screen_ref: WeakRef = weakref(screen)
 	var surviving_style = screen.sty

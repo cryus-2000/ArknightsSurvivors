@@ -63,14 +63,6 @@ static func formed_now(g) -> Array:
 	return formed(g.squad.ops.map(func(p): return str(p.id)))
 
 
-static func members(fm: Array) -> Dictionary:
-	var out := {}
-	for b in fm:
-		for m in b.get("ops", b.get("group", [])):
-			out[str(m)] = true
-	return out
-
-
 ## 属性面板的一行：「企鹅物流 · 全队攻速 +8% · 合击「急件专送」」
 static func row_text(b: Dictionary) -> String:
 	var bt: String = buff_text(str(b.id)) if buff_on() else ""

@@ -1,6 +1,6 @@
 extends Node
 ## 结算录帧（10-28 结算改版；不进快检）：开窗口、--fixed-fps 30 逐帧存 rec_<段>_<帧>.png。
-##   godot --fixed-fps 30 --path game res://tests/settle_style_rec.tscn -- --shotdir=<目录> [--settle_style=N] [--touch] [--rec_ops=N] [--rec_leader=<干员 id>]
+##   godot --fixed-fps 30 --path game res://tests/settle_style_rec.tscn -- --shotdir=<目录> [--touch] [--rec_ops=N] [--rec_leader=<干员 id>]
 ## 两段：胜利完整出场 + 停 1.2 秒 → 失败完整出场 + 停 1.2 秒。--rec_ops = 编队人数（缺省 6）；--rec_leader 换队长（看配色跟随）。
 ## 每段末尾按分享卡的保存流程（600×800 离屏视口，同 share_toy.save）导出 share_<段>.png。
 
@@ -98,8 +98,6 @@ func _start(i: int) -> void:
 	var res: String = SEGS[i]
 	game.state = Game.S.WIN if res == "win" else Game.S.DEAD
 	game.state_age = 99.0
-	if s != null and is_instance_valid(s.squad_canvas):
-		s.squad_canvas.queue_free()
 	s = Probe.new(game)
 	game.settlement = s
 	s.set_model(RunStats.model(_raw(res)))

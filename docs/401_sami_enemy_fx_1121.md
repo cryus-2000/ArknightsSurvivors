@@ -410,6 +410,5 @@
 - 接地影子（mech_fx `_will_lightpass`，地面层，同 world._draw_shadows 的 shadow 贴图与比例）：银凇半宽 22、冰桩 11（随顶出长大）、坠落冰凌 3→10 越落越实、碎块 3.5；影子都往右下偏 2–5 像素。打光版冰桩底雪堆压淡到 0.4，让影子透出来。
 - 子弹照地冷光：意志 mc 弹下一团 60×36 柔边径向光（色 0.7/0.88/1.0，α0.22），无硬边无环；亮雪地上几乎看不出，暗处才显。
 - 亮点（_glints）偏向受光侧 0.9π–1.6π。
-- `--sfx_flat`（仅 debug）= 旧画法，对照用。
 - 对照图 `F:\sami_enemy_fx_ref\sami_will_light_ab_1127.png`（同一帧 t=3.3 s，1 倍 / 3 倍）；录像 `sami_will_light_flat.mp4` / `sami_will_light_lit.mp4`。
 - 意志弹 B 冰棱针宽版 24×12 + 冷光样板：`sami_will_bullet_B_wide_1127.png`（有 / 无霜点，1 倍 / 3 倍 / 3 倍不带冷光）、`_crowd.png`（30 颗同屏）。霜点去留等用户定。

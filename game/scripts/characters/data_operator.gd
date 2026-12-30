@@ -31,7 +31,6 @@ const ObFx = SegSkalter
 const ObHw = SegSkalter
 const ObSummon = SegSkalter
 const ObVortex = SegSkalter
-const SegIrene = SegSkalter
 const SegLumen = SegSkalter
 const SegSpecter = SegSkalter
 

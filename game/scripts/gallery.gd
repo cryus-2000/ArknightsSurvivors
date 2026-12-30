@@ -672,7 +672,6 @@ var back_ci: Control               # 背后层（舞台）
 var bbc: BackBufferCopy            # 玻璃层之前的整屏拷贝：只在磨砂开着时可见（关掉时不再每帧白拷一次屏）
 var glass_ci: Control              # 玻璃层（面板底 + ARCHIVE 块）
 var demo_hits: Array = []          # 演示按钮命中区（背后层画的）
-const SPEC_TICKS := false          # 非干员页舞台四角的黄色小角标：10-11 去掉底框后对照过，没有框时角标像悬空的残框，关掉，只留 SPECIMEN 代码
 var dk := 1.0
 var doff := Vector2.ZERO
 var hits: Array = []               # [Rect2（设计坐标）, 种类, 值]：按绘制顺序，命中从后往前查
@@ -1544,9 +1543,6 @@ func _draw_form_art(ci: CanvasItem, e: Dictionary, f: Dictionary, ph: bool) -> v
 	if tab != 0:
 		var lb := _pa(sel_t0, 0.0, UIMo.T2)
 		var tk := sr.grow(-12.0)
-		if SPEC_TICKS:
-			for cn in [tk.position, Vector2(tk.end.x - 14, tk.position.y), Vector2(tk.position.x, tk.end.y - 2), tk.end - Vector2(14, 2)]:
-				ci.draw_rect(Rect2(cn, Vector2(14, 2)), UI.fa(UI.C_ACC, lb))
 		UI.code(ci, font, tk.position + Vector2(10, 8), "SPECIMEN  //  NO.%02d" % (vlist.find(sel) + 1), 7 if ph else 8, UI.fa(UI.C_D_SUB, lb))
 		a = _pa(sel_t0, UIMo.T2, UIMo.T1)
 		box = sr.grow(-4.0)   # 留出 SPECIMEN 代码行；其余同干员页的舞台框

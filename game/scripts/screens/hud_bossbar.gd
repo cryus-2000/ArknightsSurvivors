@@ -5,7 +5,7 @@ extends RefCounted
 ## 信息：阶段刻度（条上小菱形，阶段护盾时金色）；掉血白残影（BT_HOLD 后追上）+ 受击白闪；护盾层（shield_layers / shield_max）条右上小格，
 ## 破一层碎片飞散；无敌斜纹流动；破绽金框呼吸；假死闪；韧性（tough）条下细金线；伊祖米克吸收层菱形。双体（圣徒）一个括号里两根细条 + 连体标。
 ## 动效：入场条从中间展开 0.45 秒、转阶段刻度处炸开一圈 0.6 秒、击败条碎成数段落下 0.8 秒；都在条的范围里，不抢战斗视线。
-## 每行几十个矩形 / 线 / 多边形，不建贴图，网页开销与旧条同级。--bbstyle=0（开发版）回旧细条；--bbdemo 画五只最终 Boss 的状态演示
+## 每行几十个矩形 / 线 / 多边形，不建贴图。--bbdemo 画五只最终 Boss 的状态演示
 const UI = preload("res://scripts/ui.gd")
 const D = preload("res://scripts/data.gd")
 const TriBatch = preload("res://scripts/render/tri_batch.gd")
@@ -352,49 +352,11 @@ func _draw_outro(v: Dictionary, r: Rect2, k: float, ty: float) -> void:
 
 # ---------------------------------------------------------------- 纹样
 
-## 各 Boss 的纹样（程序画，几十个图元）：ice 冰棱 / bubble 泡 / wave 海浪 / root 根须 / flame 火纹 / cross 十字 / frac 分形格；
-## emblem = true 时画成单枚徽记（铭牌色块 / 细线样式的名字前）
-func motif(type: String, r: Rect2, c: Color, t: float, emblem := false) -> void:
+## 各 Boss 的纹样（程序画，几十个图元）：ice 冰棱 / bubble 泡 / wave 海浪 / root 根须 / flame 火纹 / cross 十字 / frac 分形格
+func motif(type: String, r: Rect2, c: Color, t: float) -> void:
 	var ci = g.hud
 	var m: String = str(D.ENEMIES.get(type, {}).get("bossbar_motif", "frac"))
 	var cy: float = r.get_center().y
-	if emblem:
-		var cc: Vector2 = r.get_center()
-		var s: float = minf(r.size.x, r.size.y) * 0.5
-		match m:
-			"ice":
-				for k in 3:
-					var ang: float = -PI / 2.0 + (k - 1) * 0.5
-					var tip: Vector2 = cc + Vector2.from_angle(ang) * s
-					var sd: Vector2 = Vector2.from_angle(ang + PI / 2.0) * s * 0.22
-					ci.draw_colored_polygon(PackedVector2Array([cc + Vector2(0, s * 0.5) + sd, tip, cc + Vector2(0, s * 0.5) - sd]), c)
-			"bubble":
-				ci.draw_arc(cc, s * 0.7, 0.0, TAU, 20, c, 1.5)
-				ci.draw_circle(cc + Vector2(s * 0.35, -s * 0.35), s * 0.22, c)
-				ci.draw_arc(cc + Vector2(-s * 0.3, s * 0.4), s * 0.3, 0.0, TAU, 12, c, 1.0)
-			"wave":
-				for k in 3:
-					var pts := PackedVector2Array()
-					for i in 9:
-						var x: float = cc.x - s + i * s / 4.0
-						pts.append(Vector2(x, cc.y - s * 0.5 + k * s * 0.5 + sin(i * 1.1 + t * 2.0) * s * 0.18))
-					ci.draw_polyline(pts, c, 1.5)
-			"root":
-				ci.draw_line(cc + Vector2(0, -s), cc + Vector2(0, s), c, 1.5)
-				for k in 3:
-					var yk: float = cc.y - s * 0.6 + k * s * 0.6
-					ci.draw_line(Vector2(cc.x, yk), Vector2(cc.x + (s * 0.7 if k % 2 == 0 else -s * 0.7), yk + s * 0.35), c, 1.0)
-					ci.draw_circle(Vector2(cc.x + (s * 0.7 if k % 2 == 0 else -s * 0.7), yk + s * 0.35), 1.8, c)
-			"flame":
-				ci.draw_colored_polygon(PackedVector2Array([cc + Vector2(0, -s), cc + Vector2(s * 0.55, s * 0.3), cc + Vector2(0, s * 0.8), cc + Vector2(-s * 0.55, s * 0.3)]), c)
-				ci.draw_colored_polygon(PackedVector2Array([cc + Vector2(0, -s * 0.2), cc + Vector2(s * 0.25, s * 0.4), cc + Vector2(0, s * 0.6), cc + Vector2(-s * 0.25, s * 0.4)]), Color(0, 0, 0, 0.5 * c.a))
-			"cross":
-				ci.draw_rect(Rect2(cc + Vector2(-s * 0.14, -s), Vector2(s * 0.28, s * 2.0)), c)
-				ci.draw_rect(Rect2(cc + Vector2(-s * 0.7, -s * 0.45), Vector2(s * 1.4, s * 0.28)), c)
-			_:
-				ci.draw_rect(Rect2(cc - Vector2(s, s) * 0.7, Vector2(s, s) * 1.4), c, false, 1.5)
-				ci.draw_rect(Rect2(cc - Vector2(s, s) * 0.3, Vector2(s, s) * 0.6), c)
-		return
 	if m != "wave":
 		_motif_fast(m if MO_STEP.has(m) else "frac", r, c)
 		return
