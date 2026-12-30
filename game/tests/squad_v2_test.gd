@@ -58,7 +58,7 @@ func _ready() -> void:
 	var heavy = sq.get_op("hoshiguma")
 	var sniper = sq.get_op("exusiai")
 	var medic = sq.get_op("lumen")
-	ok(Tactics.on() and heavy != null and sniper != null and medic != null, "v2 开着、编队里有重装 / 狙击 / 医疗")
+	ok(heavy != null and sniper != null and medic != null, "编队里有重装 / 狙击 / 医疗")
 	if heavy == null or sniper == null or medic == null:
 		_done()
 		return
@@ -200,17 +200,6 @@ func _ready() -> void:
 		u.queue.clear()
 	Bal.sec("link")["bond"] = 1
 	sq.set_stance(sq.GUARD)
-	# 10. 开关 0：圆盘回旧项、不吃弹
-	Bal.sec("command")["v2"] = 0
-	ok(not Tactics.on() and preload("res://scripts/screens/command_wheel.gd")._items().size() == 6, "command/v2 0：圆盘回到 6 项")
-	sq.set_stance(sq.ROAM)
-	sniper.pos = g.ppos + Vector2(-200, 0)
-	sniper.cmd_hp = 1.0
-	var bl3 := {"pos": sniper.pos + Vector2(0, -16), "life": 1.0, "r": 6.0, "dmg": 40.0, "vel": Vector2.ZERO}
-	g.ebullets.append(bl3)
-	sq._tick_hp(dt)
-	ok(bl3.life > 0.0 and sniper.cmd_hp == 1.0, "command/v2 0：突击中不吃敌弹（旧规则）")
-	Bal.sec("command")["v2"] = 1
 	_done()
 
 

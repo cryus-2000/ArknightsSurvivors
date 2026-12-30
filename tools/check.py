@@ -1187,7 +1187,7 @@ SCENE_REGRESSIONS = {
     "ult_aim": ("终结技慢动作瞄准 v2（docs/209 §3：0.3 倍慢动作、计划挪落点、轻点保持再按释放、按住到上限自动放、自身周围类不停留）", "ult_aim_test", r"ULT AIM checks=\d+ failures=0", ["--regression", "--balance", "--seed=1", "--op=texas", "--ultaim"]),
     "link_text": ("图鉴连携一行 v2（docs/209 §2：20 人 link_v2 文案、类别对 KIND4、占位填满、自动出手无 E 键、开关 0 退回旧行；终结技行按住瞄准）", "link_text_test", r"LINK TEXT checks=\d+ failures=0", ["--regression"]),
     "bond_link": ("羁绊连携（docs/217，link/bond：羁绊优先接、群体优先、两对轮换、开关 0 照 v2 挑人；8 条合击都演完、双方都记伤害、队长原地不位移；选人 / 招募卡标签点亮灰显、图鉴行）", "bond_link_test", r"BOND LINK checks=\d+ failures=0", ["--regression", "--balance", "--seed=1", "--op=texas", "--squad=exusiai,hoshiguma"]),
-    "squad_v2": ("小队指挥 v2（docs/209：护卫阵型站位、突击职业分工、部署阻挡、突击中吃敌弹 / 预警、残血撤回、医疗回血、圆盘随行合并归队、以施放者为中心、连携 v2 按姿态挑人、开关 command/v2）", "squad_v2_test", r"SQUAD V2 checks=\d+ failures=0", ["--regression", "--balance", "--seed=1", "--op=texas", "--squad=hoshiguma,exusiai"]),
+    "squad_v2": ("小队指挥 v2（docs/209：护卫阵型站位、突击职业分工、部署阻挡、突击中吃敌弹 / 预警、残血撤回、医疗回血、圆盘随行合并归队、以施放者为中心、连携 v2 按姿态挑人）", "squad_v2_test", r"SQUAD V2 checks=\d+ failures=0", ["--regression", "--balance", "--seed=1", "--op=texas", "--squad=hoshiguma,exusiai"]),
     "promo_demo": ("精英化演出和图鉴里的干员实机演示：五名干员各两段跑通，刷的怪都是本主题的", "promo_demo_test", r"PROMO DEMO checks=\d+ failures=0", ["--regression", "--theme=deep_sea"]),
     "promo_demo_sami": ("同上，萨米（12-29：演示写死水月的怪，打包版一精英化整个退出）", "promo_demo_test", r"PROMO DEMO checks=\d+ failures=0", ["--regression", "--theme=sami"]),
     "enemy_demo_all": ("图鉴里每只怪的实机演示都跑得通（水月）", "enemy_demo_all_test", r"ENEMY DEMO ALL done=\d\d", ["--regression", "--theme=deep_sea"]),

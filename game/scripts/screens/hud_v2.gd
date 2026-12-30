@@ -329,7 +329,7 @@ func card_rect(br: Vector2, i: int) -> Rect2:
 
 func seg_index() -> int:
 	var sq = g.squad
-	if sq.Tactics.on() and sq.order_kind == "point":
+	if sq.order_kind == "point":
 		return 2
 	if sq.order_kind == "focus":
 		return 3

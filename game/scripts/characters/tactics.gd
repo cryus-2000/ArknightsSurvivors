@@ -1,4 +1,4 @@
-## 战术姿态 v2（docs/209 §1，总开关 balance command/v2；各项另有子开关，0 = 改动前的行为）：
+## 战术姿态 v2（docs/209 §1；各项有自己的开关 command/<名>，0 = 关掉那一项）：
 ##   随行 = 护卫阵型（command/escort）：按职业站位，重装挡在队长和怪群之间、近战前侧两翼、远程后排、医疗 / 辅助贴身；
 ##   突击 = 职业分工（command/roles）：roam_target 的候选得分按职业修正；
 ##   部署 = 落位阻挡（command/block）：站到驻扎点的重装 / 近卫 / 先锋 / 特种挡住接触到的近战敌人；
@@ -12,12 +12,8 @@ const ROLE := {"重装": "heavy", "近卫": "melee", "先锋": "melee", "特种"
 const BLOCK_DEF := {"重装": 3, "近卫": 2, "先锋": 2, "特种": 1, "狙击": 1, "术师": 1, "医疗": 0, "辅助": 0}
 
 
-static func on() -> bool:
-	return Bal.v("command/v2", 1.0) > 0.0
-
-
 static func sub(k: String) -> bool:
-	return on() and Bal.v("command/" + k, 1.0) > 0.0
+	return Bal.v("command/" + k, 1.0) > 0.0
 
 
 static func role(o) -> String:

@@ -1,49 +1,25 @@
 extends RefCounted
-## 指挥圆盘（用户 10-24：「点击指挥模式出来一个类似于圆盘的指挥系统，玩家可以选择清杂优先或者 Boss 优先」，docs/114 §13）。
-## 按指挥键（键盘 F / 手柄 LB / 触屏「指挥」键）打开：上半圈是队形（随行 / 突击 / 归队，各 60°），下半圈是索敌优先级（清杂优先 / Boss 优先，各 90°）。
+## 指挥圆盘（用户 10-24：「点击指挥模式出来一个类似于圆盘的指挥系统」，docs/114 §13；现在这四项见 docs/209 §1.6）。
+## 按指挥键（键盘 F / 手柄 LB / 触屏「指挥」键）打开：上半圈是队形（随行 / 突击），下半圈是指点（部署 / 集火），各 90°。
 ## 打开时局内放慢（command/wheel_slow，缺省 0.2，不全停）。
 ## 操作：按住键（> 0.25 秒）→ 往目标方向移鼠标（相对按下时的位置）/ 推摇杆，松开确认，没选中松开 = 取消；
 ##       轻点一下（< 0.25 秒）→ 圆盘留着，鼠标 / 点按直接点选项，Enter / Ⓐ 确认悬停项，Esc / 再按一次指挥键 / 点空白处取消。
-## 选中的优先级只影响队友自动索敌（op_api.nearest_enemies，队长不受影响）；队形走 squad.apply_command。纯界面 + 一个时间系数，不碰随机数。
+## 选中的项走 squad.apply_command。纯界面 + 一个时间系数，不碰随机数。
 
 const UI = preload("res://scripts/ui.gd")
 const Bal = preload("res://scripts/core/balance.gd")
 const PlayKeys = preload("res://scripts/core/play_keys.gd")   # 指挥圆盘键可改键（缺省 F / 手柄 LB / LT）
 
-## 圆盘选项：id / 名 / 说明 / 颜色。顺序 = 从左上起顺时针，中心角见 ANG、半宽见 HALF（度，0 = 向右，顺时针为正）
-const ITEMS_BASE := [
-	{"id": "guard", "name": "随行", "en": "ESCORT", "sub": "跟在队长身边", "col": Color(0.212, 0.886, 0.863)},
-	{"id": "roam", "name": "突击", "en": "ASSAULT", "sub": "离队索敌，限时行动", "col": Color(0.957, 0.753, 0.306)},
-	{"id": "recall", "name": "归队", "en": "REGROUP", "sub": "立即回到队长身边", "col": Color(0.184, 0.827, 0.627)},
-	{"id": "mob", "name": "清杂优先", "en": "SWARM", "sub": "优先杂兵，向密集处开火", "col": Color(1.0, 0.62, 0.3)},
-	{"id": "boss", "name": "Boss 优先", "en": "BOSS", "sub": "全队集火 Boss，突击时紧追不放", "col": Color(1.0, 0.239, 0.545)},
-]
-## 指点（docs/196，command/target_proto = 1）：下半圈换成「移动」「肃清」「集火」三项，替掉清杂 / Boss 优先；
-## 「肃清」10-30 用户加（「移动保留，然后增加肃清区域的选项，因为移动可以帮忙点亮灯塔」），圆盘 6 格各 60°
-const ITEMS_PROTO := [
-	{"id": "point", "name": "移动", "en": "MOVE", "sub": "点一个位置：队友走过去驻扎", "col": Color(0.36, 0.78, 1.0)},
-	{"id": "clear", "name": "肃清", "en": "CLEAR", "sub": "点一块区域：队友清掉圈内敌人，清空后回到随行", "col": Color(0.36, 0.78, 1.0)},
-	{"id": "focus", "name": "集火", "en": "FOCUS", "sub": "点精英或 Boss：全队集火该目标", "col": Color(1.0, 0.239, 0.545)},
-]
-## 指挥 v2（docs/209 §1.6，command/v2 = 1）：合并成四项——上半圈两个姿态（随行 = 护卫阵型，队友远时先闪回集合；突击 = 职业分工），
-## 下半圈两个指点（部署 = 原「移动 / 驻扎」升级成落位阻挡；集火）；「肃清」和部署重复、从圆盘移除（机器人内部仍可下）
-const ITEMS_V2 := [
+## 圆盘选项：id / 名 / 说明 / 颜色。顺序 = 从左上起顺时针，中心角见 ANG、半宽见 HALF（度，0 = 向右，顺时针为正）。
+## 上半圈两个姿态（随行 = 护卫阵型，队友远时先闪回集合；突击 = 职业分工），下半圈两个指点（部署 = 落位阻挡；集火）
+const ITEMS := [
 	{"id": "guard", "name": "随行", "en": "ESCORT", "sub": "护卫阵型：队长身边安全，队友不受伤", "col": Color(0.212, 0.886, 0.863)},
 	{"id": "roam", "name": "突击", "en": "ASSAULT", "sub": "按职业分工出击：会受伤，限时行动", "col": Color(0.957, 0.753, 0.306)},
 	{"id": "point", "name": "部署", "en": "DEPLOY", "sub": "点一个位置落位：重装、近卫阻挡敌人", "col": Color(0.36, 0.78, 1.0)},
 	{"id": "focus", "name": "集火", "en": "FOCUS", "sub": "点精英或 Boss：全队集火该目标", "col": Color(1.0, 0.239, 0.545)},
 ]
-var ITEMS: Array = _items()
-
-static func _items() -> Array:
-	if Bal.v("command/target_proto", 0.0) > 0.0 and Bal.v("command/v2", 1.0) > 0.0:
-		return ITEMS_V2
-	if Bal.v("command/target_proto", 0.0) <= 0.0:
-		return ITEMS_BASE
-	return ITEMS_BASE.slice(0, 3) + ITEMS_PROTO
-
-var ANG: Array = [-135.0, -45.0, 45.0, 135.0] if ITEMS.size() == 4 else ([-150.0, -90.0, -30.0, 45.0, 135.0] if ITEMS.size() == 5 else [-150.0, -90.0, -30.0, 30.0, 90.0, 150.0])
-var HALF: Array = [45.0, 45.0, 45.0, 45.0] if ITEMS.size() == 4 else ([30.0, 30.0, 30.0, 45.0, 45.0] if ITEMS.size() == 5 else [30.0, 30.0, 30.0, 30.0, 30.0, 30.0])
+const ANG := [-135.0, -45.0, 45.0, 135.0]
+const HALF := [45.0, 45.0, 45.0, 45.0]
 const TAP := 0.25          # 轻点 / 按住的分界（真实秒）
 const TOUR_STEP := 0.8     # 新手引导：打开后各扇区依次亮起，每项停留的真实秒数（docs/219 §6.5）
 const DEAD := 30.0         # 按住模式：鼠标 / 摇杆离起点多远才算选中（像素 / 摇杆 0.5 比例见 _pad_vec）
@@ -142,13 +118,7 @@ func is_current(i: int) -> bool:
 			return sq.stance == sq.GUARD
 		"roam":
 			return sq.stance == sq.ROAM
-		"recall":
-			return sq.stance == sq.RECALL
-		"mob":
-			return sq.priority == 1
-		"boss":
-			return sq.priority == 0
-		"point", "clear", "focus":
+		"point", "focus":
 			return sq.order_kind == str(ITEMS[i].id)
 	return false
 
@@ -388,11 +358,11 @@ func item_col(it: Dictionary) -> Color:
 	if not prts:
 		return it.col
 	match str(it.id):
-		"guard", "recall":
+		"guard":
 			return C_FRIEND
-		"roam", "point", "clear":
+		"roam", "point":
 			return C_ACC if style == 1 or style == 3 else C_FRIEND
-		"focus", "boss", "mob":
+		"focus":
 			return C_WARN
 	return it.col
 
@@ -528,7 +498,7 @@ func _draw_ef(vs: Vector2, hov: int, out: float, pc := Vector2.INF, pk := 0.0, p
 	hud.draw_multiline(hatch, _ca(C_DIAL, 0.14 * e * sweep), 1.0)
 	if not hatch_hi.is_empty():
 		hud.draw_multiline(hatch_hi, _ca(C_ACC, 0.85 * e), 1.4)
-	# 分组线：0° / 180° 的缝里穿过，左端标上半圈「队形」、下半圈「索敌」（v2 为「指点」）
+	# 分组线：0° / 180° 的缝里穿过，左端标上半圈「队形」、下半圈「指点」
 	for sx in [-1.0, 1.0]:
 		hud.draw_line(Vector2(c.x + sx * (r_in - 4.0 * k), c.y), Vector2(c.x + sx * (r_dial + 44.0 * k), c.y), _ca(C_DIAL, 0.38 * e), 1.0)
 		hud.draw_rect(Rect2(Vector2(c.x + sx * (r_dial + 44.0 * k) - 2.0 * k, c.y - 2.0 * k), Vector2(4.0, 4.0) * k), _ca(C_ACC, 0.9 * e))
@@ -536,12 +506,11 @@ func _draw_ef(vs: Vector2, hov: int, out: float, pc := Vector2.INF, pk := 0.0, p
 		var lx: float = c.x - r_dial - 104.0 * k
 		_dial_name(font, Vector2(lx, c.y - 8.0 * k), "队形", k, e)
 		_dial_en(font, Vector2(lx, c.y - 25.0 * k), "FORMATION", k, e)
-		var v2: bool = ITEMS == ITEMS_V2   # v2 下半圈是部署 / 集火：标「指点」
-		_dial_name(font, Vector2(lx, c.y + 20.0 * k), "指点" if v2 else "索敌", k, e)
+		_dial_name(font, Vector2(lx, c.y + 20.0 * k), "指点", k, e)
 		var oy: float = 33.0 * k
 		if UI.Loc.on():   # 手机上小字也有 14 号，按 33k 排会碰到上面的分组名：再往下让 3 左右（docs/276 §16.7）
 			oy = maxf(oy, 20.0 * k + 3.5 + 0.72 * UI._ks(g.hud, int(round(9.0 * k))))
-		_dial_en(font, Vector2(lx, c.y + oy), "ORDERS" if v2 else "TARGETING", k, e)
+		_dial_en(font, Vector2(lx, c.y + oy), "ORDERS", k, e)
 	# 扇区
 	var gap: float = deg_to_rad(GAP)
 	var ch: float = 9.0 * k

@@ -9,7 +9,7 @@ const BatchCanvas = preload("res://scripts/characters/batch_canvas.gd")
 const Bal = preload("res://scripts/core/balance.gd")
 const LateRead2 = preload("res://scripts/render/late_read2.gd")   # docs/251 V4 伤害档标记
 const UI = preload("res://scripts/ui.gd")
-const Tactics = preload("res://scripts/characters/tactics.gd")   # 战术姿态 v2（command/v2，docs/209 §1）
+const Tactics = preload("res://scripts/characters/tactics.gd")   # 战术姿态 v2（docs/209 §1）
 const VisNodesS = preload("res://scripts/characters/blocks/vis_nodes.gd")   # 精二全队效果离队撤销（docs/249 §3）
 
 const REGULAR_MAX := 3
@@ -26,10 +26,8 @@ var pfx_peak := 0              # 全队干员粒子同屏峰值（--pfxstat 量�
 var side := 1.0                # 编队站位的左右（-1..1），主控转身时约 0.8 秒平滑换边（2026-09-27 跑步审查）
 ## 指挥模式（docs/114）：全队站位。一个键循环 随行 → 突击 → 归队；归队归位完自动回随行（下一次按键进突击）
 enum { GUARD, ROAM, RECALL }
-## 索敌优先级（指挥圆盘，docs/114 §13）：0 Boss 优先 / 1 清杂优先；只影响队友（op_api.prio_mode），队长恒为 0。
-## 缺省 = command/priority_default（10-27 用户定改为 1 清杂优先，机器人也跟缺省；Boss 优先只在玩家圆盘里主动选时生效 = 全队集火，docs/114 §15）
-## （10-24 用户定：去掉「就近」——它和 Boss 优先在有 Boss 时几乎一样）
-const PRIO_NAMES := ["Boss 优先", "清杂优先"]
+## 队友的索敌优先级（docs/114 §13）：0 Boss 优先（全队集火，docs/114 §15）/ 1 清杂优先；只影响队友（op_api.prio_mode），队长恒为 0。
+## = command/priority_default（10-27 用户定 1 清杂优先，机器人也一样）。圆盘上能换它的两项在合并成四项时去掉了（docs/209 §1.6），局内不会再变
 var priority: int = default_priority()
 static func default_priority() -> int:
 	return clampi(int(Bal.v("command/priority_default", 1.0)), 0, 1)
@@ -459,9 +457,8 @@ func update(dt: float) -> void:
 	_tick_order(dt)
 	_tick_return(dt)
 	_tick_hp(dt)
-	if Tactics.on():
-		Tactics.tick_block(self)   # 部署：阻挡（docs/209 §1.4）
-		Tactics.tick_medic(self, dt)   # 医疗给队友回血（§1.1）
+	Tactics.tick_block(self)   # 部署：阻挡（docs/209 §1.4）
+	Tactics.tick_medic(self, dt)   # 医疗给队友回血（§1.1）
 	_tick_rush_buff()
 	if pf:
 		t0 = g.prof_add("sq_ticks", t0)
@@ -585,15 +582,15 @@ static func cmd_on() -> bool:
 	return Bal.v("command/on", 1.0) > 0.0
 
 
-## 指挥圆盘选中一项（command_wheel.confirm）：队形三项直接设，优先级三项设 priority；重复选当前项只出提示音，不换语音
+## 指挥圆盘选中一项（command_wheel.confirm）：随行 / 突击直接换队形，部署 / 集火进选点阶段；重复选当前项只出提示音，不换语音
 func apply_command(id: String) -> void:
 	if not cmd_on():
 		return
 	match id:
 		"guard":
 			_by_player = true   # 玩家自己下令随行：不弹「回到队伍」
-			if Tactics.on() and stance != GUARD and _far_out():
-				set_stance(RECALL)   # v2 圆盘合并：随行 = 队友离得远时先闪回集合（原「归队」，docs/209 §1.6）
+			if stance != GUARD and _far_out():
+				set_stance(RECALL)   # 随行 = 队友离得远时先闪回集合（原来单独的「归队」，docs/209 §1.6）
 			elif stance != GUARD:
 				set_stance(GUARD)
 			_by_player = false
@@ -603,20 +600,11 @@ func apply_command(id: String) -> void:
 					set_stance(ROAM)
 				elif g.get("vfx") != null:
 					g.vfx.add_text(g.ppos + Vector2(0, -70), "作战时限未恢复", UI.SUB, 14)
-		"recall":
-			if stance != RECALL:
-				_by_player = true
-				set_stance(RECALL)
-				_by_player = false
-		"mob":
-			set_priority(1)
-		"boss":
-			set_priority(0)
-		"point", "clear", "focus":
-			g.pick.begin(id)   # 原型：进入选点阶段（command_pick.gd）
+		"point", "focus":
+			g.pick.begin(id)   # 进入选点阶段（command_pick.gd）
 
 
-## ---------------------------------------------------------------- 指点（示意原型，docs/196；command/target_proto = 0 时永远不会有指令）
+## ---------------------------------------------------------------- 指点（docs/196）
 ## order_kind：""（无，原来的自动突击）/ "point"（移动：队友走到 order_pos 驻扎，10-30 起不再是作战圈）/ "clear"（肃清）/ "focus"（集火：全队打 order_target）
 var order_kind := ""
 var order_pos := Vector2.INF
@@ -771,16 +759,6 @@ func bot_point(dt: float) -> void:
 			best = e.pos
 	if best != Vector2.INF and apply_order("clear", best, null):
 		_order_cd = Bal.v("command/order_cd", 3.0)
-
-
-func set_priority(p: int) -> void:
-	if p == priority:
-		return
-	priority = p
-	stance_log.append([g.t, 10 + p])   # 与队形切换同表记录（>= 10 = 优先级），回放 / 对照用
-	_stance_voice(ROAM)   # 复用指挥语音轮换（同一套「出击」回应，仍受 command/voice_gap 节流）
-	if g.get("trace_every") != null and g.trace_every > 0.0:
-		print("CMD t=%.2f priority=%d" % [g.t, p])
 
 
 ## 玩家按「指挥」键：随行 → 突击 → 归队；归队途中再按 = 突击。返回是否切换了（圆盘上线后键盘不再走这条，保留给测试钩子 --cmdat）

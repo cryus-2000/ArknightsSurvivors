@@ -1,7 +1,7 @@
 extends RefCounted
-## 指点（选目标）阶段——**示意原型**（docs/196，只为录操作示意录像；缺省关：balance command/target_proto = 0 时整段不执行）。
-## 圆盘选「点位」/「集火」后进入：局内保持慢动作（和圆盘同一个系数），出现一个准星——电脑跟鼠标，手机是「手指 + 向上偏移」；
-## 「点位」= 点地面：全队去那里、在半径 R 内作战；「集火」= 点精英 / Boss：全队集火该目标（屏外的精英 / Boss 在屏幕边缘有小标签，指到标签上也算）。
+## 指点（选目标）阶段（docs/196）。
+## 圆盘选「部署」/「集火」后进入：局内保持慢动作（和圆盘同一个系数），出现一个准星——电脑跟鼠标，手机是「手指 + 向上偏移」；
+## 「部署」= 点地面：队友走过去落位、守在那里；「集火」= 点精英 / Boss：全队集火该目标（屏外的精英 / Boss 在屏幕边缘有小标签，指到标签上也算）。
 ## 松手 / 点击确认，右键 / Esc / 回到圆盘区取消。选点期间每个真实秒从作战时限里扣一点（command/pick_cost），上限 command/pick_cap 秒。
 ## 不抽随机数；不改镜头（缩放留给正式实现，见 docs/196 §6.4）。
 ## 触屏「点选 → 预选 → 再点确认」（11-07 用户「手机端指挥圆盘一点不明确」，docs/315；command/touch_confirm = 1 缺省，0 = 旧的按住拖、松手确认）：
@@ -17,7 +17,7 @@ const Tactics = preload("res://scripts/characters/tactics.gd")   # 指挥 v2：�
 
 var g
 var active := false
-var mode := ""              # "point"（移动）/ "clear"（肃清）/ "focus"（集火）
+var mode := ""              # "point"（部署）/ "focus"（集火）
 var kind := "mouse"         # "mouse" / "touch" / "pad"
 var t := 0.0                # 选点阶段已过的真实秒
 var pointer := Vector2.ZERO # 鼠标 / 手指的 UI 坐标
@@ -56,13 +56,9 @@ func _init(game) -> void:
 	g = game
 
 
-static func proto_on() -> bool:
-	return Bal.v("command/target_proto", 0.0) > 0.0
-
-
-## 圆盘确认「点位」/「集火」后调用（command_wheel.confirm → squad.apply_command）
+## 圆盘确认「部署」/「集火」后调用（command_wheel.confirm → squad.apply_command）
 func begin(m: String, touch_finger := -1, finger_pos := Vector2.INF) -> void:
-	if active or not proto_on():
+	if active:
 		return
 	active = true
 	mode = m
@@ -341,8 +337,6 @@ const CELL := 48.0   # 范围格边长（世界像素，和地图格同量级，
 
 
 func draw(vs: Vector2) -> void:
-	if not proto_on():
-		return
 	g.wheel._apply_style()
 	var hud: CanvasItem = g.hud
 	var font: Font = g.font
@@ -386,16 +380,12 @@ func draw(vs: Vector2) -> void:
 			UI.ctext(hud, font, cp + Vector2(-24, 4), "BOSS" if en.boss else "ELITE", 10, col, HORIZONTAL_ALIGNMENT_CENTER, 48)
 			var dv: Vector2 = (sp2 - cp).normalized()
 			hud.draw_colored_polygon(PackedVector2Array([cp + dv * 24.0, cp + dv * 14.0 + dv.orthogonal() * 6.0, cp + dv * 14.0 - dv.orthogonal() * 6.0]), col)
-	# 肃清：范围格（以点为心、半径 clear_r 内的格子，向外渐淡，最外一圈亮边）；移动：只画一个小标记（驻扎点，10-30 用户「变成一个小点」）；
-	# 无效（超出范围）整体变警示色
+	# 部署：只画一个小标记（驻扎点，10-30 用户「变成一个小点」）；无效（超出范围）整体变警示色
 	if mode != "focus":
 		var col2: Color = W.C_ACC if valid else W.C_WARN
-		var rr: float = Bal.v("command/clear_r", 220.0) if mode == "clear" else 24.0
+		var rr := 24.0
 		var cp2: Vector2 = ct * world_pt
-		if mode == "clear":
-			_tiles(hud, ct, world_pt, rr, col2, e)
-		else:
-			_station_mark(hud, cp2, Color(col2.r, col2.g, col2.b, e))
+		_station_mark(hud, cp2, Color(col2.r, col2.g, col2.b, e))
 		for o in g.squad.ops:
 			if o.is_leader or not o.cmd_roam() or o.pos == Vector2.INF:
 				continue
@@ -418,14 +408,13 @@ func draw(vs: Vector2) -> void:
 		hud.draw_arc(pointer, 30.0, 0.0, TAU, 28, Color(1, 1, 1, 0.55), 2.0)
 		_dash(hud, pointer + Vector2(0, -30), rp + Vector2(0, 22), Color(1, 1, 1, 0.45), false)
 	# 底部信息板：左端警戒斜纹 + PRTS 标签 + 类型 / 状态 / 提示（切角板）
-	var v2: bool = Tactics.on()
-	var title: String = {"point": "指挥 · 部署" if v2 else "指点 · 移动", "clear": "指点 · 肃清"}.get(mode, "指点 · 集火")
-	var code: String = {"point": "ORDER // DEPLOY" if v2 else "ORDER // POINT", "clear": "ORDER // CLEAR"}.get(mode, "ORDER // FOCUS FIRE")
+	var title: String = "指点 · 集火" if mode == "focus" else "指挥 · 部署"
+	var code: String = "ORDER // FOCUS FIRE" if mode == "focus" else "ORDER // DEPLOY"
 	var stt: String
 	if mode == "focus":
 		stt = ("锁定 %s" % ("Boss" if snapped.boss else "精英")) if snapped != null else "把准星移到精英或 Boss 上"
 	else:
-		stt = ("队友前往此处落位，重装 / 近卫阻挡敌人" if v2 and mode == "point" else "全队前往此处作战") if valid else "太远了"
+		stt = "队友前往此处落位，重装 / 近卫阻挡敌人" if valid else "太远了"
 	var w: float = minf(vs.x - 40.0, 440.0)
 	var r := Rect2(Vector2((vs.x - w) / 2.0, vs.y * 0.76), Vector2(w, 76))
 	_plate(hud, r, e)
@@ -491,9 +480,8 @@ func _draw_tap(hud: CanvasItem, font: Font, ct: Transform2D, vs: Vector2, e: flo
 		_station_mark(hud, cp2, pc)
 	# 信息板
 	var ph: bool = Cfg.phone_ui()
-	var v2: bool = Tactics.on()
-	var title: String = {"point": "指挥 · 部署" if v2 else "指点 · 移动", "clear": "指点 · 肃清"}.get(mode, "指挥 · 集火")
-	var code: String = {"point": "ORDER // DEPLOY" if v2 else "ORDER // POINT", "clear": "ORDER // CLEAR"}.get(mode, "ORDER // FOCUS FIRE")
+	var title: String = "指挥 · 集火" if mode == "focus" else "指挥 · 部署"
+	var code: String = "ORDER // FOCUS FIRE" if mode == "focus" else "ORDER // DEPLOY"
 	var stt: String
 	var warn := false
 	if mode == "focus":
@@ -741,8 +729,7 @@ func _draw_order(hud: CanvasItem, ct: Transform2D) -> void:
 		_corners(hud, cp, 14.0, Color(W.C_ACC.r, W.C_ACC.g, W.C_ACC.b, 0.95 - 0.35 * fade), 2.0)
 	elif sq.order_kind == "point":
 		_station_mark(hud, ct * sq.order_pos, Color(W.C_ACC.r, W.C_ACC.g, W.C_ACC.b, 0.9))
-		if Tactics.on():
-			_draw_deploy(hud, ct)
+		_draw_deploy(hud, ct)
 	elif sq.order_kind == "focus" and sq.order_target != null and not sq.order_target.dead:
 		var en = sq.order_target
 		_lock(hud, g.font, ct, en, W.C_WARN, true, 1.0)

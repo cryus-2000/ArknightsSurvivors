@@ -181,7 +181,6 @@ func run() -> void:
 	await frames(6)
 	await hold_play(4)
 	check(game.touch.active, "触屏应开启")
-	check(game.pick.proto_on(), "command/target_proto 应开")
 	var A: Dictionary = game.spawner.spawn_enemy("knight", game.ppos + Vector2(260, -60))
 	var B: Dictionary = game.spawner.spawn_enemy("mimic", game.ppos + Vector2(-300, 60))
 	A.age = 5.0

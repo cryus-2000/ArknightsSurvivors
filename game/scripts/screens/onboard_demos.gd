@@ -574,8 +574,6 @@ static func _command(ci: CanvasItem, r: Rect2, t: float, ctx: Dictionary) -> voi
 	if g != null and g.get("wheel") != null:
 		var roam: int = g.wheel.item_index("roam")
 		var point: int = g.wheel.item_index("point")
-		if point < 0:
-			point = g.wheel.item_index("recall")
 		for seg in [[0.3, 0.95, 1.65, roam], [4.1, 4.65, 5.15, point]]:
 			var t0: float = seg[0]
 			if t >= t0 and t < seg[2] + 0.25:

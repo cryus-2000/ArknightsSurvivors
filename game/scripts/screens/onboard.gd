@@ -418,9 +418,9 @@ func _moot(id: String) -> bool:
 		"command":
 			return (drill and (g.squad.size() < 2 or not g.squad.cmd_on())) or (not drill and _seen("deploy"))   # 演示局教过部署 / 随行：正式局不再出圆盘卡
 		"deploy", "regroup":
-			return drill and (g.squad.size() < 2 or not g.squad.cmd_on() or not g.pick.proto_on())
+			return drill and (g.squad.size() < 2 or not g.squad.cmd_on())
 		"focus":
-			return drill and (g.squad.size() < 2 or not g.squad.cmd_on() or g.wheel.item_index("focus") < 0 or _skip_focus)
+			return drill and (g.squad.size() < 2 or not g.squad.cmd_on() or _skip_focus)
 		"beacon":
 			return drill and (Bal.v("beacon/enabled", 1.0) <= 0.0 or _skip_beacon)
 		"cold":

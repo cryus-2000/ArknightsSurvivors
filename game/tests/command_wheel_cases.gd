@@ -1,5 +1,5 @@
 extends RefCounted
-## 指挥圆盘的索敌优先级（docs/114 §13）：队友 nearest_enemies 按 priority 重排，队长不受影响；apply_command 设 priority
+## 队友的索敌优先级（docs/114 §13）：nearest_enemies 按 squad.priority 重排，队长不受影响；圆盘四项与指点（docs/209 §1.6）
 
 const Squad = preload("res://scripts/characters/squad.gd")
 const Character = preload("res://scripts/characters/character.gd")
@@ -55,8 +55,7 @@ func run(check: Callable) -> void:
 	# 近处一只孤立杂兵 100、精英 150、一串三只杂兵 300 / 360 / 420（相邻 60、首尾 120，中间那只周围最密）、Boss 500
 	setl.call([_e(1, 100.0), _e(2, 150.0, "elite"), _e(3, 300.0), _e(4, 360.0), _e(5, 420.0), _e(6, 500.0, "boss")])
 	check.call(squad.priority == 1 and Squad.default_priority() == 1, "default priority is mob first (1, user 10-27)")
-	squad.apply_command("boss")
-	check.call(squad.priority == 0, "boss command sets priority 0")
+	squad.priority = 0
 	check.call(mate.nearest_enemies(1, 600.0)[0].id == 6, "boss priority: boss in range goes first")
 	var r: Array = mate.nearest_enemies(2, 600.0)
 	check.call(r.size() == 2 and r[0].id == 6 and r[1].id == 1, "boss priority: boss first, then the rest by distance (elite not promoted)")
@@ -73,8 +72,7 @@ func run(check: Callable) -> void:
 	cmd["boss_rush"] = old_rush
 	preload("res://scripts/core/balance.gd").clear_cache()
 	setl.call([_e(1, 100.0), _e(2, 150.0, "elite"), _e(3, 300.0), _e(4, 360.0), _e(5, 420.0), _e(6, 500.0, "boss")])
-	squad.apply_command("mob")
-	check.call(squad.priority == 1, "mob command sets priority 1")
+	squad.priority = 1
 	r = mate.nearest_enemies(3, 600.0)
 	check.call(r.size() == 3 and not r.any(func(e): return e.id == 2 or e.id == 6), "mob priority: no elite / boss in the first three")
 	check.call(r[0].id == 4, "mob priority: densest member (middle of the cluster) picked first")
@@ -85,8 +83,7 @@ func run(check: Callable) -> void:
 	check.call(r.size() == 2 and r[0].id == 2, "mob priority with only elites keeps the original order")
 	# 没有 Boss 时 Boss 优先 = 就近
 	setl.call([_e(1, 100.0), _e(3, 300.0)])
-	squad.apply_command("boss")
-	check.call(squad.priority == 0, "boss command sets priority 0")
+	squad.priority = 0
 	r = mate.nearest_enemies(1, 600.0)
 	check.call(r.size() == 1 and r[0].id == 1, "boss priority with no boss falls back to nearest")
 	# 统一口径：走位侧（得分 = 任意值）与攻击侧用同一个 prio_order
@@ -96,16 +93,11 @@ func run(check: Callable) -> void:
 	var coma := _e(6, 500.0, "boss")
 	coma["coma"] = true
 	check.call(mate.prio_order([[_e(1, 100.0), 10.0], [coma, 50.0]], 0)[0].id == 1, "prio_order boss: comatose boss is not focused")
-	check.call(Squad.PRIO_NAMES.size() == 2, "nearest option removed (10-24)")
-	# 指点（docs/196）：圆盘下半圈 移动 / 肃清 / 集火，6 格各 60°（10-30 用户「移动保留，然后增加肃清区域的选项」）
+	# 圆盘四项（docs/209 §1.6）：每项一个中心角、一个半宽，四块正好铺满一圈
 	var W = preload("res://scripts/screens/command_wheel.gd")
-	var ids: Array = W._items().map(func(it): return str(it.id))
-	var Bal = preload("res://scripts/core/balance.gd")
-	check.call(ids == ["guard", "roam", "point", "focus"], "v2 wheel merges to escort / assault / deploy / focus (docs/209 §1.6)")
-	Bal.sec("command")["v2"] = 0
-	ids = W._items().map(func(it): return str(it.id))
-	check.call(ids == ["guard", "roam", "recall", "point", "clear", "focus"], "wheel has move / clear / focus with target_proto on (v2 0)")
-	Bal.sec("command")["v2"] = 1
+	var ids: Array = W.ITEMS.map(func(it): return str(it.id))
+	check.call(ids == ["guard", "roam", "point", "focus"], "wheel has escort / assault / deploy / focus (docs/209 §1.6)")
+	check.call(W.ANG.size() == ids.size() and W.HALF.size() == ids.size() and is_equal_approx(W.HALF.reduce(func(a, b): return a + b), 180.0), "one angle and half-width per item, the four fill the circle")
 	# 肃清：圈里没敌人 clear_idle 秒 → 回随行；圈里有敌人则 clear_secs 秒到点回随行；移动照旧（圈空 → 归队）
 	setl.call([_e(1, 100.0)])
 	check.call(squad.apply_order("clear", Vector2(1000.0, 0.0), null) and squad.order_kind == "clear", "clear order applies")
