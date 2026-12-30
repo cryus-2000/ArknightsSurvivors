@@ -13,7 +13,9 @@ const FxRecipe = preload("res://scripts/render/fx_recipe.gd")   # 配方照地�
 const LateRead2 = preload("res://scripts/render/late_read2.gd")   # docs/251 V4 照地光分账（render/light_share）
 
 var g
-var rect: ColorRect
+var rect: Control
+var _sh_full: Shader
+var _sh_lite: Shader
 var mat: ShaderMaterial
 var force := -1        # --opticalab 同局轮换用：-1 = 按 balance，0 / 1 = 强制关 / 开
 var glow_layer: CanvasLayer   # 发光层（layer 1，跟随镜头）：敌人发光点、荧光颗粒；不受 CanvasModulate 环境暗色与灯光影响
@@ -432,17 +434,45 @@ func enemy_glow(e: Dictionary) -> Color:
 
 func _ready() -> void:
 	layer = 6
-	rect = ColorRect.new()
+	rect = Control.new()
+	rect.draw.connect(_draw_tiles)
+	rect.resized.connect(rect.queue_redraw)
 	rect.set_anchors_preset(Control.PRESET_FULL_RECT)
 	rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	mat = ShaderMaterial.new()
-	mat.shader = load("res://shaders/optical.gdshader")
+	_sh_full = load("res://shaders/optical.gdshader")
+	_sh_lite = load("res://shaders/optical_lite.gdshader")
+	mat.shader = _sh_lite
 	mat.set_shader_parameter("lut", load("res://shaders/optical_lut.png"))
 	mat.set_shader_parameter("dl_shape", load("res://shaders/dl_shape.png"))
 	rect.material = mat
 	add_child(rect)
 	visible = false
 	call_deferred("_attach_glow")
+
+
+## 全屏层切成 16×9 格（着色器 TILES），每格四个点的 UV = 格号：临时光在顶点阶段按格筛
+func _draw_tiles() -> void:
+	const NX := 16
+	const NY := 9
+	var ps := PackedVector2Array()
+	var uv := PackedVector2Array()
+	var ix := PackedInt32Array()
+	var sz: Vector2 = rect.size / Vector2(NX, NY)
+	for y in NY:
+		for x in NX:
+			var n: int = ps.size()
+			for c in [Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1)]:
+				ps.append((Vector2(x, y) + c) * sz)
+				uv.append(Vector2(x, y))
+			ix.append_array(PackedInt32Array([n, n + 1, n + 2, n, n + 2, n + 3]))
+	RenderingServer.canvas_item_add_triangle_array(rect.get_canvas_item(), ix, ps, PackedColorArray([Color.WHITE]), uv)
+
+
+## 少用的全屏效果（去色波 / 冲击波 / 错位 / 碎屏 / 失色区）正在放：这时用完整着色器
+func _rare_on() -> bool:
+	var p = g.post
+	return p != null and (p.wave.z > 0.0 or p.zone_amt > 0.001 or p.shard.w >= 0.0 or not p.shock.is_empty() or not p.slip.is_empty())
 
 
 func _attach_glow() -> void:
@@ -852,6 +882,10 @@ func _process(_dt: float) -> void:
 	var vp: Viewport = g.get_viewport()
 	var xf: Transform2D = vp.get_final_transform() * vp.get_canvas_transform()
 	var k: float = xf.get_scale().x
+	var want_sh: Shader = _sh_full if _rare_on() else _sh_lite
+	if mat.shader != want_sh:
+		mat.shader = want_sh
+	mat.set_shader_parameter("view_px", vp.get_visible_rect().size * vp.get_final_transform().get_scale())
 	mat.set_shader_parameter("cell", g.PX * k)
 	mat.set_shader_parameter("pixel_on", 0.0 if _lo_on else Bal.v("render/optical_pixel", 1.0))   # 低分辨率层开着时世界本来就是 2 px 格，干员要保持高清，不再按格取样
 	mat.set_shader_parameter("grid_origin", xf * Vector2.ZERO)

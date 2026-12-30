@@ -1,7 +1,10 @@
-"""web_pair.py <副本A> <副本B> [--reps=2] [--from=540] [--maxt=600] [--phone] -- <游戏参数…>
+"""web_pair.py <副本A> <副本B> [--reps=2] [--from=540] [--maxt=600] [--phone] [--a=<只给A的参数>] [--b=<只给B的参数>] -- <游戏参数…>
+同一个副本也能和自己比，两边只差 --a / --b（多个参数用逗号隔开），不用为一个开关导出两份。
 浏览器版的对跑（docs/50 §54.34）：两个测量副本同时开，假时钟让局面逐帧相同，只比主线程真正用掉的处理器时间。
 显卡忙、别的程序抢处理器都不影响比较；单看绝对值不行，绝对帧时仍用 tools/perf_web.py run。
-每遍把整段按 120 帧切块，逐块相减，给平均差和误差；先后开的次序每遍对调。
+每遍把整段按 120 帧切块，逐块相减，给平均差和误差；先后开的次序每遍对调。遍数用双数，否则两半核心没换匀。
+误差按「遍与遍之间」算，不按块算：同一个副本自己比自己，一遍能差 0.5–2 毫秒，整遍偏向一边，按块算的误差看不出来（docs/50 §54.36）。
+所以差 2 毫秒以内的要跑 6 遍以上，或者先跑一次空对照看这台机器当时能分辨到多细。
 """
 import ctypes
 import json
@@ -51,16 +54,18 @@ def main():
     refs = [pw.commit_of(x) for x in av if not x.startswith("--")][:2]
     reps, t0, t1 = int(opt.get("reps", 2)), opt.get("from", "540"), opt.get("maxt", "600")
     dev = ["--mobile", "--dpr", "2", "--lowgpu"] if "phone" in opt else ["--desk", "1920x1080", "--dpr", "1"]
-    alld = []
+    alld, each = [], []
     for i in range(reps):
         ps = []
         n_cpu = os.cpu_count() or 2
         half = (1 << (n_cpu // 2)) - 1
-        for r in (refs if i % 2 == 0 else refs[::-1]):
-            pin(half if (refs.index(r) + i // 2) % 2 == 0 else half << (n_cpu // 2))   # 每两遍换一次边，和先后次序错开
-            tag = "vp%d_%d_%d" % (os.getpid(), i, refs.index(r))
+        for j in ((0, 1) if i % 2 == 0 else (1, 0)):
+            r = refs[j]
+            own = [x for x in opt.get("ab"[j], "").split(",") if x]
+            pin(half if (j + i + i // 2) % 2 == 0 else half << (n_cpu // 2))   # 每两遍里各占一次两半核心、各先开一次
+            tag = "vp%d_%d_%d" % (os.getpid(), i, j)
             ps.append(subprocess.Popen([sys.executable, "-X", "utf8", os.path.join(pw.TOOLS, "perf_web.py"), "run", "--ref", r, "--tag", tag, "--vclock", *dev, "--",
-                                        "--balance", "--perf", "--realtime", "--rtfrom=" + t0, "--maxt=" + t1, *game],
+                                        "--balance", "--perf", "--realtime", "--rtfrom=" + t0, "--maxt=" + t1, *game, *own],
                                        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL))
         pin((1 << n_cpu) - 1)
         for p in ps:
@@ -89,10 +94,11 @@ def main():
         same = [x for x in ("kills", "level", "t") if bal[0].get(x) != bal[1].get(x)]
         print("    两边局面" + ("不同：%s" % [(x, bal[0].get(x), bal[1].get(x)) for x in same] if same else "相同（击杀 %s，等级 %s）" % (bal[0].get("kills"), bal[0].get("level"))))
         alld += d
-    if len(alld) > 1:
-        a = sum(alld) / len(alld)
-        sd = math.sqrt(sum((x - a) ** 2 for x in alld) / (len(alld) - 1))
-        print("合计 %d 块：省 %.2f ± %.2f 毫秒/帧" % (len(alld), a, 2 * sd / math.sqrt(len(alld))))
+        each.append(a)
+    if len(each) > 1:
+        a = sum(each) / len(each)
+        sd = math.sqrt(sum((x - a) ** 2 for x in each) / (len(each) - 1))
+        print("合计 %d 遍 %d 块：省 %.2f ± %.2f 毫秒/帧（按遍算；少于 4 遍只能看方向）" % (len(each), len(alld), a, 2 * sd / math.sqrt(len(each))))
 
 
 if __name__ == "__main__":
