@@ -50,10 +50,6 @@ const DPAD := {JOY_BUTTON_DPAD_UP: Vector2i(0, -1), JOY_BUTTON_DPAD_DOWN: Vector
 ## 扳机键当作肩键
 const TRIGGER_AS := {JOY_AXIS_TRIGGER_LEFT: JOY_BUTTON_LEFT_SHOULDER, JOY_AXIS_TRIGGER_RIGHT: JOY_BUTTON_RIGHT_SHOULDER}
 
-## 手柄提示用的按键名（Xbox 布局；PlayStation / Switch 手柄按位置对应）
-const GLYPH := {"A": "Ⓐ", "B": "Ⓑ", "X": "Ⓧ", "Y": "Ⓨ", "START": "START", "SELECT": "SELECT", "LB": "LB", "RB": "RB", "STICK": "左摇杆", "DPAD": "十字键"}
-
-
 var sim := false               # 测试：--padsim 时把 device 0 当作已连接（tests/pad_sim.gd 注入事件）
 ## 触屏设备（开启条件同 touch.gd）：提示文字换成点按版、不画键位牌；接上手柄后（using）仍以手柄提示为准
 var touch := false
@@ -176,11 +172,6 @@ func _key(k: int, down: bool) -> void:
 	ev.physical_keycode = k
 	ev.pressed = down
 	Input.parse_input_event(ev)
-
-
-## 终结技总开关（与 game.gd 建 g.ult 的条件 Ult.on() 相同；不预载 run/ult.gd，免得手柄单例把整套终结技脚本拉进来）
-static func ult_on() -> bool:
-	return Bal.vi("ult/on", 1) > 0
 
 
 ## 对局里一个按钮（含扳机 PAD_LT / PAD_RT）按下 / 松开：按键表查动作；按住型第一个按下时发虚拟键按下、全部松开时发松开
@@ -307,12 +298,6 @@ func kc(event: InputEventKey) -> int:
 	phys_keys = true
 	var k: int = DisplayServer.keyboard_get_keycode_from_physical(event.physical_keycode)
 	return k if k != KEY_NONE else event.physical_keycode
-
-
-## 轮询按键（移动 / 冲刺 / 手动技能）：平时只认逻辑键；见过 keycode = 0 的事件后再认物理键
-## （只在那之后才认，免得 AZERTY 等布局下物理键位和逻辑键打架）
-func key_down(k: int) -> bool:
-	return Input.is_key_pressed(k) or (phys_keys and Input.is_physical_key_pressed(k))
 
 
 ## 提示文字：用手柄时返回 pad_text；触屏（没在用手柄）且给了 touch_text 时返回它；否则 key_text

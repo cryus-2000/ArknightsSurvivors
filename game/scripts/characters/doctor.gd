@@ -41,7 +41,6 @@ static func card_value(c: Dictionary) -> float:
 	return float(c.get("value", 0.0))
 const PASSIVE_CAP := 4         # 生存 / 协同每类最多几种；机动见 cat_cap()
 const CAT_LABEL := {"doctor": "生存  SURVIVAL", "mobility": "机动  MOBILITY", "squad": "协同  SQUAD", "fire": "火力  FIREPOWER", "lane": "流派  BUILD"}
-const CATS := ["doctor", "mobility", "squad", "fire", "lane"]
 ## 流派卡（docs/203）卡面类别写流派名（颜色走 UI.CAT_COL），名字同 relics.json lane_names
 const LANE_LABEL := {"melee": "近战扩域  MELEE", "multi": "多弹火力  MULTI", "summon": "召唤驻场  SUMMON", "control": "控场引爆  CONTROL", "weak": "弱点收割  WEAK", "shield": "护盾反击  SHIELD"}   # fire（火力，10-23 用户定）：远程普攻子弹的成长，只在编队有能穿透的远程普攻干员时出卡（cards.json requires: ranged_basic）
 

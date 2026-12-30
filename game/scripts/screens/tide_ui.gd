@@ -13,16 +13,8 @@ const NAVY := [Color8(18, 40, 68), Color8(11, 26, 48), Color8(6, 14, 30)]       
 const WATER := [Color8(30, 92, 116), Color8(18, 62, 88), Color8(10, 38, 62)]    # 潮水三阶
 const EDGE := Color8(44, 98, 124)
 const CY := Color8(96, 224, 232)
-const CY_DIM := Color8(70, 140, 160)
-const TXT := Color8(228, 236, 244)
-const TXT2 := Color8(138, 160, 182)
 const SEL := Color8(238, 243, 246)       # S4 反白 #EEF3F6
 const SEL_EDGE := Color8(60, 200, 228)   # 细青边
-const SEL_INK := Color8(10, 28, 52)      # 反白上的深藏青字
-const SEL_SUB := Color8(70, 92, 112)
-const SEL_IDX := Color8(24, 130, 160)
-const FOAM := Color8(200, 255, 255)
-const TIDE_GLOW := Color8(90, 230, 255)
 const HALO := Color8(90, 200, 230)
 const BAYER := [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5]
 

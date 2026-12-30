@@ -177,9 +177,6 @@ static func _spray(u, c: Vector2, n: int, r0: float, spd: float, col: Color, lif
 static var _an_vl: Array = []
 
 
-const EY_ROCK := "fx_ey_rock"
-
-
 # ================================================================ docs/415 第 5 步：各人招式按编队运行时读
 ## 各人文件 run/ult_op/<id>.gd（extends 本文件）。载入页 / 招募卡预读 / 入队经 fx_pxplane.px_warm → ult_ops.warm 先读，这里兜底同步读；跨局经 px_release → ult_ops.release 放掉编队外的
 const UltOp = preload("res://scripts/run/ult_ops.gd")

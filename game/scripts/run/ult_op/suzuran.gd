@@ -149,9 +149,6 @@ const SZ_ICE := Color(0.8, 0.85, 0.92)   # 冷白（用户 10-31「刀光冷白 
 const SZ_RED := Color(0.78, 0.1, 0.08)
 
 
-const SZ_FOX := Color(0.7, 0.42, 0.16)
-
-
 static func sz_v2(u) -> bool:
 	return Bal.v("ult/sz_fx_v2", 1.0) > 0.0 and u.fx_ready(SZ_RSLASH[0])
 

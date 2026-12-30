@@ -328,13 +328,6 @@ func _rows_of(pi: int) -> Array:
 	return rows
 
 
-static func _has_key_tok(ln: String) -> bool:
-	for t in ["{move", "{dash}", "{ult}", "{aim}", "{cmd}", "{speed}", "{stats", "{pause}", "{music}", "{p_"]:
-		if ln.contains(t):
-			return true
-	return false
-
-
 ## 视图页：每页数据按正文栏高度拆成一张或几张，拆分时各张高度尽量平均。缓存键 = 尺寸 + 完整 / 精简 + 触屏
 func views(vs := Vector2.ZERO) -> Array:
 	if vs == Vector2.ZERO:

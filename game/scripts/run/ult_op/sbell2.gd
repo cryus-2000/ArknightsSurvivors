@@ -2,7 +2,7 @@
 ## 摇铃 0–0.3 秒 → 范围里由内向外升起点点暖光（祈愿，0.3–1.1 秒，经过的敌人各受一下小伤）→ 暖光慢慢聚到她胸前 →
 ## 1.2 秒全段唯一一下冲击帧（剪影 = 满天大雪静止）+ 主伤害 → 暖光化成大雪落回原处，1.5 秒雪落定：范围内满层积雪、敌人慢慢结冰（Boss 不冻）。
 ## 不用碎裂 / 碎片放射（11-24 用户：上一版「一看就是照抄提丰的」）。
-## 接口同 ult_moves_c（handles / aim_kind / aim_r / start / step），ult_moves 按 id 经 _OP("sbell2") 转来（docs/415 第 5 步：按编队读，原 run/ult_sb.gd）。伤害一律走 u.hit；祈愿段标 pre，冲击帧只落在 1.2 秒。
+## 接口 aim_kind / aim_r / start / step，ult_moves 按 id 经 _OP("sbell2") 转来（docs/415 第 5 步：按编队读，原 run/ult_sb.gd）。伤害一律走 u.hit；祈愿段标 pre，冲击帧只落在 1.2 秒。
 ## 画面全部发 Fxr 事件给 render/fx_pxplane_sb.gd（只画），本文件不画、不抽随机数。
 extends RefCounted
 
@@ -16,10 +16,6 @@ const PRAY1 := 1.1
 const CLIMAX := 1.2
 const LAND := 1.5
 const END_T := 2.2
-
-
-static func handles(id: String) -> bool:
-	return id == "sbell2"
 
 
 static func aim_kind(_id: String) -> String:

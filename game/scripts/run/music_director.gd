@@ -9,7 +9,7 @@ const UM = preload("res://scripts/ui_motion.gd")
 var g: Game
 var stinger_done := false
 var lamp_prev := 100.0          # 上一帧灯火：战斗中降到 0 那一刻播 lamp_empty
-var lamp_out_done := false      # 倒下过渡里灯光半径收到 0（hud.DEATH_LAMP_T）时播「灯灭」（tools/gen_sfx_lamp.py）
+var lamp_out_done := false      # 倒下过渡里灯光半径收到 0（Game.DEATH_LAMP_T）时播「灯灭」（tools/gen_sfx_lamp.py）
 var music_lv := 0               # 战斗配乐强度：0 平静 / 1 交战（打击乐）/ 2 激战（全奏），docs/21 v2.0
 var music_hold := 0.0           # 降一档之前还要保持的秒数
 var music_calm := 0.0           # Boss 倒下后的喘息（秒）：只要局面不到激战，就压回平静层

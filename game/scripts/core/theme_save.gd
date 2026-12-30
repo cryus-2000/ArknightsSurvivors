@@ -39,8 +39,6 @@ const FIELDS := {
 	"opening_seen": "or",        # 看过完整的标题开场（各主题开场不同）
 	"seen_shows": "list",        # 看过的解锁演出
 }
-## 内存里全部解锁（调试 / 对内包）时真实值在 Cfg._real_progress 的字段
-const REAL_KEYS := ["diff_unlocked", "seen_relics", "endings_cleared"]
 
 
 static func defaults() -> Dictionary:

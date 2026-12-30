@@ -896,14 +896,11 @@ func _upshot(ci, it: Dictionary) -> void:
 
 const BL0 := Color("#b9c4ff")
 const BL1 := Color("#7f86f5")
-const BL2 := Color("#4b3fc4")
-const BL3 := Color("#2a1f78")
 const IC0 := Color("#f4fbff")
 const IC1 := Color("#c4e6ff")
 const IC2 := Color("#86b8ee")
 const IC3 := Color("#4a74b8")
 const IC4 := Color("#22325e")
-const SHW := Color("#e4dfee")   # A 白箭杆（略灰，箭头纯白更亮）
 
 var _dfr := -1
 var _dv := 0

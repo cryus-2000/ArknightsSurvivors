@@ -18,7 +18,6 @@ const SY := 0.72
 const C := [Color("#070a1e"), Color("#0c1235"), Color("#1b2a66"), Color("#2c4397"), Color("#4463c8"), Color("#7b93e6"), Color("#c0cbf6"), Color("#ffffff")]   # OP.ulpianus 审定 7 阶 + 压底
 const DUST := [Color("#131528"), Color("#212842"), Color("#323c5e"), Color("#4a5781"), Color("#6b7ba6"), Color("#9eabcf")]   # OP.ulpianus_dust：锁链
 const ATK_R := [44, 56, 68, 84]
-const QUAKE_R := [75, 90, 105, 125]
 const ECHO_R := [50, 60, 72]
 const S1_R := [45, 56, 68]
 const WHIRL_R := [65, 78]
@@ -37,7 +36,6 @@ const WAVE_FADE := 4.0 / 15.0     # 推到头以后散成水沫的时长（4 拍
 const QI_BREAK := 0.17    # 后期冲击波玩法上消失后，原地碎开的时长（总可见约 0.35 秒）
 const ORCA_LEAP := 0.18   # 虎鲸到落点前跃起的时长（落下那一刻 = 玩法落地重击）
 const ORCA_H := 64.0     # 弧顶离地（世界像素）
-const SWING_LIFE := 0.2   # 挥锚弧的时长（短而急）
 const SLAM_KEEP := 2   # 同一名干员同屏至多两记锚击水冠（最新 + 正在收的）
 
 static var _SegU = null
@@ -1371,24 +1369,6 @@ static func _draw_orca(r, ci, it: Dictionary) -> void:
 				r._px(ci, dp + Vector2(e.x * sx * float(tt), float(tt) * 0.8 + e.y * float(tt)) * px, W4[2])
 	if it.has("an"):
 		_draw_trail(r, ci, it)
-
-
-## 破水：从地面拉起一段水柱（k = 破水进度 0..1），边上白沫，四周溅水
-static func _breach_column(r, ci, gp: Vector2, k: float, beat: int) -> void:
-	var px: float = r.g.PX
-	var hgt: float = 10.0 + 24.0 * k
-	for zz in int(hgt):
-		var half: float = 5.0 - float(zz) * 0.08 + sin(float(zz) * 0.5 - float(beat)) * 1.0
-		for x in range(-int(half), int(half) + 1):
-			var p := gp + Vector2(float(x) + float(zz) * 0.5, -float(zz)) * px
-			if absi(x) >= int(half):
-				r._px(ci, p, W4[3] if _h(float(zz) * 1.3 + float(beat)) > 0.4 else W4[2])
-			else:
-				r._px(ci, p, Color(W4[2] if (x + zz + beat) % 5 == 0 else W4[1], 0.6))
-	for j in 8:
-		var a: float = _h(float(j) * 2.1 + float(beat)) * PI
-		var rr: float = 6.0 + _h(float(j) + float(beat) * 0.7) * 10.0
-		r._px(ci, gp + Vector2(cos(a) * rr * (1.0 if j % 2 == 1 else -1.0), -sin(a) * rr * 0.8) * px, W4[3] if j % 2 == 1 else W4[2])
 
 
 ## 挥锚（S3 起手）：锚尖从他身前的地面抡起一道带水的弧（竖直面内，0.2 秒从前下方扫到头顶后方），弧头白、往后降阶，

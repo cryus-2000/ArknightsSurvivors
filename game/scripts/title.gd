@@ -1388,16 +1388,6 @@ func _loading_progress() -> void:
 	loading.set_progress(float(done) / float(total) if total > 0 else 1.0, what, n)
 
 
-## 本作徽记（菱形 + 一道浪）：标题页小标与主按钮用（不用原作的集成战略标志）
-func _draw_emblem(c: Vector2, r: float, col: Color) -> void:
-	draw_polyline(PackedVector2Array([c + Vector2(0, -r), c + Vector2(r, 0), c + Vector2(0, r), c + Vector2(-r, 0), c + Vector2(0, -r)]), col, 1.4)
-	var w := PackedVector2Array()
-	for k in 13:
-		var u := k / 12.0
-		w.append(c + Vector2(-r * 0.55 + u * r * 1.1, sin(u * TAU) * r * 0.16 + r * 0.06))
-	draw_polyline(w, col, 1.4)
-
-
 ## 操作说明页的触屏版（触屏验收 10-01）
 ## 操作说明（10-22 用户：每条一行，只写键位 + 动作；页面换寻访 hh_style 模板）：[动作, 键鼠, 手柄]；触屏只用前两列
 const GUIDE_ROWS := [

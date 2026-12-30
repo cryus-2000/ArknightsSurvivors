@@ -65,8 +65,6 @@ const UP := Vector2(-3.0, -27.5) * 2.0    # 球心离脚下多远（待机第一
 
 const T_CLOSE := 0.4                      # 起跳：合上几秒（cresson.gd _tick_jump：0.4 起跳 + 0.5 空中）
 
-const T_LAND := 0.9
-
 const V_EDGE := Color8(110, 54, 176)
 
 const V_MID := Color8(178, 112, 240)

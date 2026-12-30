@@ -2,7 +2,6 @@ extends RefCounted
 ## 世界绘制（2.5D）：地图之上按纵深排序画敌人 / 主控 / 编队 / 博士挂件 / 特效，缩圈与护盾；主控与博士的动画状态、手感（压缩 / 拉伸 / 扬尘）。
 ## game.gd 的 _draw 只转发到这里。地图本身在 world/map.gd，HUD 在 screens/hud.gd。2026-09-26 从 game.gd 拆出。
 
-const LaserDraw = preload("res://scripts/render/laser_draw.gd")
 const AdvFx = preload("res://scripts/render/adv_fx.gd")   # 进阶杂兵贴地画面（groove）
 const PxShape = preload("res://scripts/render/px_shape.gd")   # 硬边像素环（协调人 12-06）
 const FinalAttackDraw = preload("res://scripts/render/boss_attack_draw.gd")

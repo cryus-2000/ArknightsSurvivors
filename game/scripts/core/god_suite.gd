@@ -229,12 +229,6 @@ B('关闭',function(){o.remove()});
 o.appendChild(a);o.appendChild(n);o.appendChild(row);document.body.appendChild(o)})(__T__)""".replace("__BOX__", preload("res://scripts/core/web_text.gd").BOX).replace("__T__", JSON.stringify(t)).replace("__ID__", JSON.stringify(PANEL_ID)).replace("__K__", JSON.stringify(KEY)).replace("__PK__", JSON.stringify(PREV_KEY)), true)   # CSS 里有 %，不能用 % 格式化
 
 
-static func panel_open() -> bool:
-	if not OS.has_feature("web"):
-		return false
-	return JavaScriptBridge.eval("!!document.getElementById(%s)" % JSON.stringify(PANEL_ID), true) == true
-
-
 static func close_panel() -> void:
 	if OS.has_feature("web"):
 		JavaScriptBridge.eval("(function(){var o=document.getElementById(%s);if(o)o.remove()})()" % JSON.stringify(PANEL_ID), true)

@@ -10,8 +10,6 @@ extends "res://scripts/characters/blocks/ob_hw.gd"
 const TY_RAIN_PRE := 0.06    # 箭雨：弓口斜上放箭 → 天上落箭的间隔（秒）
 const TY_RAIN_FALL := 0.1    # 下落时长
 const TY_RAIN_GAP := 0.015   # 每支错开；出手到最后一支落地 = 0.06 + 0.1 + 0.015 × 4 = 0.22 秒（协调人 11-23：≤ 0.25）
-const TY_SUSTAIN := ["verb.ty_hunter", "verb.ty_fang", "verb.ty_mire", "verb.ty_pin", "verb.ty_ripple", "verb.ty_volley", "verb.ty_headhunt", "verb.ty_herd", "verb.ty_hh2", "verb.ty_trap"]
-const TY_INSTANT := ["verb.ty_s2", "verb.ty_hunt"]
 const TY_STAKE_MAX := 6      # 黑箭硬上限（积木 max 另限）
 const TY_TRAP_MAX := 4
 const TY_BLACK := Color(0.12, 0.08, 0.16)

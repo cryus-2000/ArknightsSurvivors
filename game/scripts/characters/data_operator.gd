@@ -33,19 +33,9 @@ const ObFx = SegSkalter
 const ObHw = SegSkalter
 const ObSummon = SegSkalter
 const ObVortex = SegSkalter
-const SegExusiai = SegSkalter
-const SegEyjafjalla = SegSkalter
-const SegHoshiguma = SegSkalter
 const SegIrene = SegSkalter
-const SegLogos = SegSkalter
 const SegLumen = SegSkalter
-const SegMizuki = SegSkalter
-const SegSaria = SegSkalter
-const SegSiege = SegSkalter
-const SegSkadi = SegSkalter
 const SegSpecter = SegSkalter
-const SegTexas = SegSkalter
-const SegUlpianus = SegSkalter
 
 var B: Dictionary = {}                 # 编译后的 blocks（$ 已解析成数字、cond 已解析）
 var tags_all: Dictionary = {}          # B 里出现过的全部 tag（B6 ④：常驻段没有对应 tag 时跳过逐块匹配）
@@ -191,11 +181,6 @@ func skill_effect_status(i: int) -> Array:
 
 func skill_active_dur(i: int) -> float:
 	return maxf(SkillLifecycle.duration(self, i), s_dur[i]) if s_dur[i] > 0.0 or SkillLifecycle.duration(self, i) > 0.0 else 1.0
-
-
-func _swing_radius() -> float:
-	var a: Dictionary = B.get("attack", {})
-	return ObCore.shape_radius(self, a) if a.has("shape") and str(a.shape) != "support" else 90.0
 
 
 # ---------------------------------------------------------------- 成长

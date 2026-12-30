@@ -71,11 +71,6 @@ func _refresh() -> void:
 				_rules[ef.rule].append([str(rid), ef.get("args", {})])
 
 
-func _has(rule: String) -> bool:
-	_refresh()
-	return _rules.has(rule)
-
-
 func _args(rule: String) -> Array:
 	_refresh()
 	return _rules.get(rule, [])

@@ -194,18 +194,6 @@ const EY_BOMB := "fx_ey_bomb"
 const EY_PUMICE := "fx_ey_pumice"
 
 
-## 气泡：沿 8 个渗口，每口一串 5–7 颗由小到大往上冒、冒到顶破掉；铺满蓄压的 t_col 秒
-static func _ey_bubbles(u, c: Vector2, r: float, dur: float, vs: float) -> void:
-	for k in 8:
-		var hk: float = PF.h(vs + k * 3.7)
-		var p: Vector2 = c + Vector2.from_angle(TAU * (k + hk) / 8.0) * r * (0.25 + 0.7 * PF.h(hk * 11.0))
-		var n: int = 5 + int(PF.h(hk * 7.0) * 3.0)
-		for m in n:
-			var hm: float = PF.h(hk * 13.0 + m)
-			u.shape({"kind": "circle", "c": p + Vector2((hm - 0.5) * 14.0, 0.0), "r": 3.0 + 3.0 * float(m) / n, "col": _eyc(Color(0.75, 0.88, 0.9)), "fill": 0.75,
-				"life": 0.35 + 0.2 * hm, "delay": dur * float(m) / (n + 1) * (0.6 + 0.4 * hk), "v": Vector2((hm - 0.5) * 20.0, -110.0 - 60.0 * hm)})
-
-
 ## 喷发：地面鼓起（隆起暗影 + 三圈地块顶起）+ 黑蒸汽裹着熔岩柱往上翻 + 底部翻滚水环往外推 + 一点橙色粒子
 static func _ey_erupt(u, c: Vector2, R: float, a: Dictionary) -> void:
 	# 用户 10-30：「直接出现个火山有点奇怪」→ 鼓包被撑破：地壳碎块往外崩飞（高抛 + 一圈顶起）、熔岩从裂口喷泉般冲上去（fx_ey_fount 底部贴地）、

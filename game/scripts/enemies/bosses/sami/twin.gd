@@ -699,11 +699,6 @@ func _m_ult(e: Dictionary, _dir: Vector2, _d: float) -> float:
 	return float(e.ult.dur)
 
 
-func _m_armies(e: Dictionary, _dir: Vector2, _d: float) -> float:
-	_armies(e)
-	return 1.5
-
-
 func _m_river(e: Dictionary, _dir: Vector2, _d: float) -> float:
 	_sand_river(e, mate_of(e))
 	return 1.0
@@ -1748,25 +1743,6 @@ func _lash3(e: Dictionary, _dir: Vector2, _d: float) -> float:
 	return 0.8 + gap * 3.0
 
 
-## 鞭影：两个片影站在哈兰两侧，跟着他同步抽鞭（各 90°、r200）
-func _shadow_whip(e: Dictionary, dir: Vector2, _d: float) -> float:
-	var a: float = dir.angle()
-	var nrm: Vector2 = Vector2.from_angle(a).orthogonal()
-	var first := true
-	for s in [-1.0, 1.0]:
-		var w := w_cone(e, a, PI / 4.0, 200.0, 1.1, 0.16, "鞭影" if first else "", {"lock": first})
-		w.follow = false
-		w.pos = e.pos + nrm * 110.0 * s
-		_whip_on(w, "shade")
-		w.cb = func(ww): _whip_fx(ww, "shade", ww.pos, PI / 4.0)
-		first = false
-	var w0 := w_cone(e, a, PI / 4.0, 200.0, 1.1, 0.16, "", {"lock": false})
-	_whip_on(w0, "whip")
-	w0.cb = func(ww): _whip_fx(ww, "whip", e.pos, PI / 4.0)
-	pose(e, 1.1)
-	return 1.4
-
-
 ## 天途（决胜）：哈兰带着片影排成 V 字冲锋（主线半宽 30，0.8 / 0.5），片影向两翼展开
 ## 骑着：可汗自己策马冲在 V 字尖上，冲到头拨马回身，重新瞄准，整队再冲回来
 func _skyway(e: Dictionary, _dir: Vector2, _d: float) -> float:
@@ -2070,12 +2046,6 @@ func _myriad(e: Dictionary, _dir: Vector2, _d: float) -> float:
 
 
 ## ---- 双王合招
-## 两军：片影和王者友伴从场两侧对冲，交汇线（过队长、半宽 30）一齐结算
-func _armies(e: Dictionary) -> void:
-	var c: Vector2 = center(e)
-	var w := w_line(e, PI * 0.5, 1200.0, 30.0, 1.0, 0.15, "两军", {"lock": false})
-	w.pos = Vector2(g.ppos.x, c.y - 600.0)
-	e["armies"] = {"x": g.ppos.x, "t0": g.t, "t1": g.t + 1.0}
 
 
 ## 流沙：两王之间连出一条弯曲的沙河（宽 100），在河里被冲向下游（40 px/秒，下游 = 哈兰那端）、每秒 3%
@@ -2269,14 +2239,6 @@ func draw(e: Dictionary, cv) -> void:
 	var tr = e.get("trail")
 	if tr is Dictionary:
 		cv.draw_line(tr.a, tr.b, Color(0.6, 0.5, 0.3, 0.5), 40.0)
-	var ar = e.get("armies")
-	if ar is Dictionary and g.t < float(ar.t1) + 0.3:
-		var k: float = clampf((g.t - float(ar.t0)) / 1.0, 0.0, 1.0)
-		var cp2: Vector2 = center(e)
-		for i in 6:
-			var y: float = cp2.y - 300.0 + 120.0 * i
-			cv.draw_circle(Vector2(lerpf(cp2.x - 600.0, float(ar.x), k), y), 14.0, Color(0.6, 0.15, 0.12, 0.8))
-			cv.draw_circle(Vector2(lerpf(cp2.x + 600.0, float(ar.x), k), y), 14.0, Color(0.95, 0.8, 0.35, 0.8))
 
 
 ## 机器人主轴（借刀，§15.4 A）：谁在蓄大招（圈跟着队长慢慢走），就跑到另一个王身后（圈会被拖过他），锁定前离开圈；

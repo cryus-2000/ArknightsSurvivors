@@ -270,7 +270,6 @@ var rfx: RefCounted = null       # 藏品效果解释器
 var sp_mult := 1.0
 var flash := 0.0                 # 全屏闪光
 # ---------- 藏品带来的附加能力 ----------
-var grip := false
 var horde_log: Array = []          # 平衡测试：每次大群的统计
 
 var relics: Array = []
@@ -311,7 +310,7 @@ var fx: Array = []
 var texts: Array = []
 var grid := {}
 var threat := 0                  # 威胁等级（D.THREAT 下标）
-var diff := 0                # 本局难度（累计档位 0–10，D.DIFFICULTY）
+var diff := 0                # 本局难度（累计档位 0–10，见 D.dmod_for_level）
 var preset := 0              # 本局难度档（D.DIFF_PRESETS 下标；批跑 --tide / --tier / --diff 时为 -1，不推进解锁）
 var tier := 0                # 本局潮位（0–10，D.DIFFICULTY_TIERS 下标；10-22 起由三档改为潮位阶梯，docs/109 §5）
 var dmod: Dictionary = D.dmod_for_level(0)   # 本局难度修正表（D.DMOD_DEFAULT 的键）；局内难度效果一律读它
@@ -3260,6 +3259,3 @@ var dash_used := false
 
 func _check_pending() -> void:
 	check_pending()
-
-func _glance_step(rd: float) -> void:
-	glance_step(rd)

@@ -161,7 +161,6 @@ static func tier_glyph(ci: CanvasItem, c: Dictionary, top_left: Vector2, tier: i
 ##   C 刻印三角：实心主题色三角 + 负形水母（挖空）+ 底部红斜纹带 + 右下错位红影（套印感）。
 ## 形状在 W×W 格里逐格求值（u, v ∈ ±1.15），按行合并成色段后缓存；颜色序号 1 主题色 / 2 红 / 3 底色（挖空）/ 4 暗主题色。
 const EMBLEM_STYLE := "A"
-const EMBLEM_STYLES := {"A": "警示菱", "B": "六角盾", "C": "刻印三角"}
 static var _em_cache := {}
 
 

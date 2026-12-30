@@ -26,7 +26,6 @@ const S2_R := [44, 48, 54, 60]
 const S3_R := [84, 95, 106, 118]
 const Q_R := [32, 38, 44, 52, 60, 70, 82, 96, 112, 130, 150]
 const SB_R := [18, 22, 26, 30, 34, 38]
-const SC_R := [22, 26, 30, 34, 38, 43, 48, 50, 56, 62]   # 焦痕（普攻档 + S1 档）
 const HOLD := 0.8          # 焦痕最后一帧停留淡出（秒）
 const POP_CAP := 3         # 每拍至多几处被合并的小火团 / 额外弹命中
 const BOOM_CAP := 4        # 每拍至多几处主爆团（同屏不碎）
@@ -59,7 +58,6 @@ const DROP_H := 240.0
 const TRC := [Color("#fff4f0"), Color("#ff4a60"), Color("#e8102a"), Color("#a80c26"), Color("#5e0c22"), Color("#2c0e26"), Color("#15224e"), Color("#0b1330")]
 const TR_HEADN := [Color("#1c2a5c"), Color("#34488a")]   # 弹身藏蓝（暗 / 受光）
 const TR_RIB := [Color("#ff7979"), Color("#263679")]     # 红 / 蓝两股细带（原作 trail_hong / trail_lan 原色；蓝带压暗，免得在暗地面上发紫）
-const TR_SPK := [Color("#ffe4e4"), Color("#ff2e2e"), Color("#a80c26")]
 const TR_TT := 0.12      # 尾迹长度 = 多少秒的飞行
 const TR_FADE := 0.3     # 落地后尾迹收尾
 const TR_MAX := 24
@@ -260,14 +258,6 @@ func _gd(o, k: String, at: Vector2, extra := {}) -> void:
 	var it := {"k": "wd_" + k, "t0": g.t, "gp": Pxp._snap(at), "flip": false, "ly": "gd", "oid": str(o.id)}
 	it.merge(extra, true)
 	r._push(it)
-
-
-## 焦痕：最后一帧再停 HOLD 秒淡掉（life 覆盖帧条寿命）
-func _scorch(o, k: String, at: Vector2) -> void:
-	var m: Dictionary = r._meta("wd_" + k)
-	if m.is_empty():
-		return
-	_gd(o, k, at, {"hold": true, "life": float(m.n) / 15.0 + HOLD})
 
 
 func _muzzle(o) -> Vector2:

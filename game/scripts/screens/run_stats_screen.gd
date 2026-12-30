@@ -438,10 +438,6 @@ func _pw(s: String, k: float) -> float:
 	return TUI.ptext_w(_c, s, k * (0.7 if _ph else 1.0))
 
 
-func _grid(r: Rect2) -> Dictionary:
-	return TUI.grid(_c, r, _ps)
-
-
 ## 格子：暗卡底；选中 = 主题色淡底 + 细描边 + 左缘色条（同结算编队的队长行）
 func _tile(r: Rect2, _n: int, on: bool, a := 1.0) -> Rect2:
 	var ci := _ci()

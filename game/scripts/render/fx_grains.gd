@@ -475,24 +475,6 @@ func draw_material_glow(ci: CanvasItem) -> void:
 		ci.draw_rect(Rect2((pos[i] * 0.5).floor() * 2.0, Vector2(2, 2)), c)
 
 
-func grain_color(i: int) -> Color:
-	var age: float = 1.0 - life[i] / lmax[i]
-	var ti: int = tpl[i]
-	var rt: PackedFloat32Array = _rt[ti]
-	var rcs: PackedColorArray = _rc[ti]
-	var rc: Color = rcs[0]
-	for j in rt.size():
-		if age >= rt[j]:
-			rc = rcs[j]
-	var c: Color = col[i]
-	if ti == _fire_i and age >= 0.8:
-		# 最后转成无辉光的灰烬，不一直维持橙色发亮。
-		var ash: float = (c.r + c.g + c.b) / 3.0 * 0.22
-		return Color(ash, ash, ash, c.a * 0.6)
-	var hot: float = maxf(0.0, rc.r - 1.0) * 0.5
-	return Color(c.r * rc.r + hot, c.g * rc.g + hot, c.b * rc.b + hot, c.a * rc.a)
-
-
 func _lappland_step() -> void:
 	if not material_on() or Bal.v("fx/material_lappland", 0.0) <= 0.0 or not "squad" in g or g.squad == null:
 		return

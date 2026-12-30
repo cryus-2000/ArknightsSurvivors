@@ -914,13 +914,8 @@ func _far_out() -> bool:
 
 
 ## 仇恨（A 段逐只调用，enemies.gd）：突击中半径 command/aggro_r 内最近的突击队友；本只第一次进圈时用 rng_enemy 掷一次，
-## 小于 command/aggro_share 的改追这名队友（之后一直按这次结果）。不在突击 / 关着时返回 null，且不抽随机数
-func aggro_target(e: Dictionary):
-	aggro_read()
-	return aggro_pick(e)
-
-
-## 逐只算之前读一次旋钮，循环里用 aggro_pick（docs/50 §54.4）
+## 小于 command/aggro_share 的改追这名队友（之后一直按这次结果）。不在突击 / 关着时返回 null，且不抽随机数。
+## 逐只算之前先 aggro_read 读一次旋钮，循环里用 aggro_pick（docs/50 §54.4）
 var _ag_on := true
 var _ag_r := 240.0
 var _ag_share := 0.4

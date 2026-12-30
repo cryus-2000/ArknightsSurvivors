@@ -194,8 +194,6 @@ func cd_ready(e: Dictionary, key: String, dur: float) -> bool:
 
 ## ---- 预警服务已搬到 enemies/telegraph.gd（g.tele），填充层绘制搬到 render/telegraph_draw.gd（docs/101 B2，10-15）。
 ## 下面是同名转发：tests/ 与未合入的分支照旧能调 g.bai.warn 等；新代码直接调 g.tele.*
-func cue_cat(w: Dictionary) -> String:
-	return g.tele.cue_cat(w)
 
 
 func warn(e: Dictionary, shape: String, dur: float, d: Dictionary) -> Dictionary:

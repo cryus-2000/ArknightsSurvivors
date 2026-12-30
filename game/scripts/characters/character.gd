@@ -22,7 +22,6 @@ const OpValidate = preload("res://scripts/characters/operator_validate.gd")   # 
 ## 只真正 preload 链上最靠后的那个（SegAngelina 已经包含 ObCheck 的 validate），ObCheck 改成别名，不再单开一条路径
 const SegAngelina = preload("res://scripts/characters/blocks/ob_hw.gd")
 const ObCheck = SegAngelina
-const Dc = preload("res://scripts/render/declutter.gd")   # render/hit_rings：攻击 / 技能命中的装饰圆圈开关
 
 var def: Dictionary = {}   # 角色定义（JSON）
 var id := ""
@@ -1182,11 +1181,6 @@ func on_kill(_e: Dictionary) -> void:
 ## 属性块有变化时由 game.gd 调用：把 g.stats 里的专属属性同步到角色缓存变量
 func sync_stats(_st) -> void:
 	pass
-
-
-## 普攻半径（自动索敌 / 机器人走位用）
-func _swing_radius() -> float:
-	return 90.0
 
 
 ## 伤害通用倍率：全伤害倍率（全局 + 本干员作用域）× 干员攻击倍率

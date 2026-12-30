@@ -1,5 +1,5 @@
 ## 提丰终结技「冰原的影子」（docs/402 §2.7、docs/404 §3、§8.8）：方向类。拉弓 0.45 秒 → 白巨箭沿箭道贯穿、沿线敌人影子被钉 →
-## 沿线每隔 RIP_GAP 依次荡开空间涟漪 → 冲击点空间先裂、再随冲击帧炸碎（全段最大的一下，11-23 用户「先涟漪再炸开」）。接口同 ult_moves_c（handles / aim_kind / aim_r / start / step），ult_moves 按 id 经 _OP("typhon") 转来（docs/415 第 5 步：按编队读，原 run/ult_ty.gd）。
+## 沿线每隔 RIP_GAP 依次荡开空间涟漪 → 冲击点空间先裂、再随冲击帧炸碎（全段最大的一下，11-23 用户「先涟漪再炸开」）。接口 aim_kind / aim_r / start / step，ult_moves 按 id 经 _OP("typhon") 转来（docs/415 第 5 步：按编队读，原 run/ult_ty.gd）。
 ## 伤害一律走 u.hit；画面全部发 Fxr 事件给 render/fx_pxplane_ty.gd（只画），本文件不画、不抽随机数。
 extends RefCounted
 
@@ -7,7 +7,6 @@ const Bal = preload("res://scripts/core/balance.gd")
 const Fxr = preload("res://scripts/render/fx_recipe.gd")
 
 const DRAW_T := 0.45       # 拉弓
-const SHOT_T := 0.15       # 巨箭飞完全程
 const RIP_T0 := 0.62       # 第一圈涟漪（11-23 由 0.9 提前：先涟漪、后炸开）
 const RIP_DT := 0.06       # 相邻两圈间隔
 const RIP_LIFE := 0.4     # 每圈涟漪画面多久散完（fx_pxplane_ty warc）
@@ -15,10 +14,6 @@ const STILL_T := 0.15      # 涟漪全散完后静一下再炸（蓄力 → 停�
 const CRACK_LEAD := 0.17   # 炸开前多久：静止里冲击点裂纹从中心长出 + 空间往里吸
 const END_T := 1.45        # 至少演到这；炸开后再留 POST_T
 const POST_T := 0.4
-
-
-static func handles(id: String) -> bool:
-	return id == "typhon"
 
 
 static func aim_kind(_id: String) -> String:

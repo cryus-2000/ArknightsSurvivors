@@ -4,6 +4,9 @@ extends RefCounted
 
 const Loader = preload("res://scripts/enemies/enemy_db.gd")
 const Bal = preload("res://scripts/core/balance.gd")   # data/balance.json（难度修正表 difficulty 段）
+## 敌人：名称与机制按「水月与深蓝之树」，数值按本作换算
+## ai: melee 近战追击 / ranged 进入射程后停下射击 / static 不移动
+## 特殊字段：corrode 侵蚀比例、nerve 每次命中的神经损伤、role elite/boss
 static var ENEMIES: Dictionary = Loader.load_enemies()
 ## 危机合约「进阶杂兵」（docs/425 §12.30）：基础型 → 进阶型（enemies.json 里带 adv_of 的条目，tools/gen_adv_mobs.py 生成）
 static var ADV_OF: Dictionary = _adv_of()
@@ -21,7 +24,9 @@ static func _adv_of() -> Dictionary:
 ## 进阶型 → 基础型（同种上限、按种类挂的画面 / 音效按基础型认）；其余原样
 static func base_type(t: String) -> String:
 	return str(ENEMIES.get(t, {}).get("adv_of", t)) if ENEMIES.has(t) else t
+## 威胁等级：随时间上升，决定刷怪池、精英间隔（秒）与大群构成；升级时刷出一小波新种类
 static var THREAT: Array = Loader.load_waves().threat
+## Boss 结构：3:30 与 7:00 从第三层 Boss 池各抽一个（不重复），10:00 按结局出现最终 Boss
 static var BOSS_TIMES: Array = Loader.load_waves().boss_times
 static var MID_POOL: Array = Loader.load_waves().mid_pool
 ## 第一个中期 Boss（3:30）只从这些 MID_POOL 下标里抽；双 Boss 与远程风筝型留到第二个（7:00），编队成型后再考（docs/29 §6）
@@ -39,26 +44,7 @@ static func ending_order() -> Array:
 	return ks
 static var CAP_FALLBACK: Dictionary = Loader.load_waves().get("cap_fallback", {"early": "bone", "late": ["bone", "slider"]})   # 同种全满时换成的敌种（waves.json cap_fallback，docs/367 §3）
 
-## 敌人：名称与机制按「水月与深蓝之树」，数值按本作换算
-## ai: melee 近战追击 / ranged 进入射程后停下射击 / static 不移动
-## 特殊字段：corrode 侵蚀比例、nerve 每次命中的神经损伤、role elite/boss
-## 威胁等级：随时间上升，决定刷怪池、精英间隔（秒）与大群构成；升级时刷出一小波新种类
-## Boss 结构：3:30 与 7:00 从第三层 Boss 池各抽一个（不重复），10:00 按结局出现最终 Boss
-## 难度（参照水月肉鸽的难度分级：逐级叠加负面效果；通关当前最高难度后解锁下一级）
-const DIFFICULTY := [
-	{"name": "标准", "desc": "深海原本的样子"},
-	{"name": "暗潮", "desc": "敌人生命 +15%"},
-	{"name": "浊流", "desc": "敌人攻击 +15%"},
-	{"name": "昏灯", "desc": "受击时灯火损失 +25%，灯油掉落减半"},
-	{"name": "猎群", "desc": "精英出现间隔 -25%"},
-	{"name": "拮据", "desc": "源石锭掉落 -30%"},
-	{"name": "疾影", "desc": "Boss 招式预警时间 -25%"},
-	{"name": "潮涌", "desc": "大群规模 +40%，Boss 在场时大群照常来袭"},
-	{"name": "永痕", "desc": "溟痕不再消散"},
-	{"name": "负伤", "desc": "初始最大生命 -20%"},
-	{"name": "深蓝之树", "desc": "敌人生命与攻击再 +20%，Boss 攻击 +25%"},
-]
-## 旧三档（1.1 – 10-22）：标准 / Ⅳ / Ⅷ 的修正表在 data/balance.json 的 difficulty/<key> 段，段里没写的键按 level（上表的累计档位）拼出来。
+## 旧三档（1.1 – 10-22）：标准 / Ⅳ / Ⅷ 的修正表在 data/balance.json 的 difficulty/<key> 段，段里没写的键按 level（累计档位，见 dmod_for_level）拼出来。
 ## 潮位阶梯的锚点（0 / 4 / 8）和批跑 --tier=0/1/2 仍按它取表（--tier 的结果与改动前逐局相同）。
 ## 干员职业的显示顺序与英文名（选人页 / 图鉴 / 寻访共用；docs/126 C5，原来四处各写一份）
 const CLASS_ORDER := ["先锋", "近卫", "重装", "狙击", "术师", "医疗", "辅助", "特种"]
@@ -200,7 +186,7 @@ const DMOD_TEXT := [
 const DMOD_ABS_DEFAULT := {"ctrl_start": 1.0e9, "frost_max": 3.0, "affix_start": 1.0e9, "affix_max": 0.35}
 
 
-## 旧累计难度（0–10，上面 DIFFICULTY 逐级叠加）拼出的修正表
+## 旧累计难度（0–10，参照水月肉鸽的难度分级逐级叠加）拼出的修正表
 static func dmod_for_level(L: int) -> Dictionary:
 	var m := DMOD_DEFAULT.duplicate()
 	m.enemy_hp = 1.0 + (0.15 if L >= 1 else 0.0) + (0.2 if L >= 10 else 0.0)

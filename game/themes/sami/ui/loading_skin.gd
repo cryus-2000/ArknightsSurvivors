@@ -10,49 +10,11 @@ const UI = preload("res://scripts/ui.gd")
 const UM = preload("res://scripts/ui_motion.gd")
 
 const SKY0 := Color(0.07, 0.09, 0.12)
-const SKY1 := Color(0.13, 0.16, 0.2)
-const RIDGE_FAR := Color(0.17, 0.2, 0.24)
-const RIDGE_NEAR := Color(0.1, 0.12, 0.15)
-const SNOW_FIELD := Color(0.2, 0.23, 0.27)
 const INK := Color(0.86, 0.9, 0.92)
 const SUBC := Color(0.62, 0.68, 0.72)
 const FROST := Color(0.88, 0.92, 0.95)
-const AURORA := Color(0.44, 0.27, 0.76)
 
-var _ridges := {}
 var _bg: TextureRect = null   # 底图挂成载入页的子节点、画在父节点之后面（show_behind_parent）：只有它用最近邻，标志 / 文字不受影响
-
-
-func _ridge(seed: int, n: int, amp: float) -> PackedFloat32Array:
-	if _ridges.has(seed):
-		return _ridges[seed]
-	var rng := RandomNumberGenerator.new()
-	rng.seed = seed
-	var out := PackedFloat32Array()
-	var v := 0.0
-	for i in n + 1:
-		v = clampf(v + rng.randf_range(-0.28, 0.28), -1.0, 1.0)
-		out.append(v * amp + (amp * 0.6 if i % 7 == 3 else 0.0) * rng.randf())
-	_ridges[seed] = out
-	return out
-
-
-func _draw_ridge(ci: CanvasItem, vs: Vector2, base_y: float, seed: int, amp: float, col: Color, a: float) -> void:
-	var n := 48
-	var h := _ridge(seed, n, amp)
-	var pts := PackedVector2Array()
-	for i in n + 1:
-		pts.append(Vector2(vs.x * i / float(n), base_y - h[i]))
-	pts.append(Vector2(vs.x, vs.y))
-	pts.append(Vector2(0, vs.y))
-	var c := col
-	c.a *= a
-	ci.draw_colored_polygon(pts, c)
-	# 雪线：脊线上一道浅色
-	var top := PackedVector2Array()
-	for i in n + 1:
-		top.append(Vector2(vs.x * i / float(n), base_y - h[i]))
-	ci.draw_polyline(top, Color(0.8, 0.85, 0.9, 0.18 * a), 1.0)
 
 
 func draw(ls, vs: Vector2, a: float, k: float, tip: String, ta: float) -> void:

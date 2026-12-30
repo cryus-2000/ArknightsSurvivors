@@ -1587,12 +1587,6 @@ func loop_start(name: String, vol := 0.0, pitch := 1.0) -> void:
 		p.play()
 
 
-func loop_pitch(name: String, pitch: float) -> void:
-	var p: AudioStreamPlayer = loops.get(name)
-	if p != null:
-		p.pitch_scale = clampf(pitch, 0.25, 4.0)
-
-
 func loop_stop(name: String) -> void:
 	var p: AudioStreamPlayer = loops.get(name)
 	if p != null:

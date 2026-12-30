@@ -75,11 +75,6 @@ func request() -> void:
 		back = false
 
 
-## P 键当 Esc 用的暂停 / 继续（只在网页版桌面）
-func pause_key(k: int) -> bool:
-	return on and k == KEY_P
-
-
 ## 暂停菜单下方：一行说明 +（退出全屏引起的暂停时）「返回全屏」按钮
 func draw_pause(vs: Vector2) -> void:
 	btn = Rect2()

@@ -416,12 +416,6 @@ const GAP := 2.2       # 扇区之间的缝（每边，度）
 const OUT_T := 0.16    # 收起时长（秒）
 
 
-## 指南插图（screens/intro.gd「指挥圆盘」页）：把当前的圆盘画法缩小画在 c 处，t 秒起每 1.4 秒轮流悬停一项
-func draw_preview(c: Vector2, k: float, t: float) -> void:
-	var n: int = maxi(1, ITEMS.size())
-	_draw_ef(Vector2.ZERO, int(t / 1.4) % n, 0.0, c, k, t + 1.0, fmod(t, 1.4))
-
-
 ## 新手引导演示（docs/219）：同 draw_preview 缩小画真圆盘，悬停项由调用方给（-1 = 无），st = 悬停后秒数，out = 收起进度 0–1
 func draw_demo(c: Vector2, k: float, t: float, hov: int, st: float, out := 0.0) -> void:
 	var fk0: float = UI.fk

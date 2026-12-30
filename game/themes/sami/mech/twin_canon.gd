@@ -417,10 +417,6 @@ func ink_flush(cv) -> void:
 	_ii.clear()
 
 
-static func snap2(p: Vector2) -> Vector2:
-	return (p / PX).round() * PX
-
-
 ## 沙漏的一个三角（tri[0] = 腰口）：和别的伤人预警同一套——实底、判定边、往腰口收的亮边，沙粒跟着漏，都归 twin_warn（glass / glass_down）。
 ## 上半先落；它落完沙才漏到下半（i = 1），在那之前下半只有一圈淡边。rem = 还有几秒结算
 func glass(fx, w, hg: Dictionary, i: int, rem: float) -> void:

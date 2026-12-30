@@ -18,7 +18,6 @@ var links: Array = []         # [a, b, half_width]
 var _links_dirty := true
 var _aspd_t := 0.0
 var _aspd_key := ""
-var _far_t := 0.0
 var _stage_broken := 0        # 本阶段瓦解的 chaos 块数（不补）
 var rng := RandomNumberGenerator.new()
 var _seeded := false
@@ -26,7 +25,6 @@ var breaks := 0               # 遥测：本局瓦解数
 var prop_kills := 0
 var in_t := 0.0               # 队长站在国度里的秒数
 var gone: Array = []          # 只给画面用：刚散掉的国度（中心、半径、几时散的），黑雾从边上往里收干，不一帧消失
-var cuts: Array = []          # 投刃切口（利刃 B 投刃·切雾，docs/393 §11.2）：{a, b, w, until}，切口里不算国度
 
 
 func _init(game: Game) -> void:
@@ -153,27 +151,12 @@ func add_strip(a: Vector2, b: Vector2, hw: float, owner, life: float, kind := "c
 	return k
 
 
-func add_cut(a: Vector2, b: Vector2, w: float, dur: float) -> Dictionary:
-	var c := {"a": a, "b": b, "w": w, "until": g.t + dur}
-	cuts.append(c)
-	return c
-
-
-func _in_cut(p: Vector2) -> bool:
-	for c in cuts:
-		if float(c.until) > g.t and Geometry2D.get_closest_point_to_segment(p, c.a, c.b).distance_to(p) < float(c.w):
-			return true
-	return false
-
-
 ## 点 p 在不在国度里（含连接带）；kinds 为空 = 全部种类
 func inside(p: Vector2, kinds: Array = []) -> bool:
 	return at(p, kinds) != null
 
 
 func at(p: Vector2, kinds: Array = []):
-	if not cuts.is_empty() and _in_cut(p):
-		return null
 	var all: bool = kinds.is_empty()
 	for k in list:   # 每只怪每帧都问，圆形的不绕 _kd（docs/50 §54.20）
 		if (all or k.kind in kinds) and (p.distance_to(k.pos) if not k.has("b") else _kd(p, k)) < k.r:
@@ -315,9 +298,7 @@ func clear_owner(owner_id: int) -> void:
 
 
 func on_world_tick(dt: float) -> void:
-	# 限时地块（苗圃、Boss 小块、黑毯）；过期切口
-	if not cuts.is_empty():
-		cuts = cuts.filter(func(c): return float(c.until) > g.t)
+	# 限时地块（苗圃、Boss 小块、黑毯）
 	for k in list.duplicate():
 		if float(k.life) > 0.0 and g.t - float(k.born) >= float(k.life):
 			_remove(k, false)
@@ -420,8 +401,6 @@ func draw_ground(_w) -> void:
 			var e = g.enemies_sys.by_id(int(pid))
 			if e != null and not e.dead:
 				cv.draw_line(k.pos, e.pos, Color(0.6, 0.8, 1.0, 0.35), 1.5)
-	for c in cuts:
-		cv.draw_line(c.a, c.b, Color(0.85, 0.88, 0.95, 0.3 * clampf((float(c.until) - g.t) / 0.5, 0.0, 1.0)), float(c.w) * 2.0)
 
 
 ## 机器人：候选点在国度里扣分（攻速 −50% 的区域尽量不站）

@@ -151,10 +151,6 @@ func diff_name(tid: String, k: int) -> String:
 	return str(D.DIFF_PRESETS[k].name)
 
 
-func theme_name(tid: String) -> String:
-	return str(ThemePack.manifest_of(tid).get("name", tid))
-
-
 ## 强调色：清单 pick.accent → loading_tips.json boot_accent → 水月青
 func accent(tid: String) -> Color:
 	var pk = ThemePack.manifest_of(tid).get("pick", {})

@@ -308,12 +308,6 @@ func aim(e: Dictionary, c: Vector2, n: int, step: float, spd: float, tier: int, 
 	fan(e, c, (g.ppos - c).angle(), step * float(n - 1) * 0.5, n, spd, tier, pct, o)
 
 
-## 缺口朝向：缺口环两个缺口，一个朝主控（保证能躲），一个对面偏 90°
-func gaps_at(c: Vector2, k := 2) -> Array:
-	var a: float = (g.ppos - c).angle()
-	return [a] if k <= 1 else [a, a + PI * 0.6]
-
-
 ## ---- 预警（结算走 telegraph 现成 act：sweep 扇形 / shot 直线 / lob 落点圈 / stab 突进）
 ## 12-22 docs/448 D2：w_* 预警都带 bpct（原始 pct，只记账）：测试台单发分布按招式 pct 分开（telegraph.warn_damage 命中时设 bench_pct，同 hit_now）
 func w_cone(e: Dictionary, ang: float, half: float, r: float, dur: float, pct: float, nm: String, x := {}) -> Dictionary:
@@ -384,13 +378,6 @@ func obst_tick(e: Dictionary) -> void:
 		var rr: float = float(o.r) + 10.0
 		if d.length() < rr:
 			g.ppos = o.pos + (d.normalized() if d.length() > 0.1 else Vector2.DOWN) * rr
-
-
-func obst_at(e: Dictionary, p: Vector2, pad := 0.0) -> bool:
-	for o in e.get("obst", []):
-		if p.distance_to(o.pos) < float(o.r) + pad:
-			return true
-	return false
 
 
 ## ---- 延时队列

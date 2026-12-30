@@ -54,7 +54,6 @@ const SEG_GAPS := [0.7, 0.4, 0.65]   # 一幕慢、二幕快碎、三幕重（�
 const ACT_KIND := ["orb", "nerve", "nova"]   # 圆珠 / 梭形孢子针（按速度方向转）/ 脉动大孢子
 const ACT_TINT := [Color(1, 1, 1), Color(1.0, 0.86, 1.14), Color(0.82, 1.1, 1.0)]
 const DECLARE := 1.0      # 起手蓄势短停
-const SEG_GAP := 0.5      # 段间收势（用户 10-27：给玩家出手机会）
 const RECOVER := [2.6, 3.0, 3.6]   # 每幕收招破绽（用户 10-27：给干员输出的时间）
 const REST := 1.6         # 破绽后到下一组起手之间的空档
 const CARD_CAP := 30.0    # 保护性上限

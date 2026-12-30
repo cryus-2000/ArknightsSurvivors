@@ -14,7 +14,6 @@ const PxCells = preload("res://scripts/render/px_cells.gd")
 const LT := [Color("#1e0c16"), Color("#4a1c32"), Color("#8a3a5a"), Color("#c8668a"), Color("#eaa0b8"), Color("#fbe0ea"), Color("#ffffff")]   # 白 + 粉（11-07 用户「主色调应该是白+粉为主，一技能的蓝色去掉」；粉取 PRTS 立绘 #d090a0 色相约 345°，docs/272 §8）
 const TIDE := [Color("#140a10"), Color("#2a1620"), Color("#46283a"), Color("#6e4458"), Color("#a8788c"), Color("#e0bfca"), Color("#fff2f5")]   # 原深海蓝潮水，11-07 改粉雾（去蓝，docs/272 §8）
 const COOL := [Color("#16121c"), Color("#2a2430"), Color("#423a4a")]
-const DUST := [Color("#2a2a30"), Color("#3e3c44"), Color("#56545c"), Color("#6e6c74")]
 const NAVY := Color("#1c0c16")
 const VIOLET_L := Color(1.0, 0.62, 0.78)
 const SQ := 0.72
@@ -573,39 +572,10 @@ func _crack(R: float, ang: float, age: float, seed: int, life: float) -> Array:
 	return out
 
 
-## 同 grain()：[x, y, 颜色, 边长]；空 = 已熄灭
-func _grain(age: float, seed: int, kind: String) -> Array:
-	var life: float = {"shard": 0.8, "rock": 1.0, "drop": 0.85}[kind]
-	var land: float = {"shard": 0.3, "rock": 0.5, "drop": 0.4}[kind]
-	if age < 0.0 or age > life + land:
-		return []
-	var a: float = _hf(seed, 1, 31) * TAU
-	var spd: float = 20.0 + 40.0 * _hf(seed, 2, 32)
-	var vh: float = 30.0 + 50.0 * _hf(seed, 3, 33)
-	var G := 260.0
-	var t: float = minf(age, life)
-	var t_land: float = 2.0 * vh / G
-	var tt: float = minf(t, t_land)
-	var h: float = maxf(0.0, vh * tt - 0.5 * G * tt * tt) if t < t_land else 0.0
-	var landed: bool = t >= t_land
-	var c: Color
-	var sz := 2.0
-	match kind:
-		"shard":
-			c = LT[6] if age < 0.15 else (LT[5] if age < 0.4 else LT[3])
-		"rock":
-			c = (LT[4] if age < 0.2 else DUST[3]) if not landed else DUST[2]
-			sz = 4.0 if seed % 2 == 1 else 3.0
-		_:
-			c = TIDE[5] if not landed else TIDE[3]
-	return [cos(a) * spd * tt, sin(a) * spd * tt * SQ - h, c, sz / 2.0]
-
-
 ## 收尾斩击后的崩解（11-05 用户「碎石和尘土比原版薄，少了原作那种崩解感」；同 slab() / plume()）：
 ## 0–0.12 裂缝爆亮长出 → 0.06 起地面块沿裂缝掀起 → 0.12 起两侧尘墙冲起翻卷 → 约 0.5 秒碎石落地、弹一下、部分碎成小块 → 0.45 秒起尘土塌下散开，0.8 秒散完
 const WARM := [Color("#211d1a"), Color("#332d28"), Color("#4a423b"), Color("#655b52"), Color("#8a8076"), Color("#aea398")]
 const SLAB_N := 12     # 地面块总数（两侧合计）：配角，11-05 改主角为怪物崩解后减半
-const PLUME_N := 8     # 每侧尘墙团数（配角，压暗）
 
 
 func _slab(age: float, seed: int, nd: Vector2) -> Array:

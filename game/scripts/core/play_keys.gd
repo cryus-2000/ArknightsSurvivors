@@ -350,12 +350,6 @@ static func _phys() -> bool:
 	return p != null and bool(p.get("phys_keys"))
 
 
-static func _pad_using() -> bool:
-	var ml = Engine.get_main_loop()
-	var p = ml.root.get_node_or_null("Pad") if ml is SceneTree else null
-	return p != null and bool(p.get("using"))
-
-
 ## 兼容旧接口：键盘键 → 动作名（ult_on 不再区分）
 static func action_of(k: int, _ult_on := true) -> String:
 	_init_tables()

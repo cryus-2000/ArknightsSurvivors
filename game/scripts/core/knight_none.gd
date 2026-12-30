@@ -44,10 +44,6 @@ func tick_final() -> void:
 	pass
 
 
-func walk_to_center(_target: Vector2) -> void:
-	pass
-
-
 ## 10:00 骑士 Boss 的出现位置：没有骑士的主题不会刷骑士 Boss；万一刷了就在玩家处
 func take_over() -> Vector2:
 	return g.ppos

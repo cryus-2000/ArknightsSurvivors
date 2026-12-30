@@ -102,11 +102,6 @@ static func set_fx_show(lv: int) -> void:
 			r[str(path).split("/")[1]] = FX_SHOW[_fx_lv][path]
 
 
-static func fx_show_level() -> int:
-	_load()
-	return _fx_lv
-
-
 ## docs/139 画面眩晕排查的「推荐组合」试验开关 render/nausea_safe（缺省 0 = 不动）：1 时把 NAUSEA_SAFE 里的旋钮一次套上，
 ## 命令行 --bal= 单独写过的键优先。给用户同局对照用，缺省值等用户看过对照再定
 const NAUSEA_SAFE := {
@@ -244,10 +239,6 @@ static func base_v(path: String, default: float) -> float:
 		var b = _run_backup[path]
 		return float(b) if (b is float or b is int) else default
 	return v(path, default)
-
-
-static func run_over_keys() -> Array:
-	return _run_backup.keys()
 
 
 static func _node(keys: PackedStringArray, make: bool) -> Dictionary:

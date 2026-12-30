@@ -229,7 +229,6 @@ const KIND4 := {"texas": "追击", "lappland": "追击", "skadi": "追击", "spe
 	"exusiai": "附加", "typhon": "附加", "eyjafjalla": "附加", "suzuran": "附加", "irene": "附加", "wisadel": "附加", "logos": "附加",
 	"angelina": "聚拢", "gladiia": "聚拢", "ulpianus": "聚拢", "mizuki": "聚拢",
 	"saria": "掩护", "hoshiguma": "掩护", "kaltsit": "掩护", "lumen": "掩护", "skalter": "掩护"}
-const LAVA := Color(1.0, 0.42, 0.12)
 ## 连携熔岩块（用户 10-30「没有熔岩的力量感」）：暗红岩壳 + 裂缝透亮橙 + 橙白芯，沉甸甸地抛过去；
 ## 她自己技能的熔岩池是亮橙圆片，这里主体是暗色岩块（形态 / 明度跳开，不用白金）
 const CRUST := Color(0.15, 0.045, 0.035)

@@ -333,14 +333,6 @@ static func hi_path(name: String) -> String:
 	return q2 if q2 != "" else first_path(name)
 
 
-## 已载入贴图（tex 取到的）换成同名的界面精细版；不认识的原样返回
-static func hi_of(t: Texture2D) -> Texture2D:
-	if t == null:
-		return null
-	var n: String = _name_rid.get(tkey(t), "")
-	return tex_hi(n) if n != "" else t
-
-
 static func op_1x_on() -> bool:
 	if _op1x < 0:
 		var Bal = load("res://scripts/core/balance.gd")
