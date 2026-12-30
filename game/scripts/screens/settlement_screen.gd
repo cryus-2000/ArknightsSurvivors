@@ -102,6 +102,8 @@ func tick(dt: float) -> void:
 func set_model(value: Dictionary) -> void:
 	model = value
 	rows = model.get("rows", []).filter(func(r): return str(r.key) != RS.OTHER)
+	for r in rows:
+		g.panel_ui.op_idle(str(r.key))   # 全队立绘开页时先读好（按干员缓存）：等淡入那一刻才读会顿一下
 
 func _won() -> bool:
 	return str(model.get("result", "")) == "win"
