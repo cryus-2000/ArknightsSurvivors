@@ -552,7 +552,6 @@ func _beat(e: Dictionary, km) -> void:
 	w.cb = func(ww):
 		_recover(e, 0.45)
 		_ent(e, {"k": "redslash", "pos": p, "ang": float(ww.ang), "r": float(ww.len), "life": 0.25})
-	_fx("beat", p, (g.ppos - p).angle(), 0.0)
 
 
 ## ---- H 降下国度（12-02 用户加、同日改进招序替换投刃，docs/393 §15.18；只利刃，游荡者不带）：

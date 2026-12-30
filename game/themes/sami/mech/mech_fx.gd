@@ -128,8 +128,6 @@ const TEALC := [Color(0.03, 0.03, 0.04), Color(0.13, 0.13, 0.16), Color(0.32, 0.
 
 const LIL := [Color(0.3, 0.16, 0.45), Color(0.54, 0.28, 0.8), Color(0.7, 0.46, 0.95), Color(0.85, 0.7, 1.0), Color(1.0, 0.96, 1.0)]   # 克雷松淡紫 270°
 
-const WILLC := [Color(0.3, 0.22, 0.45), Color(0.62, 0.62, 0.8), Color(0.86, 0.86, 0.98), Color(1.0, 1.0, 1.0)]   # 意志冰白低饱和 + 暗紫边
-
 var lil_puff: Array = []
 
 var lil_band: Texture2D
@@ -1463,41 +1461,24 @@ func blade_event(kind: String, p: Vector2, a := 0.0, b := 0.0, lead := -1.0) -> 
 				if ev0[0] == "fslash" and (ev0[1] as Vector2).distance_to(p) < 40.0 and absf(g.t - float(ev0[3])) < 0.3:
 					return
 			bevents.append(["fslash", p, a, g.t + maxf(0.0, lead) - 0.06, false, b if b > 0.0 else 150.0])
-		"spin", "dash":
+		"spin":
 			bevents.append([kind, p, a, g.t, false, b])
-		"beat":
-			# 11-30 原作设定重写（docs/393 §15.9）：b = 0 = 「处刑」起手（画面在红漩 / 刑道预警 / 斩光里，这里不画）；
-			# b = 1 = 游荡者「黑毯之刃」：国度里竖起 3 把刃，0.3 秒后斩向队长（刃波同时飞出）
-			if b > 0.5:
-				bevents.append(["kblade", p, a, g.t, false])
-				_fog(p, 3, 0.8, 0.0, true, 1.4)
-				embers(p, 3, FOG[2], 110.0, 200.0, 0.45, 4.0)
-		"rise":
-			# 同行者从国度里升起：脚下黑雾翻开、往上冲，暗红火星往上飘（剪影本身在 _draw_shades 里先头后脚地冒出来）
-			_fog(p, 4, 0.9, 0.0, true, 1.5)
-			for j in 5:
-				_fog(p + Vector2(rng.randf_range(-16, 16), rng.randf_range(-6, 6)), 1, 0.8, 0.06 * float(j), false, 1.0, Vector2(rng.randf_range(-20, 20), -rng.randf_range(60, 110)))
-			embers(p, 5, BLOOD[1], 80.0, -30.0, 0.8, 4.0)
-		"erupt", "rain":
-			bevents.append([kind, p, a, g.t + b, false])
-		"flake", "lash", "snap":   # snap = 骑着马连抽两下的第一下：抽直就收，不落地弯成 S 形
+		"lash", "snap":   # snap = 骑着马连抽两下的第一下：抽直就收，不落地弯成 S 形
 			bevents.append([kind, p, a, g.t, false, b])
-			if canon.on() and kind != "flake":   # 抽过的那条道、往回抽的那道 S 形，一路炸起来（docs/448 §10.11）
+			if canon.on():   # 抽过的那条道、往回抽的那道 S 形，一路炸起来（docs/448 §10.11）
 				canon.land.lash(p, a, b, 20.0, LASH_HIT)
 				if kind == "lash":
 					canon.land.reel(p, a, b, 22.0, LASH_HIT + 0.55)
-		"whip", "shade":
-			# 鞭长按扇形半径：鞭扫 120°/r260、鞭影 90°/r200、战意鞭笞 50°/r220；shade = 片影跟着抽（暗一档 + 片影身形）
+		"whip":
+			# 鞭长按扇形半径：鞭扫 120°/r260、90° 上下 r200、战意鞭笞 50°/r220
 			var wl: float = 260.0 if absf(b) > 0.9 else (200.0 if absf(b) > 0.6 else 220.0)   # b < 0 = 反手，从另一头扫过来
-			bevents.append(["whip", p, a, g.t, false, b, wl, kind == "shade"])
+			bevents.append(["whip", p, a, g.t, false, b, wl])
 		"rider":
 			runners.append(["rider", p, a, b, g.t, b / 1600.0])   # 可汗片影冲过（1600 px/秒）
 		"beast":
 			runners.append(["beast", p, a, b, g.t, 0.35])          # 王者友伴扑击
 		"rewind":
 			sparks(p + Vector2(0, -16), 0.0, PI, 5, 160.0, [Color(1, 1, 0.9), LUKA, LUKA_O, LUKA_D], true, 0.25)
-		"dial":
-			bevents.append([kind, p, a, g.t, false, b, -1])
 		"flash":
 			# 路加出手火光（王令 / 历法环 / 逆历 / 瞬身）：手边一团金橙火花往外溅 + 金黄余烬
 			sparks(p + Vector2(0, -34), a, b if b > 0.0 else PI, 14, 280.0, [Color(1, 1, 0.92), LUKA, LUKA_O, LUKA_D], true, 0.35)   # docs/429 第 5 项：金黄余烬删掉
@@ -1606,54 +1587,6 @@ func _rise_blade(w, base: Vector2, h: float, ld: Vector2, lean: float, wd := 11.
 	w.tb_poly(PackedVector2Array([base - n * hw, base + up * h * m - n * hw, base + up * h, base + up * h * m + n * hw, base + n * hw]), BK)
 	w.tb_poly(PackedVector2Array([base + n * (hw - 3.0), base + up * h * m + n * (hw - 3.0), base + up * h, base + up * h * m + n * hw, base + n * hw]), BLOOD[2])
 	w.tb_line(_snap(base + up * 4.0), _snap(base + up * (h - 6.0)), Color(1.0, 0.95, 0.92), 2.0)
-
-
-## 刃林大刃的数量 / 位置 / 倒向（预警和结算共用，按国度圆心哈希定形，两边对得上）
-func _kb_n(r: float) -> int:
-	return clampi(int(r / 22.0), 3, 5)
-
-
-func _kb_pos(c: Vector2, r: float, j: int, n: int, sd: int, gy: float) -> Vector2:
-	if n >= 4 and j == 0:
-		return c + Vector2(0, 4)
-	var m: int = n - 1 if n >= 4 else n
-	var jj: int = j - 1 if n >= 4 else j
-	var a: float = float(sd % 628) / 100.0 + TAU * float(jj) / float(m)
-	return c + Vector2(cos(a), sin(a) * gy) * r * 0.55
-
-
-func _kb_dir(c: Vector2, q: Vector2, sd: int) -> Vector2:
-	var d: Vector2 = q - c
-	if d.length() < 8.0:
-		return Vector2.from_angle(float(sd % 628) / 100.0 + PI / 5.0)
-	return d.normalized()
-
-
-## 大刃（刃林）：底 base、高 h、宽 wd；lean 0 直立 → 1 朝 ld 倒地。刃身两面明暗（背光面黑钢、受光面钢灰）、
-## 一侧深红刃口、中脊白高光、暗描边；脚下落影 + 黑烟环（刃从烟里长出来）
-func _big_blade(w, base: Vector2, h: float, wd: float, ld: Vector2, lean: float) -> void:
-	if h < 2.0:
-		return
-	var gd := Vector2(ld.x, ld.y * 0.55).normalized()
-	var up: Vector2 = Vector2(0, -1).lerp(gd, lean).normalized()
-	var n := up.orthogonal()
-	var hw: float = wd * 0.5
-	var sl: float = h * (0.3 + 0.7 * lean)
-	var gn := gd.orthogonal()
-	w.tb_poly(PackedVector2Array([base - gn * (hw + 4.0), base + gd * sl - gn * 3.0, base + gd * (sl + 4.0), base + gd * sl + gn * 3.0, base + gn * (hw + 4.0)]), Color(0.05, 0.03, 0.06, 0.5))
-	var sh: float = h * 0.62
-	var tip: Vector2 = base + up * h
-	var L0: Vector2 = base - n * hw
-	var R0: Vector2 = base + n * hw
-	var L1: Vector2 = base + up * sh - n * hw
-	var R1: Vector2 = base + up * sh + n * hw * 0.9
-	var o: float = 2.5
-	w.tb_poly(PackedVector2Array([L0 - n * o + up * -1.0, L1 - n * o, tip + up * (o + 1.5), R1 + n * o, R0 + n * o + up * -1.0]), OLC)
-	w.tb_poly(PackedVector2Array([L0, L1, tip, base + up * sh * 0.95, base]), BK)
-	w.tb_poly(PackedVector2Array([base, base + up * sh * 0.95, tip, R1, R0]), STEEL[2])
-	w.tb_poly(PackedVector2Array([R0 - n * 3.0, R1 - n * 3.0, tip, R1, R0]), BLOOD[2])
-	w.tb_line(_snap(base + up * 6.0), _snap(base + up * (h - 8.0)), Color(1.0, 0.95, 0.92), 2.0)
-	w.tb_quad(_snap(base - n * (hw + 7.0) + Vector2(0, -2)), _snap(base + n * (hw + 7.0) + Vector2(0, -2)), _snap(base + n * (hw + 5.0) + Vector2(0, 4)), _snap(base - n * (hw + 5.0) + Vector2(0, 4)), FOG[0])
 
 
 ## 刃尖冒头：地上一点黑刃尖（高 h），预警进度越后越高
@@ -1971,18 +1904,11 @@ func _blade_front(w, now: float) -> void:
 						_redslash2(w, x, u, first)   # 漆黑长枪：贴地飞行的窄斩波（11-28）
 				_:
 					pass   # 12-02：投刃·切雾已删（Boss 19f726d5c），未知实体不再兜底画成投刃刃片
-	# 刃林喷发（国度爆发 / 皇帝的猎杀）、刃雨
 	var keep: Array = []
 	for ev in bevents:
 		var tf: float = ev[3]
 		var age: float = now - tf
 		var p: Vector2 = ev[1]
-		if ev[0] == "flake":
-			if age > 1.4:
-				continue
-			keep.append(ev)
-			_draw_flake(w, p, age, float(ev[5]))
-			continue
 		if ev[0] == "whip":
 			if age > 0.5:
 				continue
@@ -2003,24 +1929,6 @@ func _blade_front(w, now: float) -> void:
 			else:
 				_draw_lash(w, ev, age)
 			continue
-		if ev[0] == "dial":
-			if age > float(ev[5]) + 0.12 * 20.0 + 0.5:
-				continue
-			keep.append(ev)
-			_draw_dial(w, ev, age)
-			continue
-		if ev[0] == "star":
-			if age > 0.25:
-				continue
-			keep.append(ev)
-			var sk: float = 1.0 - age / 0.25
-			var ss: float = 30.0 * (0.6 + 0.4 * sk)
-			for dd in [Vector2(1, 0), Vector2(0, 1)]:
-				var vv: Vector2 = dd * ss
-				var tt: Vector2 = Vector2(-dd.y, dd.x) * 4.0
-				w.tb_poly(PackedVector2Array([p - vv, p + tt, p + vv, p - tt]), BLOOD[2])
-				w.tb_poly(PackedVector2Array([p - vv * 0.6, p + tt * 0.5, p + vv * 0.6, p - tt * 0.5]), Color(1, 0.9, 0.85))
-			continue
 		if ev[0] == "imp":   # 12-02 国度斩击落点冲击（裂地 v3 做法）：裂纹 + 墨烟尘墙 + 0.2 秒余震
 			if age > 0.9:
 				continue
@@ -2036,12 +1944,6 @@ func _blade_front(w, now: float) -> void:
 				_exec_charge(w, ev, age)
 			if age >= 0.0:
 				_exec_slash(w, ev, age)
-			continue
-		if ev[0] == "kblade":
-			if age > 0.62:
-				continue
-			keep.append(ev)
-			_kblade(w, ev, age)
 			continue
 		if ev[0] == "beat":
 			# 同行者挥刀（30° 刃波的出处）：r70 小刀光，压力层 = 小而统一
@@ -2080,77 +1982,6 @@ func _blade_front(w, now: float) -> void:
 					sparks(p + Vector2.from_angle(float(ev[2])) * float(ev[5]) * 0.75, float(ev[2]), 0.4, 6, 300.0, SLASH_SPK, true, 0.2)
 				_small_slash(w, p, float(ev[2]), float(ev[5]), age)
 			continue
-		if ev[0] == "dash":
-			continue   # 12-03 协调人：全程暗红斩痕读成激光（用户否过）；冲刺画面全由 _blade_gait 出（残影 2 个 + 犁沟 + 尘浪）
-		if ev[0] == "erupt":
-			# 刃林（用户 11-25 第二次退回：成片、有体积、少而大）：预警后段已冒头的 3–5 把大刃，结算时 0.14 秒从黑烟里竖到全高，
-			# 停一拍，0.3–0.46 秒一起朝外倒下砸地（落地扬黑烟 + 火星），之后沉进烟里
-			if age > 0.85:
-				continue
-			keep.append(ev)
-			if age < 0.0:
-				continue
-			var kr: float = ev[2]
-			var gy2: float = g.combat.GROUND_Y
-			var sdk2: int = absi(hash(Vector2i(int(p.x), int(p.y)))) % 997
-			var nb: int = _kb_n(kr)
-			if not ev[4]:
-				ev[4] = true
-				for i in 12:
-					_fog(p + Vector2.from_angle(TAU * i / 12.0) * kr * rng.randf_range(0.3, 0.95), 1, 0.8, 0.0, false, 1.2)
-				for j in nb:
-					var bq: Vector2 = _kb_pos(p, kr, j, nb, sdk2, gy2)
-					_fog(bq, 3, 0.7, 0.0, false, 1.1, Vector2(0, -30))
-					sparks(bq + Vector2(0, -20), -PI * 0.5, 0.7, 6, 300.0, BLOOD, true, 0.35)
-			var landed: bool = ev.size() > 5
-			for j in nb:
-				var bq2: Vector2 = _kb_pos(p, kr, j, nb, sdk2, gy2)
-				var od2: Vector2 = _kb_dir(p, bq2, sdk2)
-				var H: float = 78.0 + 12.0 * float(j % 2)
-				var hk: float = clampf(age / 0.14, 0.0, 1.0)
-				hk = 1.0 - (1.0 - hk) * (1.0 - hk)
-				var hh: float = lerpf(30.0, H, hk)
-				var fall: float = clampf((age - 0.3) / 0.16, 0.0, 1.0)
-				fall = fall * fall
-				var sink: float = clampf((0.85 - age) / 0.3, 0.0, 1.0)
-				var trem: float = sin(age * 90.0 + float(j)) * 1.5 if age > 0.14 and age < 0.3 else 0.0
-				_big_blade(w, bq2 + Vector2(trem, 0), hh * (0.35 + 0.65 * sink), 22.0 + 4.0 * float(j % 2), od2, fall * 0.92)
-				if fall >= 1.0 and not landed:
-					var gd2 := Vector2(od2.x, od2.y * 0.55).normalized()
-					for s in 4:
-						_fog(bq2 + gd2 * H * (0.2 + 0.25 * float(s)), 1, 0.7, 0.0, true, 1.0, gd2.orthogonal() * (40.0 if s % 2 == 0 else -40.0))
-					sparks(bq2 + gd2 * H * 0.9, od2.angle(), 1.2, 8, 260.0, BLOOD, true, 0.3)
-					embers(bq2 + gd2 * H * 0.5, 5, FOG[2], 120.0, 260.0, 0.45, 4.0)
-			if age >= 0.46 and not landed:
-				ev.append(true)
-		else:
-			if age > 0.5:
-				continue
-			keep.append(ev)
-			if age < -0.28:
-				continue
-			if age < 0.0:
-				# 从天上落下的刃：刃尖朝下，两层残影
-				var k2: float = (age + 0.28) / 0.28
-				for gh in 3:
-					var kk: float = clampf(k2 - float(gh) * 0.12, 0.0, 1.0)
-					var y: float = -170.0 * (1.0 - kk * kk)
-					var tipp: Vector2 = p + Vector2(0, y)
-					var col2: Color = BK if gh == 0 else FOG[1 + mini(gh, 1)]
-					if gh == 0:
-						w.tb_poly(PackedVector2Array([tipp + Vector2(0, 3), tipp + Vector2(-8, -18), tipp + Vector2(0, -44), tipp + Vector2(8, -18)]), OLC)
-					w.tb_poly(PackedVector2Array([tipp, tipp + Vector2(-6, -18), tipp + Vector2(0, -40), tipp + Vector2(6, -18)]), col2)
-					if gh == 0:
-						w.tb_poly(PackedVector2Array([tipp + Vector2(1, -2), tipp + Vector2(6, -18), tipp + Vector2(0, -40), tipp + Vector2(3, -18)]), BLOOD[2])
-						w.tb_line(_snap(tipp + Vector2(0, -6)), _snap(tipp + Vector2(0, -34)), Color(1.0, 0.95, 0.92), 2.0)
-				continue
-			if not ev[4]:
-				ev[4] = true
-				sparks(p + Vector2(0, -6), -PI * 0.5, 1.3, 10, 260.0, BLOOD, true, 0.3)
-				_fog(p, 4, 0.6)
-				embers(p, 5, FOG[2], 120.0, 280.0, 0.45, 4.0)
-			# 插在地上，0.35 秒后沉下去
-			_rise_blade(w, p, 30.0 * clampf((0.5 - age) / 0.15, 0.0, 1.0), Vector2.RIGHT, 0.0, 9.0)
 	bevents = keep
 	w.tb_flush()
 
@@ -3445,40 +3276,7 @@ func _band_tex(cv, tx: Texture2D, a: Vector2, b: Vector2, hw: float, al: float) 
 
 ## ==== 结局 Boss 招牌招（用户 11-25 定方向，docs/401 §14）
 
-## 意志【风雪环】：弹排好的 0.9 秒里，脚下一枚雪花印六臂长出（冰晶菱块 + 侧枝，冰白 + 暗紫边），到点迸散成冰屑
-func _draw_flake(w, c: Vector2, age: float, hold: float) -> void:
-	var grow: float = clampf(age / (hold * 0.6), 0.0, 1.0)
-	grow = 1.0 - (1.0 - grow) * (1.0 - grow)
-	var fade: float = clampf((1.4 - age) / 0.45, 0.0, 1.0)
-	if age >= hold and age - 1.0 / 30.0 < hold:
-		for k in 6:
-			sparks(c + Vector2.from_angle(TAU * k / 6.0) * 60.0, TAU * k / 6.0, 0.5, 4, 220.0, [WILLC[3], WILLC[2], WILLC[1], WILLC[0]], true, 0.35)
-	var L: float = 140.0 * grow   # 臂要伸出意志本体（本体约 70 宽）才看得见
-	for k in 6:
-		var a: float = TAU * float(k) / 6.0 + PI / 6.0
-		var d := Vector2(cos(a), sin(a) * 0.62)
-		var nv := Vector2(-d.y, d.x).normalized()
-		var x := 10.0
-		var i := 0
-		while x < L:
-			var q: Vector2 = c + d * x
-			var s: float = (7.0 - x / 22.0) * fade
-			if s > 1.0:
-				var dia := PackedVector2Array([q + d * (s + 2.0), q + nv * (s * 0.6 + 2.0), q - d * (s + 2.0), q - nv * (s * 0.6 + 2.0)])
-				w.tb_poly(dia, WILLC[0])
-				w.tb_poly(PackedVector2Array([q + d * s, q + nv * s * 0.6, q - d * s, q - nv * s * 0.6]), WILLC[2])
-				w.tb_poly(PackedVector2Array([q + d * s, q + nv * s * 0.6, q]), WILLC[3])
-				if i % 2 == 1 and x > 24.0:
-					for sg in [-1.0, 1.0]:
-						var br: Vector2 = (d * 0.5 + nv * sg * 0.85).normalized()
-						var bl: float = 14.0 * fade * grow
-						w.tb_line(_snap(q), _snap(q + br * bl), WILLC[0], 4.0)
-						w.tb_line(_snap(q), _snap(q + br * bl), WILLC[2], 2.0)
-			x += 14.0
-			i += 1
-
-
-## 哈兰【鞭扫 / 鞭影】：鞭从手里甩出扫过扇形（0.16 秒），鞭身各段按离手远近滞后 → 弯出挥鞭弧；身后留两道变暗的残影，
+## 哈兰【鞭扫】：鞭从手里甩出扫过扇形（0.16 秒），鞭身各段按离手远近滞后 → 弯出挥鞭弧；身后留两道变暗的残影，
 ## 扫到头鞭梢炸响（火星 + 沙尘），再往回收；粗 7 → 2 像素，暗红 + 亮脊 + 暗描边
 func _whip_pts(hand: Vector2, a0: float, a1: float, age: float, L: float) -> PackedVector2Array:
 	var pts := PackedVector2Array([hand])
@@ -3586,12 +3384,9 @@ func _draw_whip(w, ev: Array, age: float) -> void:
 	var ca: float = ev[2]
 	var half: float = absf(ev[5])
 	var sw: float = -1.0 if float(ev[5]) < 0.0 else 1.0
-	var shade: bool = ev.size() > 7 and ev[7]
 	var hand: Vector2 = c + Vector2(0, -26)
-	var up: float = 0.0 if shade else _whip_hand(c).y + 26.0   # 手比 26 高（骑着马）还是低（站着）；梢还是扫在地上那道弧上。片影骑手的手就在 26 高
+	var up: float = _whip_hand(c).y + 26.0   # 手比 26 高（骑着马）还是低（站着）；梢还是扫在地上那道弧上
 	var L: float = float(ev[6]) if ev.size() > 6 else 150.0
-	if shade and age < 0.45:
-		_runner_pose(w, "rider", c, Vector2.from_angle(ca), age, 0.85 * clampf((0.45 - age) / 0.15, 0.0, 1.0), _runner_fr("whip", age, 0.0))
 	var a0: float = ca - sw * (half + 0.25)
 	var a1: float = ca + sw * (half + 0.1)
 	var fade: float = clampf((0.5 - age) / 0.2, 0.0, 1.0)
@@ -3624,7 +3419,7 @@ func _draw_whip(w, ev: Array, age: float) -> void:
 		_crack_star(w, tip, 1.0 - (age - at) / 0.1)
 	if not ev[4] and age >= at:
 		ev[4] = true   # docs/429 第 5 项：鞭梢火花 / 碎块 / 沙尘删掉，只留 鞭身 + 挥动拖影 + 爆星
-		if canon.on() and not shade:
+		if canon.on():
 			canon.mark("khan", tip, 70.0, 12, (tip - c).orthogonal() * -sw)   # 顺着扫过去的方向溅；地上的焦痕归 twin_warn（结算那一刻起，追着鞭梢长）
 
 
@@ -3759,49 +3554,6 @@ func _draw_reel(w, ev: Array, t: float, low: bool) -> void:
 	if not ev[4] and t >= 0.0:
 		ev[4] = true
 		canon.mark("khan", c + d * L, 60.0, 8, d)
-
-
-## 路加【日晷】：地上 20 道金黄刻度依次长出（每 5 道一道长的），中间一根晷针投下暗影、按刻度顺时针扫；
-## 扫到哪道刻度，那道刻度闪金橙、弹从那里射出（弹本身走 mid_cards，弹环金黄 64°）
-func _draw_dial(w, ev: Array, age: float) -> void:
-	var c: Vector2 = ev[1]
-	var R: float = ev[2]
-	var delay: float = ev[5]
-	var gy := 0.62
-	var fade: float = clampf((delay + 0.12 * 20.0 + 0.5 - age) / 0.4, 0.0, 1.0)
-	var cur: int = int(floor((age - delay) / 0.12)) if age >= delay else -1
-	for i in 20:
-		var a: float = TAU * float(i) / 20.0 - PI * 0.5
-		var d := Vector2(cos(a), sin(a) * gy)
-		var grow: float = clampf((age - float(i) * 0.02) / 0.25, 0.0, 1.0) * fade
-		if grow <= 0.0:
-			continue
-		var long: bool = i % 5 == 0
-		var ln: float = (32.0 if long else 20.0) * grow
-		var wd: float = 9.0 if long else 6.0
-		var q0: Vector2 = c + d * (R - ln * 0.5)
-		var q1: Vector2 = c + d * (R + ln * 0.5)
-		var lit: bool = i <= cur and cur - i < 3
-		w.tb_line(_snap(q0), _snap(q1), LUKA_D, wd + 2.0)
-		w.tb_line(_snap(q0), _snap(q1), LUKA_O if lit else LUKA, wd)
-		if lit and cur == i:
-			w.tb_line(_snap(q0), _snap(q1), Color(1.0, 1.0, 0.9), maxf(2.0, wd - 3.0))
-		if i == cur and int(ev[6]) != i:
-			ev[6] = i
-			sparks(c + d * R, a, 0.8, 6, 200.0, [Color(1.0, 1.0, 0.9), LUKA, LUKA_O, LUKA_D], true, 0.28)
-	# 晷针影：暗褐三角，从圆心指向当前刻度（出弹前指向第 0 道、慢慢立起）
-	var ga: float = TAU * float(maxi(cur, 0)) / 20.0 - PI * 0.5
-	if cur >= 0:
-		ga += TAU / 20.0 * clampf((age - delay - 0.12 * float(cur)) / 0.12, 0.0, 1.0)
-	var gl: float = R * 0.85 * clampf(age / 0.5, 0.0, 1.0) * fade
-	if gl > 2.0:
-		var gd := Vector2(cos(ga), sin(ga) * gy)
-		var gn := Vector2(-gd.y, gd.x).normalized()
-		w.tb_poly(PackedVector2Array([c + gn * 7.0, c + gd * gl, c - gn * 7.0]), Color(0.18, 0.12, 0.05, 0.85))
-		w.tb_poly(PackedVector2Array([c + gn * 4.0, c + gd * gl * 0.92, c]), LUKA_D)
-	# 晷心：金橙小柱
-	w.tb_poly(PackedVector2Array([c + Vector2(-5, 0), c + Vector2(0, -22) * fade, c + Vector2(5, 0)]), LUKA_D)
-	w.tb_poly(PackedVector2Array([c + Vector2(-3, 0), c + Vector2(0, -19) * fade, c + Vector2(1, 0)]), LUKA_O)
 
 
 ## 克雷松【稳定场】：设施是金属塔（cresson_canon._devs / _pillars），这里留光柱和场地纹理；
@@ -4498,15 +4250,13 @@ func _warn_burst(t: Dictionary, ot: String) -> void:
 
 ## 随从换原作帧条（12-22 用户「遵守原著，不要自己乱改」，先出样张）：旋钮 boss/canon_runners，缺省 0 = 下面 _runner_pose 的平涂多边形。
 ## 王者友伴 = e_sami_hound（鬃毛狮子），可汗片影 = e_sami_shadow（持枪步行的黑影，原作没有马）。返回这一刻用 [哪条帧条, 第几帧]，空 = 旋钮关着
-## run = 已经跑了多远（鞭影 = 抽鞭多久，秒）；left = 离到头还有多久（秒，负 = 到头以后）；d = 往哪边冲
+## run = 已经跑了多远；left = 离到头还有多久（秒，负 = 到头以后）；d = 往哪边冲
 const RUN_STEP := 52.5      # 狮子每跑这么远换一帧（4 帧一个步子 = 210 px，王令一扑 420 = 两步）：按路程走，脚不打滑
 const SHADE_STEP := 160.0   # 片影走路帧每冲这么远换一帧（1600 px/秒 = 0.1 秒一帧）
 
 func _runner_fr(kind: String, run: float, left: float, d := Vector2.RIGHT) -> Array:
 	if Bal.v("boss/canon_runners", 0.0) <= 0.0:
 		return []
-	if kind == "whip":
-		return ["_attack", 1 if run < 0.08 else (3 if run < 0.3 else 4)]   # 跟着哈兰抽鞭：收枪 → 前刺 → 收枪
 	if kind == "beast" and left > 0.0:
 		return ["_move", int(run / RUN_STEP) % 4]
 	if kind == "rider" and absf(d.y) > absf(d.x) * 1.2:
@@ -6803,26 +6553,6 @@ func _blast_fx(w, x: Dictionary, t: float, life: float, first: bool) -> void:
 	var gr: float = 1.0 - pow(1.0 - clampf(t / 0.25, 0.0, 1.0), 2.0)
 	_ink_disc(g.wcv, p, r * 1.05, gr, 0.95 * (1.0 - clampf((u - 0.7) / 0.3, 0.0, 1.0)), int(p.x) * 7 + int(p.y))
 
-
-## 游荡者「黑毯之刃」：国度黑雾里一前两后竖起 3 把黑刃（0–0.2 秒冒头），0.3 秒时一起朝队长倒下斩出（r70 小刀光，同刃波 40°），之后沉回雾里
-func _kblade(w, ev: Array, age: float) -> void:
-	var p: Vector2 = ev[1]
-	var ka: float = float(ev[2])
-	var kd := Vector2.from_angle(ka)
-	var kn := kd.orthogonal()
-	var sink: float = clampf((0.62 - age) / 0.2, 0.0, 1.0)
-	var lean: float = clampf((age - 0.3) / 0.08, 0.0, 1.0) * 0.9
-	for j in 3:
-		var hk: float = clampf((age - 0.05 * float(j)) / 0.15, 0.0, 1.0)
-		hk = 1.0 - (1.0 - hk) * (1.0 - hk)
-		var base: Vector2 = p + kn * (float(j) - 1.0) * 20.0 - kd * absf(float(j) - 1.0) * 8.0
-		_rise_blade(w, base, (30.0 + 6.0 * float((j + 1) % 2)) * hk * sink, kd, lean, 9.0)
-	if age >= 0.3:
-		if not ev[4]:
-			ev[4] = true
-			sparks(p + kd * 40.0, ka, 0.7, 8, 300.0, BLOOD, true, 0.25)
-			_fog(p, 3, 0.6, 0.0, false, 1.3, kd * 140.0 + Vector2(0, -30))
-		_big_slash2(w, g.wcv, p, ka, 70.0, age - 0.3, PI * 20.0 / 180.0, 0.1)
 
 ## ---- 同行者（docs/393 §15.9：「它为死亡铺就了黑色的地毯，杀不死它的，都将与它同行」）：倒在它刀下的亡者残影。
 ## 利刃本体走路帧缩小一号（0.8）、压成 3 档暗色剪影（刃口红、眼睛换红），下摆按像素散成黑雾；半透明。
