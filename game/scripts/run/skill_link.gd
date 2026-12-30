@@ -236,7 +236,6 @@ static func _step_sample(u, a: Dictionary) -> bool:
 				return false
 			if not a.done.has("hit") and pxo:
 				a.done["hit"] = true
-				u.g.vfx.stop(0.07, "link", true)   # 砸地顿一下
 				var hr2: float = r * 0.75
 				var burn2: Array = u.in_circle(c, hr2)
 				a["burn"] = burn2
@@ -249,7 +248,6 @@ static func _step_sample(u, a: Dictionary) -> bool:
 				a.rock.life = 0.0
 				a.rock.max = 0.0
 				a.shadow.max = 0.0
-				u.g.vfx.stop(0.07, "link", true)   # 砸地顿一下
 				var hr: float = r * 0.75
 				u.light(c, 300.0, CRACK, 0.7)
 				u.debris(c, CRACK, 3)
@@ -606,7 +604,6 @@ static func _step16(u, a: Dictionary) -> bool:
 					LFB.sg_dash(u, q, (Vector2(a.tp) - Vector2(a.fp)).normalized())
 				return false
 			if once.call("slam"):
-				u.g.vfx.stop(0.05, "link", true)
 				if Fxr.owns(p):
 					Fxr.ev(p, "link_slam", {"c": c, "es": u.in_circle(c, 90.0)})   # 转平面（docs/264）：尾锤大砸坑由 fx_pxplane 画（只画）
 				else:
@@ -799,7 +796,6 @@ static func _step16(u, a: Dictionary) -> bool:
 				LFA.ulpianus_fly(u, a.fp, q, t / T)
 				return false
 			if once.call("pin"):
-				u.g.vfx.stop(0.05, "link", true)
 				var tg: Variant = a.get("tg")
 				if tg != null and not tg.dead:
 					_hit16(p, tg, "掷锚", 1.0)
