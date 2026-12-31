@@ -60,8 +60,6 @@ run.gd.run.build_affinity.000,Levitate / Weightless excluded,浮遊 / 反重力�
 run.gd.run.build_affinity.001,Highest,最大値,최댓값,取高,模型,,自译,自译
 run.gd.run.build_affinity.002,Stack,重複,중첩,叠加,模型,,自译,自译
 run.gd.run.build_affinity.003,Takes effect upon joining:,加入時に発動：,합류 시 즉시 적용:,入队即生效：,模型,,自译,自译
-run.gd.run.build_affinity.004,Synergy,連動,시너지,联动,模型,,自译；联动（藏品搭配、专属二人组）和连携分开写（docs/276 §16）,自译；联动（藏品搭配、专属二人组）和连携分开写（docs/276 §16）
-run.gd.run.build_affinity.005,Synergy:,連動：,시너지:,联动：,模型,,自译,自译；联动（藏品搭配、专属二人组）和连携分开写（docs/276 §16）
 run.gd.run.build_affinity.006,With %s '%s',%sと「%s」,%s '%s'와 함께,与%s「%s」,模型,,自译,自译
 run.gd.run.build_affinity.007,"After inheritance: %s, Skill %s",継承後：%s、スキル %s,"계승 후: %s, 스킬 %s",继承后：%s，技能 %s,模型,,自译,自译
 run.gd.run.build_affinity.008,Elite 0,昇進0,정예화 0,精英零,模型,,自译；精英化阶段照官方写 昇進，エリート 是精英敌人（docs/276 §16）,自译；精英化阶段照官方写 정예화，엘리트 是精英敌人（docs/276 §16）
@@ -70,8 +68,6 @@ run.gd.run.build_affinity.010,Elite 2,昇進2,정예화 2,精英二,暂定,暂�
 run.gd.run.build_affinity.011,None,なし,없음,无,模型,,自译,自译
 run.gd.run.build_affinity.012,Benefit Added:,恩恵追加：,추가된 혜택:,新增受益：,模型,,自译,自译
 run.gd.run.build_affinity.013,Benefit Lost:,恩恵喪失：,상실한 혜택:,失去受益：,模型,,自译,自译
-run.gd.run.build_affinity.014,Synergy Added:,連動追加：,추가된 시너지:,新增联动：,模型,,自译；联动（藏品搭配、专属二人组）和连携分开写（docs/276 §16）,自译；联动（藏品搭配、专属二人组）和连携分开写（docs/276 §16）
-run.gd.run.build_affinity.015,Synergy Lost:,連動喪失：,상실한 시너지:,失去联动：,模型,,自译；联动（藏品搭配、专属二人组）和连携分开写（docs/276 §16）,自译；联动（藏品搭配、专属二人组）和连携分开写（docs/276 §16）
 run.gd.run.build_affinity.016,Does not stack with %s (higher value applies),%sと重複せず、高い方を適用,%s와(과) 중첩되지 않고 더 높은 수치 적용,与%s取高,人改,,自译,自译
 run.gd.run.build_affinity.018,Stacks with %s,%sと重複可能,%s와(과) 중첩,与%s叠加,人改,,自译,自译
 run.gd.run.build_affinity.017,etc.,など,등,等,人改,自译；通读时整句改写（docs/276 §16.9）,自译；通读时整句改写（docs/276 §16.9）,自译；通读时整句改写（docs/276 §16.9）
@@ -1344,8 +1340,6 @@ Boss 演练 · %s · 不记录通关进度,Boss Drill · %s · Clear progress no
 取高,Highest,最大値,최댓값,,原文键,模型,自译,自译
 叠加,Stack,重複,중첩,,原文键,模型,自译,自译
 入队即生效：,Takes effect upon joining:,加入時に発動：,합류 시 즉시 적용:,,原文键,模型,自译,自译
-联动,Synergy,連動,시너지,,原文键,模型,自译；联动（藏品搭配、专属二人组）和连携分开写（docs/276 §16）,自译；联动（藏品搭配、专属二人组）和连携分开写（docs/276 §16）
-联动：,Synergy:,連動：,시너지:,,原文键,模型,自译,自译；联动（藏品搭配、专属二人组）和连携分开写（docs/276 §16）
 与%s连携,Links with %s,%sと連携,%s와(과) 연계,,原文键,模型,自译,自译
 连携：,Link:,連携：,연계:,,原文键,模型,自译,自译
 与%s「%s」,With %s '%s',%sと「%s」,%s '%s'와 함께,,原文键,模型,自译,自译
@@ -1354,8 +1348,6 @@ Boss 演练 · %s · 不记录通关进度,Boss Drill · %s · Clear progress no
 无,None,なし,없음,,原文键,模型,自译,自译
 新增受益：,Benefit Added:,恩恵追加：,추가된 혜택:,,原文键,模型,自译,自译
 失去受益：,Benefit Lost:,恩恵喪失：,상실한 혜택:,,原文键,模型,自译,自译
-新增联动：,Synergy Added:,連動追加：,추가된 시너지:,,原文键,模型,自译；联动（藏品搭配、专属二人组）和连携分开写（docs/276 §16）,自译；联动（藏品搭配、专属二人组）和连携分开写（docs/276 §16）
-失去联动：,Synergy Lost:,連動喪失：,상실한 시너지:,,原文键,模型,自译；联动（藏品搭配、专属二人组）和连携分开写（docs/276 §16）,自译；联动（藏品搭配、专属二人组）和连携分开写（docs/276 §16）
 与%s取高,Does not stack with %s (higher value applies),%sと重複せず、高い方を適用,%s와(과) 중첩되지 않고 더 높은 수치 적용,,原文键,人改,自译,自译
 与%s叠加,Stacks with %s,%sと重複可能,%s와(과) 중첩,,原文键,人改,自译,自译
 等,etc.,など,등,,原文键,人改,自译；通读时整句改写（docs/276 §16.9）,自译；通读时整句改写（docs/276 §16.9）

@@ -1129,7 +1129,7 @@ func show_choices(title: String, opts: Array, kind: String, sub := "", quiet := 
 				if not syn.is_empty():   # 羁绊连携（docs/217；12-04 docs/434 §对比 2）：卡面直接写出能和谁连携，悬停列连携名
 					chips = [["与%s连携" % Loc.list(syn), UI.CYAN]] + chips
 				if nl > 0:
-					chips = [["联动 %d" % nl, UI.GOLD]] + chips   # 和已持有藏品 / 在队干员的联动，详情在悬停提示
+					chips = [["联动 %d" % nl, UI.GOLD]] + chips   # 入队就能生效的已持有藏品件数，详情在悬停提示
 				if nl > 0 or not syn.is_empty():
 					card.set_meta("links", g.progression.affinity.recruit_lines(str(o.id)))
 					if L.touch:
@@ -2435,7 +2435,7 @@ func draw_panel_tip() -> void:
 		var sub := "完整说明"
 		if links != "" and not card.has_meta("brief"):
 			desc = links   # 10-23 用户：招募卡提示框只列生效的藏品 / 联动，不重复干员介绍
-			sub = "联动与连携" if links.contains("连携：") and (links.contains("联动：") or links.contains("入队即生效：")) else ("连携" if links.contains("连携：") else "联动")
+			sub = "联动与连携" if links.contains("连携：") and links.contains("入队即生效：") else ("连携" if links.contains("连携：") else "联动")
 		g.hud_view.draw_tooltip(vs, Rect2(gr.position - g.panel_tip.get_global_rect().position, gr.size), title, sub, desc, "", UI.CYAN, g.panel_tip)
 		return
 
