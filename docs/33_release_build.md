@@ -65,6 +65,8 @@ python tools/export_build.py
 
 ## 一次性准备：加密导出模板
 
+**12-31 起模板带引擎提速补丁**（`tools/engine/`，docs/467）。源码包、编译器已在本机时不再下载：编译器和 scons 会到 `E:/ai_project/toolchains` 里找。
+
 使用与编辑器一致的 Godot 4.7.2 源码和私有 AES 密钥编译 Windows release 模板。执行 `python tools/prepare_encrypted_template.py`，完成后执行 `python tools/verify_encrypted_template.py` 验证正确模板能启动、普通模板不能读取加密 PCK。操作细节见 [加密交接](encrypted_release_20260928.md)。
 
 源码、编译工具链、模板和密钥存放在当前用户 `.codex/private/ArknightsSurvivors`，不进入 Git 或发布包。加密增加直接提取资源的难度，不代表无法逆向。换机器时必须安全保管或重新生成密钥并重编模板，不能只复制普通导出模板。

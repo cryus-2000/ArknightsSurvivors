@@ -110,6 +110,10 @@
 "战场渲染"
 ],
 [
+"res://scripts/core/steady_fps.gd",
+"核心规则"
+],
+[
 "res://scripts/game.gd",
 "作战主循环"
 ],
