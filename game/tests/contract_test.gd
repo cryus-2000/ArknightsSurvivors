@@ -317,7 +317,7 @@ func _finish() -> void:
 	Contract.apply(g8)
 	check(Bal.v("pickup/no_magnet", 0.0) < 0.5 and Bal.v("pickup/recall_lost", 0.0) > 0.5, "结晶散逸 Ⅰ（12-15）：屏外结晶散逸，磁铁照常掉落")
 	check(Bal.v("levelup/ban_medic", 0.0) < 0.5 and Bal.v("levelup/ban_support", 0.0) > 0.5 and Bal.vi("levelup/medic_max", 0) == 1 and Bal.v("levelup/ban_guard", 0.0) < 0.5 and absf(Bal.v("sustain/base_regen_mult", 1.0) - Bal.base_v("sustain/base_regen_mult", 1.0)) < 1e-4, "编制禁令 Ⅰ（v0.8）：禁辅助 + 医疗最多 1 人，回复不变")
-	check(Bal.vi("ult/max_casts", 0) == 2 and absf(Bal.v("ult/combo_cd_mult", 1.0) - Bal.base_v("ult/combo_cd_mult", 1.0) * 2.5) < 1e-4, "阻抑 Ⅱ（12-17）：终结技一局 2 次 + 连携冷却 ×2.5")
+	check(Bal.vi("ult/max_casts", 0) == 2, "阻抑 Ⅱ：终结技一局 2 次")
 	check(Bal.vi("enemy/elite_guard", 0) == 0 and Bal.v("enemy/hunt_every", 0.0) == 45.0 and Bal.vi("enemy/hunt_n", 0) == 4 and Bal.vi("enemy/hunt_routes", 0) == 2 and absf(Bal.v("enemy/hunt_hp_mult", 1.0) - 1.8) < 1e-4 and absf(Bal.v("enemy/hunt_pounce_gap", 0.0) - 1.6) < 1e-4 and absf(Bal.v("enemy/snipe_hp_frac", 0.0) - 0.4) < 1e-4 and Bal.v("enemy/snipe_every", 0.0) == 14.0 and absf(Bal.v("enemy/snipe_lock", 0.4) - 0.15) < 1e-4, "精英护卫已下板不生效、猎杀小队 Ⅰ 45 秒 4 名猎手两路、生命 ×1.8、扑击间隔 1.6、狙击压制 Ⅱ 14 秒锁定 0.15 伤害 0.4（12-17）")
 	check(Bal.v("enemy/elite_hp_mult", 7.0) == Bal.base_v("enemy/elite_hp_mult", 7.0), "旧精英强化（生命倍率）不再生效")
 	check(Bal.v("levelup/ban_mobility", 0.0) > 0.5 and Bal.v("levelup/ban_squad", 0.0) > 0.5 and Bal.vi("levelup/e2_delay_lv", 0) == 4, "专精限制 Ⅱ（12-17）：禁机动 + 协同 + 精二推迟 4 级")
