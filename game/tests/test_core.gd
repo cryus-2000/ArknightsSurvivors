@@ -650,7 +650,7 @@ func test_blocks_texas() -> void:
 	var tx: Dictionary = Ch.load_def("texas")
 	ok(tx.has("blocks") and Ch.validate_operator("texas", tx), "德克萨斯 texas.json 通过积木校验")
 	var bads := {
-		"冲刺 aim 写错": func(d): d.blocks.trait[9].do[0]["aim"] = "random",   # 10-25 合并后 trait: 0 出手回技力 / 1-4 骤雨 / 5 精一回技力 / 6 突进多命中 / 7 次元斩 / 8 冲刺斩回技力（队友短突进与分身 tick 已删）；冲刺积木校验用 trait[9]（突击模式低频冲刺「突进」）
+		"冲刺 aim 写错": func(d): d.blocks.trait[9].do[0]["aim"] = "random",   # 10-25 合并后 trait: 0 出手回技力 / 1-4 骤雨 / 5 精一回技力 / 6 突进多命中 / 7 次元斩 / 8 冲刺斩回技力 / 9 突进 / 10 专属冲刺（队友短突进与分身 tick 已删）；冲刺积木校验用 trait[9]（突击模式低频冲刺「突进」）
 		"突进 need_target 写成字符串": func(d): d.blocks.trait[9].do[0]["need_target"] = "yes",
 		"骤雨 no_combo 写成字符串": func(d): d.blocks.trait[1]["no_combo"] = "yes",
 		"no_combo 配了非 replace 的 every_n": func(d): d.blocks.trait[2]["no_combo"] = true,
@@ -678,7 +678,8 @@ func test_blocks_texas() -> void:
 	# 编译：$ 表达式解析成数字、每块编号
 	var B: Dictionary = OB.compile(tx)
 	# 10-23 重设计（docs/129）：队长普攻原地两连斩；队友短突进 10-25 已删；天赋定时自动冲刺已删
-	ok(B.talent.size() == 2 and str(B.talent[0].get("_tag", "")) == "trig.on_dash_end" and str(B.talent[0].src) == "战术快递", "天赋只剩 on_dash_end 回技力（定时自动冲刺的两块 tick 已删）")
+	ok(B.talent.size() == 3 and str(B.talent[0].get("_tag", "")) == "trig.on_dash_end" and str(B.talent[0].src) == "战术快递" and str(B.talent[2].get("_tag", "")) == "trig.on_leader_dash" and str(B.talent[2].do[0].src) == "战术快递", "天赋「战术快递」：两块 on_dash_end 回技力 + 一块跟着队长冲刺（12-31 补回；定时自动冲刺的两块 tick 已删）")
+	ok(B.trait.size() == 11 and str(B.trait[10].get("_tag", "")) == "trig.on_leader_dash" and str(B.trait[10].do[0].src) == "冲刺斩" and str(B.trait[10].do[0].aim) == "leader_dir", "专属冲刺（12-31 补回）：精零当队长，自己冲刺带「冲刺斩」")
 	var has_mate_step := false
 	var has_roam_dash := false
 	for tb in B.trait:

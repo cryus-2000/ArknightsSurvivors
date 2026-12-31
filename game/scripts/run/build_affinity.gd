@@ -10,7 +10,6 @@ extends RefCounted
 ## 技能三件归通用，不再写说明行。
 
 const Character = preload("res://scripts/characters/character.gd")
-const Bal = preload("res://scripts/core/balance.gd")
 
 const RelicDb = preload("res://scripts/core/relic_db.gd")
 const Bond = preload("res://scripts/run/link_bond.gd")
@@ -132,9 +131,6 @@ func recruit_lines(cid: String) -> String:
 	var out: Array = []
 	if not now.is_empty():
 		out.append(Loc.label("入队即生效：", Loc.list(now)))
-	var cb := combo_line(cid)
-	if cb != "":
-		out.append(cb)
 	var sl := synergy_line(cid)
 	if sl != "":
 		out.append(sl)
@@ -142,41 +138,20 @@ func recruit_lines(cid: String) -> String:
 
 
 ## 招募卡的联动数（10-23 用户：正文不再写「入队即生效 / 培养后生效」，标签行只放「联动 N」，悬停提示列 recruit_lines）：
-## 能被这名干员激活的已持有藏品件数 + 同队专属联动人数
+## 能被这名干员激活的已持有藏品件数
 func recruit_link_count(cid: String) -> int:
 	var n := 0
 	for rid in owned_chain_relics():
 		var m := match_at(cid, str(rid), 0)
 		if m.ok:
 			n += 1
-	return n + combo_partners(cid, g.squad.ops).size()
-
-
-## 干员专属联动（docs/123 §2.7，现名「二重奏」）：干员 JSON 顶层 combo {with, name, knob, desc}，只在两人同队时出现。
-## 只管卡面写不写这一行；局里的效果 10-29 终结技上线起就停了，代码 12-30 删。
-## 候选 cid 入队后会和在队的哪些干员形成联动（任一方的 combo.with 指向对方即算）；knob 关掉的不写
-func combo_partners(cid: String, ops: Array) -> Array:
-	var out: Array = []
-	var d: Dictionary = Character.def_of(cid)
-	for o in ops:
-		if str(o.id) == cid:
-			continue
-		var od: Dictionary = o.def if o.get("def") is Dictionary else Character.def_of(str(o.id))
-		var c: Dictionary = {}
-		if d.get("combo", null) is Dictionary and str(d.combo.get("with", "")) == str(o.id):
-			c = d.combo
-		elif od.get("combo", null) is Dictionary and str(od.combo.get("with", "")) == cid:
-			c = od.combo
-		if c.is_empty() or (str(c.get("knob", "")) != "" and Bal.vi(str(c.knob), 1) == 0):
-			continue
-		out.append({"op": str(o.id), "name": str(od.get("name", o.id)), "combo": str(c.get("name", "联动"))})
-	return out
+	return n
 
 
 ## 招募卡写的连携对象（12-04 docs/434 §对比 2，用户批）：候选 cid 入队后能和在队的谁打出合击。
 ## 局里真正触发的是羁绊连携（docs/217，skill_link.BONDS）：队长放技能触发，队长和羁绊搭档一起出手，所以只列队长是当事人的那几条
 ##（队长不在其中时两人只有全队加成，由「羁绊 · X」标签写）。羁绊关掉时为空。
-## 不计入「联动 N」（那是藏品 + 专属联动）；招募卡单独一个标签「与 X 连携」，悬停列连携名
+## 不计入「联动 N」（那只数藏品）；招募卡单独一个标签「与 X 连携」，悬停列连携名
 func synergy_partners(cid: String, ops: Array) -> Array:
 	var out: Array = []
 	var ids: Array = []
@@ -216,18 +191,6 @@ func synergy_line(cid: String) -> String:
 	return "连携：" + Loc.list(ss.map(func(s): return "与%s「%s」" % [Loc.list(s.with.map(func(k): return str(Character.def_of(k).get("name", k)))), s.name]), "；")
 
 
-func combo_line(cid: String) -> String:
-	var ps := combo_partners(cid, g.squad.ops)
-	if ps.is_empty():
-		return ""
-	return "联动：" + _combo_list(ps)
-
-
-## 「与 X「招名」」几段拼一行：逐段译完再拼（整串再查，模板会把第二段吞进第一段的招名里）
-static func _combo_list(ps: Array) -> String:
-	return Loc.list(ps.map(func(x): return "与%s「%s」" % [x.name, x.combo]))
-
-
 ## 换人卡（换下 old_op、换上 new_cid）：继承后的阶段与技能、新增 / 失去的藏品受益
 func swap_lines(old_op, new_cid: String) -> String:
 	var prog := inherit_prog(old_op, new_cid)
@@ -256,13 +219,6 @@ func swap_lines(old_op, new_cid: String) -> String:
 		out.append(Loc.label("新增受益：", Loc.list(gain)))
 	if not lose.is_empty():
 		out.append(Loc.label("失去受益：", Loc.list(lose)))
-	var rest: Array = g.squad.ops.filter(func(o): return o != old_op)   # 换人后留下的队友
-	var cb_gain := combo_partners(new_cid, rest)
-	var cb_lose := combo_partners(str(old_op.id), rest)
-	if not cb_gain.is_empty():
-		out.append(Loc.label("新增联动：", _combo_list(cb_gain)))
-	if not cb_lose.is_empty():
-		out.append(Loc.label("失去联动：", _combo_list(cb_lose)))
 	return "\n".join(out)
 
 

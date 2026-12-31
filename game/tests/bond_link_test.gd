@@ -208,6 +208,8 @@ func _ready() -> void:
 	_team(["skadi"])
 	ok(af.synergy_names("ulpianus").is_empty(), "斯卡蒂是队友、队长是德克萨斯：招乌尔比安打不出合击，不写连携")
 	ok(Bond.tags_for("ulpianus", ["texas", "skadi"])[0][1], "这时羁绊标签仍点亮（全队加成照给）")
+	_team(["gladiia"])
+	ok(g.relics.is_empty() and af.recruit_link_count("ulpianus") == 0 and af.recruit_lines("ulpianus") == "", "歌蕾蒂娅在队招乌尔比安：「联动 N」只数藏品，没有藏品就不写（12-31 删「二重奏」）")
 	for c in preload("res://scripts/characters/character.gd").list_ids():
 		for x in af.synergy_partners(str(c), sq.ops):
 			ok(names.has(str(x.name)), "%s 卡上的连携名「%s」在羁绊表里" % [c, x.name])

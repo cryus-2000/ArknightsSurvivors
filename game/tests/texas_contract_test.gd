@@ -39,6 +39,7 @@ func _process(_d: float) -> void:
 		test_storm(o)
 		test_rift(o)
 		test_gate(o)
+		test_leader_dash(o)
 	print("%d checks, %d failed" % [n, fails])
 	print("TEXAS CONTRACT failures=%d" % fails)
 	get_tree().quit(1 if fails > 0 else 0)
@@ -217,6 +218,60 @@ func test_gate(o) -> void:
 	ok(o.charge_skills(DT) == -1, "剑雨：敌人在射程（130）外 → 不放")
 	e1.dead = true
 	o.sp = [0.0, 0.0, 0.0]
+
+
+## 专属冲刺与天赋「战术快递」（12-31 补回，docs/465 §6）：队长按下冲刺时——
+## 她当队长：精零是「冲刺斩」、精一起是「战术快递」，都只扫队长冲过的那段路，她自己不另外位移；她当队友：精一起沿同一方向自己冲一段，精零不动。
+## 路上放 3 名敌人：队友技力 精零 +hit_sp，精一起 +talent_sp + talent_many_sp
+func test_leader_dash(o) -> void:
+	var g = game
+	var mate = g.squad.add("siege", false)
+	ok(mate != null, "加一名队友看技力")
+	if mate == null:
+		return
+	var bs: Dictionary = o.def.base
+	var sp1: float = float(bs.talent_sp) + float(bs.talent_many_sp)
+	for c in [[true, 0, "冲刺斩", float(bs.hit_sp)], [true, 1, "战术快递", sp1], [false, 1, "战术快递", sp1], [false, 0, "", 0.0]]:
+		var who: String = "%s · 精%s" % ["队长" if c[0] else "队友", ["零", "一"][c[1]]]
+		for e in g.enemies: e.dead = true
+		g.enemies.clear()
+		for dx in [45.0, 70.0, 95.0]:
+			var e1: Dictionary = g.spawner.spawn_enemy("stone", g.ppos + Vector2(dx, 0))
+			e1.hp = 100000.0
+			e1.max_hp = e1.hp
+			e1.spd = 0.0
+		g.enemies_sys.build_grid()
+		o.is_leader = c[0]
+		o.elite = c[1]
+		o.refresh_stats()
+		o.s_t = [0.0, 0.0, 0.0]
+		o.sp = [0.0, 0.0, 0.0]
+		o.cd = 99.0   # 不出普攻，只看冲刺
+		o.attack_t = 0.0
+		o.fire_t = -1.0
+		o.pos = g.ppos
+		mate.sp = [0.0, 0.0, 0.0]
+		g.dmg_out.erase("冲刺斩")
+		g.dmg_out.erase("战术快递")
+		g.dash_dir = Vector2.RIGHT
+		g.dash_t = 0.0
+		o.update(DT)
+		g.dash_t = 0.18
+		var from: Vector2 = o.pos
+		for i in 40:
+			if c[0]:
+				g.ppos += Vector2.RIGHT * (8.0 if i < 11 else 0.0)
+				o.pos = g.ppos
+			g.dash_t = maxf(0.0, g.dash_t - DT)
+			o.update(DT)
+		for s in ["冲刺斩", "战术快递"]:
+			var dmg: float = float(g.dmg_out.get(s, 0.0))
+			ok((dmg > 0.0) == (s == c[2]), "%s 冲刺：「%s」%s（%.0f）" % [who, s, "打出伤害" if s == c[2] else "不出手", dmg])
+		ok(absf(float(mate.sp[0]) - float(c[3])) < 0.001, "%s 冲刺：队友技力 +%.2f 秒（实得 %.2f）" % [who, c[3], mate.sp[0]])
+		if not c[0]:
+			ok(absf(o.pos.x - from.x) > 100.0 if c[1] == 1 else o.pos == from, "%s：%s（位移 %.0f）" % [who, "沿同一方向冲一段" if c[1] == 1 else "不跟着冲", o.pos.x - from.x])
+	o.is_leader = true
+	g.squad.remove("siege")
 
 
 ## 冲刺换播（10-20，docs/108 §3.5）：伪造一次冲刺 / 回马剑等待，只看画面槽与帧，不推进玩法

@@ -2643,7 +2643,6 @@ ui.gd.render.fx_pxplane_sa.000,Crystal Shatter,砕晶,부서진 결정,碎晶,�
 ui.gd.render.fx_pxplane_sz.000,Foxfire,狐火,여우불,狐火,模型,,自译,自译
 ui.gd.render.fx_pxplane_sz.001,Hearth,囲炉裏,화로,围炉,模型,,自译,自译
 ui.gd.render.fx_pxplane_ul.000,Anchor Strike,錨撃,닻 치기,锚击,模型,,自译,自译
-ui.gd.render.fx_pxplane_ul.001,Duet,二重奏,이중주,二重奏,模型,,自译,自译
 ui.gd.render.fx_pxplane_ul.002,Earthshatter,震地,대지 진동,撼地,模型,,自译,自译
 ui.gd.render.fx_pxplane_ul.003,Pinpoint Blasting,定点爆破,국부적 폭파,定点爆破,模型,,自译,自译
 ui.gd.render.fx_pxplane_ul.004,Chain Whirl,鎖回転,사슬 회전,锁链回旋,模型,,自译,自译

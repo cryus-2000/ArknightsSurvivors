@@ -918,7 +918,7 @@ static func _v_shared(b: Dictionary, p: String, kind: String, ctx: Dictionary, t
 #  verb.fx_scatter   瞬时、只有画面：在 center（self / target）半径 r 内撒 n 个帧条（strip），错开 stagger 秒起播；不碰 g.rng
 #  verb.fx_rain      瞬时、只有画面（10-12 加，§13.5）：剑雨编排——按面积密度撒剑、错开下落 + 残影、落地前地面预兆、冲击帧条、插地停留、焦痕、终结亮环；只用 g.vrng
 #  trig.on_dash_end  本干员任一次 dash_line 结束时：src（只认这个伤害来源的冲刺，缺省全部）、min_hits（这次扫中的敌人数下限）、delay
-#  trig.on_leader_dash  主控按下冲刺（g.dash_t 上升沿）：cd（两次之间至少隔几秒）。积木保留可用；德克萨斯 10-12 改自动冲刺后不再用它
+#  trig.on_leader_dash  主控按下冲刺（g.dash_t 上升沿）：cd（两次之间至少隔几秒）。图鉴演示不触发。德克萨斯的专属冲刺和天赋「战术快递」用它（10-29 停过，12-31 补回）
 #  trig.on_skill_start / trig.on_skill_end  本干员技能 skill（0 起）出手 / 持续结束：delay（只 on_skill_start）
 
 const TX_IMPL := {

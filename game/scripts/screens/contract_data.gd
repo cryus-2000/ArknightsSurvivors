@@ -69,11 +69,11 @@ const ENTRIES := [
 		"lv": [2, 3], "fx": ["招募不再出现辅助干员；医疗干员最多 1 名", "招募不再出现辅助干员；医疗干员最多 1 名；生命回复与回血掉落 -30%"],
 		"eff": [{"bs": {"levelup/ban_support": 1, "levelup/medic_max": 1}},
 			{"bs": {"levelup/ban_support": 1, "levelup/medic_max": 1}, "bm": {"sustain/base_regen_mult": 0.7, "squad/regen_per_member": 0.7, "pickup/heal_kill_chance": 0.7, "crate/pack_pct": 0.7}}]},
-	# 源石环境：阻抑（v0.7 改行为，§14.9 N3；S10 加强 §14.11）：一局终结技次数上限（连携终结技算一次），用完不再充能（run/ult.gd spent）；
-	# 另加队友连携冷却 ×2 / ×4（ult/combo_cd_mult）。S9 机器人不疼的原因：终结技击杀占比大但不决定胜负，连携照常转
+	# 源石环境：阻抑（v0.7 改行为，§14.9 N3）：一局终结技次数上限（连携终结技算一次），用完不再充能（run/ult.gd spent）。
+	# S10 另加过连携冷却倍率（×2 / ×4，后来 ×1.5 / ×2.5），改的是 11-01 停用的旧连携，上线起就没有效果，12-31 用户定删掉（docs/465 §6），分数没动
 	{"id": "ult_cap", "name": "源石环境：阻抑", "short": "阻抑", "group": 2, "icon": "ult", "cal": "judged",
-		"lv": [1, 3], "fx": ["终结技一局最多释放 3 次；连携冷却 ×1.5", "终结技一局最多释放 2 次；连携冷却 ×2.5"],
-		"eff": [{"bs": {"ult/max_casts": 3}, "bm": {"ult/combo_cd_mult": 1.5}}, {"bs": {"ult/max_casts": 2}, "bm": {"ult/combo_cd_mult": 2.5}}]},
+		"lv": [1, 3], "fx": ["终结技一局最多释放 3 次", "终结技一局最多释放 2 次"],
+		"eff": [{"bs": {"ult/max_casts": 3}}, {"bs": {"ult/max_casts": 2}}]},
 	# ---- 敌人
 	{"id": "active", "name": "源石环境：活性", "short": "活性", "group": 3, "icon": "hp_up", "cal": "ok",
 		"lv": [2, 4], "fx": ["敌人生命 +12%", "敌人生命 +28%"],

@@ -103,10 +103,6 @@
   "hook_stun_elite": 0.6,
   "hook_silence": 1.0,
   "hook_silence_elite": 1.5,
-  "_combo": "二重奏（原名钩与锚；docs/123 §2.7）：三个 combo_* 数值只剩招募卡「联动」那行文字在读；局里的效果 10-29 起就停了，触发代码 2026-12-30 删",
-  "combo_mult": 1.0,
-  "combo_cd": 2.0,
-  "combo_range": 260,
   "_branch": "分支培养（docs/119 §4.1 / docs/120 §8，10-22）：节点 4 二选一 不容挣脱 / 通路洞开，节点 5：drag2_* 不容挣脱·绞杀（钩回落地后身前再抡一锤），通路洞开·余震（after_*，通路掀飞的敌人落地时炸一圈小冲击）。不依赖顺链弹射、不改 attack 积木。数值为待试验参数",
   "_growth202": "成长节点去数值化（docs/202，10-29）：chain_* 不容挣脱（S1 钩回的敌人被锁链拴在身边 chain_dur 秒、离他不超过 chain_r），after_* 通路洞开·余震（落地小冲击的半径 / 锚击倍率）。数值为待试验参数",
   "drag2_delay": 0.3,
@@ -1408,12 +1404,6 @@
   "attack_s2",
   "anchor_native"
  ],
- "combo": {
-  "with": "gladiia",
-  "name": "二重奏",
-  "knob": "combo/hook_anchor",
-  "desc": "歌蕾蒂娅的钩索把敌人拖回到位时，乌尔比安在 {$combo_range} 内就朝落点补一次锚击（{$combo_mult*100}% 伤害，每 {$combo_cd} 秒至多一次，不占普攻冷却）"
- },
  "native_motion": {
   "_doc": "原生动作覆盖层（docs/108 §3.5，native_motion.gd）：clips = 起手后整条播的秒数；variants = S2 永久生效时普攻换 attack_s2；states 按序取第一条；exits = 信号族结束后的收势",
   "clips": {
