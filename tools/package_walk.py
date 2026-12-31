@@ -142,6 +142,8 @@ def walk(exe: Path, theme: str, limit: float, root: Path, res: dict, new: bool):
         errs = [l for l in logs.splitlines() if re.search(r"SCRIPT ERROR|SHADER ERROR|^ERROR", l) and "resources still in use" not in l]
         if errs:
             bad.append("日志报错 %d 条：%s" % (len(errs), errs[0][:160]))
+            ls = logs.splitlines(); k = ls.index(errs[0])
+            say("报错前后：\n    " + "\n    ".join(x[:200] for x in ls[max(0, k - 12):k + 9]))   # 日志随临时目录一起删，这里留下前后文
     finally:
         if g.alive():
             g.p.kill()

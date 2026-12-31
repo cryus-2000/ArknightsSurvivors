@@ -433,7 +433,7 @@ static func h4_draw_extra(o, it: Dictionary) -> void:
 		fx_frame(cv, g, "fx_saria_pillar_idle", int(idle[0]), int((t + float(it.k) * 0.13) * float(idle[1])), p, g.PX, col, Vector2(8, 32))
 		return
 	var grow: float = clampf(t / 0.15, 0.0, 1.0)
-	var h: float = 30.0 * (1.0 - (1.0 - grow) * (1.0 - grow))
+	var h: float = maxf(4.0, 30.0 * (1.0 - (1.0 - grow) * (1.0 - grow)))   # 太矮时六边形自己打结，引擎填不出来（三角化失败）
 	var top: Vector2 = p + Vector2(0, -h)
 	cv.draw_colored_polygon(PackedVector2Array([p + Vector2(-7, 0), top + Vector2(-3, 4), top, top + Vector2(3, 4), p + Vector2(7, 0), p + Vector2(0, 4)]), Color(H4_AMBER.r, H4_AMBER.g, H4_AMBER.b, 0.9 * fade))
 	cv.draw_line(p + Vector2(-4, -1), top + Vector2(-1, 3), Color(1.9, 1.6, 1.0, 0.9 * fade), 1.5)
@@ -1040,7 +1040,7 @@ static func _h4sa_draw_pfx(o, f: Dictionary, a: float) -> bool:
 			var age: float = f.max - f.life
 			var grow: float = clampf(age / 0.25, 0.0, 1.0)
 			var fade: float = clampf(f.life / 0.4, 0.0, 1.0)
-			var h: float = f.h * (1.0 - (1.0 - grow) * (1.0 - grow))
+			var h: float = maxf(3.0, f.h * (1.0 - (1.0 - grow) * (1.0 - grow)))   # 不到 2 像素高时六边形自己打结，引擎填不出来（三角化失败）
 			var p: Vector2 = f.pos
 			var top: Vector2 = p + Vector2(f.lean * h, -h)
 			cv.draw_colored_polygon(PackedVector2Array([p + Vector2(-5, 0), top + Vector2(-2, 2), top, top + Vector2(2, 3), p + Vector2(5, 0), p + Vector2(0, 3)]), Color(H4_AMBER.r, H4_AMBER.g, H4_AMBER.b, 0.85 * fade))

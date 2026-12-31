@@ -61,6 +61,14 @@ static func _arg_f(k: String) -> float:
 		if a.begins_with(k):
 			return float(a.substr(k.length()))
 	return -1.0
+## 最终 Boss 的血量：巡检超时的时候，一眼分清是打得慢还是根本打不动
+func _boss_hp() -> String:
+	var b = g.final_boss
+	if b == null:
+		return ""
+	return " boss=%s hp=%.1f%%" % [str(b.type), 100.0 * float(b.hp) / maxf(1.0, float(b.maxhp))]
+
+
 func step(delta: float) -> void:
 	var rd: float = delta / maxf(0.01, Engine.time_scale)
 	var S = g.S
@@ -74,7 +82,7 @@ func step(delta: float) -> void:
 	_log_t += rd
 	if _log_t >= 10.0:
 		_log_t = 0.0
-		print("PF AUTOPLAY st=%d kind=%s n=%d t=%.0f age=%.1f modal=%s sq=%d lv=%d" % [g.state, str(g.choice_kind), g.choices.size(), g.t, g.state_age, str(g.onboard.modal()), g.squad.size(), g.level])
+		print("PF AUTOPLAY st=%d kind=%s n=%d t=%.0f age=%.1f modal=%s sq=%d lv=%d%s" % [g.state, str(g.choice_kind), g.choices.size(), g.t, g.state_age, str(g.onboard.modal()), g.squad.size(), g.level, _boss_hp()])
 	if Cfg.test_suite() and not _looped and g.t >= _timeout() and g.state != S.DEAD and g.state != S.WIN:
 		_looped = true
 		print("PF AUTOPLAY suite timeout t=%.0f -> restart" % g.t)
