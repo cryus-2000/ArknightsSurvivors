@@ -85,7 +85,8 @@ func enemy_spd(e: Dictionary, spd: float, _dist: float, dt: float) -> float:
 			spd *= float(hr.get("mult", 2.0))
 	var ir = d.get("idle_rush", null)
 	if ir is Dictionary:
-		var shot: float = float(e.atk_until) - 0.2
+		# 蓄力也算在出手。只看 atk_until 不行：画蓄力动作时 render/world.gd 会往后推它，开不开画面走的路就不一样（docs/465 §2.4；12-31 定，照开画面的来）
+		var shot: float = maxf(float(e.atk_until) - 0.2, float(e.get("shot_wind_until", 0.0)))
 		var since: float = g.t - maxf(shot, float(e.get("born_t", 0.0)))
 		if since > float(ir.get("after", 4.0)):
 			spd *= float(ir.get("mult", 2.0))
