@@ -1,0 +1,677 @@
+diff --git a/core/object/object.cpp b/core/object/object.cpp
+index c6f0cf2..de92f7d 100644
+--- a/core/object/object.cpp
++++ b/core/object/object.cpp
+@@ -29,6 +29,8 @@
+ /**************************************************************************/
+ 
+ #include "object.h"
++
++#include <atomic>
+ #include "object.compat.inc"
+ 
+ #include "core/config/engine.h"
+@@ -2453,8 +2455,18 @@ ObjectID ObjectDB::add_instance(Object *p_object) {
+ 	if (unlikely(slot_count == slot_max)) {
+ 		CRASH_COND(slot_count == (1 << OBJECTDB_SLOT_MAX_COUNT_BITS));
+ 
++#ifdef THREADS_ENABLED
++		uint32_t new_slot_max = slot_max > 0 ? slot_max * 2 : PREALLOC_SLOTS;
++		ObjectSlot *new_slots = (ObjectSlot *)memalloc(sizeof(ObjectSlot) * new_slot_max);
++		if (object_slots) {
++			memcpy((void *)new_slots, (const void *)object_slots, sizeof(ObjectSlot) * slot_max); // 旧表不放：别的线程可能正在不加锁地读它
++		}
++		std::atomic_thread_fence(std::memory_order_release); // 填好了才换上去
++		object_slots = new_slots;
++#else
+ 		uint32_t new_slot_max = slot_max > 0 ? slot_max * 2 : 1;
+ 		object_slots = (ObjectSlot *)memrealloc(object_slots, sizeof(ObjectSlot) * new_slot_max);
++#endif
+ 		for (uint32_t i = slot_max; i < new_slot_max; i++) {
+ 			object_slots[i].object = nullptr;
+ 			object_slots[i].is_ref_counted = false;
+diff --git a/core/object/object.h b/core/object/object.h
+index 451680a..2d2b578 100644
+--- a/core/object/object.h
++++ b/core/object/object.h
+@@ -891,6 +891,7 @@ class ObjectDB {
+ 	static uint32_t slot_max;
+ 	static ObjectSlot *object_slots;
+ 	static uint64_t validator_counter;
++	static constexpr uint32_t PREALLOC_SLOTS = 1 << 18; // 4 MB；不超过它时表不会搬家，读不用加锁
+ 
+ 	friend class Object;
+ 	friend void unregister_core_types();
+@@ -910,6 +911,16 @@ public:
+ 		uint32_t slot = id & OBJECTDB_SLOT_MAX_COUNT_MASK;
+ 
+ 		ERR_FAIL_COND_V(slot >= slot_max, nullptr); // This should never happen unless RID is corrupted.
++#ifdef THREADS_ENABLED
++		if (likely(slot_max <= PREALLOC_SLOTS)) {
++			const uint64_t want = (id >> OBJECTDB_SLOT_MAX_COUNT_BITS) & OBJECTDB_VALIDATOR_MASK;
++			const volatile ObjectSlot *s = &object_slots[slot];
++			if (unlikely(s->validator != want)) {
++				return nullptr;
++			}
++			return s->object;
++		}
++#endif
+ 
+ 		spin_lock.lock();
+ 
+diff --git a/core/os/memory.cpp b/core/os/memory.cpp
+index 5418e9b..6766878 100644
+--- a/core/os/memory.cpp
++++ b/core/os/memory.cpp
+@@ -38,6 +38,7 @@
+ #endif
+ 
+ #include <cstdlib>
++#include "small_alloc.inc"
+ 
+ #ifdef DEBUG_ENABLED
+ static SafeNumeric<uint64_t> _current_mem_usage;
+@@ -96,9 +97,9 @@ void *Memory::alloc_static(size_t p_bytes, bool p_pad_align) {
+ 
+ 	void *mem;
+ 	if constexpr (p_ensure_zero) {
+-		mem = calloc(1, p_bytes + (prepad ? DATA_OFFSET : 0));
++		mem = GODOT_CALLOC(p_bytes + (prepad ? DATA_OFFSET : 0));
+ 	} else {
+-		mem = malloc(p_bytes + (prepad ? DATA_OFFSET : 0));
++		mem = GODOT_MALLOC(p_bytes + (prepad ? DATA_OFFSET : 0));
+ 	}
+ 
+ 	ERR_FAIL_NULL_V(mem, nullptr);
+@@ -151,13 +152,13 @@ void *Memory::realloc_static(void *p_memory, size_t p_bytes, bool p_pad_align) {
+ 
+ 		if (p_bytes == 0) {
+ 			GodotProfileFree(mem);
+-			free(mem);
++			GODOT_FREE(mem);
+ 			return nullptr;
+ 		} else {
+ 			*s = p_bytes;
+ 
+ 			GodotProfileFree(mem);
+-			mem = (uint8_t *)realloc(mem, p_bytes + DATA_OFFSET);
++			mem = (uint8_t *)GODOT_REALLOC(mem, p_bytes + DATA_OFFSET);
+ 			ERR_FAIL_NULL_V(mem, nullptr);
+ 			GodotProfileAlloc(mem, p_bytes + DATA_OFFSET);
+ 
+@@ -169,7 +170,7 @@ void *Memory::realloc_static(void *p_memory, size_t p_bytes, bool p_pad_align) {
+ 		}
+ 	} else {
+ 		GodotProfileFree(mem);
+-		mem = (uint8_t *)realloc(mem, p_bytes);
++		mem = (uint8_t *)GODOT_REALLOC(mem, p_bytes);
+ 
+ 		ERR_FAIL_COND_V(mem == nullptr && p_bytes > 0, nullptr);
+ 		GodotProfileAlloc(mem, p_bytes);
+@@ -198,10 +199,10 @@ void Memory::free_static(void *p_ptr, bool p_pad_align) {
+ #endif
+ 
+ 		GodotProfileFree(mem);
+-		free(mem);
++		GODOT_FREE(mem);
+ 	} else {
+ 		GodotProfileFree(mem);
+-		free(mem);
++		GODOT_FREE(mem);
+ 	}
+ }
+ 
+diff --git b/core/os/small_alloc.inc b/core/os/small_alloc.inc
+new file mode 100644
+index 0000000..54c0955
+--- /dev/null
++++ b/core/os/small_alloc.inc
+@@ -0,0 +1,236 @@
++// 小块内存分配（只给 Memory::alloc_static / realloc_static / free_static 用）。
++// 系统自带的堆每次分配、释放都要加锁和查表；脚本里的数组、字典、字符串全是小块，来回得很勤。
++// 每块前面放 16 字节的头，记它属于哪一档；1 KB 以下按 16 字节一档，每个线程每档留一叠空的，拿和放都不加锁。
++// 一叠太多时分一半给大家共用，线程结束时全部交回去；拿不到时从 64 KB 的整块里切。更大的块照旧找系统要。
++#if defined(WINDOWS_ENABLED) && !defined(DEBUG_ENABLED) && defined(THREADS_ENABLED)
++#include <atomic>
++#include <cstdint>
++#include <cstring>
++
++namespace SmallAlloc {
++constexpr size_t HEAD = 16;
++constexpr size_t STEP = 16;
++constexpr size_t MAX_SMALL = 1024;
++constexpr uint32_t CLASSES = MAX_SMALL / STEP + 1; // 下标 = 向上取整的 16 字节数
++constexpr size_t SPAN = 64 * 1024;
++constexpr uint32_t BIG = 0xFFFFFFFFu;
++
++struct Node {
++	Node *next;
++};
++
++struct Central {
++	std::atomic_flag lock = ATOMIC_FLAG_INIT;
++	Node *head = nullptr;
++	uint32_t count = 0;
++};
++static Central central[CLASSES];
++
++struct Lock {
++	std::atomic_flag &f;
++	Lock(std::atomic_flag &p_f) :
++			f(p_f) {
++		while (f.test_and_set(std::memory_order_acquire)) {
++		}
++	}
++	~Lock() { f.clear(std::memory_order_release); }
++};
++
++static inline uint32_t batch_of(uint32_t c) {
++	const uint32_t n = 4096u / (c * (uint32_t)STEP + (uint32_t)HEAD);
++	return n < 8 ? 8 : (n > 64 ? 64 : n);
++}
++
++// 本身不带析构：每次分配都要取它，带析构的线程变量每次取都要多判一次。收尾交给下面的 Reaper。
++struct Cache {
++	Node *head[CLASSES];
++	uint32_t count[CLASSES];
++	uint8_t *span[CLASSES]; // 还没切完的整块
++	uint32_t span_left[CLASSES]; // 还能切几个
++	bool dead;
++
++	void give_back(uint32_t c, uint32_t n) {
++		Node *first = head[c], *last = first;
++		if (!first) {
++			return;
++		}
++		uint32_t k = 1;
++		while (k < n && last->next) {
++			last = last->next;
++			k++;
++		}
++		head[c] = last->next;
++		count[c] -= k;
++		Lock l(central[c].lock);
++		last->next = central[c].head;
++		central[c].head = first;
++		central[c].count += k;
++	}
++
++	bool refill(uint32_t c); // 先找公用的，再切整块
++
++	bool do_refill(uint32_t c) {
++		const uint32_t want = batch_of(c);
++		{
++			Lock l(central[c].lock);
++			while (count[c] < want && central[c].head) {
++				Node *n = central[c].head;
++				central[c].head = n->next;
++				central[c].count--;
++				n->next = head[c];
++				head[c] = n;
++				count[c]++;
++			}
++		}
++		if (count[c]) {
++			return true;
++		}
++		if (!span_left[c]) {
++			span[c] = (uint8_t *)::malloc(SPAN);
++			if (!span[c]) {
++				return false;
++			}
++			span_left[c] = SPAN / (c * STEP + HEAD);
++		}
++		carve(c, want);
++		return true;
++	}
++
++	// 系统给的块按 16 字节对齐，头正好 16 字节，数据也就按 16 字节对齐。用多少切多少，没切的页不占内存。
++	void carve(uint32_t c, uint32_t n) {
++		const size_t each = c * STEP + HEAD;
++		while (n-- && span_left[c]) {
++			*(uint32_t *)span[c] = c;
++			Node *m = (Node *)(span[c] + HEAD);
++			m->next = head[c];
++			head[c] = m;
++			count[c]++;
++			span[c] += each;
++			span_left[c]--;
++		}
++	}
++
++	void close() {
++		dead = true;
++		for (uint32_t c = 1; c < CLASSES; c++) {
++			carve(c, BIG);
++			give_back(c, BIG);
++		}
++	}
++};
++static thread_local Cache cache = {};
++
++struct Reaper {
++	bool on = false;
++	~Reaper() { cache.close(); }
++};
++static thread_local Reaper reaper;
++
++bool Cache::refill(uint32_t c) {
++	reaper.on = true; // 碰一下，这个线程结束时才会收尾
++	return do_refill(c);
++}
++
++static inline void *big(size_t p_size, bool p_zero) {
++	uint8_t *p = (uint8_t *)(p_zero ? ::calloc(1, p_size + HEAD) : ::malloc(p_size + HEAD));
++	if (unlikely(!p)) {
++		return nullptr;
++	}
++	*(uint32_t *)p = BIG;
++	return p + HEAD;
++}
++
++static inline void *get(size_t p_size, bool p_zero) {
++	if (unlikely(p_size > MAX_SMALL)) {
++		return big(p_size, p_zero);
++	}
++	const uint32_t c = p_size ? (uint32_t)((p_size + STEP - 1) / STEP) : 1;
++	Cache &k = cache;
++	if (unlikely(k.dead)) {
++		return big(p_size, p_zero);
++	}
++	if (unlikely(!k.head[c]) && unlikely(!k.refill(c))) {
++		return nullptr;
++	}
++	Node *n = k.head[c];
++	k.head[c] = n->next;
++	k.count[c]--;
++	if (p_zero) {
++		memset((void *)n, 0, c * STEP);
++	}
++	return n;
++}
++
++static inline void put(void *p_mem) {
++	if (unlikely(!p_mem)) {
++		return;
++	}
++	uint8_t *raw = (uint8_t *)p_mem - HEAD;
++	const uint32_t c = *(uint32_t *)raw;
++	if (unlikely(c == BIG)) {
++		::free(raw);
++		return;
++	}
++	Node *n = (Node *)p_mem;
++	Cache &k = cache;
++	if (unlikely(k.dead)) {
++		Lock l(central[c].lock);
++		n->next = central[c].head;
++		central[c].head = n;
++		central[c].count++;
++		return;
++	}
++	n->next = k.head[c];
++	k.head[c] = n;
++	k.count[c]++;
++	const uint32_t b = batch_of(c);
++	if (unlikely(k.count[c] > b * 64)) {
++		k.give_back(c, b * 32);
++	}
++}
++
++static inline void *resize(void *p_mem, size_t p_size) {
++	if (!p_mem) {
++		return get(p_size, false);
++	}
++	if (p_size == 0) {
++		put(p_mem);
++		return nullptr;
++	}
++	uint8_t *raw = (uint8_t *)p_mem - HEAD;
++	const uint32_t c = *(uint32_t *)raw;
++	if (c == BIG) {
++		if (p_size > MAX_SMALL) {
++			uint8_t *p = (uint8_t *)::realloc(raw, p_size + HEAD);
++			return p ? p + HEAD : nullptr;
++		}
++		void *n = get(p_size, false);
++		if (n) {
++			memcpy(n, p_mem, p_size); // 大块缩小：旧内容一定比新的长
++			put(p_mem);
++		}
++		return n;
++	}
++	const size_t cap = c * STEP;
++	if (p_size <= cap && p_size * 2 + 64 > cap) {
++		return p_mem;
++	}
++	void *n = get(p_size, false);
++	if (n) {
++		memcpy(n, p_mem, p_size < cap ? p_size : cap);
++		put(p_mem);
++	}
++	return n;
++}
++} // namespace SmallAlloc
++
++#define GODOT_MALLOC(m_size) SmallAlloc::get(m_size, false)
++#define GODOT_CALLOC(m_size) SmallAlloc::get(m_size, true)
++#define GODOT_REALLOC(m_mem, m_size) SmallAlloc::resize(m_mem, m_size)
++#define GODOT_FREE(m_mem) SmallAlloc::put(m_mem)
++#else
++#define GODOT_MALLOC(m_size) malloc(m_size)
++#define GODOT_CALLOC(m_size) calloc(1, m_size)
++#define GODOT_REALLOC(m_mem, m_size) realloc(m_mem, m_size)
++#define GODOT_FREE(m_mem) free(m_mem)
++#endif
+diff --git a/core/variant/dictionary.cpp b/core/variant/dictionary.cpp
+index 9ca4ba2..33e3440 100644
+--- a/core/variant/dictionary.cpp
++++ b/core/variant/dictionary.cpp
+@@ -57,6 +57,11 @@ Dictionary::ConstIterator Dictionary::end() const {
+ 	return _p->variant_map.end();
+ }
+ 
++// 键不用转换类型就能直接查：不复制它（复制一次键 = 两次原子加减）。
++static _FORCE_INLINE_ bool _key_as_is(const ContainerTypeValidate &p_type, const Variant &p_key) {
++	return likely(p_type.type == Variant::NIL) || (p_type.type == p_key.get_type() && p_type.type != Variant::OBJECT);
++}
++
+ LocalVector<Variant> Dictionary::get_key_list() const {
+ 	LocalVector<Variant> keys;
+ 
+@@ -135,6 +140,9 @@ const Variant &Dictionary::operator[](const Variant &p_key) const {
+ }
+ 
+ const Variant *Dictionary::getptr(const Variant &p_key) const {
++	if (_key_as_is(_p->typed_key, p_key)) {
++		return _p->variant_map.getptr(p_key);
++	}
+ 	Variant key = p_key;
+ 	if (unlikely(!_p->typed_key.validate(key, "getptr"))) {
+ 		return nullptr;
+@@ -148,6 +156,9 @@ const Variant *Dictionary::getptr(const Variant &p_key) const {
+ 
+ // WARNING: This method does not validate the value type.
+ Variant *Dictionary::getptr(const Variant &p_key) {
++	if (_key_as_is(_p->typed_key, p_key) && likely(_p->read_only == nullptr)) {
++		return _p->variant_map.getptr(p_key);
++	}
+ 	Variant key = p_key;
+ 	if (unlikely(!_p->typed_key.validate(key, "getptr"))) {
+ 		return nullptr;
+@@ -176,6 +187,10 @@ Variant Dictionary::get_valid(const Variant &p_key) const {
+ }
+ 
+ Variant Dictionary::get(const Variant &p_key, const Variant &p_default) const {
++	if (_key_as_is(_p->typed_key, p_key)) {
++		const Variant *found = _p->variant_map.getptr(p_key);
++		return found ? *found : p_default;
++	}
+ 	Variant key = p_key;
+ 	ERR_FAIL_COND_V(!_p->typed_key.validate(key, "get"), p_default);
+ 	const Variant *result = getptr(key);
+@@ -201,6 +216,17 @@ Variant Dictionary::get_or_add(const Variant &p_key, const Variant &p_default) {
+ 
+ bool Dictionary::set(const Variant &p_key, const Variant &p_value) {
+ 	ERR_FAIL_COND_V_MSG(_p->read_only, false, "Dictionary is in read-only state.");
++	if (_key_as_is(_p->typed_key, p_key) && _key_as_is(_p->typed_value, p_value)) {
++		Variant *found = _p->variant_map.getptr(p_key);
++		if (likely(found)) {
++			Variant value = p_value; // 先拿稳新值（它可能就是这一格），旧值留到写完再放
++			Variant old = std::move(*found);
++			*found = std::move(value);
++		} else {
++			_p->variant_map.insert(p_key, p_value);
++		}
++		return true;
++	}
+ 	Variant key = p_key;
+ 	ERR_FAIL_COND_V(!_p->typed_key.validate(key, "set"), false);
+ 	Variant value = p_value;
+@@ -218,6 +244,9 @@ bool Dictionary::is_empty() const {
+ }
+ 
+ bool Dictionary::has(const Variant &p_key) const {
++	if (_key_as_is(_p->typed_key, p_key)) {
++		return _p->variant_map.has(p_key);
++	}
+ 	Variant key = p_key;
+ 	ERR_FAIL_COND_V(!_p->typed_key.validate(key, "use 'has'"), false);
+ 	return _p->variant_map.has(key);
+diff --git a/core/variant/variant.cpp b/core/variant/variant.cpp
+index d8b503c..f52c8ba 100644
+--- a/core/variant/variant.cpp
++++ b/core/variant/variant.cpp
+@@ -2650,7 +2650,7 @@ Variant::Variant(const Vector<StringName> &p_array) {
+ 	*this = v;
+ }
+ 
+-void Variant::operator=(const Variant &p_variant) {
++void Variant::_assign(const Variant &p_variant) {
+ 	if (unlikely(this == &p_variant)) {
+ 		return;
+ 	}
+@@ -2798,10 +2798,6 @@ Variant::Variant(const IPAddress &p_address) :
+ 	memnew_placement(_data._mem, String(p_address));
+ }
+ 
+-Variant::Variant(const Variant &p_variant) {
+-	reference(p_variant);
+-}
+-
+ uint32_t Variant::hash() const {
+ 	return recursive_hash(0);
+ }
+@@ -3398,6 +3394,13 @@ bool Variant::identity_compare(const Variant &p_variant) const {
+ }
+ 
+ bool StringLikeVariantComparator::compare(const Variant &p_lhs, const Variant &p_rhs) {
++	const Variant::Type lt = p_lhs.get_type(), rt = p_rhs.get_type();
++	if (lt == Variant::STRING && rt == Variant::STRING_NAME) {
++		return *VariantInternal::get_string(&p_lhs) == *VariantInternal::get_string_name(&p_rhs);
++	}
++	if (lt == Variant::STRING && rt == Variant::STRING) {
++		return *VariantInternal::get_string(&p_lhs) == *VariantInternal::get_string(&p_rhs);
++	}
+ 	if (p_lhs.hash_compare(p_rhs)) {
+ 		return true;
+ 	}
+diff --git a/core/variant/variant.h b/core/variant/variant.h
+index 3c9531f..d17953d 100644
+--- a/core/variant/variant.h
++++ b/core/variant/variant.h
+@@ -849,7 +849,15 @@ public:
+ 	String get_construct_string() const;
+ 	static void construct_from_string(const String &p_string, Variant &r_value, ObjectConstruct p_obj_construct = nullptr, void *p_construct_ud = nullptr);
+ 
+-	void operator=(const Variant &p_variant); // only this is enough for all the other types
++	void _assign(const Variant &p_variant);
++	_FORCE_INLINE_ void operator=(const Variant &p_variant) { // only this is enough for all the other types
++		if (likely(!needs_deinit[type] && !needs_deinit[p_variant.type])) {
++			type = p_variant.type;
++			memcpy(_data._mem, p_variant._data._mem, sizeof(_data._mem));
++		} else {
++			_assign(p_variant);
++		}
++	}
+ 	void operator=(Variant &&p_variant) {
+ 		if (unlikely(this == &p_variant)) {
+ 			return;
+@@ -863,7 +871,14 @@ public:
+ 	static void register_types();
+ 	static void unregister_types();
+ 
+-	Variant(const Variant &p_variant);
++	_FORCE_INLINE_ Variant(const Variant &p_variant) {
++		if (likely(!needs_deinit[p_variant.type])) {
++			type = p_variant.type;
++			memcpy(_data._mem, p_variant._data._mem, sizeof(_data._mem));
++		} else {
++			reference(p_variant);
++		}
++	}
+ 	Variant(Variant &&p_variant) {
+ 		type = p_variant.type;
+ 		_data = p_variant._data;
+diff --git a/core/variant/variant_setget.cpp b/core/variant/variant_setget.cpp
+index 91f92dd..98e7ea0 100644
+--- a/core/variant/variant_setget.cpp
++++ b/core/variant/variant_setget.cpp
+@@ -237,6 +237,12 @@ Variant::PTRGetter Variant::get_member_ptr_getter(Variant::Type p_type, const St
+ 	return nullptr;
+ }
+ 
++// 只在一次查表里用的键：借用名字本身，不动它的引用计数，也不析构。
++struct _BorrowedNameKey {
++	alignas(Variant) uint8_t mem[sizeof(Variant)];
++	_FORCE_INLINE_ const Variant &key() const { return *reinterpret_cast<const Variant *>(mem); }
++};
++
+ void Variant::set_named(const StringName &p_member, const Variant &p_value, bool &r_valid) {
+ 	uint32_t s = variant_setters_getters[type].size();
+ 	if (s) {
+@@ -258,7 +264,11 @@ void Variant::set_named(const StringName &p_member, const Variant &p_value, bool
+ 		}
+ 	} else if (type == Variant::DICTIONARY) {
+ 		Dictionary &dict = VariantInternalAccessor<Dictionary>::get(this);
+-		r_valid = dict.set(p_member, p_value);
++		_BorrowedNameKey bk;
++		Variant *k = memnew_placement(bk.mem, Variant);
++		k->type = STRING_NAME;
++		memcpy((void *)k->_data._mem, (const void *)&p_member, sizeof(StringName));
++		r_valid = dict.set(bk.key(), p_value);
+ 	} else {
+ 		r_valid = false;
+ 	}
+@@ -288,7 +298,11 @@ Variant Variant::get_named(const StringName &p_member, bool &r_valid) const {
+ 			}
+ 		} break;
+ 		case Variant::DICTIONARY: {
+-			const Variant *v = VariantInternalAccessor<Dictionary>::get(this).getptr(p_member);
++			_BorrowedNameKey bk;
++			Variant *k = memnew_placement(bk.mem, Variant);
++			k->type = STRING_NAME;
++			memcpy((void *)k->_data._mem, (const void *)&p_member, sizeof(StringName));
++			const Variant *v = VariantInternalAccessor<Dictionary>::get(this).getptr(bk.key());
+ 			if (v) {
+ 				r_valid = true;
+ 				return *v;
+diff --git a/modules/gdscript/gdscript_vm.cpp b/modules/gdscript/gdscript_vm.cpp
+index 6019897..90cd8f6 100644
+--- a/modules/gdscript/gdscript_vm.cpp
++++ b/modules/gdscript/gdscript_vm.cpp
+@@ -669,8 +669,13 @@ Variant GDScriptFunction::call(GDScriptInstance *p_instance, const Variant **p_a
+ 
+ 	String err_text;
+ 
++#ifdef DEBUG_ENABLED
+ 	GDScriptLanguage::CallLevel call_level;
+ 	GDScriptLanguage::get_singleton()->enter_function(&call_level, p_instance, this, stack, &ip, &line);
++#else
++	int *const local_code_ptr = _code_ptr;
++#define _code_ptr local_code_ptr
++#endif
+ 
+ #ifdef DEBUG_ENABLED
+ #define GD_ERR_BREAK(m_cond) \
+@@ -716,8 +721,6 @@ Variant GDScriptFunction::call(GDScriptInstance *p_instance, const Variant **p_a
+ 	{ \
+ 		int address = _code_ptr[ip + 1 + (m_code_ofs)]; \
+ 		m_v = &variant_addresses[(address & ADDR_TYPE_MASK) >> ADDR_BITS][address & ADDR_MASK]; \
+-		if (unlikely(!m_v)) \
+-			OPCODE_BREAK; \
+ 	}
+ 
+ #endif // DEBUG_ENABLED
+@@ -1114,6 +1117,14 @@ Variant GDScriptFunction::call(GDScriptInstance *p_instance, const Variant **p_a
+ 				Variant::VariantGetError err_code;
+ 				Variant ret = src->get(*index, &valid, &err_code);
+ #else
++				if (src->get_type() == Variant::DICTIONARY && dst != src && dst != index) {
++					const Variant *v = static_cast<const Dictionary *>(VariantInternal::get_dictionary(src))->getptr(*index);
++					if (likely(v)) {
++						*dst = *v;
++						ip += 4;
++						DISPATCH_OPCODE;
++					}
++				}
+ 				*dst = src->get(*index, &valid);
+ 
+ #endif
+@@ -1216,6 +1227,21 @@ Variant GDScriptFunction::call(GDScriptInstance *p_instance, const Variant **p_a
+ 				GD_ERR_BREAK(indexname < 0 || indexname >= _global_names_count);
+ 				const StringName *index = &_global_names_ptr[indexname];
+ 
++#ifndef DEBUG_ENABLED
++				if (dst->get_type() == Variant::OBJECT) {
++					Object *obj = dst->get_validated_object();
++					ScriptInstance *si = obj ? obj->get_script_instance() : nullptr;
++					if (si && si->get_language() == GDScriptLanguage::get_singleton()) {
++						GDScriptInstance *gi = static_cast<GDScriptInstance *>(si);
++						const GDScript::MemberInfo *mi = gi->script->member_indices.getptr(*index);
++						if (likely(mi && !mi->setter && mi->data_type.is_type(*value))) {
++							gi->members.write[mi->index] = *value;
++							ip += 4;
++							DISPATCH_OPCODE;
++						}
++					}
++				}
++#endif
+ 				bool valid;
+ 				dst->set_named(*index, *value, valid);
+ 
+@@ -1268,6 +1294,30 @@ Variant GDScriptFunction::call(GDScriptInstance *p_instance, const Variant **p_a
+ 				GD_ERR_BREAK(indexname < 0 || indexname >= _global_names_count);
+ 				const StringName *index = &_global_names_ptr[indexname];
+ 
++#ifndef DEBUG_ENABLED
++				// 最常见的两种：读脚本对象的成员、读字典的字段。直接取，少两次变量复制。
++				{
++					const Variant::Type src_type = src->get_type();
++					if (src_type == Variant::OBJECT) {
++						Object *obj = src->get_validated_object();
++						ScriptInstance *si = obj ? obj->get_script_instance() : nullptr;
++						if (si && si->get_language() == GDScriptLanguage::get_singleton()) {
++							const GDScriptInstance *gi = static_cast<const GDScriptInstance *>(si);
++							const GDScript::MemberInfo *mi = gi->script->member_indices.getptr(*index);
++							if (likely(mi && !mi->getter)) {
++								if (likely(dst != src)) {
++									*dst = gi->members.ptr()[mi->index];
++								} else {
++									Variant tmp = gi->members.ptr()[mi->index];
++									*dst = std::move(tmp);
++								}
++								ip += 4;
++								DISPATCH_OPCODE;
++							}
++						}
++					}
++				}
++#endif
+ 				bool valid;
+ #ifdef DEBUG_ENABLED
+ 				//allow better error message in cases where src and dst are the same stack position
+@@ -1938,7 +1988,11 @@ Variant GDScriptFunction::call(GDScriptInstance *p_instance, const Variant **p_a
+ 				if (call_ret) {
+ 					GET_INSTRUCTION_ARG(ret, argc + 1);
+ 					base->callp(*methodname, (const Variant **)argptrs, argc, temp_ret, err);
++#ifdef DEBUG_ENABLED
+ 					*ret = temp_ret;
++#else
++					*ret = std::move(temp_ret);
++#endif
+ #ifdef DEBUG_ENABLED
+ 					if (ret->get_type() == Variant::NIL) {
+ 						if (base_type == Variant::OBJECT) {
+@@ -4020,7 +4074,11 @@ Variant GDScriptFunction::call(GDScriptInstance *p_instance, const Variant **p_a
+ 		p_state->completed.emit(args, 1);
+ 	}
+ 
++#ifdef DEBUG_ENABLED
+ 	GDScriptLanguage::get_singleton()->exit_function();
++#else
++#undef _code_ptr
++#endif
+ 
+ 	// We deliberately avoid calling the destructor for `ADDR_STACK_CLASS`, since we initialized it
+ 	// without incrementing any reference count that it might have.

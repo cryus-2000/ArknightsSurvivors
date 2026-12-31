@@ -1,5 +1,6 @@
 """Prepare a private Godot 4.7.2 Windows template with a locally generated AES key.
 Downloads pinned official engine source / LLVM-MinGW; never changes system PATH.
+引擎带我们的提速补丁、按真实对局的记录编译（tools/engine，docs/467）；--plain 编回官方原样。
 """
 import argparse, hashlib, json, os, secrets, subprocess, sys, urllib.request, zipfile
 from pathlib import Path
@@ -20,7 +21,9 @@ def main():
     ap.add_argument('--jobs', type=int, default=min(8, max(2,(os.cpu_count() or 4)-4)))
     ap.add_argument('--prepare-only', action='store_true')
     ap.add_argument('--verification-template',action='store_true',help='Build a PRIVATE diagnostic template with path overrides; never distribute')
+    ap.add_argument('--plain',action='store_true',help='Official source and options, without our patch or profile')
     args=ap.parse_args()
+    import engine_build as eng
     PRIVATE.mkdir(parents=True, exist_ok=True)
     if os.name=='nt':
         identity=os.environ['USERDOMAIN']+'\\'+os.environ['USERNAME']
@@ -33,11 +36,12 @@ def main():
     source=PRIVATE/'godot-source'
     if not source.exists():
         source_zip=PRIVATE/'godot-source.zip'
-        print('Downloading official source archive at pinned commit...',flush=True)
-        with urllib.request.urlopen('https://codeload.github.com/godotengine/godot/zip/'+COMMIT,timeout=90) as response, source_zip.with_suffix('.part').open('wb') as out:
-            import shutil
-            shutil.copyfileobj(response,out)
-        source_zip.with_suffix('.part').replace(source_zip)
+        if not source_zip.exists():
+            print('Downloading official source archive at pinned commit...',flush=True)
+            with urllib.request.urlopen('https://codeload.github.com/godotengine/godot/zip/'+COMMIT,timeout=90) as response, source_zip.with_suffix('.part').open('wb') as out:
+                import shutil
+                shutil.copyfileobj(response,out)
+            source_zip.with_suffix('.part').replace(source_zip)
         with zipfile.ZipFile(source_zip) as z:
             for item in z.infolist():
                 if not (PRIVATE/item.filename).resolve().is_relative_to(PRIVATE.resolve()):
@@ -50,7 +54,11 @@ def main():
     else:
         commit=(source/'.source-commit').read_text(encoding='ascii').strip()
     if commit!=COMMIT: raise SystemExit('Refusing source checkout: exact official commit does not match')
+    if args.plain:
+        if (source/'.ark-patch').exists(): raise SystemExit('Source tree is patched; delete '+str(source)+' for a plain build')
+    else: eng.apply_patch(source)
     compiler=PRIVATE/TOOLCHAIN
+    if not compiler.exists() and (eng.toolchains()/TOOLCHAIN).is_dir(): compiler=eng.toolchains()/TOOLCHAIN
     if not compiler.exists():
         archive=PRIVATE/(TOOLCHAIN+'.zip')
         if not archive.exists():
@@ -69,6 +77,7 @@ def main():
                     raise SystemExit('Unsafe compiler archive member')
             z.extractall(PRIVATE)
     scons_dir=PRIVATE/'scons'
+    if not (scons_dir/'SCons').is_dir() and (eng.toolchains()/'scons'/'SCons').is_dir(): scons_dir=eng.toolchains()/'scons'
     if not (scons_dir/'SCons').is_dir():
         run([sys.executable,'-m','pip','install','--target',scons_dir,'scons==4.9.1','--disable-pip-version-check'])
     if args.prepare_only:
@@ -76,7 +85,7 @@ def main():
         return
     env=dict(os.environ, SCRIPT_AES256_ENCRYPTION_KEY=key, PYTHONPATH=str(scons_dir), PATH=str(compiler/'bin')+os.pathsep+os.environ['PATH'])
     log=PRIVATE/('compile-diagnostic.log' if args.verification_template else 'compile.log')
-    cmd=[sys.executable,'-m','SCons','platform=windows','target=template_release','arch=x86_64','use_mingw=yes','use_llvm=yes','d3d12=no','accesskit=no','production=yes','lto=none','debug_symbols=no','disable_path_overrides='+('no' if args.verification_template else 'yes'),f'-j{args.jobs}']
+    cmd=[sys.executable,'-m','SCons','platform=windows','target=template_release','arch=x86_64','use_mingw=yes','use_llvm=yes','d3d12=no','accesskit=no','production=yes','debug_symbols=no','disable_path_overrides='+('no' if args.verification_template else 'yes'),f'-j{args.jobs}']+eng.scons_options('plain' if args.plain else 'tuned',PRIVATE)
     print('Compiling exact Godot '+TAG+'; private log: '+str(log),flush=True)
     with log.open('w',encoding='utf-8') as output:
         run(cmd,cwd=source,env=env,stdout=output,stderr=subprocess.STDOUT)
@@ -96,7 +105,7 @@ def main():
         (PRIVATE/'template.json').write_text(json.dumps(manifest,indent=2),encoding='utf-8')
         print('PRIVATE diagnostic verifier ready; public template preserved.',flush=True)
         return
-    manifest={'purpose':'public_release','engine_version':'4.7.2.stable','source_commit':COMMIT,'template':str(template),'template_sha256':hashlib.file_digest(template.open('rb'),'sha256').hexdigest(),'toolchain':TOOLCHAIN,'toolchain_sha256':TOOLCHAIN_SHA256,'build_options':cmd[3:]}
+    manifest={'purpose':'public_release','engine_version':'4.7.2.stable','source_commit':COMMIT,'template':str(template),'template_sha256':hashlib.file_digest(template.open('rb'),'sha256').hexdigest(),'toolchain':TOOLCHAIN,'toolchain_sha256':TOOLCHAIN_SHA256,'build_options':cmd[3:],'engine_patch_sha256':None if args.plain else eng.patch_digest()}
     (PRIVATE/'template.json').write_text(json.dumps(manifest,indent=2),encoding='utf-8')
     print('Encrypted release template ready. Key was not printed or copied into the repository.',flush=True)
 
