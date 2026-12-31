@@ -22,6 +22,8 @@ const ROWS := [
 	{"cn": "语言 / Language", "en": "LANGUAGE", "key": "lang", "type": "lang"},
 	{"cn": "画质", "en": "QUALITY", "key": "quality", "type": "quality"},
 	{"cn": "帧率上限", "en": "FPS CAP", "key": "max_fps", "type": "fps"},
+	# 稳帧（12-31，用户试玩对比用，缺省关）：core/steady_fps.gd；帧率上限手选 60 / 30 时不管用；手机网页本来就锁 30，不列出
+	{"cn": "稳住帧率", "en": "STEADY FPS", "key": "steady_fps", "type": "bool", "note": "跟不上时降一档帧率，本局不再升回"},
 	{"cn": "全屏", "en": "FULLSCREEN", "key": "fullscreen", "type": "bool"},
 	{"cn": "窗口分辨率", "en": "RESOLUTION", "key": "res_index", "type": "res"},
 	{"cn": "伤害数字", "en": "DAMAGE NUMBERS", "key": "dmg_numbers", "type": "bool"},
@@ -70,7 +72,7 @@ const RUNS_HINT := "测试版：本地记录对局摘要（不上传）"
 ## ROWS 与存档键都保留（旧存档兼容），后期四项跟画质档走，对局记录挪到作战结算底栏
 const TABS := [
 	["声音", "SOUND", ["master", "music", "sfx", "voice", "voice_lang"]],
-	["画面", "DISPLAY", ["lang", "quality", "max_fps", "fullscreen", "res_index", "brightness", "ui_size_pct", "dmg_numbers", "fx_show", "reduce_motion", "perf"]],
+	["画面", "DISPLAY", ["lang", "quality", "max_fps", "steady_fps", "fullscreen", "res_index", "brightness", "ui_size_pct", "dmg_numbers", "fx_show", "reduce_motion", "perf"]],
 	["操作", "CONTROLS", ["auto_ult", "onboard", "keybinds", "pad_rumble", "stick_fixed", "touch_layout"]],
 ]
 
@@ -85,7 +87,7 @@ var confirm_until := 0.0
 const CONFIRM_SECS := 4.0
 
 ## 触屏不显示的选项键名（手机设置页改版 10-06）
-const TOUCH_HIDE := ["fullscreen", "res_index"]
+const TOUCH_HIDE := ["fullscreen", "res_index", "steady_fps"]
 ## 只在触屏设备显示的选项键名
 const TOUCH_ONLY := ["touch_layout", "stick_fixed"]
 ## 局内打开设置时由 game.gd 设（触屏按键布局编辑页等用；标题页为 null）

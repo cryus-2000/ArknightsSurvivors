@@ -29,6 +29,8 @@ var max_fps := 0           # 帧率上限 0 = 自动 / 60 / 30（10-22 加 60 / 
 const MAX_FPS_OPTS := [0, 60, 30]
 var fps_lock30 := false   # 自动档在网页上测出稳不住 50 帧：本次启动锁 30
 var fps_probed := false   # 自动档本次启动已测过（测过就不再改）
+var steady_fps := false   # 稳住帧率（设置「画面」，12-31，缺省关）：对局里跟不上就降一档、这一局不再升（core/steady_fps.gd）；只在帧率上限为「自动」时管用
+var fps_cut := 0          # 这一局已经降了几档（game.gd 开局清零、离开时清零）
 
 
 ## 实际生效的帧率上限（Engine.max_fps）
@@ -38,17 +40,29 @@ func effective_max_fps() -> int:
 	if mobile_web():
 		return 30   # 10-26 晚用户定：手机网页自动档直接锁 30（稳 30 比 40 上下抖好），不测；手选 60 照旧
 	if OS.has_feature("web"):
-		return 30 if fps_lock30 else 60
-	return paced_fps(DisplayServer.screen_get_refresh_rate(DisplayServer.window_get_current_screen()) if DisplayServer.get_name() != "headless" else 60.0)
+		return 30 if fps_lock30 or fps_cut > 0 else 60
+	return paced_fps(DisplayServer.screen_get_refresh_rate(DisplayServer.window_get_current_screen()) if DisplayServer.get_name() != "headless" else 60.0, fps_cut)
+
+
+## 稳帧再降一档：能降返回 true（最低 30 帧上下，已经到底返回 false）
+func cut_fps() -> bool:
+	var was := effective_max_fps()
+	fps_cut += 1
+	if effective_max_fps() < was:
+		return true
+	fps_cut -= 1
+	return false
 
 
 ## 桌面「自动」：屏幕刷新率除以一个整数、不低于 60 的那一档（144 → 72、120 → 60、165 → 83、75 → 75，读不到按 60）。
 ## 用户 12-28「帧率感觉也有问题」：原来一律 60，在 144 Hz 屏上每帧隔 2 次或 3 次刷新才换（14 / 21 毫秒来回跳），打得再顺也看着抖。
 ## 除整数以后每帧等的刷新次数一样；多出来的零头往上取，宁可偶尔早一次、不晚一次
-static func paced_fps(hz: float) -> int:
+## cut：稳帧降了几档，每档每帧多等一次刷新（144 → 72 → 48 → 36，120 → 60 → 40 → 30，60 → 30），不低于 29
+static func paced_fps(hz: float, cut := 0) -> int:
 	if hz < 58.0:
-		return 60
-	return ceili(hz / floorf(hz / 58.0) - 0.05)
+		return 60 if cut <= 0 else 30
+	var n: float = floorf(hz / 58.0)
+	return ceili(hz / clampf(n + cut, n, maxf(n, floorf(hz / 29.0))) - 0.05)
 const RESOLUTIONS := [Vector2i(1280, 720), Vector2i(1920, 1080), Vector2i(2560, 1440), Vector2i(3840, 2160)]   # 都是 1280×720 的整数倍，像素对齐
 var res_index := 0        # 窗口分辨率（RESOLUTIONS 下标；全屏时按屏幕）
 ## 语言（docs/276 §10）："auto" = 跟随系统（Loc.resolve；B站 Toy 版固定中文），"zh" / "en" = 手动选。存档 game/lang
@@ -786,6 +800,7 @@ func _read_cfg(c: ConfigFile) -> void:
 		voice_lang_pref = "auto"
 	dmg_numbers = c.get_value("game", "dmg_numbers", dmg_numbers)
 	hitstop = c.get_value("game", "hitstop", hitstop)
+	steady_fps = bool(c.get_value("video", "steady_fps", steady_fps))
 	boss_intro = c.get_value("game", "boss_intro", boss_intro)
 	reduce_motion = c.get_value("game", "reduce_motion", reduce_motion)
 	fx_show = clampi(int(c.get_value("game", "fx_show", fx_show)), 0, 2)
@@ -1199,6 +1214,7 @@ func save() -> void:
 	c.set_value("audio", "voice_lang", voice_lang_pref)
 	c.set_value("game", "dmg_numbers", dmg_numbers)
 	c.set_value("game", "hitstop", hitstop)
+	c.set_value("video", "steady_fps", steady_fps)
 	c.set_value("game", "boss_intro", boss_intro)
 	c.set_value("game", "reduce_motion", reduce_motion)
 	c.set_value("game", "fx_show", fx_show)

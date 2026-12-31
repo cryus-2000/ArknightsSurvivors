@@ -4826,6 +4826,8 @@ ui.gd.settings_panel.075,Full,フル,전체,完整,人改,自译,自译,自译
 ui.gd.settings_panel.076,Reduced,軽量,간소,精简,人改,自译,自译,自译
 ui.gd.settings_panel.077,Minimal,最小,최소,最少,人改,自译,自译,自译
 ui.gd.settings_panel.078,Reduced/Minimal fade ally effects only,軽量・最小は味方エフェクトのみ薄く表示,간소·최소는 아군 이펙트만 흐리게,精简与最少会淡化队友特效，队长与危险预警不变,人改,自译；触屏设置行只有 275 宽，一行放不下会被截，缩短,自译；触屏设置行只有 275 宽，一行放不下会被截，缩短,自译；触屏设置行只有 275 宽，一行放不下会被截，缩短
+ui.gd.settings_panel.079,Steady FPS,FPSを安定させる,프레임률 안정화,稳住帧率,人改,自译,自译,自译
+ui.gd.settings_panel.080,"Drops FPS one step if it can't keep up, for this run only",追いつかない時はFPSを1段階下げ、この探索中は戻さない,"따라가지 못하면 프레임을 한 단계 낮추고, 이번 게임에서는 다시 올리지 않음",跟不上时降一档帧率，本局不再升回,人改,自译,自译,自译
 确定,Confirm,決定,확정,,原文键,模型,自译,自译
 确定婉拒 · 改为一次成长三选一,Confirm decline · 1 Growth Choice instead,辞退を決定・成長（3択）1回に変更,거절 확정 · 성장 3택 1 1회로 변경,,原文键,人改,自译,自译
 点击或按 1–%d 选中，再点一次或按 Enter 确定,"Click or press 1–%d to select, then click again or press Enter to confirm",クリックまたは1–%dで選択、もう一度クリックかEnterで決定,"클릭하거나 1–%d을(를) 눌러 선택, 한 번 더 클릭하거나 Enter로 확정",,原文键,模型,自译,自译
@@ -4843,6 +4845,8 @@ ui.gd.settings_panel.078,Reduced/Minimal fade ally effects only,軽量・最小�
 按住右半屏拖动移动；点冲刺键冲刺，冲刺中无敌。,"Hold and drag right half of screen to move; tap Dash button to dash, invincible during dash.",画面右半分をドラッグして移動。ダッシュボタンでダッシュ、ダッシュ中は無敵。,"화면 우측 절반 드래그하여 이동; 대시 버튼을 터치해 대시, 대시 중 무적.",,原文键,模型,自译,自译
 特效显示,Effects,エフェクト表示,이펙트 표시,,原文键,人改,自译,自译
 精简与最少会淡化队友特效，队长与危险预警不变,Reduced/Minimal fade ally effects only,軽量・最小は味方エフェクトのみ薄く表示,간소·최소는 아군 이펙트만 흐리게,,原文键,人改,自译；触屏设置行只有 275 宽，一行放不下会被截，缩短,自译；触屏设置行只有 275 宽，一行放不下会被截，缩短
+稳住帧率,Steady FPS,FPSを安定させる,프레임률 안정화,,原文键,人改,自译,自译
+跟不上时降一档帧率，本局不再升回,"Drops FPS one step if it can't keep up, for this run only",追いつかない時はFPSを1段階下げ、この探索中は戻さない,"따라가지 못하면 프레임을 한 단계 낮추고, 이번 게임에서는 다시 올리지 않음",,原文键,人改,自译,自译
 完整,Full,フル,전체,,原文键,人改,自译,自译
 精简,Reduced,軽量,간소,,原文键,人改,自译,自译
 最少,Minimal,最小,최소,,原文键,人改,自译,自译

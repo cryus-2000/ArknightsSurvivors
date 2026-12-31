@@ -2019,6 +2019,10 @@ func _auto_quality(delta: float) -> void:
 		_slow_track(rd)   # 手机网页掉帧档（AQ_CAP_LOW 一段）
 	if OS.has_feature("web") and Cfg.max_fps == 0 and not Cfg.fps_probed and ((mode == Mode.PLAY and Cfg.dev_args().is_empty()) or Cfg.dev_args().has("--autoq")):
 		_fps_probe(rd)   # 网页帧率自动：开局测一次定 60 还是 30（帧率上限，不改画质）
+	elif Cfg.steady_fps and Cfg.max_fps == 0 and not Cfg.mobile_web() and ((mode == Mode.PLAY and Cfg.dev_args().is_empty()) or Cfg.dev_args().has("--steady")):
+		_steady_track(rd)   # 稳帧：这一局跟不上就降一档（core/steady_fps.gd）
+	elif Cfg.fps_cut > 0 and not Cfg.steady_fps:
+		_steady_reset()   # 局内把「稳住帧率」关掉：马上回到原来的上限
 
 
 ## 网页帧率自动（10-25 用户定）：先按 60 帧跑，开局 AQ_FPS_T 秒的平均帧率 ≥ 50 就保持 60，否则本次启动锁 30（Engine.max_fps = 30）；
@@ -2037,6 +2041,28 @@ func _fps_probe(rd: float) -> void:
 		Engine.max_fps = Cfg.effective_max_fps()
 	if not Cfg.dev_args().is_empty():
 		print("AUTOFPS avg=%.1fms lock30=%s t=%.1f" % [avg_ms, Cfg.fps_lock30, t])
+
+
+## 稳帧（12-31，设置「稳住帧率」，缺省关；10-25 定的「只测一次」不变，这里只往下降、不往回跳）
+var _steady = preload("res://scripts/core/steady_fps.gd").new()
+
+func _steady_track(rd: float) -> void:
+	_steady.late = _steady.LATE_WEB if OS.has_feature("web") else _steady.LATE_PACED
+	if not _steady.feed(rd, Engine.max_fps) or not Cfg.cut_fps():
+		return
+	Engine.max_fps = Cfg.effective_max_fps()
+	perf_rep.tag("稳帧 %d" % Engine.max_fps)
+	if not Cfg.dev_args().is_empty():
+		print("STEADY cap=%d t=%.1f" % [Engine.max_fps, t])
+
+
+## 开局、离开对局：回到原来的帧率上限
+func _steady_reset() -> void:
+	_steady.reset()
+	if Cfg.fps_cut > 0:
+		Cfg.fps_cut = 0
+		if Engine.max_fps > 0:
+			Engine.max_fps = Cfg.effective_max_fps()
 
 
 ## --fpsosd（仅测试）：左上角显示实际帧率 / 帧率上限 / 自动降档级（录网页锁 30 的证明片用；独立一层，不走 HUD 缓存）
@@ -3100,6 +3126,7 @@ var doc_face := 1.0
 
 ## 离开对局（回标题 / 关游戏）：还没记过的这一局按「中途退出」写进本地记录
 func _exit_tree() -> void:
+	_steady_reset()
 	if Cfg.test_speed() > 1.0:
 		Engine.time_scale = 1.0   # 无敌测试包倍速只管局内
 	if _lz_intro_screen != null:
