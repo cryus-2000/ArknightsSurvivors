@@ -49,8 +49,10 @@ def scons_options(mode, work):
         return ['lto=none']
     if mode == 'record':
         return ['lto=none', 'ccflags=-fprofile-generate', 'linkflags=-fprofile-generate']
-    prof = Path(work) / 'game.profdata'
-    prof.write_bytes(lzma.decompress(PROFILE.read_bytes()))
+    data = lzma.decompress(PROFILE.read_bytes())
+    # 文件名带内容指纹：scons 只看参数有没有变，同名换内容它不会重编
+    prof = Path(work) / ('game-%s.profdata' % hashlib.sha256(data).hexdigest()[:8])
+    prof.write_bytes(data)
     use = '-fprofile-use=' + prof.as_posix()
     if ' ' in use:
         raise SystemExit('路径里有空格，编译参数会断开：' + use)
@@ -108,7 +110,8 @@ def record(exe):
     if bad or len(files) != len(MATCHES):
         raise SystemExit('记录不完整：%d 份，%s' % (len(files), bad[:3]))
     out = WORK / 'game.profdata'
-    subprocess.run([str(toolchains() / TOOLCHAIN / 'bin' / 'llvm-profdata.exe'), 'merge', '--sparse', '-o', str(out)] + [str(f) for f in files], check=True)
+    # 不用 --sparse：没走到的函数要留着「0 次」，编译器才知道它们是冷的；精简掉的话引擎从 67 MB 胀到 121 MB
+    subprocess.run([str(toolchains() / TOOLCHAIN / 'bin' / 'llvm-profdata.exe'), 'merge', '-o', str(out)] + [str(f) for f in files], check=True)
     PROFILE.write_bytes(lzma.compress(out.read_bytes(), preset=9)); shutil.rmtree(raw)
     print('记录更新了 %s（%.1f MB）' % (PROFILE, PROFILE.stat().st_size / 1e6))
 

@@ -121,6 +121,22 @@ index 5418e9b..6766878 100644
  	}
  }
  
+diff --git a/core/os/os.h b/core/os/os.h
+index fd7b0c8..2b72e98 100644
+--- a/core/os/os.h
++++ b/core/os/os.h
+@@ -77,6 +77,11 @@ public:
+ private:
+ 	static OS *singleton;
+ 	static uint64_t target_ticks;
++
++public:
++	static inline uint64_t paced_delay_usec = 0; // 换屏由显卡按「每 n 次刷新一次」来等时，这里是准确的一帧长度；0 = 照旧按 max_fps 算
++
++private:
+ 	String _execpath;
+ 	List<String> _cmdline;
+ 	List<String> _user_args;
 diff --git b/core/os/small_alloc.inc b/core/os/small_alloc.inc
 new file mode 100644
 index 0000000..54c0955
@@ -675,3 +691,107 @@ index 6019897..90cd8f6 100644
  
  	// We deliberately avoid calling the destructor for `ADDR_STACK_CLASS`, since we initialized it
  	// without incrementing any reference count that it might have.
+diff --git a/platform/windows/gl_manager_windows_native.cpp b/platform/windows/gl_manager_windows_native.cpp
+index 3323be1..b818780 100644
+--- a/platform/windows/gl_manager_windows_native.cpp
++++ b/platform/windows/gl_manager_windows_native.cpp
+@@ -32,9 +32,11 @@
+ 
+ #if defined(WINDOWS_ENABLED) && defined(GLES3_ENABLED)
+ 
++#include "core/config/engine.h"
+ #include "core/config/project_settings.h"
+ #include "core/os/os.h"
+ #include "core/version.h"
++#include "servers/display/display_server.h"
+ 
+ #include <thirdparty/misc/nvapi_minimal.h>
+ 
+@@ -500,7 +502,39 @@ void GLManagerNative_Windows::window_make_current(DisplayServerEnums::WindowID p
+ 	_current_window = &win;
+ }
+ 
++// 帧率上限和垂直同步是两个钟：上限靠 Sleep 卡，换屏等刷新。144 赫兹屏上限 72 帧时，交画面的时刻只要在刷新的边上抖一点，
++// 就会一帧显示 1 次刷新、下一帧显示 3 次，平均还是 72 帧，看着却在抖。上限正好是刷新率的整除档时，改成让显卡每 n 次刷新换一次，
++// 上限只留着挡住排队（比 n 次刷新长万分之二，画面不会越攒越多）。
++void GLManagerNative_Windows::_pace() {
++	const int cap = Engine::get_singleton()->get_max_fps();
++	if (cap == pace_cap && --pace_left > 0) {
++		return;
++	}
++	pace_cap = cap;
++	pace_left = 1200; // 换了屏幕、改了刷新率：隔一阵再看一次
++	GLWindow &win = *_current_window;
++	int n = 1;
++	double period = 0.0;
++	if (win.use_vsync && cap > 0) {
++		const double hz = DisplayServer::get_singleton()->screen_get_refresh_rate(DisplayServerEnums::SCREEN_OF_MAIN_WINDOW);
++		const int k = MAX(1, (int)Math::round(hz / cap));
++		if (hz > 1.0 && k <= 6 && Math::abs(hz / cap - k) < 0.03 * k) {
++			n = k;
++			period = 1000000.0 * k / hz * 1.0002;
++		}
++	}
++	if (win.use_vsync && n != win.interval) {
++		if (wglSwapIntervalEXT && wglSwapIntervalEXT(n)) {
++			win.interval = n;
++		} else {
++			period = 0.0;
++		}
++	}
++	OS::paced_delay_usec = (uint64_t)period;
++}
++
+ void GLManagerNative_Windows::swap_buffers() {
++	_pace();
+ 	SwapBuffers(_current_window->hDC);
+ }
+ 
+@@ -518,6 +552,8 @@ void GLManagerNative_Windows::set_use_vsync(DisplayServerEnums::WindowID p_windo
+ 
+ 	if (wglSwapIntervalEXT) {
+ 		win.use_vsync = p_use;
++		win.interval = 1;
++		pace_cap = -1;
+ 
+ 		if (!wglSwapIntervalEXT(p_use ? 1 : 0)) {
+ 			WARN_PRINT_ONCE("Could not set V-Sync mode, as changing V-Sync mode is not supported by the graphics driver.");
+diff --git a/platform/windows/gl_manager_windows_native.h b/platform/windows/gl_manager_windows_native.h
+index 2a3f97d..177b66b 100644
+--- a/platform/windows/gl_manager_windows_native.h
++++ b/platform/windows/gl_manager_windows_native.h
+@@ -46,6 +46,7 @@ private:
+ 	// any data specific to the window
+ 	struct GLWindow {
+ 		bool use_vsync = false;
++		int interval = 1; // 每几次刷新换一次屏
+ 
+ 		// windows specific
+ 		HDC hDC;
+@@ -93,6 +94,13 @@ public:
+ 	Error initialize();
+ 
+ 	void set_use_vsync(DisplayServerEnums::WindowID p_window_id, bool p_use);
++
++private:
++	int pace_cap = -1;
++	int pace_left = 0;
++	void _pace();
++
++public:
+ 	bool is_using_vsync(DisplayServerEnums::WindowID p_window_id) const;
+ 
+ 	HDC get_hdc(DisplayServerEnums::WindowID p_window_id);
+diff --git a/platform/windows/os_windows.cpp b/platform/windows/os_windows.cpp
+index 1cf034b..186a054 100644
+--- a/platform/windows/os_windows.cpp
++++ b/platform/windows/os_windows.cpp
+@@ -2641,7 +2641,7 @@ void OS_Windows::add_frame_delay(bool p_can_draw, bool p_wake_for_events) {
+ 	const int max_fps = Engine::get_singleton()->get_max_fps();
+ 	if (max_fps > 0 && !Engine::get_singleton()->is_editor_hint()) {
+ 		// Override the low processor usage mode sleep delay if the target FPS is lower.
+-		dynamic_delay = MAX(dynamic_delay, (uint64_t)(1000000 / max_fps));
++		dynamic_delay = MAX(dynamic_delay, paced_delay_usec ? paced_delay_usec : (uint64_t)(1000000 / max_fps));
+ 	}
+ 
+ 	if (dynamic_delay > 0) {
