@@ -692,7 +692,7 @@ index 6019897..90cd8f6 100644
  	// We deliberately avoid calling the destructor for `ADDR_STACK_CLASS`, since we initialized it
  	// without incrementing any reference count that it might have.
 diff --git a/platform/windows/gl_manager_windows_native.cpp b/platform/windows/gl_manager_windows_native.cpp
-index 3323be1..b818780 100644
+index 3323be1..a9bc42e 100644
 --- a/platform/windows/gl_manager_windows_native.cpp
 +++ b/platform/windows/gl_manager_windows_native.cpp
 @@ -32,9 +32,11 @@
@@ -707,7 +707,7 @@ index 3323be1..b818780 100644
  
  #include <thirdparty/misc/nvapi_minimal.h>
  
-@@ -500,7 +502,39 @@ void GLManagerNative_Windows::window_make_current(DisplayServerEnums::WindowID p
+@@ -500,8 +502,65 @@ void GLManagerNative_Windows::window_make_current(DisplayServerEnums::WindowID p
  	_current_window = &win;
  }
  
@@ -724,7 +724,7 @@ index 3323be1..b818780 100644
 +	GLWindow &win = *_current_window;
 +	int n = 1;
 +	double period = 0.0;
-+	if (win.use_vsync && cap > 0) {
++	if (win.use_vsync && cap > 0 && !pace_off) {
 +		const double hz = DisplayServer::get_singleton()->screen_get_refresh_rate(DisplayServerEnums::SCREEN_OF_MAIN_WINDOW);
 +		const int k = MAX(1, (int)Math::round(hz / cap));
 +		if (hz > 1.0 && k <= 6 && Math::abs(hz / cap - k) < 0.03 * k) {
@@ -744,10 +744,36 @@ index 3323be1..b818780 100644
 +
  void GLManagerNative_Windows::swap_buffers() {
 +	_pace();
++	if (_current_window->interval < 2) {
++		SwapBuffers(_current_window->hDC);
++		pace_last = 0;
++		return;
++	}
++	const uint64_t before = OS::get_singleton()->get_ticks_usec();
  	SwapBuffers(_current_window->hDC);
++	const uint64_t after = OS::get_singleton()->get_ticks_usec();
++	// 保险：别的窗口也在抢屏幕时，有的驱动会多等两次刷新（说好 36 帧，实际 24）。画面交得及时、却平白多等的，两秒里超过四分之一就退回原来的做法。
++	const uint64_t want = OS::paced_delay_usec;
++	const uint64_t refresh = want / _current_window->interval;
++	if (pace_last && want) {
++		pace_seen++;
++		if (before - pace_last + refresh / 2 < want && after - pace_last > want + refresh + refresh / 2) {
++			pace_slip++;
++		}
++		if (pace_seen >= 90) {
++			if (pace_slip * 4 > pace_seen) {
++				pace_off = true;
++				pace_cap = -1; // 下一帧重新定
++			}
++			pace_seen = 0;
++			pace_slip = 0;
++		}
++	}
++	pace_last = after;
  }
  
-@@ -518,6 +552,8 @@ void GLManagerNative_Windows::set_use_vsync(DisplayServerEnums::WindowID p_windo
+ Error GLManagerNative_Windows::initialize() {
+@@ -518,6 +577,8 @@ void GLManagerNative_Windows::set_use_vsync(DisplayServerEnums::WindowID p_windo
  
  	if (wglSwapIntervalEXT) {
  		win.use_vsync = p_use;
@@ -757,7 +783,7 @@ index 3323be1..b818780 100644
  		if (!wglSwapIntervalEXT(p_use ? 1 : 0)) {
  			WARN_PRINT_ONCE("Could not set V-Sync mode, as changing V-Sync mode is not supported by the graphics driver.");
 diff --git a/platform/windows/gl_manager_windows_native.h b/platform/windows/gl_manager_windows_native.h
-index 2a3f97d..177b66b 100644
+index 2a3f97d..68e6726 100644
 --- a/platform/windows/gl_manager_windows_native.h
 +++ b/platform/windows/gl_manager_windows_native.h
 @@ -46,6 +46,7 @@ private:
@@ -768,7 +794,7 @@ index 2a3f97d..177b66b 100644
  
  		// windows specific
  		HDC hDC;
-@@ -93,6 +94,13 @@ public:
+@@ -93,6 +94,17 @@ public:
  	Error initialize();
  
  	void set_use_vsync(DisplayServerEnums::WindowID p_window_id, bool p_use);
@@ -776,6 +802,10 @@ index 2a3f97d..177b66b 100644
 +private:
 +	int pace_cap = -1;
 +	int pace_left = 0;
++	bool pace_off = false; // 这台电脑上显卡等过头了：这次运行不再用
++	int pace_seen = 0;
++	int pace_slip = 0;
++	uint64_t pace_last = 0;
 +	void _pace();
 +
 +public:
