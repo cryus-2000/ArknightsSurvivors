@@ -48,7 +48,14 @@ func _timeout() -> float:
 func move(dt: float) -> Vector2:
 	if bot == null:
 		return Vector2.ZERO
+	var b = g.final_boss
+	if _fast and b != null and float(b.hp) > 0.0:   # 巡检（--god 打不死）：机器人不进意志的雪幕，近战够不着，能一直耗到超时；最终 Boss 打了 4 分钟就贴上去
+		_boss_t += dt
+		if _boss_t > 240.0:
+			var to: Vector2 = b.pos - g.ppos
+			return to.normalized() if to.length() > 40.0 else Vector2.ZERO
 	return bot.move(dt)
+var _boss_t := 0.0
 
 
 ## 每帧（game._process，真实时间）
