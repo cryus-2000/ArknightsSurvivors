@@ -4,7 +4,6 @@
   "接线": {
    "scripts/enemies/bosses/sami/twin.gd ? twin_event": "双王四个时刻的配乐通知从来没送到（docs/465 §2.1）。要不要接，等用户定",
    "scripts/enemies/bosses/sami/twin.gd ? music": "同上：真名是 music_dir",
-   "scripts/relic_fx.gd ? u_dmg_mult": "童趣玩偶的持续伤害想按水月的伞击倍率放大，那个变量早没了，一直按 1 倍算（docs/465 §2.1）。修了会变数值，等用户定",
    "scripts/render/fx_recipe.gd ? recipe_share": "等 light_share.gd 提供，一直没写（docs/465 §2.1）",
    "themes/sami/mech/mech_fx.gd ? get_noise_4d": "引擎没有这个函数，只影响演示用的沙地，无害",
    "themes/sami/mech/mech_kingdom.gd ? xp_unit": "国度瓦解的经验一直按最低档算（docs/465 §2.1）。修了会变数值，等用户定",

@@ -919,7 +919,7 @@ func tick(dt: float) -> void:
 		if dot_tick <= 0.0:
 			dot_tick = 0.5
 			# 按敌人生命的时间倍率缩放（与岁怒 / 净尘一致）：固定 18 到 8:00 只剩开局的 1/5，而童趣玩偶 7:00 后才出现
-			var per: float = 18.0 * (g.ch.u_dmg_mult if "u_dmg_mult" in g.ch else 1.0) * g.dmg_mult * dot_mult * 0.5 * g.combat.enemy_hp_time_mult()
+			var per: float = 18.0 * g.dmg_mult * dot_mult * 0.5 * g.combat.enemy_hp_time_mult()
 			var hd: Dictionary = g.combat.make_hit("藏品")
 			for e in g.enemies:
 				if not e.dead and not e.chest and (e.stun > 0.0 or e.slow > 0.0) and e.pos.distance_squared_to(g.ppos) < 700.0 * 700.0:
