@@ -1620,7 +1620,7 @@ py -3.12 build/sami1222_plan/rec_fall.py 2,4 fall_l 2   # 路加倒下
 
 ```bash
 G=E:/Godot_v4.7.2-stable_win64.exe/Godot_v4.7.2-stable_win64_console.exe
-P=E:/ai_project/ArknightsSurvivors/.claude/worktrees/sami-bosses-009279/build/sami1222_plan
+P=E:/ai_project/ArknightsSurvivors/build/sami1222_plan   # 12-31 旧工作区已清，脚本搬到主目录
 # 每种弹各画多大，几秒
 $G --headless --audio-driver Dummy --path game -s $P/bul_size.gd
 # 同屏差几倍，五段约三分钟；--acts 拆成 0,1,2 和 3,4 两份可以同时跑。
