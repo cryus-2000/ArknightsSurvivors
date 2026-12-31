@@ -269,12 +269,12 @@
 | [410_sami_endings](410_sami_endings.md) | 萨米结局二 / 三 / 四的进入条件（11-25 方案，12-28 实装） | 等验收 | 实装记录在 §8 |
 | [411_sami_totem_scope](411_sami_totem_scope.md) | 萨米密文板：本次实现范围（11-25，待审） | 设计稿 | 萨米整合 12-01 并入 |
 | [459_sami_totem_and_two_ops_1226](459_sami_totem_and_two_ops_1226.md) | 萨米密文板逐对检查与修正、宣告面板升级（原作板面、前路图）；提丰 / 圣聆初雪软特效预烘（12-26） | 等验收 | 规则现状看 §1，界面看 §2，特效看 §3 |
-| [460_title_look_1228](460_title_look_1228.md) | 主页面背景（12-28 用户选定）：水月蓝眼泪、萨米冰原断环；另有菜单排版两案 `ui/title_look`，没点名 | 背景已换 | 未合并 |
-| [462_player_review_1229](462_player_review_1229.md) | 玩家视角审视（12-29）：两局整局录像 + 新存档走一遍，14 处看着别扭的地方和改法 | 已实装 | 未合并 |
-| [463_quality_pass_1229](463_quality_pass_1229.md) | 整体质量巡检（12-29 夜）：闪退与内存、看不清的界面、输入缓冲、原作文字；正式模式整局巡检 `tools/autoplay_sweep.py`、正式包走查 `tools/package_walk.py` | 已实装 | 未合并；等用户定的原作名称见 §4 |
-| [464_two_runtime_perf](464_two_runtime_perf.md) | 分开做性能：Windows 版、B 站电脑版、B 站手机版（12-29）：B 站版只能用一个核心的核对、Windows 版分核心算形状的规矩和底层 `core/jobs.gd`、各自的预算和测法 | 进行中 | 未合并 |
-| [466_frame_budget](466_frame_budget.md) | 每帧时间怎么分（12-30）：大部分游戏的做法和出处、我们对得上的和差距、建议的每帧预算（待用户点头） | 进行中 | 未合并 |
-| [467_engine_speedup](467_engine_speedup.md) | 引擎提速（12-31）：为什么我们比大作还费处理器、补丁改了什么、怎么重编和重录；稳住帧率开关 | 现行 | 未合并 |
+| [460_title_look_1228](460_title_look_1228.md) | 主页面背景（12-28 用户选定）：水月蓝眼泪、萨米冰原断环；另有菜单排版两案 `ui/title_look`，没点名 | 背景已换 | 12-31 合入 main |
+| [462_player_review_1229](462_player_review_1229.md) | 玩家视角审视（12-29）：两局整局录像 + 新存档走一遍，14 处看着别扭的地方和改法 | 已实装 | 12-31 合入 main |
+| [463_quality_pass_1229](463_quality_pass_1229.md) | 整体质量巡检（12-29 夜）：闪退与内存、看不清的界面、输入缓冲、原作文字；正式模式整局巡检 `tools/autoplay_sweep.py`、正式包走查 `tools/package_walk.py` | 已实装 | 12-31 合入 main；等用户定的原作名称见 §4 |
+| [464_two_runtime_perf](464_two_runtime_perf.md) | 分开做性能：Windows 版、B 站电脑版、B 站手机版（12-29）：B 站版只能用一个核心的核对、Windows 版分核心算形状的规矩和底层 `core/jobs.gd`、各自的预算和测法 | 进行中 | 12-31 合入 main |
+| [466_frame_budget](466_frame_budget.md) | 每帧时间怎么分（12-30）：大部分游戏的做法和出处、我们对得上的和差距、建议的每帧预算（待用户点头） | 进行中 | 12-31 合入 main |
+| [467_engine_speedup](467_engine_speedup.md) | 引擎提速（12-31）：为什么我们比大作还费处理器、补丁改了什么、怎么重编和重录；稳住帧率开关 | 现行 | 12-31 合入 main |
 | [412_sami_term_audit](412_sami_term_audit.md) | 萨米主题玩家可见文本里的水月专属名词：审计（11-25） | 设计稿 | 萨米整合 12-01 并入 |
 | [413_sami_term_clean_1125](413_sami_term_clean_1125.md) | 萨米清水月内容：第一批实装 + 借用数据表清单（11-25） | 设计稿 | 萨米整合 12-01 并入 |
 | [414_sami_own_tables](414_sami_own_tables.md) | 萨米自己的事件 / 藏品 / 档案（11-25；清单协调人已审，已实装，见 §5） | 设计稿 | 萨米整合 12-01 并入 |
